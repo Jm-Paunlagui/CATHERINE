@@ -20,8 +20,12 @@
 | Locales | `src/i18n/config.ts` | `LOCALES = ["en-US","en-PH","de"]`, exact BCP 47 tags in the URL. `localizePath`, `splitLocalePath`, `matchLocale`. |
 | Strings | `src/i18n/dictionaries/{en-US,en-PH,de}.ts` | en-US is the source; its shape is the `Dictionary` type, so a missing key in another locale is a compile error. Read with `useDictionary()`; locale with `useLocale()`. Nav wording is keyed by href (`nav.items["/dashboard"]`). **de is machine-drafted — needs native review.** |
 | Env | `.env` | `NEXT_PUBLIC_*` (was `VITE_*`). Only `NEXT_PUBLIC_` vars reach the browser; they are inlined at build. |
-| CSP | `build/verify-export.ts` | Runs after `next build`: hashes every page's inline scripts into per-page `<location>` CSP blocks in `out/Web.config`. Never add `'unsafe-inline'` / `'unsafe-eval'`. |
-| TS migration | `docs/ts-migration.md` | `strict: true`. Legacy files carry a `// @ts-nocheck — TS-MIGRATION` first line until typed; new code never adds one. |
+| CSP | `build/verify-export.ts`, `build/csp-origin.ts` | Runs after `next build`: hashes every page's inline scripts into per-page `<location>` CSP blocks in `out/Web.config`, merging the site-wide (root + 404) hashes into each. `connect-src` comes from `build/.csp-origin.json`, written by `next.config.ts` from `NEXT_PUBLIC_API_BASE_URL` in production builds only (gitignored, consumed by verify-export) — never from verify-export's own env. Never add `'unsafe-inline'` / `'unsafe-eval'`. |
+| TypeScript | `tsconfig.json`, `src/types/` | `strict` + `noUncheckedIndexedAccess`, no `@ts-nocheck` / `@ts-ignore` anywhere (migration finished — `docs/ts-migration.md` is history). API responses: `httpClient.get<ApiSuccess<T>>()`, errors via `apiErrorOf(err)` / `httpStatusOf(err)`, CSRF 403s are `CsrfErrorEnvelope` — all in `src/types/api.ts`; never redeclare envelope shapes. Roles: `Role` from `src/types/auth.ts`. Components export `<Name>Props`; hooks export `Use<Feature>Result`. |
+| Prefetch | `@/lib/navigation` `Link` | Prefetches on hover/focus/touch only (IIS disables page caching, so viewport prefetch would fan out requests). `prefetch={false}` to opt out. |
+| 404 | `src/app/global-not-found.tsx` (`experimental.globalNotFound`) | Becomes `out/404.html`; locale from the URL segment or browser language; no app chrome, no API calls. Re-verify the flag on every Next upgrade. |
+| Page metadata | `src/i18n/metadata.ts` | Every `page.tsx` exports `generateMetadata = pageMetadata("/route")`; titles live in `meta.pages` of each dictionary (missing key = compile error, enforced by `test/unit/app/pageMetadataCoverage.test.ts`). Error routes + `/user/logout` are noindex via `NOINDEX_ROUTES`. Do not set `document.title` by hand (`useDocumentTitle` is unused). |
+| Static images | `@/components/ui/assetSrc` | `import x from "*.png"` is a `StaticImageData` object under Next — always `src={assetSrc(x)}`, never `src={x}`. |
 
 Rules:
 
