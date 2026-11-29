@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Dependencies tab — Oracle connection-pool health (USE method:
  * Utilization, Saturation, Errors). Surfaces snapshot.dependencies.oracle, which
@@ -7,9 +6,12 @@
  */
 
 import { CircleStackIcon } from "@heroicons/react/24/outline";
+import type { ReactNode } from "react";
 import { ANIMATE_ENTER_UP, staggerDelay } from "@/assets/styles/pre-set-styles";
 import Progress from "@/components/ui/Progress";
 import { PILL_BASE, getLatencyStyle, getPoolUtilStyle } from "@/features/systemadmin/metrics/metricsStyles";
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
+
 
 /**
  * Map a 0–1 utilization ratio to a Progress bar colour variant, aligned with the
@@ -18,7 +20,7 @@ import { PILL_BASE, getLatencyStyle, getPoolUtilStyle } from "@/features/systema
  * @param {number} ratio
  * @returns {"success"|"warning"|"danger"}
  */
-function utilVariant(ratio) {
+function utilVariant(ratio: number | null | undefined): "success" | "warning" | "danger" {
     const n = (Number(ratio) || 0) * 100;
     if (n >= 95) return "danger";
     if (n >= 80) return "warning";
@@ -26,9 +28,9 @@ function utilVariant(ratio) {
 }
 
 /**
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook }} props
+ * @param {{ hook: UseMetricsResult }} props
  */
-export default function DependenciesTab({ hook }) {
+export default function DependenciesTab({ hook }: { hook: UseMetricsResult }) {
     const { oracleDeps, snapshotLoading, formatMs, formatPct } = hook;
     const pools = Object.entries(oracleDeps ?? {});
 
@@ -106,9 +108,8 @@ export default function DependenciesTab({ hook }) {
 // ─── Local stat cell ────────────────────────────────────────────────────────────
 
 /**
- * @param {{ label: string, value: any, danger?: boolean, pill?: string|null }} props
  */
-function Stat({ label, value, danger = false, pill = null }) {
+function Stat({ label, value, danger = false, pill = null }: { label: string; value: ReactNode; danger?: boolean; pill?: string | null }) {
     return (
         <div>
             <p className="text-[11px] text-grey-500 dark:text-white/45 uppercase tracking-wide">{label}</p>

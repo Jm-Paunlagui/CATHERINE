@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 import { CheckCircleIcon, ExclamationTriangleIcon } from "@heroicons/react/24/outline";
 import { format, parseISO } from "date-fns";
 import { ALERT_WARNING, ANIMATE_BOUNCE_IN, ANIMATE_ENTER_UP, ANIMATE_PAGE_ENTER, BASE_COLOR_BG, staggerDelay, STANDARD_BORDER } from "@/assets/styles/pre-set-styles";
@@ -7,6 +6,8 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Datepicker } from "@/components/ui/Datepicker";
 import Stepper from "@/components/ui/Stepper";
+import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+
 
 // ─── Step definitions ──────────────────────────────────────────────────────────
 
@@ -18,7 +19,7 @@ const STEPS = [
 
 // ─── Date formatter ────────────────────────────────────────────────────────────
 
-const _fmtDate = (iso) =>
+const _fmtDate = (iso: string): string =>
     iso
         ? new Date(iso + "T00:00:00").toLocaleDateString("en-US", {
               month: "long",
@@ -29,7 +30,7 @@ const _fmtDate = (iso) =>
 
 // ─── Step 1 — Select & Export ──────────────────────────────────────────────────
 
-function StepSelectExport({ hook }) {
+function StepSelectExport({ hook }: { hook: UseLogsManagementResult }) {
     const { deleteFromDate, setDeleteFromDate, deleteToDate, setDeleteToDate, setDeleteStep, handleExportDeleteExcel, handleExportDeleteLogs } = hook;
 
     const canContinue = Boolean(deleteFromDate && deleteToDate);
@@ -48,11 +49,11 @@ function StepSelectExport({ hook }) {
                 <div className="flex flex-wrap gap-4">
                     <div className="flex flex-col gap-1">
                         <p className="text-xs font-medium text-grey-500 dark:text-white/50">Start Date</p>
-                        <Datepicker value={deleteFromDate ? parseISO(deleteFromDate) : null} onChange={(v) => setDeleteFromDate(v ? format(v, "yyyy-MM-dd") : "")} className="w-44" />
+                        <Datepicker value={deleteFromDate ? parseISO(deleteFromDate) : null} onChange={(v) => setDeleteFromDate(v ? format(v, "yyyy-MM-dd") : "")} />
                     </div>
                     <div className="flex flex-col gap-1">
                         <p className="text-xs font-medium text-grey-500 dark:text-white/50">End Date</p>
-                        <Datepicker value={deleteToDate ? parseISO(deleteToDate) : null} onChange={(v) => setDeleteToDate(v ? format(v, "yyyy-MM-dd") : "")} minDate={deleteFromDate ? parseISO(deleteFromDate) : undefined} className="w-44" />
+                        <Datepicker value={deleteToDate ? parseISO(deleteToDate) : null} onChange={(v) => setDeleteToDate(v ? format(v, "yyyy-MM-dd") : "")} minDate={deleteFromDate ? parseISO(deleteFromDate) : undefined} />
                     </div>
                 </div>
             </div>
@@ -82,7 +83,7 @@ function StepSelectExport({ hook }) {
 
 // ─── Step 2 — Confirm Deletion ─────────────────────────────────────────────────
 
-function StepConfirmDeletion({ hook }) {
+function StepConfirmDeletion({ hook }: { hook: UseLogsManagementResult }) {
     const { deleteFromDate, deleteToDate, deleteConfirmed, setDeleteConfirmed, deleting, handleConfirmDelete, setDeleteStep } = hook;
 
     const handleGoBack = () => {
@@ -149,7 +150,7 @@ function StepConfirmDeletion({ hook }) {
 
 // ─── Step 3 — Done ─────────────────────────────────────────────────────────────
 
-function StepDone({ hook }) {
+function StepDone({ hook }: { hook: UseLogsManagementResult }) {
     const { deleteFromDate, deleteToDate, handleResetDeleteStepper } = hook;
 
     return (
@@ -181,9 +182,9 @@ function StepDone({ hook }) {
  * Delete Logging tab — 3-step stepper for exporting and permanently deleting
  * audit log DB records and server log files within a selected date range.
  *
- * @param {{ hook: object }} props - The hook object from useLogsManagement.
+ * @param props.hook - The hook object from useLogsManagement.
  */
-export default function DeleteLoggingTab({ hook }) {
+export default function DeleteLoggingTab({ hook }: { hook: UseLogsManagementResult }) {
     const { deleteStep } = hook;
 
     return (

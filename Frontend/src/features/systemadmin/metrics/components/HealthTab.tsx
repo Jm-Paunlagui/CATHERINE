@@ -1,19 +1,20 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Health tab — liveness and readiness check results.
  * Presentation only: health data comes from metrics.hook (useRequest), so this
  * component never imports httpClient (three-layer rule).
  */
 
+import type { LivenessPayload, ReadinessPayload } from "@/features/systemadmin/metrics/metrics.api";
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 import { ANIMATE_ENTER_UP, ANIM_DELAY_0, staggerDelay } from "@/assets/styles/pre-set-styles";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { PILL_BASE, getHealthLatencyStyle } from "@/features/systemadmin/metrics/metricsStyles";
 
 /**
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook }} props
+ * @param {{ hook: UseMetricsResult }} props
  */
-export default function HealthTab({ hook }) {
+export default function HealthTab({ hook }: { hook: UseMetricsResult }) {
     const { liveness, readiness, healthLoading, healthError, refetchHealth } = hook;
 
     if (healthLoading && !liveness && !readiness) {
@@ -30,10 +31,10 @@ export default function HealthTab({ hook }) {
     }
 
     // liveness/readiness are the response envelopes' `data` payloads from the hook.
-    const liveData = liveness ?? {};
+    const liveData: Partial<LivenessPayload> = liveness ?? {};
     const liveOk = liveData.alive === true;
 
-    const readyData = readiness ?? {};
+    const readyData: Partial<ReadinessPayload> = readiness ?? {};
     const readyOk = readyData.ready === true;
     const checks = readyData.checks ?? {};
 

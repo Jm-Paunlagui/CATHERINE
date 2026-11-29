@@ -1,21 +1,21 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview RED Metrics tab — per-route request rate, error rate, and duration table.
  */
 
+import type { RedRow, UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 import { useMemo } from "react";
 import { ANIMATE_ENTER_UP, ANIM_DELAY_0 } from "@/assets/styles/pre-set-styles";
 import ExportButtons from "@/components/shared/ExportButtons";
 import Pagination from "@/components/ui/Pagination";
-import Table from "@/components/ui/Table";
+import Table, { type TableColumn } from "@/components/ui/Table";
 import { usePagination } from "@/hooks/usePagination";
 import { buildPageSizeOptions, DEFAULT_PAGE_SIZE } from "@/utils/pagination";
 import { PILL_BASE, getErrorRateStyle, getLatencyStyle } from "@/features/systemadmin/metrics/metricsStyles";
 
 /**
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook }} props
+ * @param {{ hook: UseMetricsResult }} props
  */
-export default function RedMetricsTab({ hook }) {
+export default function RedMetricsTab({ hook }: { hook: UseMetricsResult }) {
     const { redRows, snapshotLoading, snapshotError, exportingRed, handleExportRed } = hook;
 
     // Client-side pagination — one row per observed route, unbounded and
@@ -38,7 +38,7 @@ export default function RedMetricsTab({ hook }) {
         return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-danger-400 text-sm">Failed to load metrics. You may not have sufficient access level, or the server is temporarily unavailable.</div>;
     }
 
-    const columns = [
+    const columns: TableColumn<RedRow>[] = [
         {
             key: "route",
             label: "Route",

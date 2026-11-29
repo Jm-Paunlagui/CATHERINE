@@ -1,7 +1,7 @@
 import type { ApexNonAxisChartSeries, ApexOptions } from "apexcharts";
 import ReactApexChart from "react-apexcharts";
 import { useTheme } from "@/contexts/theme/useTheme";
-import { chartBase } from "@/components/charts/chartBase";
+import { chartBase } from "@/utils/chartDefaults";
 
 /**
  * Donut / pie chart.

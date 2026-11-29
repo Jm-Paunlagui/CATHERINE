@@ -1,7 +1,7 @@
 import type { ApexAnnotations, ApexAxisChartSeries, ApexLegend, ApexOptions, ApexPlotOptions, ApexStroke, ApexYAxis } from "apexcharts";
 import ReactApexChart from "react-apexcharts";
 import { useTheme } from "@/contexts/theme/useTheme";
-import { chartBase } from "@/components/charts/chartBase";
+import { chartBase } from "@/utils/chartDefaults";
 
 /**
  * Line chart, optionally with a second y-axis and per-series mark types.

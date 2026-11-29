@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
@@ -24,7 +23,7 @@ import ErrorBoundary from "@/components/feedback/ErrorBoundary";
 import Button from "@/components/ui/Button";
 import { Tabs } from "@/components/ui/Tabs";
 import HealthTab from "@/features/systemadmin/metrics/components/HealthTab";
-import { METRICS_NEEDS, useMetrics } from "@/features/systemadmin/metrics/metrics.hook";
+import { METRICS_NEEDS, useMetrics, type MetricsNeed } from "@/features/systemadmin/metrics/metrics.hook";
 import useArchiveReader from "@/features/systemadmin/logsmanagement/archiveReader.hook";
 import ArchiveReaderTab from "@/features/systemadmin/logsmanagement/components/ArchiveReaderTab";
 import AuditLogsPageTab from "@/features/systemadmin/logsmanagement/components/AuditLogsPageTab";
@@ -45,7 +44,7 @@ import useLogsManagement from "@/features/systemadmin/logsmanagement/logmanageme
 // sub-tab); "audit-logs" / "retention" / "archive-reader" render no metrics
 // data at all — an empty array (NOT omitted) turns every useMetrics() fetch
 // off while those tabs are open.
-const METRICS_TAB_NEEDS = {
+const METRICS_TAB_NEEDS: Record<string, MetricsNeed[]> = {
     overview: [METRICS_NEEDS.SUMMARY, METRICS_NEEDS.ALERTS, METRICS_NEEDS.SNAPSHOT, METRICS_NEEDS.HEALTH],
     metrics: [METRICS_NEEDS.SNAPSHOT, METRICS_NEEDS.ALERTS, METRICS_NEEDS.NOTIFICATIONS],
     "audit-logs": [],
@@ -84,7 +83,7 @@ function LogsManagementView() {
      *
      * @param {string} route
      */
-    const navigateToLogs = (route) => {
+    const navigateToLogs = (route: string): void => {
         logsHook.applyEndpointFilter(route);
         setActiveTab("audit-logs");
     };
@@ -96,7 +95,7 @@ function LogsManagementView() {
      * circuits `execute()` before any HTTP call) — this always refreshes
      * whatever the active tab actually shows.
      */
-    const handleRefreshAll = () => {
+    const handleRefreshAll = (): void => {
         logsHook.triggerRefresh();
         metricsHook.refetchSnapshot();
         metricsHook.refetchSummary();
@@ -134,7 +133,7 @@ function LogsManagementView() {
             {/* View-level API error — suppressed while the trace modal is open (it renders its own) */}
             {!logsHook.logsModalOpen && <ApiErrorAlert error={logsHook.apiError} onDismiss={() => logsHook.setApiError(null)} />}
             {/* ── Tabs ─────────────────────────────────────────────────────── */}
-            <Tabs tabs={tabs} variant="pill" size="md" activeTab={activeTab} onChange={setActiveTab} />
+            <Tabs tabs={tabs} variant="pill" size="md" activeTab={activeTab} onChange={(id) => setActiveTab(String(id))} />
 
             {/* Modal lives outside the tabs so it renders on any active tab */}
             <RequestLogsModal hook={logsHook} />

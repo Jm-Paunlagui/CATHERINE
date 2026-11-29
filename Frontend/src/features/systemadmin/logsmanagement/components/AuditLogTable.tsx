@@ -1,7 +1,6 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { format, parseISO } from "date-fns";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { SearchInput } from "@/components/forms/SearchInput";
 import { Select } from "@/components/forms/Select";
 import Alert from "@/components/ui/Alert";
@@ -10,10 +9,12 @@ import Card from "@/components/ui/Card";
 import { Datepicker } from "@/components/ui/Datepicker";
 import Pagination from "@/components/ui/Pagination";
 import Skeleton from "@/components/ui/Skeleton";
-import { Table } from "@/components/ui/Table";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import Tooltip from "@/components/ui/Tooltip";
 import { copyToClipboard } from "@/utils/clipboard";
 import { buildPageSizeOptions } from "@/utils/pagination";
+import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+import type { AuditLogRow } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
 
 /** Server-side clamp — AuditLogService.getList caps pageSize at 100. Keep the
  * FE selector's ceiling at or under it; an option above it would silently
@@ -22,7 +23,7 @@ const AUDIT_LOG_MAX_PAGE_SIZE = 100;
 
 // ─── Colour maps ───────────────────────────────────────────────────────────────
 
-const METHOD_COLORS = {
+const METHOD_COLORS: Record<string, string> = {
     GET: "bg-blue-400/15 text-(--blue-foreground)",
     POST: "bg-success-400/15 text-success-400",
     PUT: "bg-warn-400/15 text-warn-400",
@@ -32,7 +33,7 @@ const METHOD_COLORS = {
 
 // Fine-grained gradient by HTTP status code.
 // 1xx=blue, 2xx=success/green (lighter→darker with code), 3xx=turquoise, 4xx=warn, 5xx=danger
-function getStatusCodeStyle(code) {
+function getStatusCodeStyle(code: unknown): string {
     const n = Number(code) || 0;
 
     if (n >= 100 && n < 200) return "bg-blue-400/15 text-(--blue-foreground)";
@@ -109,7 +110,7 @@ const COLUMNS = [
 
 // ─── Cell renderers ────────────────────────────────────────────────────────────
 
-function renderCell(row, col) {
+function renderCell(row: AuditLogRow, col: { key: string }): ReactNode {
     switch (col.key) {
         case "CREATED_AT":
             return new Date(row.CREATED_AT).toLocaleString();
@@ -133,7 +134,7 @@ function renderCell(row, col) {
             return row.USERNAME || "—";
 
         case "METHOD": {
-            const cls = METHOD_COLORS[row.METHOD] ?? "bg-grey-100/15 text-grey-500";
+            const cls = METHOD_COLORS[row.METHOD ?? ""] ?? "bg-grey-100/15 text-grey-500";
             return <span className={`inline-flex items-center text-xs font-semibold px-2 py-1 rounded-full border border-current/20 ${cls}`}>{row.METHOD}</span>;
         }
 
@@ -161,7 +162,7 @@ function renderCell(row, col) {
         }
 
         default:
-            return row[col.key] ?? "—";
+            return (row as unknown as Record<string, ReactNode>)[col.key] ?? "—";
     }
 }
 
@@ -170,9 +171,8 @@ function renderCell(row, col) {
 /**
  * Audit log table with filter bar and pagination.
  *
- * @param {{ hook: object }} props
  */
-export default function AuditLogTable({ hook }) {
+export default function AuditLogTable({ hook }: { hook: UseLogsManagementResult }) {
     const { listData, listLoading, listError, listErrorMessage, filters, page, pageSize, handleFilterChange, handlePageChange, handlePageSizeChange } = hook;
 
     const rows = listData?.data?.rows ?? [];
@@ -204,11 +204,11 @@ export default function AuditLogTable({ hook }) {
             <div className="pb-4 border-b border-grey-100 dark:border-white/10 flex gap-3 items-end">
                 <div className="flex flex-col gap-1">
                     <p className="text-xs font-medium text-grey-500 dark:text-white/50">Start Date</p>
-                    <Datepicker value={filters.fromDate ? parseISO(filters.fromDate) : null} onChange={(v) => handleFilterChange("fromDate", v ? format(v, "yyyy-MM-dd") : "")} className="w-40" />
+                    <Datepicker value={filters.fromDate ? parseISO(filters.fromDate) : null} onChange={(v) => handleFilterChange("fromDate", v ? format(v, "yyyy-MM-dd") : "")} />
                 </div>
                 <div className="flex flex-col gap-1">
                     <p className="text-xs font-medium text-grey-500 dark:text-white/50">End Date</p>
-                    <Datepicker value={filters.toDate ? parseISO(filters.toDate) : null} onChange={(v) => handleFilterChange("toDate", v ? format(v, "yyyy-MM-dd") : "")} className="w-40" />
+                    <Datepicker value={filters.toDate ? parseISO(filters.toDate) : null} onChange={(v) => handleFilterChange("toDate", v ? format(v, "yyyy-MM-dd") : "")} />
                 </div>
                 <Select label="Method" options={METHOD_OPTIONS} value={filters.method} onChange={(v) => handleFilterChange("method", v)} className="w-44" />
                 <Select label="Status" options={STATUS_OPTIONS} value={filters.statusCategory} onChange={(v) => handleFilterChange("statusCategory", v)} className="w-52" />
@@ -265,7 +265,7 @@ export default function AuditLogTable({ hook }) {
             ) : (
                 <div className="overflow-x-auto mt-4">
                     <Table
-                        columns={COLUMNS.map((col) => ({
+                        columns={COLUMNS.map((col): TableColumn<AuditLogRow & { id: string | number }> => ({
                             key: col.key,
                             label: col.label,
                             render:
@@ -284,7 +284,7 @@ export default function AuditLogTable({ hook }) {
                                       )
                                     : (row) => renderCell(row, col),
                         }))}
-                        data={rows}
+                        data={rows.map((r, i) => ({ ...r, id: r.REQUEST_ID ?? i }))}
                         stickyHeader
                         striped
                         compact

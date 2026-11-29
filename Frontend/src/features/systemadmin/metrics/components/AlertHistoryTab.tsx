@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Alert History sub-tab (Active | History toggle inside the
  * Alerts area) — offset-paginated read of GET metrics/alerts/history
@@ -7,6 +6,8 @@
  * only — all state/fetching lives in metrics.hook.js.
  */
 
+import type { AlertHistoryRow } from "@/features/systemadmin/metrics/metrics.api";
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 import { format, parseISO } from "date-fns";
 import { useMemo, useState } from "react";
 import { SearchInput } from "@/components/forms/SearchInput";
@@ -14,7 +15,7 @@ import { Select } from "@/components/forms/Select";
 import Alert from "@/components/ui/Alert";
 import { Datepicker } from "@/components/ui/Datepicker";
 import Pagination from "@/components/ui/Pagination";
-import { Table } from "@/components/ui/Table";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import { buildPageSizeOptions } from "@/utils/pagination";
 import { PILL_BASE, getAlertSeverityStyle } from "@/features/systemadmin/metrics/metricsStyles";
 
@@ -28,7 +29,7 @@ const SEVERITY_OPTIONS = [
     { value: "RESOLVED", label: "Resolved" },
 ];
 
-const TRANSITION_LABELS = {
+const TRANSITION_LABELS: Record<string, string> = {
     FIRED: "Fired",
     ESCALATED: "Escalated",
     RENOTIFIED: "Re-notified",
@@ -36,7 +37,7 @@ const TRANSITION_LABELS = {
     SUPPRESSED: "Suppressed",
 };
 
-const EMAIL_STATUS_STYLE = {
+const EMAIL_STATUS_STYLE: Record<string, string> = {
     SENT: "bg-success-400/15 text-success-400",
     FAILED: "bg-danger-400/15 text-danger-400",
     SKIPPED: "bg-warn-400/20 text-warn-400",
@@ -44,10 +45,10 @@ const EMAIL_STATUS_STYLE = {
 };
 
 /**
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook }} props
+ * @param {{ hook: UseMetricsResult }} props
  */
-export default function AlertHistoryTab({ hook }) {
-    const [expandedId, setExpandedId] = useState(null);
+export default function AlertHistoryTab({ hook }: { hook: UseMetricsResult }) {
+    const [expandedId, setExpandedId] = useState<AlertHistoryRow["ID"] | null>(null);
 
     const rows = hook.alertHistoryData?.data?.rows ?? [];
     const total = hook.alertHistoryData?.data?.total ?? 0;
@@ -62,7 +63,7 @@ export default function AlertHistoryTab({ hook }) {
         return [...new Set([...opts, hook.historyLimit])].sort((a, b) => a - b);
     }, [total, hook.historyLimit]);
 
-    const columns = [
+    const columns: TableColumn<AlertHistoryRow & { id: AlertHistoryRow["ID"] }>[] = [
         { key: "CREATED_AT", label: "Created", render: (row) => <span className="text-xs font-mono">{row.CREATED_AT ? new Date(row.CREATED_AT).toLocaleString() : "—"}</span> },
         { key: "SEVERITY", label: "Severity", render: (row) => <span className={`${PILL_BASE} ${getAlertSeverityStyle(row.SEVERITY)}`}>{row.SEVERITY}</span> },
         {
@@ -87,11 +88,11 @@ export default function AlertHistoryTab({ hook }) {
                 <Select label="Severity" options={SEVERITY_OPTIONS} value={hook.historyFilters.severity} onChange={(v) => hook.handleHistoryFilterChange("severity", v)} className="w-44" />
                 <div className="flex flex-col gap-1">
                     <p className="text-xs font-medium text-grey-500 dark:text-white/50">From</p>
-                    <Datepicker value={hook.historyFilters.from ? parseISO(hook.historyFilters.from) : null} onChange={(v) => hook.handleHistoryFilterChange("from", v ? format(v, "yyyy-MM-dd") : "")} className="w-40" />
+                    <Datepicker value={hook.historyFilters.from ? parseISO(hook.historyFilters.from) : null} onChange={(v) => hook.handleHistoryFilterChange("from", v ? format(v, "yyyy-MM-dd") : "")} />
                 </div>
                 <div className="flex flex-col gap-1">
                     <p className="text-xs font-medium text-grey-500 dark:text-white/50">To</p>
-                    <Datepicker value={hook.historyFilters.to ? parseISO(hook.historyFilters.to) : null} onChange={(v) => hook.handleHistoryFilterChange("to", v ? format(v, "yyyy-MM-dd") : "")} className="w-40" />
+                    <Datepicker value={hook.historyFilters.to ? parseISO(hook.historyFilters.to) : null} onChange={(v) => hook.handleHistoryFilterChange("to", v ? format(v, "yyyy-MM-dd") : "")} />
                 </div>
                 <div className="flex-1 min-w-55">
                     <SearchInput placeholder="Rule name…" value={hook.historyFilters.rule} onChange={(v) => hook.handleHistoryFilterChange("rule", v)} debounce={400} />

@@ -186,116 +186,116 @@ legacy file that already passed strict unchanged.
 
 ### src/features
 
-- [ ] `src/features/auth/ChangePassword.view.tsx`
-- [ ] `src/features/auth/Login.view.tsx`
-- [ ] `src/features/auth/auth.api.ts`
-- [ ] `src/features/auth/auth.hook.ts`
-- [ ] `src/features/auth/changePassword.api.ts`
-- [ ] `src/features/auth/changePassword.hook.ts`
-- [ ] `src/features/auth/roleRedirect.ts`
-- [ ] `src/features/dashboard/Dashboard.view.tsx`
-- [ ] `src/features/dashboard/dashboard.hook.ts`
-- [ ] `src/features/home/Home.view.tsx`
-- [ ] `src/features/home/components/ArchitectureSection.tsx`
-- [ ] `src/features/home/components/AttackDemoCard.tsx`
-- [ ] `src/features/home/components/BenchmarksSection.tsx`
-- [ ] `src/features/home/components/CybersecuritySection.tsx`
-- [ ] `src/features/home/components/DefenseLayerCard.tsx`
-- [ ] `src/features/home/components/FaqSection.tsx`
-- [ ] `src/features/home/components/HeroSection.tsx`
-- [ ] `src/features/home/components/IntroductionSection.tsx`
-- [ ] `src/features/home/components/LiveDemoPanel.tsx`
-- [ ] `src/features/home/components/RoadmapSection.tsx`
-- [ ] `src/features/home/components/SecurityDemoSection.tsx`
-- [ ] `src/features/home/components/StatCard.tsx`
-- [ ] `src/features/home/components/TechStackSection.tsx`
-- [ ] `src/features/home/securityDemo.api.ts`
-- [ ] `src/features/home/securityDemo.hook.ts`
-- [ ] `src/features/other/corssetup/CORSSetup.view.tsx`
-- [ ] `src/features/other/databaseconnection/DatabaseConnection.view.tsx`
-- [ ] `src/features/other/gettingstarted/GettingStarted.view.tsx`
-- [ ] `src/features/other/miraorm/MiraOrm.view.tsx`
-- [ ] `src/features/other/money/Money.view.tsx`
-- [ ] `src/features/personalize/PersonalizeModal.tsx`
-- [ ] `src/features/personalize/personalize.palettes.ts`
-- [ ] `src/features/support/architecture/architecture.hook.ts`
-- [ ] `src/features/support/changelog/Changelog.view.tsx`
-- [ ] `src/features/support/changelog/changelog.api.ts`
-- [ ] `src/features/support/changelog/changelog.hook.ts`
-- [ ] `src/features/support/changelog/components/ChangelogForm.tsx`
-- [ ] `src/features/support/changelog/components/DateJourneyNav.tsx`
-- [ ] `src/features/support/changelog/components/DateJourneyPanel.tsx`
-- [ ] `src/features/support/changelog/components/ReleaseControl.tsx`
-- [ ] `src/features/support/changelog/components/shared/ChangelogBadges.tsx`
-- [ ] `src/features/support/changelog/components/shared/changelogMeta.ts`
-- [ ] `src/features/support/devdocs/DevDocs.view.tsx`
-- [ ] `src/features/support/devdocs/components/DocIndexNav.tsx`
-- [ ] `src/features/support/devdocs/components/MarkdownDoc.tsx`
-- [ ] `src/features/support/devdocs/components/MermaidBlock.tsx`
-- [ ] `src/features/support/devdocs/devdocs.api.ts`
-- [ ] `src/features/support/devdocs/devdocs.hook.ts`
-- [ ] `src/features/support/devdocs/devdocsToc.ts`
-- [ ] `src/features/support/help/components/HelpArticleCard.tsx`
-- [ ] `src/features/support/help/components/HelpArticlePanel.tsx`
-- [ ] `src/features/support/help/components/HelpCategoryNav.tsx`
-- [ ] `src/features/support/help/components/HelpFormula.tsx`
-- [ ] `src/features/support/help/help.hook.ts`
-- [ ] `src/features/support/help/helpSearch.ts`
-- [ ] `src/features/support/help/helpTelemetry.ts`
-- [ ] `src/features/support/runtime/runtime.hook.ts`
-- [ ] `src/features/systemadmin/adminmanagement/AdminManagement.view.tsx`
-- [ ] `src/features/systemadmin/adminmanagement/adminmanagement.api.ts`
-- [ ] `src/features/systemadmin/adminmanagement/adminmanagement.hook.ts`
-- [ ] `src/features/systemadmin/adminmanagement/components/PermissionCluster.tsx`
-- [ ] `src/features/systemadmin/adminmanagement/components/PermissionFlagsFieldset.tsx`
-- [ ] `src/features/systemadmin/adminmanagement/components/RevokeAdminModal.tsx`
-- [ ] `src/features/systemadmin/adminmanagement/components/TempPasswordBadge.tsx`
-- [ ] `src/features/systemadmin/adminmanagement/components/TemporaryPasswordRecipient.tsx`
-- [ ] `src/features/systemadmin/datapurge/DataPurge.view.tsx`
-- [ ] `src/features/systemadmin/datapurge/components/BackupChainBadge.tsx`
-- [ ] `src/features/systemadmin/datapurge/components/BackupPanel.tsx`
-- [ ] `src/features/systemadmin/datapurge/components/FidelityNoticePanel.tsx`
-- [ ] `src/features/systemadmin/datapurge/components/PurgeReportPanel.tsx`
-- [ ] `src/features/systemadmin/datapurge/components/PurgeScopeSelector.tsx`
-- [ ] `src/features/systemadmin/datapurge/components/PurgeStepperModal.tsx`
-- [ ] `src/features/systemadmin/datapurge/components/RestorePanel.tsx`
-- [ ] `src/features/systemadmin/datapurge/components/TamperedRestoreAlert.tsx`
-- [ ] `src/features/systemadmin/datapurge/components/shared/purgeGroupMeta.ts`
-- [ ] `src/features/systemadmin/datapurge/datapurge.api.ts`
-- [ ] `src/features/systemadmin/datapurge/datapurge.hook.ts`
-- [ ] `src/features/systemadmin/integrity/IntegrityCenter.view.tsx`
-- [ ] `src/features/systemadmin/integrity/components/IntegrityTablePanel.tsx`
-- [ ] `src/features/systemadmin/integrity/components/ScopeFilters.tsx`
-- [ ] `src/features/systemadmin/integrity/components/shared/IntegrityBadge.tsx`
-- [ ] `src/features/systemadmin/integrity/components/shared/integrityColumns.tsx`
-- [ ] `src/features/systemadmin/integrity/integrity.api.ts`
-- [ ] `src/features/systemadmin/integrity/integrity.hook.ts`
-- [ ] `src/features/systemadmin/logsmanagement/LogsManagement.view.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/archiveReader.hook.ts`
-- [ ] `src/features/systemadmin/logsmanagement/components/ArchiveReaderTab.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/AuditLogTable.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/AuditLogsPageTab.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/AuditStatsRow.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/DeleteLoggingTab.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/DependenciesTab.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/FrontendVitalsTab.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/MetricsPageTab.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/OverviewPageTab.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/RequestLogsModal.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/SystemLogsTab.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/components/TrafficChartsSection.tsx`
-- [ ] `src/features/systemadmin/logsmanagement/logmanagement.hook.ts`
-- [ ] `src/features/systemadmin/logsmanagement/logsmanagement.api.ts`
-- [ ] `src/features/systemadmin/metrics/components/AckAlertModal.tsx`
-- [ ] `src/features/systemadmin/metrics/components/AlertHistoryTab.tsx`
-- [ ] `src/features/systemadmin/metrics/components/AlertsTab.tsx`
-- [ ] `src/features/systemadmin/metrics/components/HealthTab.tsx`
-- [ ] `src/features/systemadmin/metrics/components/NotificationStatusPanel.tsx`
-- [ ] `src/features/systemadmin/metrics/components/RedMetricsTab.tsx`
-- [ ] `src/features/systemadmin/metrics/components/SystemTab.tsx`
-- [ ] `src/features/systemadmin/metrics/metrics.api.ts`
-- [ ] `src/features/systemadmin/metrics/metrics.hook.ts`
-- [ ] `src/features/systemadmin/metrics/metricsStyles.ts`
+- [x] `src/features/auth/ChangePassword.view.tsx`
+- [x] `src/features/auth/Login.view.tsx`
+- [x] `src/features/auth/auth.api.ts`
+- [x] `src/features/auth/auth.hook.ts`
+- [x] `src/features/auth/changePassword.api.ts`
+- [x] `src/features/auth/changePassword.hook.ts`
+- [x] `src/features/auth/roleRedirect.ts`
+- [x] `src/features/dashboard/Dashboard.view.tsx`
+- [x] `src/features/dashboard/dashboard.hook.ts`
+- [x] `src/features/home/Home.view.tsx`
+- [x] `src/features/home/components/ArchitectureSection.tsx`
+- [x] `src/features/home/components/AttackDemoCard.tsx`
+- [x] `src/features/home/components/BenchmarksSection.tsx`
+- [x] `src/features/home/components/CybersecuritySection.tsx`
+- [x] `src/features/home/components/DefenseLayerCard.tsx`
+- [x] `src/features/home/components/FaqSection.tsx`
+- [x] `src/features/home/components/HeroSection.tsx`
+- [x] `src/features/home/components/IntroductionSection.tsx`
+- [x] `src/features/home/components/LiveDemoPanel.tsx`
+- [x] `src/features/home/components/RoadmapSection.tsx`
+- [x] `src/features/home/components/SecurityDemoSection.tsx`
+- [x] `src/features/home/components/StatCard.tsx`
+- [x] `src/features/home/components/TechStackSection.tsx`
+- [x] `src/features/home/securityDemo.api.ts`
+- [x] `src/features/home/securityDemo.hook.ts`
+- [x] `src/features/other/corssetup/CORSSetup.view.tsx`
+- [x] `src/features/other/databaseconnection/DatabaseConnection.view.tsx`
+- [x] `src/features/other/gettingstarted/GettingStarted.view.tsx`
+- [x] `src/features/other/miraorm/MiraOrm.view.tsx`
+- [x] `src/features/other/money/Money.view.tsx`
+- [x] `src/features/personalize/PersonalizeModal.tsx`
+- [x] `src/features/personalize/personalize.palettes.ts`
+- [x] `src/features/support/architecture/architecture.hook.ts`
+- [x] `src/features/support/changelog/Changelog.view.tsx`
+- [x] `src/features/support/changelog/changelog.api.ts`
+- [x] `src/features/support/changelog/changelog.hook.ts`
+- [x] `src/features/support/changelog/components/ChangelogForm.tsx`
+- [x] `src/features/support/changelog/components/DateJourneyNav.tsx`
+- [x] `src/features/support/changelog/components/DateJourneyPanel.tsx`
+- [x] `src/features/support/changelog/components/ReleaseControl.tsx`
+- [x] `src/features/support/changelog/components/shared/ChangelogBadges.tsx`
+- [x] `src/features/support/changelog/components/shared/changelogMeta.ts`
+- [x] `src/features/support/devdocs/DevDocs.view.tsx`
+- [x] `src/features/support/devdocs/components/DocIndexNav.tsx`
+- [x] `src/features/support/devdocs/components/MarkdownDoc.tsx`
+- [x] `src/features/support/devdocs/components/MermaidBlock.tsx`
+- [x] `src/features/support/devdocs/devdocs.api.ts`
+- [x] `src/features/support/devdocs/devdocs.hook.ts`
+- [x] `src/features/support/devdocs/devdocsToc.ts`
+- [x] `src/features/support/help/components/HelpArticleCard.tsx`
+- [x] `src/features/support/help/components/HelpArticlePanel.tsx`
+- [x] `src/features/support/help/components/HelpCategoryNav.tsx`
+- [x] `src/features/support/help/components/HelpFormula.tsx`
+- [x] `src/features/support/help/help.hook.ts`
+- [x] `src/features/support/help/helpSearch.ts`
+- [x] `src/features/support/help/helpTelemetry.ts`
+- [x] `src/features/support/runtime/runtime.hook.ts`
+- [x] `src/features/systemadmin/adminmanagement/AdminManagement.view.tsx`
+- [x] `src/features/systemadmin/adminmanagement/adminmanagement.api.ts`
+- [x] `src/features/systemadmin/adminmanagement/adminmanagement.hook.ts`
+- [x] `src/features/systemadmin/adminmanagement/components/PermissionCluster.tsx`
+- [x] `src/features/systemadmin/adminmanagement/components/PermissionFlagsFieldset.tsx`
+- [x] `src/features/systemadmin/adminmanagement/components/RevokeAdminModal.tsx`
+- [x] `src/features/systemadmin/adminmanagement/components/TempPasswordBadge.tsx`
+- [x] `src/features/systemadmin/adminmanagement/components/TemporaryPasswordRecipient.tsx`
+- [x] `src/features/systemadmin/datapurge/DataPurge.view.tsx`
+- [x] `src/features/systemadmin/datapurge/components/BackupChainBadge.tsx`
+- [x] `src/features/systemadmin/datapurge/components/BackupPanel.tsx`
+- [x] `src/features/systemadmin/datapurge/components/FidelityNoticePanel.tsx`
+- [x] `src/features/systemadmin/datapurge/components/PurgeReportPanel.tsx`
+- [x] `src/features/systemadmin/datapurge/components/PurgeScopeSelector.tsx`
+- [x] `src/features/systemadmin/datapurge/components/PurgeStepperModal.tsx`
+- [x] `src/features/systemadmin/datapurge/components/RestorePanel.tsx`
+- [x] `src/features/systemadmin/datapurge/components/TamperedRestoreAlert.tsx`
+- [x] `src/features/systemadmin/datapurge/components/shared/purgeGroupMeta.ts`
+- [x] `src/features/systemadmin/datapurge/datapurge.api.ts`
+- [x] `src/features/systemadmin/datapurge/datapurge.hook.ts`
+- [x] `src/features/systemadmin/integrity/IntegrityCenter.view.tsx`
+- [x] `src/features/systemadmin/integrity/components/IntegrityTablePanel.tsx`
+- [x] `src/features/systemadmin/integrity/components/ScopeFilters.tsx`
+- [x] `src/features/systemadmin/integrity/components/shared/IntegrityBadge.tsx`
+- [x] `src/features/systemadmin/integrity/components/shared/integrityColumns.tsx`
+- [x] `src/features/systemadmin/integrity/integrity.api.ts`
+- [x] `src/features/systemadmin/integrity/integrity.hook.ts`
+- [x] `src/features/systemadmin/logsmanagement/LogsManagement.view.tsx`
+- [x] `src/features/systemadmin/logsmanagement/archiveReader.hook.ts`
+- [x] `src/features/systemadmin/logsmanagement/components/ArchiveReaderTab.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/AuditLogTable.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/AuditLogsPageTab.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/AuditStatsRow.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/DeleteLoggingTab.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/DependenciesTab.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/FrontendVitalsTab.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/MetricsPageTab.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/OverviewPageTab.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/RequestLogsModal.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/SystemLogsTab.tsx`
+- [x] `src/features/systemadmin/logsmanagement/components/TrafficChartsSection.tsx`
+- [x] `src/features/systemadmin/logsmanagement/logmanagement.hook.ts`
+- [x] `src/features/systemadmin/logsmanagement/logsmanagement.api.ts`
+- [x] `src/features/systemadmin/metrics/components/AckAlertModal.tsx`
+- [x] `src/features/systemadmin/metrics/components/AlertHistoryTab.tsx`
+- [x] `src/features/systemadmin/metrics/components/AlertsTab.tsx`
+- [x] `src/features/systemadmin/metrics/components/HealthTab.tsx`
+- [x] `src/features/systemadmin/metrics/components/NotificationStatusPanel.tsx`
+- [x] `src/features/systemadmin/metrics/components/RedMetricsTab.tsx`
+- [x] `src/features/systemadmin/metrics/components/SystemTab.tsx`
+- [x] `src/features/systemadmin/metrics/metrics.api.ts`
+- [x] `src/features/systemadmin/metrics/metrics.hook.ts`
+- [x] `src/features/systemadmin/metrics/metricsStyles.ts`
 
 ### src/hooks
 

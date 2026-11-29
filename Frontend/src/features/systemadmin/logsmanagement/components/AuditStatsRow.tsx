@@ -1,13 +1,17 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 import { faArrowRightArrowLeft, faBug, faCircleCheck, faCircleXmark, faServer, faShield, faStopwatch, faTriangleExclamation, faUsers } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_ENTER_UP, HOVER_LIFT, staggerDelay, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
 import Alert from "@/components/ui/Alert";
 import { Skeleton } from "@/components/ui/Skeleton";
+import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+import type { AuditStats } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
+import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 
 // ─── Design token colour map (mirrors MetricCards.jsx) ───────────────────────
 
-const COLOR = {
+type ColorKey = "orange" | "purple" | "green" | "blue" | "amber" | "red";
+
+const COLOR: Record<ColorKey, { icon: string; badge: string; value: string }> = {
     orange: {
         icon: "text-(--accent-icon)",
         badge: "bg-orange-400/10 border-orange-400/20 dark:bg-orange-400/5 dark:border-orange-400/15",
@@ -42,7 +46,7 @@ const COLOR = {
 
 // ─── Primary stat definitions ─────────────────────────────────────────────────
 
-const PRIMARY_STATS = [
+const PRIMARY_STATS: { key: keyof AuditStats; label: string; icon: IconDefinition; colorKey: ColorKey }[] = [
     { key: "total", label: "Total Requests", icon: faServer, colorKey: "orange" },
     { key: "success", label: "Success (2xx)", icon: faCircleCheck, colorKey: "green" },
     { key: "redirect", label: "Redirect (3xx)", icon: faArrowRightArrowLeft, colorKey: "blue" },
@@ -52,7 +56,7 @@ const PRIMARY_STATS = [
 
 // ─── Supplemental stat definitions ───────────────────────────────────────────
 
-const SUPPLEMENTAL_STATS = [
+const SUPPLEMENTAL_STATS: { key: keyof AuditStats; label: string; icon: IconDefinition; colorKey: ColorKey; format: (v: number | string) => number | string }[] = [
     { key: "uniqueUsers", label: "Unique Users", icon: faUsers, colorKey: "purple", format: (v) => v },
     { key: "avgResponseTime", label: "Avg Response Time", icon: faStopwatch, colorKey: "blue", format: (v) => `${v} ms` },
     { key: "successRate", label: "Availability", icon: faShield, colorKey: "green", format: (v) => `${v}%` },
@@ -61,22 +65,21 @@ const SUPPLEMENTAL_STATS = [
 ];
 
 // Keys that represent a percentage ratio — default to "0.0" instead of 0 when absent.
-const RATE_KEYS = ["successRate", "clientErrorRate", "serverErrorRate"];
+const RATE_KEYS: (keyof AuditStats)[] = ["successRate", "clientErrorRate", "serverErrorRate"];
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
 /**
  * Single audit metric card — the shared MetricCard layout.
  *
- * @param {object}  props
- * @param {object}  props.icon       - FontAwesome icon definition
- * @param {string}  props.label      - Card label text
- * @param {string}  props.value      - Formatted value string
- * @param {string}  props.colorKey   - Key into the COLOR map
- * @param {number}  props.staggerIdx - Index for stagger animation delay
- * @param {boolean} props.loading    - When true renders a skeleton
+ * @param props.icon       - FontAwesome icon definition
+ * @param props.label      - Card label text
+ * @param props.value      - Formatted value
+ * @param props.colorKey   - Key into the COLOR map
+ * @param props.staggerIdx - Index for stagger animation delay
+ * @param props.loading    - When true renders a skeleton
  */
-function AuditMetricCard({ icon, label, value, colorKey, staggerIdx, loading }) {
+function AuditMetricCard({ icon, label, value, colorKey, staggerIdx, loading }: { icon: IconDefinition; label: string; value: string | number; colorKey: ColorKey; staggerIdx: number; loading: boolean }) {
     const c = COLOR[colorKey] ?? COLOR.orange;
 
     return (
@@ -97,11 +100,10 @@ function AuditMetricCard({ icon, label, value, colorKey, staggerIdx, loading }) 
 /**
  * Renders the audit statistics summary row with primary and supplemental metric cards.
  *
- * @param {{ hook: object }} props
  */
-export default function AuditStatsRow({ hook }) {
+export default function AuditStatsRow({ hook }: { hook: UseLogsManagementResult }) {
     const { statsData, statsLoading, statsError, statsErrorMessage } = hook;
-    const stats = statsData?.data ?? {};
+    const stats: AuditStats = statsData?.data ?? {};
 
     return (
         <div className="space-y-3">

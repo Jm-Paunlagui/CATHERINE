@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Range-based Tailwind color-style functions for the metrics components.
  * Mirrors the getStatusCodeStyle pattern from AuditLogTable.jsx.
@@ -7,13 +6,16 @@
  * Use pillCls() to build a full pill class. Use textCls() when only a text color is needed.
  */
 
+/** Loosely-typed numeric input — every style fn coerces with `Number()` and tolerates null/undefined. */
+type NumericInput = number | string | null | undefined;
+
 // ─── Pill helpers ─────────────────────────────────────────────────────────────
 
 /** Combine a style result with pill shape classes. */
 export const PILL_BASE = "inline-flex items-center text-xs font-semibold px-2 py-0.5 rounded-full border border-current/20";
 
 /** Extract just the text-* class from a style string (for large number displays). */
-export function textCls(style) {
+export function textCls(style: string): string {
     return style.split(" ").find((c) => c.startsWith("text-")) ?? "text-grey-700 dark:text-white/85";
 }
 
@@ -22,7 +24,7 @@ export function textCls(style) {
  * icon badge class (background + border). All class names are literal strings
  * so Tailwind JIT detects and compiles them — never construct border-* dynamically.
  */
-const _BADGE_MAP = {
+const _BADGE_MAP: Record<string, string> = {
     "text-success-300": "bg-success-300/15 border-success-300/30",
     "text-success-400": "bg-success-400/15 border-success-400/30",
     "text-success-500": "bg-success-500/15 border-success-500/30",
@@ -40,13 +42,13 @@ const _BADGE_MAP = {
  * @param {string} style - A "bg-X/opacity text-X" class string
  * @returns {string} Badge container classes safe for Tailwind JIT
  */
-export function badgeCls(style) {
+export function badgeCls(style: string): string {
     return _BADGE_MAP[textCls(style)] ?? "bg-grey-100/15 border-grey-300/30";
 }
 
 // ─── Error rate  (0.0 – 1.0 ratio) ───────────────────────────────────────────
 
-export function getErrorRateStyle(rate) {
+export function getErrorRateStyle(rate: NumericInput): string {
     const r = Number(rate) || 0;
     if (r < 0.001) return "bg-success-300/15 text-success-300";
     if (r < 0.01) return "bg-success-400/15 text-success-400";
@@ -66,7 +68,7 @@ export function getErrorRateStyle(rate) {
  * @param {number} ratio - 0.0–1.0 availability
  * @returns {string} "bg-X/opacity text-X" pill class
  */
-export function getAvailabilityStyle(ratio) {
+export function getAvailabilityStyle(ratio: NumericInput): string {
     const r = Number.isFinite(Number(ratio)) ? Number(ratio) : 1;
     if (r >= 0.999) return "bg-success-300/15 text-success-300";
     if (r >= 0.995) return "bg-success-400/15 text-success-400";
@@ -78,7 +80,7 @@ export function getAvailabilityStyle(ratio) {
 
 // ─── Response / query latency  (ms) ──────────────────────────────────────────
 
-export function getLatencyStyle(ms) {
+export function getLatencyStyle(ms: NumericInput): string {
     const n = Number(ms) || 0;
     if (n === 0) return "bg-grey-100/15 text-grey-400";
     if (n < 50) return "bg-success-300/15 text-success-300";
@@ -92,7 +94,7 @@ export function getLatencyStyle(ms) {
 
 // ─── Event-loop lag  (ms, setImmediate probe) ─────────────────────────────────
 
-export function getLagStyle(ms) {
+export function getLagStyle(ms: NumericInput): string {
     const n = Number(ms) || 0;
     if (n < 5) return "bg-success-300/15 text-success-300";
     if (n < 10) return "bg-success-400/15 text-success-400";
@@ -103,7 +105,7 @@ export function getLagStyle(ms) {
 
 // ─── Heap usage  (0 – 100 %) ─────────────────────────────────────────────────
 
-export function getHeapPctStyle(pct) {
+export function getHeapPctStyle(pct: NumericInput): string {
     const n = Number(pct) || 0;
     if (n < 40) return "bg-success-300/15 text-success-300";
     if (n < 60) return "bg-success-400/15 text-success-400";
@@ -115,7 +117,7 @@ export function getHeapPctStyle(pct) {
 
 // ─── Alert severity label ─────────────────────────────────────────────────────
 
-export function getAlertSeverityStyle(severity) {
+export function getAlertSeverityStyle(severity: unknown): string {
     switch (String(severity).toLowerCase()) {
         case "emergency":
             return "bg-danger-600/15 text-danger-600";
@@ -132,7 +134,7 @@ export function getAlertSeverityStyle(severity) {
 
 // ─── Dependency health-check probe latency  (ms) ─────────────────────────────
 
-export function getHealthLatencyStyle(ms) {
+export function getHealthLatencyStyle(ms: NumericInput): string {
     const n = Number(ms) || 0;
     if (n < 10) return "bg-success-300/15 text-success-300";
     if (n < 50) return "bg-success-400/15 text-success-400";
@@ -144,7 +146,7 @@ export function getHealthLatencyStyle(ms) {
 
 // ─── CPU delta  (ms over the last 10 s polling window) ───────────────────────
 
-export function getCpuStyle(ms) {
+export function getCpuStyle(ms: NumericInput): string {
     const n = Number(ms) || 0;
     if (n < 100) return "bg-success-300/15 text-success-300";
     if (n < 500) return "bg-success-400/15 text-success-400";
@@ -169,7 +171,7 @@ export function getCpuStyle(ms) {
  * @param {number} ratio - 0.0–1.0 utilization
  * @returns {string} "bg-X/opacity text-X" pill class
  */
-export function getPoolUtilStyle(ratio) {
+export function getPoolUtilStyle(ratio: NumericInput): string {
     const r = Number(ratio) || 0;
     if (r < 0.5) return "bg-success-300/15 text-success-300";
     if (r < 0.7) return "bg-success-400/15 text-success-400";
@@ -180,7 +182,7 @@ export function getPoolUtilStyle(ratio) {
 
 // ─── Active handles / requests count ─────────────────────────────────────────
 
-export function getHandlesStyle(count) {
+export function getHandlesStyle(count: NumericInput): string {
     const n = Number(count) || 0;
     if (n < 10) return "bg-success-400/15 text-success-400";
     if (n < 50) return "bg-success-500/15 text-success-500";

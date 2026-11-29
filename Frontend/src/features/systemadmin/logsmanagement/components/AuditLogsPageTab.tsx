@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Audit Logs page tab — "what happened?". Historical, DB-backed
  * audit data: a time-range preset selector + aggregate statistics, followed by
@@ -17,20 +16,27 @@ import { Tabs } from "@/components/ui/Tabs";
 import AuditLogTable from "@/features/systemadmin/logsmanagement/components/AuditLogTable";
 import AuditStatsRow from "@/features/systemadmin/logsmanagement/components/AuditStatsRow";
 import SystemLogsTab from "@/features/systemadmin/logsmanagement/components/SystemLogsTab";
+import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+
 
 // ─── Time-range preset helpers ──────────────────────────────────────────────────
 
-const _iso = (d) => format(d, "yyyy-MM-dd");
-const _today = () => _iso(new Date());
+const _iso = (d: Date): string => format(d, "yyyy-MM-dd");
+const _today = (): string => _iso(new Date());
 
 /** Build a preset that subtracts a unit from today. */
-const _ago = (mutate) => () => {
+const _ago = (mutate: (d: Date) => void) => (): string => {
     const d = new Date();
     mutate(d);
     return _iso(d);
 };
 
-const PRESETS = [
+interface Preset {
+    label: string;
+    getFrom: () => string;
+}
+
+const PRESETS: Preset[] = [
     { label: "1D", getFrom: _ago((d) => d.setDate(d.getDate() - 1)) },
     { label: "1W", getFrom: _ago((d) => d.setDate(d.getDate() - 7)) },
     { label: "1M", getFrom: _ago((d) => d.setMonth(d.getMonth() - 1)) },
@@ -44,7 +50,7 @@ const PRESETS = [
     { label: "ALL", getFrom: () => "2000-01-01" },
 ];
 
-const _fmtRange = (iso) =>
+const _fmtRange = (iso: string): string =>
     new Date(iso + "T00:00:00").toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
@@ -56,12 +62,12 @@ const _fmtRange = (iso) =>
  * verbatim: historical audit statistics + the filterable/paginated audit-log
  * table, both DB-backed (T_AUDIT_LOGS).
  *
- * @param {{ hook: object }} props - the useLogsManagement hook
+ * @param props.hook - the useLogsManagement hook
  */
-function UserTrafficTab({ hook }) {
+function UserTrafficTab({ hook }: { hook: UseLogsManagementResult }) {
     const [activePreset, setActivePreset] = useState("1M");
 
-    const handlePreset = (preset) => {
+    const handlePreset = (preset: Preset): void => {
         setActivePreset(preset.label);
         hook.setStatsDateRange({ fromDate: preset.getFrom(), toDate: _today() });
     };
@@ -134,9 +140,9 @@ function UserTrafficTab({ hook }) {
  * level files) and must not fire on every mount of this page regardless of
  * which sub-tab is showing.
  *
- * @param {{ hook: object }} props - the useLogsManagement hook
+ * @param props.hook - the useLogsManagement hook
  */
-export default function AuditLogsPageTab({ hook }) {
+export default function AuditLogsPageTab({ hook }: { hook: UseLogsManagementResult }) {
     const tabs = [
         { id: "user-traffic", label: "User Traffic", content: <UserTrafficTab hook={hook} /> },
         { id: "system", label: "System", content: <SystemLogsTab hook={hook} /> },

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Archive Reader tab — fully OFFLINE reader for previously
  * exported observability artifacts. Loads the audit Excel export and the
@@ -10,21 +9,24 @@
  */
 
 import { ArchiveBoxIcon, DocumentChartBarIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { SearchInput } from "@/components/forms/SearchInput";
 import { FileInput } from "@/components/forms/FileInput";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Pagination from "@/components/ui/Pagination";
 import Skeleton from "@/components/ui/Skeleton";
-import { Table } from "@/components/ui/Table";
+import { Table, type TableColumn } from "@/components/ui/Table";
+import type { IconComponent } from "@/components/ui/types";
 import Tooltip from "@/components/ui/Tooltip";
 import { buildPageSizeOptions } from "@/utils/pagination";
 import RequestLogsModal from "@/features/systemadmin/logsmanagement/components/RequestLogsModal";
+import type { ArchiveRow, UseArchiveReaderResult } from "@/features/systemadmin/logsmanagement/archiveReader.hook";
+
 
 // ─── Colour maps (aligned with AuditLogTable) ──────────────────────────────────
 
-const METHOD_COLORS = {
+const METHOD_COLORS: Record<string, string> = {
     GET: "bg-blue-400/15 text-(--blue-foreground)",
     POST: "bg-success-400/15 text-success-400",
     PUT: "bg-warn-400/15 text-warn-400",
@@ -32,7 +34,7 @@ const METHOD_COLORS = {
     DELETE: "bg-danger-400/15 text-danger-400",
 };
 
-function statusCodeStyle(code) {
+function statusCodeStyle(code: unknown): string {
     const n = Number(code) || 0;
     if (n >= 200 && n < 300) return "bg-success-400/15 text-success-400";
     if (n >= 300 && n < 400) return "bg-turquoise-400/15 text-(--turquoise-foreground)";
@@ -55,7 +57,7 @@ const COLUMNS = [
     { key: "__view", label: "" },
 ];
 
-function renderCell(row, col) {
+function renderCell(row: ArchiveRow, col: { key: string }): ReactNode {
     switch (col.key) {
         case "CREATED_AT":
             return row.CREATED_AT ? new Date(row.CREATED_AT).toLocaleString() : "—";
@@ -74,7 +76,7 @@ function renderCell(row, col) {
         case "USERNAME":
             return row.USERNAME || "—";
         case "METHOD": {
-            const cls = METHOD_COLORS[row.METHOD] ?? "bg-grey-100/15 text-grey-500";
+            const cls = METHOD_COLORS[String(row.METHOD ?? "")] ?? "bg-grey-100/15 text-grey-500";
             return <span className={`inline-flex items-center text-xs font-semibold px-2 py-1 rounded-full border border-current/20 ${cls}`}>{row.METHOD || "—"}</span>;
         }
         case "ENDPOINT": {
@@ -100,7 +102,7 @@ function renderCell(row, col) {
             return <span className={`inline-flex items-center text-xs font-semibold px-2 py-1 rounded-full border border-current/20 ${cls}`}>{row.STATUS_CODE ?? "—"}</span>;
         }
         default:
-            return row[col.key] ?? "—";
+            return (row as Record<string, ReactNode>)[col.key] ?? "—";
     }
 }
 
@@ -108,11 +110,21 @@ function renderCell(row, col) {
 
 /**
  * One artifact slot: dropzone (empty) or loaded-file summary with a clear button.
- * @param {{ icon: Function, title: string, description: string, accept: string,
- *           fileName: string, loading: boolean, error: string, summary: string,
- *           onFile: Function, onClear: Function }} props
  */
-function FileSlotCard({ icon, title, description, accept, fileName, loading, error, summary, onFile, onClear }) {
+interface FileSlotCardProps {
+    icon: IconComponent;
+    title: string;
+    description: string;
+    accept: string;
+    fileName: string;
+    loading: boolean;
+    error: string;
+    summary: string;
+    onFile: (file: File) => void;
+    onClear: () => void;
+}
+
+function FileSlotCard({ icon, title, description, accept, fileName, loading, error, summary, onFile, onClear }: FileSlotCardProps) {
     const SlotIcon = icon;
     return (
         <Card className="bg-(--bg-surface) dark:bg-(--bg-surface-2)">
@@ -148,9 +160,9 @@ function FileSlotCard({ icon, title, description, accept, fileName, loading, err
 
 /**
  * Archive Reader tab body.
- * @param {{ hook: object }} props - the useArchiveReader hook
+ * @param props.hook - the useArchiveReader hook
  */
-export default function ArchiveReaderTab({ hook }) {
+export default function ArchiveReaderTab({ hook }: { hook: UseArchiveReaderResult }) {
     const bothLoaded = hook.excelRows.length > 0 && hook.logLines.length > 0;
     // Client-side pagination over the loaded (and search-filtered) rows — all
     // of them already sit in memory, so no server clamp applies here.
@@ -207,7 +219,7 @@ export default function ArchiveReaderTab({ hook }) {
                     ) : (
                         <div className="overflow-x-auto mt-4">
                             <Table
-                                columns={COLUMNS.map((col) => ({
+                                columns={COLUMNS.map((col): TableColumn<ArchiveRow & { id: number }> => ({
                                     key: col.key,
                                     label: col.label,
                                     render:
@@ -219,7 +231,7 @@ export default function ArchiveReaderTab({ hook }) {
                                               )
                                             : (row) => renderCell(row, col),
                                 }))}
-                                data={hook.pageRows}
+                                data={hook.pageRows.map((r, i) => ({ ...r, id: i }))}
                                 stickyHeader
                                 striped
                                 compact

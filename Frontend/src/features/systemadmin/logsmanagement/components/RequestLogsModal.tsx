@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 import { faDownload } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
@@ -6,11 +5,15 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import Skeleton from "@/components/ui/Skeleton";
+import type { ReactNode } from "react";
+import type { RequestLogsModalHook, TraceRow } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 
 // ─── Log line parser ───────────────────────────────────────────────────────────
 
 // Detect the phase of a log line by its content
-function detectPhase(line) {
+type Phase = "incoming" | "complete" | "handling" | "func";
+
+function detectPhase(line: string): Phase {
     if (line.includes("[Incoming Request]")) return "incoming";
     if (line.includes("[Request Complete]")) return "complete";
     if (line.includes("[Handling Request]")) return "handling";
@@ -18,26 +21,26 @@ function detectPhase(line) {
 }
 
 // Extract the human-readable part after the last "] - " separator
-function extractMessage(line) {
+function extractMessage(line: string): string {
     const idx = line.lastIndexOf("] - ");
     return idx !== -1 ? line.slice(idx + 4) : line;
 }
 
 // Extract timestamp [YYYY-MM-DD HH:MM:SS]
-function extractTimestamp(line) {
+function extractTimestamp(line: string): string {
     const m = line.match(/\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{3})?)\]/);
-    return m ? m[1].split(" ")[1] : "";
+    return m?.[1] ? (m[1].split(" ")[1] ?? "") : "";
 }
 
 // Extract function/location [fn @ file:line]
-function extractLocation(line) {
+function extractLocation(line: string): string {
     const m = line.match(/\[([^\]]+\s@\s[^\]]+:\d+)\]/);
-    return m ? m[1] : "";
+    return m?.[1] ?? "";
 }
 
 // ─── Phase styling ─────────────────────────────────────────────────────────────
 
-const PHASE_CONFIG = {
+const PHASE_CONFIG: Record<Phase, { label: string; badge: "blue" | "cyan" | "grey" | "green"; bar: string; textColor: string }> = {
     incoming: {
         label: "Incoming",
         badge: "blue",
@@ -66,7 +69,7 @@ const PHASE_CONFIG = {
 
 // ─── Single log line ───────────────────────────────────────────────────────────
 
-function LogEntry({ line, isLast }) {
+function LogEntry({ line, isLast }: { line: string; isLast: boolean }) {
     const phase = detectPhase(line);
     const cfg = PHASE_CONFIG[phase];
     const message = extractMessage(line);
@@ -111,7 +114,7 @@ function LogEntry({ line, isLast }) {
  * @param {string} marker - e.g. "BODY"
  * @returns {string|null}
  */
-function extractMarker(line, marker) {
+function extractMarker(line: string, marker: string): string | null {
     const open = line.indexOf(`[${marker} @ `);
     if (open === -1) return null;
     const start = open + marker.length + 4;
@@ -127,7 +130,7 @@ function extractMarker(line, marker) {
 }
 
 /** First non-null marker value across all trace lines. */
-function findMarker(lines, marker) {
+function findMarker(lines: readonly string[], marker: string): string | null {
     for (const line of lines) {
         const value = extractMarker(line, marker);
         if (value) return value;
@@ -148,7 +151,7 @@ function findMarker(lines, marker) {
  * @param {string[]} lines
  * @returns {string|null}
  */
-function extractBody(lines) {
+function extractBody(lines: readonly string[]): string | null {
     const body = findMarker(lines, "BODY");
     if (!body) return null;
     const sentinels = ["req.body is undefined", "req.body is empty object"];
@@ -160,7 +163,7 @@ function extractBody(lines) {
  * @param {string[]} lines
  * @returns {{ key: string, value: string }[]|null}
  */
-function extractAuth(lines) {
+function extractAuth(lines: readonly string[]): { key: string; value: string }[] | null {
     const raw = findMarker(lines, "AUTH");
     if (!raw) return null;
     return raw
@@ -173,7 +176,7 @@ function extractAuth(lines) {
 }
 
 /** Outcome → Badge variant. `result=verified` is the only success. */
-const AUTH_RESULT_VARIANT = {
+const AUTH_RESULT_VARIANT: Record<string, "green" | "warning" | "red" | "grey"> = {
     verified: "green",
     expired: "warning",
     "not-before": "warning",
@@ -195,7 +198,7 @@ const AUTH_RESULT_VARIANT = {
  *
  * @param {{ id: string, title: string, right?: React.ReactNode, children: React.ReactNode }} props
  */
-function DetailPanel({ id, title, right, children }) {
+function DetailPanel({ id, title, right, children }: { id: string; title: string; right?: ReactNode; children: ReactNode }) {
     return (
         <div data-detail={id} className="mb-4 rounded-lg border border-(--color-card-surface-border) dark:border-white/10 overflow-hidden">
             <div className="bg-grey-50 dark:bg-white/5 p-3 border-b border-grey-100 dark:border-white/10 flex items-center justify-between gap-2">
@@ -208,12 +211,12 @@ function DetailPanel({ id, title, right, children }) {
 }
 
 /** Empty-state copy — every panel renders even when empty (see ParamsSection). */
-function EmptyNote({ children }) {
+function EmptyNote({ children }: { children: ReactNode }) {
     return <p className="p-3 text-xs text-grey-400 dark:text-white/40">{children}</p>;
 }
 
-function ParamsSection({ params }) {
-    let parsed;
+function ParamsSection({ params }: { params: string | null | undefined }) {
+    let parsed: unknown;
     if (params) {
         try {
             parsed = JSON.parse(params);
@@ -238,7 +241,7 @@ function ParamsSection({ params }) {
     );
 }
 
-function BodySection({ body, method, loading }) {
+function BodySection({ body, method, loading }: { body: string | null; method: string | null | undefined; loading: boolean }) {
     // GET/DELETE/HEAD never carry a body — say so rather than showing an empty
     // panel that reads as missing data.
     const bodyless = ["GET", "HEAD", "DELETE", "OPTIONS"].includes(String(method ?? "").toUpperCase());
@@ -270,7 +273,7 @@ function BodySection({ body, method, loading }) {
  * on screen is a replayable session. Do not "improve" this panel by adding the
  * raw cookie.
  */
-function AuthSection({ pairs, loading }) {
+function AuthSection({ pairs, loading }: { pairs: { key: string; value: string }[] | null; loading: boolean }) {
     const result = pairs?.find((p) => p.key === "result")?.value;
     const status = pairs?.find((p) => p.key === "status")?.value;
 
@@ -316,7 +319,7 @@ function AuthSection({ pairs, loading }) {
 
 // ─── Trace date helper ─────────────────────────────────────────────────────────
 
-function _traceDate(row) {
+function _traceDate(row: TraceRow | null): string {
     if (!row?.CREATED_AT) return "";
     const d = new Date(row.CREATED_AT);
     const yyyy = d.getFullYear();
@@ -331,10 +334,10 @@ function _traceDate(row) {
  * Trace modal — shows the audit log row's params and correlated
  * log-file lines (Incoming → Function functions → Request Complete).
  *
- * @param {{ hook: object, offline?: boolean }} props - `offline` hides the
- * Export Trace footer (used by the Archive Reader tab, which has no backend).
+ * @param props.hook - trace-modal slice of a hook (online or Archive Reader `modalHook`)
+ * @param props.offline - hides the Export Trace footer (Archive Reader tab has no backend).
  */
-export default function RequestLogsModal({ hook, offline = false }) {
+export default function RequestLogsModal({ hook, offline = false }: { hook: RequestLogsModalHook; offline?: boolean }) {
     const { logsModalOpen, handleCloseLogsModal, selectedRow, requestLogsData, requestLogsLoading, handleExportTrace, apiError, setApiError } = hook;
 
     const lines = requestLogsData?.data?.lines ?? [];

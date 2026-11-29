@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Frontend Vitals tab — Core Web Vitals + client-side JS errors.
  * The backend collects these via POST /api/v1/metrics/frontend but the UI never
@@ -13,19 +12,21 @@ import { ANIMATE_ENTER_UP, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { PILL_BASE } from "@/features/systemadmin/metrics/metricsStyles";
 import Button from "@/components/ui/Button";
 import Pagination from "@/components/ui/Pagination";
-import Table from "@/components/ui/Table";
+import Table, { type TableColumn } from "@/components/ui/Table";
 import { usePagination } from "@/hooks/usePagination";
 import { buildPageSizeOptions, DEFAULT_PAGE_SIZE } from "@/utils/pagination";
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
+import type { FrontendVital } from "@/features/systemadmin/metrics/metrics.api";
 
 /** Rating → display metadata (semantic colours — not the accent family). */
-const RATING = {
+const RATING: Record<string, { label: string; pill: string; text: string }> = {
     good: { label: "Good", pill: "bg-success-400/15 text-success-400", text: "text-success-400" },
     "needs-improvement": { label: "Needs work", pill: "bg-warn-400/20 text-warn-400", text: "text-warn-400" },
     poor: { label: "Poor", pill: "bg-danger-400/15 text-danger-400", text: "text-danger-400" },
 };
 
-function ratingMeta(r) {
-    return RATING[r] ?? { label: r ?? "—", pill: "bg-grey-100/15 text-grey-500", text: "text-grey-500 dark:text-white/50" };
+function ratingMeta(r: string | null | undefined): { label: string; pill: string; text: string } {
+    return RATING[r ?? ""] ?? { label: r ?? "—", pill: "bg-grey-100/15 text-grey-500", text: "text-grey-500 dark:text-white/50" };
 }
 
 /**
@@ -34,7 +35,7 @@ function ratingMeta(r) {
  * @param {number} value
  * @returns {string}
  */
-function fmtVital(name, value) {
+function fmtVital(name: string, value: number | null | undefined): string {
     if (value == null || Number.isNaN(value)) return "—";
     if (name === "CLS") return String(Math.round(value * 1000) / 1000);
     return `${Math.round(value)}ms`;
@@ -43,7 +44,7 @@ function fmtVital(name, value) {
 /**
  * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook }} props
  */
-export default function FrontendVitalsTab({ hook }) {
+export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) {
     const { vitalsSummary = [], frontendErrors = [], snapshot } = hook;
     // Memoised so a nullish snapshot.frontendVitals does not mint a fresh []
     // reference every render (which would defeat the reversedVitals useMemo below).
@@ -71,7 +72,7 @@ export default function FrontendVitalsTab({ hook }) {
         );
     }
 
-    const rawColumns = [
+    const rawColumns: TableColumn<FrontendVital & { id: number }>[] = [
         { key: "name", label: "Metric", render: (r) => <span className="font-mono text-xs text-grey-700 dark:text-grey-200">{r.name}</span> },
         { key: "value", label: "Value", render: (r) => <span className="text-sm text-grey-700 dark:text-grey-200">{fmtVital(r.name, r.value)}</span> },
         { key: "rating", label: "Rating", render: (r) => <span className={`${PILL_BASE} ${ratingMeta(r.rating).pill}`}>{ratingMeta(r.rating).label}</span> },
@@ -116,7 +117,7 @@ export default function FrontendVitalsTab({ hook }) {
                     </Button>
                     {showRaw && (
                         <div className="mt-3 space-y-3">
-                            <Table columns={rawColumns} data={rawPagination.paginatedItems.map((v, i) => ({ ...v, _id: i }))} stickyHeader striped compact />
+                            <Table columns={rawColumns} data={rawPagination.paginatedItems.map((v, i) => ({ ...v, id: i }))} stickyHeader striped compact />
                             <div className="flex justify-end">
                                 <Pagination page={rawPagination.page} totalPages={rawPagination.totalPages} onChange={rawPagination.goToPage} pageSize={rawPagination.pageSize} pageSizeOptions={rawPageSizeOptions} onPageSizeChange={rawPagination.setPageSize} />
                             </div>

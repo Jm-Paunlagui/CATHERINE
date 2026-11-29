@@ -1,17 +1,17 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview System tab — heap usage, event-loop lag, handles, and GC stats.
  */
 
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 import { ANIMATE_ENTER_UP, staggerDelay } from "@/assets/styles/pre-set-styles";
 import Card from "@/components/ui/Card";
 import Progress from "@/components/ui/Progress";
 import { PILL_BASE, getCpuStyle, getHandlesStyle, getHeapPctStyle, getLagStyle, textCls } from "@/features/systemadmin/metrics/metricsStyles";
 
 /**
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook }} props
+ * @param {{ hook: UseMetricsResult }} props
  */
-export default function SystemTab({ hook }) {
+export default function SystemTab({ hook }: { hook: UseMetricsResult }) {
     const { snapshot, snapshotLoading, snapshotError, formatBytes } = hook;
 
     if (snapshotLoading) {
@@ -63,7 +63,7 @@ export default function SystemTab({ hook }) {
                             {formatBytes(heapUsed)} / {formatBytes(heapLimit)}
                         </span>
                     </div>
-                    <Progress value={heapPct} max={100} variant={heapProgressVariant} size="md" label={`${heapPct}%`} />
+                    <Progress value={heapPct} max={100} variant={heapProgressVariant} size="md" label />
                     <p className="text-xs text-grey-400 dark:text-grey-500">
                         Committed: {formatBytes(heapTotal)} ({committedPct}% filled) &bull; RSS: {formatBytes(system.memory.rss)} &bull; External: {formatBytes(system.memory.external)}
                     </p>

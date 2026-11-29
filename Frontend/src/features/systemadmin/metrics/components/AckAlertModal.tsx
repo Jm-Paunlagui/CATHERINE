@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Acknowledge-alert confirm modal (Phase 4 — Alert
  * Acknowledgement). Small confirm with an optional note field; on confirm
@@ -6,15 +5,16 @@
  * mutation itself live in metrics.hook.js.
  */
 
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 import { Textarea } from "@/components/forms/Textarea";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 
 /**
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook }} props
+ * @param {{ hook: UseMetricsResult }} props
  */
-export default function AckAlertModal({ hook }) {
+export default function AckAlertModal({ hook }: { hook: UseMetricsResult }) {
     return (
         <Modal
             open={hook.ackModalOpen}

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Notification status panel — top of the Alerts area.
  * Shows whether server email notifications are enabled, masked recipients
@@ -7,6 +6,7 @@
  * mutations live in metrics.hook.js.
  */
 
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 import { ANIMATE_ENTER_UP, ANIM_DELAY_0 } from "@/assets/styles/pre-set-styles";
 import { Select } from "@/components/forms/Select";
 import Badge from "@/components/ui/Badge";
@@ -14,7 +14,7 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Skeleton from "@/components/ui/Skeleton";
 
-const CHANNEL_LABELS = {
+const CHANNEL_LABELS: Record<string, string> = {
     "server-critical-notification": "Critical",
     "server-dependencies-notification": "Dependencies",
     "server-red-metrics-notification": "Red Metrics",
@@ -23,7 +23,7 @@ const CHANNEL_LABELS = {
 
 const CHANNEL_OPTIONS = Object.entries(CHANNEL_LABELS).map(([value, label]) => ({ value, label }));
 
-function smtpStatusVariant(status) {
+function smtpStatusVariant(status: string | undefined): "green" | "warning" | "red" | "grey" {
     switch (status) {
         case "up":
             return "green";
@@ -37,9 +37,9 @@ function smtpStatusVariant(status) {
 }
 
 /**
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook }} props
+ * @param {{ hook: UseMetricsResult }} props
  */
-export default function NotificationStatusPanel({ hook }) {
+export default function NotificationStatusPanel({ hook }: { hook: UseMetricsResult }) {
     const status = hook.notificationStatus;
     const smtp = hook.snapshot?.dependencies?.smtp;
 
@@ -105,7 +105,7 @@ export default function NotificationStatusPanel({ hook }) {
             </div>
 
             {/* Recent sends mini-list */}
-            {status.recentSends?.length > 0 && (
+            {status.recentSends && status.recentSends.length > 0 && (
                 <div>
                     <p className="text-xs font-aumovio-bold text-grey-500 dark:text-white/50 mb-1.5 uppercase tracking-wide">Recent Sends</p>
                     <ul className="space-y-1">

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview System sub-tab — "what about the system?". Server log
  * entries by RFC 5424 level (EMERGENCY…DEBUG), sourced from the
@@ -23,18 +22,19 @@ import Card from "@/components/ui/Card";
 import { Datepicker } from "@/components/ui/Datepicker";
 import Pagination from "@/components/ui/Pagination";
 import Skeleton from "@/components/ui/Skeleton";
-import { Table } from "@/components/ui/Table";
+import { Table, type TableColumn } from "@/components/ui/Table";
 import Tooltip from "@/components/ui/Tooltip";
 import { copyToClipboard } from "@/utils/clipboard";
 import { buildPageSizeOptions } from "@/utils/pagination";
-import { SYSTEM_LOG_LEVEL_OPTIONS } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+import { SYSTEM_LOG_LEVEL_OPTIONS, type UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+import type { SystemLogRow } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
 
 /** Server-side clamp — AuditLogService.getSystemLogs caps pageSize at 200. */
 const SYSTEM_LOGS_MAX_PAGE_SIZE = 200;
 
 // ─── Level pill styling (follows AuditLogTable's getStatusCodeStyle / metricsStyles' getAlertSeverityStyle convention) ──
 
-function getLevelStyle(level) {
+function getLevelStyle(level: unknown): string {
     switch (String(level).toUpperCase()) {
         case "EMERGENCY":
         case "ALERT":
@@ -56,7 +56,7 @@ function getLevelStyle(level) {
 }
 
 /** True midnight-local YYYY-MM-DD helper — mirrors the hook's own `_today()`. */
-function _today() {
+function _today(): string {
     const d = new Date();
     const yyyy = d.getFullYear();
     const mm = String(d.getMonth() + 1).padStart(2, "0");
@@ -65,17 +65,17 @@ function _today() {
 }
 
 /** Builds a stable-enough row id for Table/expand-state keying. */
-function rowId(row, idx) {
+function rowId(row: SystemLogRow, idx: number): string {
     return `${row.ts ?? "no-ts"}::${row.requestId ?? ""}::${idx}`;
 }
 
 // ─── Component ─────────────────────────────────────────────────────────────────
 
 /**
- * @param {{ hook: object }} props - the useLogsManagement hook
+ * @param props.hook - the useLogsManagement hook
  */
-export default function SystemLogsTab({ hook }) {
-    const [expandedId, setExpandedId] = useState(null);
+export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult }) {
+    const [expandedId, setExpandedId] = useState<string | null>(null);
 
     const isToday = hook.sysDate === _today();
     const rows = hook.sysLive ? hook.sysLiveRows : (hook.systemLogsData?.data?.rows ?? []);
@@ -97,7 +97,7 @@ export default function SystemLogsTab({ hook }) {
         hook.handleSystemDateChange(_today());
     };
 
-    const columns = [
+    const columns: TableColumn<SystemLogRow & { id: string }>[] = [
         {
             key: "ts",
             label: "Time",
@@ -169,7 +169,7 @@ export default function SystemLogsTab({ hook }) {
             <div className="pb-4 border-b border-grey-100 dark:border-white/10 flex flex-wrap gap-3 items-end">
                 <div className="flex flex-col gap-1">
                     <p className="text-xs font-medium text-grey-500 dark:text-white/50">Date</p>
-                    <Datepicker value={hook.sysDate ? parseISO(hook.sysDate) : null} onChange={(v) => hook.handleSystemDateChange(v ? format(v, "yyyy-MM-dd") : _today())} className="w-40" />
+                    <Datepicker value={hook.sysDate ? parseISO(hook.sysDate) : null} onChange={(v) => hook.handleSystemDateChange(v ? format(v, "yyyy-MM-dd") : _today())} />
                 </div>
                 <Select label="Level" options={SYSTEM_LOG_LEVEL_OPTIONS} value={hook.sysLevelFilter} onChange={hook.handleSystemLevelChange} className="w-48" />
                 <div className="flex-1 min-w-55">

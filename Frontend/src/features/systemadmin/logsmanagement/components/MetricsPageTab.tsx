@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Metrics page tab — "show me the numbers". Consolidates the live
  * in-process metrics into one place with a single level of sub-tabs:
@@ -12,11 +11,11 @@ import RedMetricsTab from "@/features/systemadmin/metrics/components/RedMetricsT
 import SystemTab from "@/features/systemadmin/metrics/components/SystemTab";
 import DependenciesTab from "@/features/systemadmin/logsmanagement/components/DependenciesTab";
 import FrontendVitalsTab from "@/features/systemadmin/logsmanagement/components/FrontendVitalsTab";
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 
 /**
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook, onViewLogs?: (route: string) => void }} props
  */
-export default function MetricsPageTab({ hook, onViewLogs }) {
+export default function MetricsPageTab({ hook, onViewLogs }: { hook: UseMetricsResult; onViewLogs?: (route: string) => void }) {
     const alertCount = hook.alerts?.length ?? 0;
 
     const tabs = [

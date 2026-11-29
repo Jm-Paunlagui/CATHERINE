@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Hook for the metrics observability dashboard.
  * Manages all state, data fetching, and formatting for the metrics tabs
@@ -11,7 +10,22 @@ import { extractApiError, toast } from "@/components/ui/toast.utils";
 import { useRequest } from "@/hooks/useRequest";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
 import { exportRowsToFile } from "@/utils/excelUtils";
-import { metricsApi } from "@/features/systemadmin/metrics/metrics.api";
+import type { AuthUser } from "@/types/auth";
+import type { ApiSuccess } from "@/types/api";
+import type { ExportFormat } from "@/components/shared/ExportButtons";
+import {
+    metricsApi,
+    type AlertHistoryPayload,
+    type FrontendError,
+    type FrontendVital,
+    type LivenessPayload,
+    type MetricAlert,
+    type MetricsSnapshot,
+    type MetricsSummary,
+    type NotificationStatus,
+    type OraclePoolStats,
+    type ReadinessPayload,
+} from "@/features/systemadmin/metrics/metrics.api";
 
 /**
  * Column order for the RED metrics export.
@@ -39,7 +53,7 @@ export const RED_EXPORT_HEADER = ["Route", "Requests", "Error Rate", "p50", "p95
  * @param {number} ms
  * @returns {string}
  */
-export function formatMs(ms) {
+export function formatMs(ms: number | null | undefined): string {
     if (ms == null || isNaN(ms)) return "—";
     if (ms < 1000) return `${Math.round(ms)}ms`;
     return `${(ms / 1000).toFixed(2)}s`;
@@ -51,7 +65,7 @@ export function formatMs(ms) {
  * @param {number} bytes
  * @returns {string}
  */
-export function formatBytes(bytes) {
+export function formatBytes(bytes: number | null | undefined): string {
     if (bytes == null || isNaN(bytes)) return "—";
     if (bytes === 0) return "0 B";
     const units = ["B", "KB", "MB", "GB", "TB"];
@@ -66,7 +80,7 @@ export function formatBytes(bytes) {
  * @param {number} [decimals=1] - Decimal places (use 2 for SLO-grade availability)
  * @returns {string}
  */
-export function formatPct(ratio, decimals = 1) {
+export function formatPct(ratio: number | null | undefined, decimals = 1): string {
     if (ratio == null || isNaN(ratio)) return "—";
     return `${(ratio * 100).toFixed(decimals)}%`;
 }
@@ -80,7 +94,7 @@ export function formatPct(ratio, decimals = 1) {
  * @param {number} rate - 0.0–1.0
  * @returns {"success"|"warning"|"danger"}
  */
-export function errorRateVariant(rate) {
+export function errorRateVariant(rate: number): "success" | "warning" | "danger" {
     if (rate > 0.05) return "danger";
     if (rate > 0.01) return "warning";
     return "success";
@@ -92,7 +106,7 @@ export function errorRateVariant(rate) {
  * @param {number} ratio - 0.0–1.0
  * @returns {"success"|"warning"|"danger"}
  */
-export function availabilityVariant(ratio) {
+export function availabilityVariant(ratio: number): "success" | "warning" | "danger" {
     if (ratio >= 0.99) return "success";
     if (ratio >= 0.95) return "warning";
     return "danger";
@@ -104,7 +118,7 @@ export function availabilityVariant(ratio) {
  * @param {number} lagMs
  * @returns {"success"|"warning"|"danger"}
  */
-export function lagVariant(lagMs) {
+export function lagVariant(lagMs: number): "success" | "warning" | "danger" {
     if (lagMs >= 100) return "danger";
     if (lagMs >= 10) return "warning";
     return "success";
@@ -116,7 +130,7 @@ export function lagVariant(lagMs) {
  * @param {"warning"|"critical"|"emergency"} severity
  * @returns {"warning"|"danger"}
  */
-export function alertSeverityVariant(severity) {
+export function alertSeverityVariant(severity: string): "warning" | "danger" {
     if (severity === "emergency" || severity === "critical") return "danger";
     return "warning";
 }
@@ -131,7 +145,7 @@ export function alertSeverityVariant(severity) {
  * @param {string|null|undefined} iso
  * @returns {string}
  */
-export function formatExpiresIn(iso) {
+export function formatExpiresIn(iso: string | null | undefined): string {
     if (!iso) return "—";
     const ms = new Date(iso).getTime() - Date.now();
     if (!Number.isFinite(ms)) return "—";
@@ -145,7 +159,18 @@ export function formatExpiresIn(iso) {
  * Canonical display order for the Core Web Vitals.
  * @constant {Object.<string, number>}
  */
-const VITAL_ORDER = { LCP: 0, INP: 1, CLS: 2, FID: 3 };
+const VITAL_ORDER: Record<string, number> = { LCP: 0, INP: 1, CLS: 2, FID: 3 };
+
+/** Per-metric summary card derived from raw vitals. */
+export interface VitalSummary {
+    name: string;
+    count: number;
+    avg: number;
+    good: number;
+    needsImprovement: number;
+    poor: number;
+    rating: "good" | "needs-improvement" | "poor";
+}
 
 /**
  * Aggregate raw frontend web-vital events into per-metric summary cards.
@@ -156,8 +181,8 @@ const VITAL_ORDER = { LCP: 0, INP: 1, CLS: 2, FID: 3 };
  * @param {Array<{ name: string, value: number, rating: string }>} [vitals=[]]
  * @returns {Array<{ name: string, count: number, avg: number, good: number, needsImprovement: number, poor: number, rating: string }>}
  */
-export function buildVitalsSummary(vitals = []) {
-    const byName = new Map();
+export function buildVitalsSummary(vitals: readonly FrontendVital[] = []): VitalSummary[] {
+    const byName = new Map<string, { name: string; count: number; sum: number; good: number; needsImprovement: number; poor: number }>();
     for (const v of vitals) {
         if (!v || !v.name) continue;
         let agg = byName.get(v.name);
@@ -180,7 +205,7 @@ export function buildVitalsSummary(vitals = []) {
             needsImprovement: a.needsImprovement,
             poor: a.poor,
             // Worst rating present drives the card colour ("not blind" bias).
-            rating: a.poor > 0 ? "poor" : a.needsImprovement > 0 ? "needs-improvement" : "good",
+            rating: a.poor > 0 ? ("poor" as const) : a.needsImprovement > 0 ? ("needs-improvement" as const) : ("good" as const),
         }))
         .sort((x, y) => (VITAL_ORDER[x.name] ?? 99) - (VITAL_ORDER[y.name] ?? 99));
 }
@@ -205,62 +230,159 @@ export const METRICS_NEEDS = Object.freeze({
     NOTIFICATIONS: "notifications",
 });
 
+/** One of the dataset keys in {@link METRICS_NEEDS}. */
+export type MetricsNeed = (typeof METRICS_NEEDS)[keyof typeof METRICS_NEEDS];
+
 /** Every dataset key — the default when `useMetrics()` is called with no `needs` (back-compat). */
-const ALL_METRICS_NEEDS = Object.freeze(Object.values(METRICS_NEEDS));
+const ALL_METRICS_NEEDS: readonly MetricsNeed[] = Object.freeze(Object.values(METRICS_NEEDS));
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
 
-/**
- * @typedef {object} MetricsHook
- * @property {object|null}  snapshot         - Full metrics snapshot
- * @property {object|null}  summary          - Abbreviated summary
- * @property {Array}        alerts           - Alert evaluations array
- * @property {boolean}      snapshotLoading  - Whether snapshot is loading
- * @property {boolean}      summaryLoading   - Whether summary is loading
- * @property {boolean}      alertsLoading    - Whether alerts are loading
- * @property {Error|null}   snapshotError    - Snapshot fetch error
- * @property {Error|null}   summaryError     - Summary fetch error
- * @property {Error|null}   alertsError      - Alerts fetch error
- * @property {Function}     refetchSnapshot  - Manually refresh snapshot
- * @property {Function}     refetchSummary   - Manually refresh summary
- * @property {Function}     refetchAlerts    - Manually refresh alerts
- * @property {Array}        redRows          - RED metrics formatted for Table
- * @property {Function}     formatMs         - Duration formatter
- * @property {Function}     formatBytes      - Byte formatter
- * @property {Function}     formatPct        - Percentage formatter
- * @property {Function}     errorRateVariant - Badge variant helper for error rates
- * @property {Function}     availabilityVariant - Badge variant helper for availability
- * @property {Function}     lagVariant       - Badge variant helper for EL lag
- * @property {Function}     alertSeverityVariant - Badge variant for alert severity
- * @property {Function}     formatExpiresIn  - "Xh left" formatter for the ack-expiry badge
- * @property {number}       ackTtlHours      - Configured ALERT_ACK_TTL_HOURS (Phase 4)
- * @property {boolean}      ackModalOpen     - Whether the Acknowledge confirm modal is open
- * @property {string|null}  ackTargetKey     - alertKey the Acknowledge modal targets
- * @property {string}       ackNote          - Optional note text bound to the Acknowledge modal
- * @property {Function}     setAckNote       - Updates ackNote
- * @property {boolean}      ackLoading       - Whether an acknowledge request is in flight
- * @property {string|null}  unackLoadingKey  - alertKey currently being unacknowledged, if any
- * @property {Function}     openAckModal     - (alertKey) => void — opens the Acknowledge modal
- * @property {Function}     closeAckModal    - Closes the Acknowledge modal
- * @property {Function}     confirmAcknowledge - Confirms the acknowledge action for ackTargetKey
- * @property {Function}     unacknowledgeAlert - (alertKey) => Promise<boolean> — clears an ack
- */
+/** One RED metrics row, flattened for the Table component (slowest p95 first). */
+export interface RedRow {
+    /** Table row identity — the route. */
+    id: string;
+    route: string;
+    count: number;
+    // Raw numeric values — drive the style helpers and the export.
+    _errorRate: number;
+    _p50Raw: number;
+    _p95Raw: number;
+    _p99Raw: number;
+    _avgRaw: number;
+    /** Windowed (last 5 min) p99; null when the window is empty or absent. */
+    _p99WindowRaw: number | null;
+    windowCount: number;
+    // Formatted display strings
+    errorRateDisplay: string;
+    p50: string;
+    p95: string;
+    p99: string;
+    avg: string;
+    p99Window: string;
+}
+
+/** Alert History filter state. */
+export interface HistoryFilters {
+    severity: string;
+    rule: string;
+    from: string;
+    to: string;
+}
+
+/** Alerts area sub-tab id. */
+export type AlertsView = "active" | "history";
+
+/** Return value of {@link useMetrics}. */
+export interface UseMetricsResult {
+    snapshot: MetricsSnapshot | null;
+    summary: MetricsSummary | null;
+    alerts: MetricAlert[];
+    snapshotLoading: boolean;
+    summaryLoading: boolean;
+    alertsLoading: boolean;
+    snapshotError: Error | null;
+    summaryError: Error | null;
+    alertsError: Error | null;
+    refetchSnapshot: () => Promise<void>;
+    refetchSummary: () => Promise<void>;
+    refetchAlerts: () => Promise<void>;
+
+    // Health probes
+    liveness: LivenessPayload | null;
+    readiness: ReadinessPayload | null;
+    healthLoading: boolean;
+    healthError: Error | null;
+    refetchHealth: () => void;
+
+    // Surfaced telemetry
+    oracleDeps: Record<string, OraclePoolStats>;
+    apdex: number | null;
+    vitalsSummary: VitalSummary[];
+    frontendErrors: FrontendError[];
+
+    // Derived / formatted
+    redRows: RedRow[];
+    exportingRed: boolean;
+    handleExportRed: (format: ExportFormat) => Promise<void>;
+
+    // Formatters and helpers
+    formatMs: typeof formatMs;
+    formatBytes: typeof formatBytes;
+    formatPct: typeof formatPct;
+    errorRateVariant: typeof errorRateVariant;
+    availabilityVariant: typeof availabilityVariant;
+    lagVariant: typeof lagVariant;
+    alertSeverityVariant: typeof alertSeverityVariant;
+    formatExpiresIn: typeof formatExpiresIn;
+
+    // Current user (SUPER_ADMIN gate) — `false` when AuthMiddleware reports unauthenticated
+    currentUser: AuthUser | false | null;
+    isSuperAdmin: boolean;
+
+    // Server Email Notifications — status panel
+    notificationStatus: NotificationStatus | null;
+    notificationStatusLoading: boolean;
+    notificationStatusError: Error | null;
+    notificationStatusErrorMessage: string | null;
+    refetchNotificationStatus: () => Promise<void>;
+
+    // Server Email Notifications — test send
+    testSendChannel: string;
+    setTestSendChannel: (channel: string) => void;
+    testSendLoading: boolean;
+    sendTestNotification: () => Promise<boolean>;
+
+    // Alert History sub-tab
+    alertsView: AlertsView;
+    setAlertsView: (view: AlertsView) => void;
+    historyFilters: HistoryFilters;
+    historyPage: number;
+    historyLimit: number;
+    setHistoryLimit: (size: number) => void;
+    alertHistoryData: ApiSuccess<AlertHistoryPayload> | null;
+    alertHistoryLoading: boolean;
+    alertHistoryError: Error | null;
+    alertHistoryErrorMessage: string | null;
+    refetchAlertHistory: () => Promise<void>;
+    handleHistoryFilterChange: (field: keyof HistoryFilters, value: string) => void;
+    setHistoryPage: (page: number) => void;
+
+    // Alert Acknowledgement (Phase 4)
+    ackTtlHours: number;
+    ackModalOpen: boolean;
+    ackTargetKey: string | null;
+    ackNote: string;
+    setAckNote: (note: string) => void;
+    ackLoading: boolean;
+    unackLoadingKey: string | null;
+    openAckModal: (alertKey: string) => void;
+    closeAckModal: () => void;
+    confirmAcknowledge: () => Promise<boolean>;
+    unacknowledgeAlert: (alertKey: string) => Promise<boolean>;
+}
+
+/** Options for {@link useMetrics}. */
+export interface UseMetricsOptions {
+    /** Subset of datasets to fetch; omitted fetches everything. */
+    needs?: Iterable<MetricsNeed>;
+}
 
 /**
  * Business logic, state, and formatted data for the Metrics observability dashboard.
  * Uses useRequest with staleTime: 30_000 so each cache entry auto-expires and
  * causes a background refetch on next render cycle after 30 s.
  *
- * @param {object} [options]
- * @param {Array<string>|Set<string>} [options.needs] - Subset of `METRICS_NEEDS` datasets
+ * @param [options]
+ * @param [options.needs] - Subset of `METRICS_NEEDS` datasets
  *   to actually fetch, computed by the caller from its own active tab. Omitted (or the
  *   whole `options` argument omitted) fetches EVERYTHING — the back-compat default every
  *   pre-existing caller (and every pre-existing test calling `useMetrics()` bare) relies on.
- * @returns {MetricsHook}
+ * @returns {UseMetricsResult}
  */
-export function useMetrics(options = {}) {
+export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
     const { needs } = options;
-    const needSet = useMemo(() => new Set(needs ?? ALL_METRICS_NEEDS), [needs]);
+    const needSet = useMemo(() => new Set<MetricsNeed>(needs ?? ALL_METRICS_NEEDS), [needs]);
     const wantSnapshot = needSet.has(METRICS_NEEDS.SNAPSHOT);
     const wantSummary = needSet.has(METRICS_NEEDS.SUMMARY);
     const wantAlerts = needSet.has(METRICS_NEEDS.ALERTS);
@@ -291,7 +413,7 @@ export function useMetrics(options = {}) {
     const readiness = readyData?.data ?? null;
     const healthLoading = liveLoading || readyLoading;
     const healthError = liveError || readyError;
-    const refetchHealth = () => {
+    const refetchHealth = (): void => {
         refetchLive();
         refetchReady();
     };
@@ -306,7 +428,7 @@ export function useMetrics(options = {}) {
     );
 
     // ── Current user (SUPER_ADMIN gate on the notification test-send control) ──
-    const [currentUser, setCurrentUser] = useState(null);
+    const [currentUser, setCurrentUser] = useState<AuthUser | false | null>(null);
     useEffect(() => {
         let cancelled = false;
         AuthMiddleware.isAuth().then((u) => {
@@ -316,7 +438,7 @@ export function useMetrics(options = {}) {
             cancelled = true;
         };
     }, []);
-    const isSuperAdmin = currentUser?.role === "SUPER_ADMIN";
+    const isSuperAdmin = currentUser ? currentUser.role === "SUPER_ADMIN" : false;
 
     // ── Server Email Notifications — status panel ──
     const {
@@ -339,7 +461,7 @@ export function useMetrics(options = {}) {
      *
      * @returns {Promise<boolean>}
      */
-    const sendTestNotification = async () => {
+    const sendTestNotification = async (): Promise<boolean> => {
         if (!testSendChannel) {
             toast.error("Choose a channel first.");
             return false;
@@ -349,7 +471,7 @@ export function useMetrics(options = {}) {
             const res = await metricsApi.testSendNotification(testSendChannel);
             toast.success(res.data?.message || res.message || "Test notification sent.");
             return true;
-        } catch (err) {
+        } catch (err: unknown) {
             toast.error(extractApiError(err, "Failed to send the test notification.").message);
             return false;
         } finally {
@@ -363,8 +485,8 @@ export function useMetrics(options = {}) {
     // here (not locally in AlertsTab.jsx) so the History fetch below can be
     // gated behind actually opening the History toggle rather than firing
     // unconditionally the instant useMetrics() mounts.
-    const [alertsView, setAlertsView] = useState("active");
-    const [historyFilters, setHistoryFilters] = useState({ severity: "", rule: "", from: "", to: "" });
+    const [alertsView, setAlertsView] = useState<AlertsView>("active");
+    const [historyFilters, setHistoryFilters] = useState<HistoryFilters>({ severity: "", rule: "", from: "", to: "" });
     const [historyPage, setHistoryPage] = useState(1);
     const [historyLimit, setHistoryLimitState] = useState(25);
 
@@ -399,7 +521,7 @@ export function useMetrics(options = {}) {
      * @param {string} field - "severity" | "rule" | "from" | "to"
      * @param {string} value
      */
-    const handleHistoryFilterChange = (field, value) => {
+    const handleHistoryFilterChange = (field: keyof HistoryFilters, value: string): void => {
         setHistoryFilters((prev) => (prev[field] === value ? prev : { ...prev, [field]: value }));
         setHistoryPage(1);
     };
@@ -409,30 +531,30 @@ export function useMetrics(options = {}) {
      * so the page/limit combination never points past the new last page.
      * @param {number} size
      */
-    const setHistoryLimit = (size) => {
+    const setHistoryLimit = (size: number): void => {
         setHistoryLimitState(size);
         setHistoryPage(1);
     };
 
     // ── Alert Acknowledgement (Phase 4) ──
     const [ackModalOpen, setAckModalOpen] = useState(false);
-    const [ackTargetKey, setAckTargetKey] = useState(null);
+    const [ackTargetKey, setAckTargetKey] = useState<string | null>(null);
     const [ackNote, setAckNote] = useState("");
     const [ackLoading, setAckLoading] = useState(false);
-    const [unackLoadingKey, setUnackLoadingKey] = useState(null);
+    const [unackLoadingKey, setUnackLoadingKey] = useState<string | null>(null);
 
     /**
      * Opens the Acknowledge confirm modal for `alertKey`, resetting the note field.
      * @param {string} alertKey
      */
-    const openAckModal = (alertKey) => {
+    const openAckModal = (alertKey: string): void => {
         setAckTargetKey(alertKey);
         setAckNote("");
         setAckModalOpen(true);
     };
 
     /** Closes the Acknowledge confirm modal and resets its local state. */
-    const closeAckModal = () => {
+    const closeAckModal = (): void => {
         setAckModalOpen(false);
         setAckTargetKey(null);
         setAckNote("");
@@ -445,7 +567,7 @@ export function useMetrics(options = {}) {
      *
      * @returns {Promise<boolean>}
      */
-    const confirmAcknowledge = async () => {
+    const confirmAcknowledge = async (): Promise<boolean> => {
         if (!ackTargetKey) return false;
         setAckLoading(true);
         try {
@@ -453,7 +575,7 @@ export function useMetrics(options = {}) {
             toast.success(res.data?.message || res.message || "Alert acknowledged.");
             closeAckModal();
             return true;
-        } catch (err) {
+        } catch (err: unknown) {
             toast.error(extractApiError(err, "Failed to acknowledge the alert.").message);
             return false;
         } finally {
@@ -469,13 +591,13 @@ export function useMetrics(options = {}) {
      * @param {string} alertKey
      * @returns {Promise<boolean>}
      */
-    const unacknowledgeAlert = async (alertKey) => {
+    const unacknowledgeAlert = async (alertKey: string): Promise<boolean> => {
         setUnackLoadingKey(alertKey);
         try {
             const res = await metricsApi.unacknowledgeAlert(alertKey);
             toast.success(res.data?.message || res.message || "Acknowledgement cleared.");
             return true;
-        } catch (err) {
+        } catch (err: unknown) {
             toast.error(extractApiError(err, "Failed to clear the acknowledgement.").message);
             return false;
         } finally {
@@ -487,10 +609,11 @@ export function useMetrics(options = {}) {
     /** RED metrics flattened into rows for the Table component.
      * Sorted by p95 descending so the slowest routes appear first.
      */
-    const redRows = useMemo(() => {
+    const redRows = useMemo<RedRow[]>(() => {
         if (!snapshot?.red) return [];
         return Object.entries(snapshot.red)
             .map(([route, m]) => ({
+                id: route,
                 route,
                 count: m.count,
                 // Raw numeric values — used by getLatencyStyle / getErrorRateStyle in RedMetricsTab
@@ -504,7 +627,7 @@ export function useMetrics(options = {}) {
                 // above covers the last ~1000 requests with no time bound, so
                 // one old slow call can keep it red after the alert cleared.
                 // null when the window is empty or absent (older backend).
-                _p99WindowRaw: m.window?.count > 0 ? m.window.p99 : null,
+                _p99WindowRaw: m.window && m.window.count > 0 ? m.window.p99 : null,
                 windowCount: m.window?.count ?? 0,
                 // Formatted display strings
                 errorRateDisplay: formatPct(m.errorRate),
@@ -512,7 +635,7 @@ export function useMetrics(options = {}) {
                 p95: formatMs(m.p95),
                 p99: formatMs(m.p99),
                 avg: formatMs(m.avgMs),
-                p99Window: m.window?.count > 0 ? formatMs(m.window.p99) : "—",
+                p99Window: m.window && m.window.count > 0 ? formatMs(m.window.p99) : "—",
             }))
             .sort((a, b) => b._p95Raw - a._p95Raw);
     }, [snapshot]);
@@ -533,7 +656,7 @@ export function useMetrics(options = {}) {
      * @returns {Promise<void>}
      */
     const handleExportRed = useCallback(
-        async (format) => {
+        async (format: ExportFormat): Promise<void> => {
             if (!redRows.length) {
                 toast.warning("No route metrics to export yet. Traffic is needed to populate the table.");
                 return;
@@ -569,7 +692,7 @@ export function useMetrics(options = {}) {
                 });
 
                 toast.success(`RED metrics exported as ${format === "csv" ? "CSV" : "Excel"}.`);
-            } catch (err) {
+            } catch (err: unknown) {
                 toast.error(extractApiError(err, "Failed to export the RED metrics.").message);
             } finally {
                 setExportingRed(false);

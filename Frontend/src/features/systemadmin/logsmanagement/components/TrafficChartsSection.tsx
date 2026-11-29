@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview TrafficChartsSection — live view of how the backend handles request volume.
  *
@@ -20,6 +19,8 @@ import { AreaChart } from "@/components/charts/AreaChart";
 import { BarChart } from "@/components/charts/BarChart";
 import Card from "@/components/ui/Card";
 import Skeleton from "@/components/ui/Skeleton";
+import type { TrafficBucket } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+import type { TrafficSnapshot } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
 
 /** Maximum endpoints rendered in the per-route bar charts. */
 const MAX_ROUTES = 8;
@@ -46,7 +47,7 @@ const C = {
  * @param {string} label
  * @returns {string}
  */
-function parseMethod(label) {
+function parseMethod(label: string): string {
     return label.split(" ")[0] || "OTHER";
 }
 
@@ -55,25 +56,24 @@ function parseMethod(label) {
  * @param {string} label
  * @returns {string}
  */
-function shortenRoute(label) {
+function shortenRoute(label: string): string {
     return label.replace(/^[A-Z]+\s\/api\/v1\//, "").slice(0, MAX_LABEL_LEN) || label;
 }
 
 /** Format a count with thousands separators; "—" when nullish. */
-function fmtNum(n) {
+function fmtNum(n: number | null | undefined): string {
     return n == null ? "—" : Number(n).toLocaleString();
 }
 
 /**
  * A single compact volume tile.
  *
- * @param {object} props
- * @param {string} props.label
- * @param {string|number} props.value
- * @param {string} [props.accent] - Tailwind text-colour class for the value.
- * @param {number} [props.index]  - Stagger index for entrance animation.
+ * @param props.label
+ * @param props.value
+ * @param props.accent - Tailwind text-colour class for the value.
+ * @param props.index  - Stagger index for entrance animation.
  */
-function VolumeTile({ label, value, accent = "text-black dark:text-white", index = 0 }) {
+function VolumeTile({ label, value, accent = "text-black dark:text-white", index = 0 }: { label: string; value: string | number; accent?: string; index?: number }) {
     return (
         <div className={`rounded-xl p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm ${ANIMATE_ENTER_UP} ${staggerDelay(index)} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
             <p className="text-[11px] text-black/45 dark:text-white/40 font-aumovio mb-0.5 truncate">{label}</p>
@@ -85,12 +85,10 @@ function VolumeTile({ label, value, accent = "text-black dark:text-white", index
 /**
  * Live traffic-volume view.
  *
- * @param {object} props
- * @param {{ red: object, totals: object, rates: object } | null} props.trafficSnapshot
- * @param {Array<{ label: string, success: number, redirect: number, client: number, server: number }>} [props.trafficSeries]
- * @returns {JSX.Element}
+ * @param props.trafficSnapshot - latest `{ red, totals, rates }` or null before the first SSE frame
+ * @param props.trafficSeries - rolling per-tick delta buckets
  */
-export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [] }) {
+export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [] }: { trafficSnapshot: TrafficSnapshot | null; trafficSeries?: TrafficBucket[] }) {
     if (!trafficSnapshot) {
         // Shape mirrors the loaded layout below: a 320px traffic chart, a
         // 7-tile volume grid (grid-cols-7), then the two 300px endpoint charts.
@@ -155,7 +153,7 @@ export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [] }) {
     const hasRoutes = topRoutes.length > 0;
 
     // Method breakdown (informational sub-line under the traffic chart)
-    const methodMap = {};
+    const methodMap: Record<string, number> = {};
     for (const [r, m] of routes) {
         const meth = parseMethod(r);
         methodMap[meth] = (methodMap[meth] || 0) + m.count;

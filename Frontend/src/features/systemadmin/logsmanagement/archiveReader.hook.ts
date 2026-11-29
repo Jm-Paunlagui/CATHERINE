@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview useArchiveReader — hook for the "Archive Reader" tab.
  *
@@ -12,6 +11,7 @@
 import { useMemo, useState } from "react";
 import JSZip from "jszip";
 import { toast } from "@/components/ui/toast.utils";
+import type { RequestLogsModalHook, TraceRow } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 
 // ─── Guards (zip-bomb / wrong-file protection) ─────────────────────────────────
 
@@ -19,8 +19,49 @@ const MAX_ZIP_ENTRIES = 2000;
 const MAX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024; // 200 MB
 const DEFAULT_PAGE_SIZE = 20;
 
+/** Audit column keys the Archive Reader reads out of the Excel export. */
+export type ArchiveColumnKey = "CREATED_AT" | "REQUEST_ID" | "USERNAME" | "METHOD" | "ENDPOINT" | "STATUS_CODE" | "RESPONSE_TIME_MS" | "CLIENT_IP";
+
+/**
+ * One parsed audit row. Cells come straight out of a user-supplied workbook, so
+ * any column may be absent; present cells are scalars ("" for empty cells).
+ */
+export type ArchiveRow = Partial<Record<ArchiveColumnKey, string | number>>;
+
+/** Return value of {@link useArchiveReader}. */
+export interface UseArchiveReaderResult {
+    // Excel slot
+    excelFileName: string;
+    excelRows: ArchiveRow[];
+    excelLoading: boolean;
+    excelError: string;
+    handleExcelFile: (file: File | null | undefined) => Promise<void>;
+    clearExcel: () => void;
+    // ZIP slot
+    zipFileName: string;
+    logLines: string[];
+    zipFileCount: number;
+    zipLoading: boolean;
+    zipError: string;
+    handleZipFile: (file: File | null | undefined) => Promise<void>;
+    clearZip: () => void;
+    // Table
+    search: string;
+    handleSearchChange: (value: string) => void;
+    page: number;
+    setPage: (page: number) => void;
+    pageSize: number;
+    setPageSize: (size: number) => void;
+    totalPages: number;
+    pageRows: ArchiveRow[];
+    filteredCount: number;
+    handleViewRow: (row: ArchiveRow) => void;
+    // Modal
+    modalHook: RequestLogsModalHook;
+}
+
 /** Column headers exactly as written by AuditLogService.exportToExcel. */
-const EXCEL_HEADER_TO_KEY = {
+const EXCEL_HEADER_TO_KEY: Record<string, ArchiveColumnKey> = {
     "Date": "CREATED_AT",
     "Request ID": "REQUEST_ID",
     "Username": "USERNAME",
@@ -38,7 +79,7 @@ const EXCEL_HEADER_TO_KEY = {
  * @param {ArrayBuffer} buf
  * @returns {boolean}
  */
-export function hasZipMagic(buf) {
+export function hasZipMagic(buf: ArrayBuffer): boolean {
     const b = new Uint8Array(buf.slice(0, 4));
     return b.length === 4 && b[0] === 0x50 && b[1] === 0x4b && b[2] === 0x03 && b[3] === 0x04;
 }
@@ -49,7 +90,7 @@ export function hasZipMagic(buf) {
  * @param {string} line
  * @returns {number}
  */
-export function phaseRank(line) {
+export function phaseRank(line: string): number {
     if (line.includes("[Incoming Request]")) return 0;
     if (line.includes("[Request Complete]")) return 2;
     return 1;
@@ -65,7 +106,7 @@ const TS_RE = /\[(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}(?:\.\d{3})?)\]/;
  * @param {string} requestId
  * @returns {string[]}
  */
-export function buildTrace(allLines, requestId) {
+export function buildTrace(allLines: readonly string[], requestId: string | null | undefined): string[] {
     if (!requestId) return [];
     const token = `[${requestId}]`;
     const matched = allLines.filter((l) => l.includes(token));
@@ -86,16 +127,16 @@ export function buildTrace(allLines, requestId) {
  * @returns {object} hook surface — Excel slot state, ZIP slot state, filtered
  * paginated rows, and a RequestLogsModal-compatible sub-object (`modalHook`).
  */
-export default function useArchiveReader() {
+export default function useArchiveReader(): UseArchiveReaderResult {
     // Excel slot
     const [excelFileName, setExcelFileName] = useState("");
-    const [excelRows, setExcelRows] = useState([]);
+    const [excelRows, setExcelRows] = useState<ArchiveRow[]>([]);
     const [excelLoading, setExcelLoading] = useState(false);
     const [excelError, setExcelError] = useState("");
 
     // ZIP slot
     const [zipFileName, setZipFileName] = useState("");
-    const [logLines, setLogLines] = useState([]);
+    const [logLines, setLogLines] = useState<string[]>([]);
     const [zipFileCount, setZipFileCount] = useState(0);
     const [zipLoading, setZipLoading] = useState(false);
     const [zipError, setZipError] = useState("");
@@ -107,14 +148,14 @@ export default function useArchiveReader() {
 
     // Trace modal state
     const [logsModalOpen, setLogsModalOpen] = useState(false);
-    const [selectedRow, setSelectedRow] = useState(null);
-    const [traceLines, setTraceLines] = useState([]);
+    const [selectedRow, setSelectedRow] = useState<TraceRow | null>(null);
+    const [traceLines, setTraceLines] = useState<string[]>([]);
 
     /**
      * Parse the audit Excel export (sheet "Audit Records") in the browser.
      * @param {File} file
      */
-    const handleExcelFile = async (file) => {
+    const handleExcelFile = async (file: File | null | undefined): Promise<void> => {
         if (!file) return;
         setExcelLoading(true);
         setExcelError("");
@@ -132,7 +173,7 @@ export default function useArchiveReader() {
 
             // Map header row → column keys
             const headerRow = sheet.getRow(1);
-            const colKeys = {};
+            const colKeys: Record<number, ArchiveColumnKey> = {};
             headerRow.eachCell((cell, colNumber) => {
                 const key = EXCEL_HEADER_TO_KEY[String(cell.value ?? "").trim()];
                 if (key) colKeys[colNumber] = key;
@@ -141,17 +182,18 @@ export default function useArchiveReader() {
                 throw new Error("No recognised audit columns found in the first row.");
             }
 
-            const rows = [];
+            const rows: ArchiveRow[] = [];
             sheet.eachRow((row, rowNumber) => {
                 if (rowNumber === 1) return; // header
-                const obj = {};
+                const obj: ArchiveRow = {};
                 row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                     const key = colKeys[colNumber];
                     if (!key) return;
-                    let v = cell.value;
+                    let v: unknown = cell.value;
                     if (v instanceof Date) v = v.toISOString();
                     else if (v && typeof v === "object" && "text" in v) v = v.text;
-                    obj[key] = v ?? "";
+                    // Workbook cells are untrusted/unschematised; scalars are what the export writes.
+                    obj[key] = (v ?? "") as string | number;
                 });
                 rows.push(obj);
             });
@@ -160,8 +202,8 @@ export default function useArchiveReader() {
             setExcelFileName(file.name);
             setPage(1);
             toast.success(`Loaded ${rows.length} audit record(s) from ${file.name}.`);
-        } catch (err) {
-            const msg = err?.message || "Failed to read the Excel file.";
+        } catch (err: unknown) {
+            const msg = (err instanceof Error ? err.message : "") || "Failed to read the Excel file.";
             setExcelError(msg);
             setExcelFileName("");
             toast.error(msg);
@@ -176,7 +218,7 @@ export default function useArchiveReader() {
      * and .log-only reads. Rejects Office documents (contain [Content_Types].xml).
      * @param {File} file
      */
-    const handleZipFile = async (file) => {
+    const handleZipFile = async (file: File | null | undefined): Promise<void> => {
         if (!file) return;
         setZipLoading(true);
         setZipError("");
@@ -222,8 +264,8 @@ export default function useArchiveReader() {
             setZipFileCount(logEntries.length);
             setZipFileName(file.name);
             toast.success(`Loaded ${lines.length} log line(s) from ${logEntries.length} file(s).`);
-        } catch (err) {
-            const msg = err?.message || "Failed to read the ZIP file.";
+        } catch (err: unknown) {
+            const msg = (err instanceof Error ? err.message : "") || "Failed to read the ZIP file.";
             setZipError(msg);
             setZipFileName("");
             toast.error(msg);
@@ -274,32 +316,33 @@ export default function useArchiveReader() {
      * server clamp applies.
      * @param {number} size
      */
-    const setPageSize = (size) => {
+    const setPageSize = (size: number): void => {
         setPageSizeState(size);
         setPage(1);
     };
 
     /** Open the trace modal for an audit row — scans the loaded log lines. */
-    const handleViewRow = (row) => {
-        setSelectedRow(row);
-        setTraceLines(buildTrace(logLines, row?.REQUEST_ID));
+    const handleViewRow = (row: ArchiveRow): void => {
+        // Archive rows are a sparse view of the same columns; the modal tolerates absent cells.
+        setSelectedRow(row as TraceRow);
+        setTraceLines(buildTrace(logLines, row?.REQUEST_ID ? String(row.REQUEST_ID) : null));
         setLogsModalOpen(true);
     };
 
-    const handleCloseLogsModal = () => {
+    const handleCloseLogsModal = (): void => {
         setLogsModalOpen(false);
         setSelectedRow(null);
         setTraceLines([]);
     };
 
     /** Update the search box and reset pagination. */
-    const handleSearchChange = (v) => {
+    const handleSearchChange = (v: string): void => {
         setSearch(v);
         setPage(1);
     };
 
     // RequestLogsModal-compatible hook-shaped object (offline: no export, no API).
-    const modalHook = {
+    const modalHook: RequestLogsModalHook = {
         logsModalOpen,
         handleCloseLogsModal,
         selectedRow,

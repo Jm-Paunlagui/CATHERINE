@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Overview page tab — "is the system healthy right now?".
  * The operator's first screen: an alert/health banner, the Four Golden Signals
@@ -13,13 +12,14 @@ import { ANIMATE_ENTER_UP, HOVER_LIFT, TRANSITION_SPRING, staggerDelay } from "@
 import Badge from "@/components/ui/Badge";
 import { PILL_BASE, badgeCls, getAvailabilityStyle, getErrorRateStyle, getHeapPctStyle, getLagStyle, getLatencyStyle, textCls } from "@/features/systemadmin/metrics/metricsStyles";
 import TrafficChartsSection from "@/features/systemadmin/logsmanagement/components/TrafficChartsSection";
+import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 
 const BADGE_BLUE = "bg-blue-400/10 border-blue-400/20 dark:bg-blue-400/5 dark:border-blue-400/15";
 
 /**
- * @param {{ metricsHook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook, logsHook: object }} props
  */
-export default function OverviewPageTab({ metricsHook, logsHook }) {
+export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook: UseMetricsResult; logsHook: UseLogsManagementResult }) {
     const { summary, summaryLoading, alerts, formatPct, formatMs, apdex, liveness, readiness } = metricsHook;
     const { trafficSnapshot, trafficSeries, isLive } = logsHook;
 
@@ -49,8 +49,9 @@ export default function OverviewPageTab({ metricsHook, logsHook }) {
     const totalReqs = totals.requestsTotal ?? 0;
     const apdexVal = totals.apdex ?? apdex;
     const elLag = sys.eventLoopLag ?? 0;
-    const heapPct = sys.heapLimitMb ? (sys.heapUsedMb / sys.heapLimitMb) * 100 : 0;
-    const worst = summary?.topSlowRoutes?.[0] ?? null;
+    const heapPct = sys.heapLimitMb ? ((sys.heapUsedMb ?? 0) / sys.heapLimitMb) * 100 : 0;
+    const topSlowRoutes = summary?.topSlowRoutes ?? [];
+    const worst = topSlowRoutes[0] ?? null;
     const worstP95 = worst?.p95 ?? 0;
     const reqPerSec = trafficSnapshot?.rates?.reqPerSec;
 
@@ -115,7 +116,7 @@ export default function OverviewPageTab({ metricsHook, logsHook }) {
             {/* ── Health + Apdex + Availability banner ───────────────────────── */}
             <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-grey-50 dark:bg-(--bg-surface-2) border border-grey-200 dark:border-white/10">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
-                    <Badge variant={healthVariant} size="lg">
+                    <Badge variant={healthVariant} size="md">
                         {healthLabel}
                     </Badge>
                     <span className="text-sm text-grey-600 dark:text-grey-300 truncate">{alertCount === 0 ? "All systems nominal — no active alerts." : `${alertCount} active alert${alertCount > 1 ? "s" : ""}. See the Metrics ▸ Alerts tab.`}</span>
@@ -170,11 +171,11 @@ export default function OverviewPageTab({ metricsHook, logsHook }) {
             </section>
 
             {/* ── Top slow routes ────────────────────────────────────────────── */}
-            {summary?.topSlowRoutes?.length > 0 && (
+            {topSlowRoutes.length > 0 && (
                 <div>
                     <h2 className="text-sm font-semibold text-grey-700 dark:text-grey-300 mb-3">Top 5 Slowest Routes (p95)</h2>
                     <div className="space-y-2">
-                        {summary.topSlowRoutes.map((r, i) => (
+                        {topSlowRoutes.map((r, i) => (
                             <div key={r.route} className={`flex items-center justify-between p-4 rounded-xl bg-grey-50 dark:bg-white/5 border border-(--color-card-surface-border) dark:border-white/10 ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                                 <span className="text-sm font-mono text-grey-700 dark:text-grey-300 truncate max-w-xs">{r.route}</span>
                                 <div className="flex items-center gap-3 shrink-0 ml-3">

@@ -1,13 +1,14 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Alerts tab — triggered alert rule evaluations.
  */
 
+import type { MetricAlert } from "@/features/systemadmin/metrics/metrics.api";
+import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 import { useMemo } from "react";
 import { ANIMATE_ENTER_UP, ANIM_DELAY_0 } from "@/assets/styles/pre-set-styles";
 import Button from "@/components/ui/Button";
 import Pagination from "@/components/ui/Pagination";
-import Table from "@/components/ui/Table";
+import Table, { type TableColumn } from "@/components/ui/Table";
 import { Tabs } from "@/components/ui/Tabs";
 import { usePagination } from "@/hooks/usePagination";
 import { buildPageSizeOptions, DEFAULT_PAGE_SIZE } from "@/utils/pagination";
@@ -21,9 +22,9 @@ import NotificationStatusPanel from "@/features/systemadmin/metrics/components/N
  * verbatim into its own sub-component so it can sit alongside AlertHistoryTab
  * inside the nested Active | History Tabs below.
  *
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook, onViewLogs?: (route: string) => void }} props
+ * @param {{ hook: UseMetricsResult, onViewLogs?: (route: string) => void }} props
  */
-function ActiveAlertsTab({ hook, onViewLogs }) {
+function ActiveAlertsTab({ hook, onViewLogs }: { hook: UseMetricsResult; onViewLogs?: (route: string) => void }) {
     const { alerts, alertsLoading, alertsError, refetchAlerts, formatPct, formatMs } = hook;
 
     // Client-side pagination — traffic-driven and unbounded (one row per
@@ -45,7 +46,7 @@ function ActiveAlertsTab({ hook, onViewLogs }) {
         return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-danger-400 text-sm">Failed to load alert evaluations.</div>;
     }
 
-    const columns = [
+    const columns: TableColumn<MetricAlert & { id: number }>[] = [
         {
             key: "severity",
             label: "Severity",
@@ -117,7 +118,7 @@ function ActiveAlertsTab({ hook, onViewLogs }) {
                         </Button>
                     )}
                     {row.route && onViewLogs && (
-                        <Button variant="ghost" size="sm" onClick={() => onViewLogs(row.route)}>
+                        <Button variant="ghost" size="sm" onClick={() => onViewLogs(row.route ?? "")}>
                             View Logs
                         </Button>
                     )}
@@ -144,7 +145,7 @@ function ActiveAlertsTab({ hook, onViewLogs }) {
                 </div>
             ) : (
                 <>
-                    <Table columns={columns} data={pagination.paginatedItems.map((a, i) => ({ ...a, _id: i }))} stickyHeader striped compact />
+                    <Table columns={columns} data={pagination.paginatedItems.map((a, i) => ({ ...a, id: i }))} stickyHeader striped compact />
                     <div className="flex justify-end">
                         <Pagination page={pagination.page} totalPages={pagination.totalPages} onChange={pagination.goToPage} pageSize={pagination.pageSize} pageSizeOptions={pageSizeOptions} onPageSizeChange={pagination.setPageSize} />
                     </div>
@@ -163,11 +164,11 @@ function ActiveAlertsTab({ hook, onViewLogs }) {
  * History sub-tab's fetch can be gated behind actually opening it instead of
  * firing unconditionally the instant this feature's hook mounts.
  *
- * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook, onViewLogs?: (route: string) => void }} props
+ * @param {{ hook: UseMetricsResult, onViewLogs?: (route: string) => void }} props
  * @param {function} [props.onViewLogs] - Pivot callback: jump to the Audit Logs tab
  *   pre-filtered to a route. Rendered as a "View Logs" action on route-scoped alerts.
  */
-export default function AlertsTab({ hook, onViewLogs }) {
+export default function AlertsTab({ hook, onViewLogs }: { hook: UseMetricsResult; onViewLogs?: (route: string) => void }) {
     const tabs = [
         { id: "active", label: "Active", content: <ActiveAlertsTab hook={hook} onViewLogs={onViewLogs} /> },
         { id: "history", label: "History", content: <AlertHistoryTab hook={hook} /> },
@@ -184,7 +185,7 @@ export default function AlertsTab({ hook, onViewLogs }) {
 
 // ─── Fallback descriptions ─────────────────────────────────────────────────────
 
-const RULE_DESCRIPTIONS = {
+const RULE_DESCRIPTIONS: Record<string, string> = {
     HIGH_ERROR_RATE: "Server-error rate (5xx) over the last 5 minutes exceeds threshold, once at least 50 requests were serviced",
     HIGH_LATENCY: "Route p99 latency over the last 5 minutes exceeds 5 000ms (170 000ms on bulk upload/export routes), once the route has at least 20 requests in that window",
     HIGH_HEAP: "Heap usage exceeds the V8 limit threshold",
