@@ -39,6 +39,15 @@ const NESTED_RELATIVE_REQUIRE = /\brequire\((["'])(\.{1,2}\/[^"']*)\1\)/g;
 // Static `import … from "./x"` / `export … from "./x"` / `import "./x"` specifiers.
 const STATIC_IMPORT = /^\s*(?:import|export)\b[^;]*?\bfrom\s+["'](\.{1,2}\/[^"']+)["']|^\s*import\s+["'](\.{1,2}\/[^"']+)["']/gms;
 
+// Windows paths are case-insensitive and the drive letter's case depends on how the shell
+// was opened (d:\ vs D:\), so native paths are compared case-insensitively there.
+const pathKey = (p: string) => (process.platform === "win32" ? p.toLowerCase() : p);
+
+const isUnder = (file: string, root: string) =>
+    process.platform === "win32"
+        ? file.toLowerCase().startsWith((root + path.sep).toLowerCase())
+        : file.startsWith(root + path.sep);
+
 const isWrapper = (f: string) => /[\\/]oracle-mongo-wrapper[\\/]/.test(f);
 const isComment = (line: string) => /^\s*(\*|\/\/|\/\*)/.test(line);
 
@@ -65,9 +74,9 @@ function srcGraph(srcRoot: string): Map<string, Set<string>> {
                 const code = fs.readFileSync(p, "utf8");
                 for (const m of code.matchAll(STATIC_IMPORT)) {
                     const r = resolveSpec(p, m[1] ?? m[2]);
-                    if (r) deps.add(r);
+                    if (r) deps.add(pathKey(r));
                 }
-                graph!.set(p, deps);
+                graph!.set(pathKey(p), deps);
             }
         }
     };
@@ -77,7 +86,8 @@ function srcGraph(srcRoot: string): Map<string, Set<string>> {
 
 function reaches(g: Map<string, Set<string>>, from: string, to: string): boolean {
     const seen = new Set<string>();
-    const stack = [from];
+    to = pathKey(to);
+    const stack = [pathKey(from)];
     while (stack.length) {
         const x = stack.pop()!;
         if (x === to) return true;
@@ -168,10 +178,15 @@ export function requireToImport(): Plugin {
             srcRoot = path.join(cfg.root, "src");
         },
         transform(code, id) {
-            const file = id.split("?")[0];
+            // Vite ids use forward slashes on every OS ("D:/x/src/a.ts" on Windows), while
+            // srcRoot and the src graph come from path.join/resolve (native separators,
+            // backslashes on Windows). Normalise the id to the native form so the src check
+            // and the cycle lookup in transformSrc match on Windows too; without it no src
+            // file was transformed there and lazy requires loaded a second module instance.
+            const file = path.normalize(id.split("?")[0]);
             if (!file.endsWith(".ts") || isWrapper(file) || !code.includes("require(")) return null;
             let out: string | null = null;
-            if (srcRoot && file.startsWith(srcRoot + path.sep)) out = transformSrc(code, file, srcRoot);
+            if (srcRoot && isUnder(file, srcRoot)) out = transformSrc(code, file, srcRoot);
             else if (/[\\/]test[\\/]/.test(file)) out = transformTest(code);
             return out && out !== code ? { code: out, map: null } : null;
         },
