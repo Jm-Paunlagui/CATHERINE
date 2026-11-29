@@ -89,3 +89,19 @@ the feature brief pattern = contracts list + rules + verification + "edit only y
 _(appended below by the orchestrator if the reviewers' partial reports arrived before stop)_
 
 - Checkpoint at stop: tsc errors=0, test/e2e files still marked=23. If tsc>0, the in-progress U9 file(s) need finishing or re-marking.
+
+### G1 security (partial; no Critical/High; `bun audit` 0 vulns)
+- **M1 fix first:** `build/verify-export.ts` reads `NEXT_PUBLIC_API_BASE_URL` from its own process env (Bun loads `.env`, not `.env.production`) → prod CSP `connect-src` can be the dev origin (current out/ = `http://localhost:2108`). Fix: `NODE_ENV=production bun --env-file=.env.production build/verify-export.ts`, or have next.config write the origin to `out/.csp-origin`.
+- **M2:** `ClientErrorResponses.tsx` ~3159/3251 skip `signout()` when `NEXT_PUBLIC_ENV=development` (shipped in .env.example) — also require `NODE_ENV !== "production"` (pre-existing).
+- **L1:** `splitLocalePath("/de//evil.com/")` → `//evil.com`; LocaleSwitcher `hrefForLocale` → `window.location.assign` off-origin. Collapse leading slashes; reject `//` in hrefForLocale.
+- **L2:** `lib/navigation/state.ts` never clears on read (stale `_serverError` on back/forward). **L3:** validate `user_display` from storage (type guard).
+- Info: vm-browserify `eval` survives in a chunk (extend verify-export guard); useSessionWarning fallback nearly always hard-reloads.
+- Not reached: global-not-found in depth, `_serverError` rendering, cast sweep outside auth/datapurge, MarkdownDoc `safe` href, useOutageRedirect, metadata injection, IIS `//` collapsing.
+
+### G2 App Router QA (partial)
+- **Medium:** 404 page fires `csrf/token` (ClientErrorResponses imports AuthMiddleware → HttpClient singleton → `_initCsrf()` in constructor). Make CSRF init lazy.
+- **Medium:** 404 `document.title` reverts to English (static `metadata.title` in global-not-found wins over the effect). Render a React 19 `<title>` in NotFoundScreen; drop static title. Current unit test is a false green (JSDOM).
+- Low: LoadingScreen `Math.random()` first phrase changes on hydration; canonical/hreflang relative (no metadataBase — fine if intranet); error pages lack robots noindex.
+- Info: LoadingScreen/outage copy English under /de/ (text-extraction follow-up); (root) layout lacks icons; ThemeProvider/LayoutProvider only prerender-safe because they sit under the Suspense bailout — pin with a test.
+- Verified OK: build all SSG, 28 pages × 3 locales, lang/titles/hreflang, no hydration warnings, boot redirect keeps locale, prefetch on hover only (HEAD + .txt 200), locale switch keeps query, `/` language redirect, 404 German body + no chrome.
+- Coverage gaps for the test owner: built-`out/` assertions, Playwright against `out/` (hydration, 404 title + no API calls, /de boot redirect, prefetch, LocaleSwitcher, root redirect), `lib/navigation/hard.ts` unit tests, Suspense-bailout pin, deterministic LoadingScreen.
