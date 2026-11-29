@@ -105,3 +105,8 @@ _(appended below by the orchestrator if the reviewers' partial reports arrived b
 - Info: LoadingScreen/outage copy English under /de/ (text-extraction follow-up); (root) layout lacks icons; ThemeProvider/LayoutProvider only prerender-safe because they sit under the Suspense bailout — pin with a test.
 - Verified OK: build all SSG, 28 pages × 3 locales, lang/titles/hreflang, no hydration warnings, boot redirect keeps locale, prefetch on hover only (HEAD + .txt 200), locale switch keeps query, `/` language redirect, 404 German body + no chrome.
 - Coverage gaps for the test owner: built-`out/` assertions, Playwright against `out/` (hydration, 404 title + no API calls, /de boot redirect, prefetch, LocaleSwitcher, root redirect), `lib/navigation/hard.ts` unit tests, Suspense-bailout pin, deterministic LoadingScreen.
+
+### U9 stop report
+- 38/61 test+e2e files typed (helpers, chaos, integration, perf, security, many unit/components); 23 still marked (list: `grep -rl "@ts-nocheck — TS-MIGRATION" Frontend/test Frontend/e2e`). New helpers: `test/helpers/present.ts`, `test/helpers/domRects.ts`. `contract.ts` ok()/fail() now return ApiSuccess/ApiErrorEnvelope.
+- Full vitest + eslint NOT re-run after U9 edits — run both first when resuming. Part B regression tests not started. ts-migration.md test lines not ticked.
+- Decide: CSRF 403 bodies carry a string `code` (HttpClient.ts:57-69) that ApiErrorEnvelope (number code) does not model — add a CsrfErrorEnvelope type?
