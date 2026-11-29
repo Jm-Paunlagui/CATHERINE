@@ -9,7 +9,7 @@ import UserModel from "../../../../src/models/user.model";
 import demo from "../../../../src/models/demo/demoStore";
 import { fake } from "../../helpers/modelsWrapperFake";
 
-vi.mock("../../../../src/utils/oracle-mongo-wrapper", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
+vi.mock("../../../../src/config/db", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
 
 const mkUser = (over: Record<string, unknown> = {}) => ({
     ID: 1, USERNAME: "zed", PASSWORD: "h", FIRST_NAME: null, LAST_NAME: null, EMAIL: null,

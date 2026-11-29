@@ -16,9 +16,9 @@
  * No database: a recording connection captures the SQL and execute options.
  */
 
-const { QueryBuilder } = require("../../../../src/utils/oracle-mongo-wrapper/core/QueryBuilder");
-const { OracleCollection } = require("../../../../src/utils/oracle-mongo-wrapper/core/OracleCollection");
-const { parseUpdate } = require("../../../../src/utils/oracle-mongo-wrapper/parsers/updateParser");
+const { QueryBuilder } = require("@paunlagui/mira");
+const { OracleCollection } = require("@paunlagui/mira");
+const { parseUpdate } = require("@paunlagui/mira");
 
 /** A connection that records every execute() and returns a canned result. */
 function recordingConn() {

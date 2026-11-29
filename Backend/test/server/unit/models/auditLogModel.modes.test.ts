@@ -8,7 +8,7 @@
 
 import type { AuditRecord } from "../../../../src/models/audit.log.model";
 
-vi.mock("../../../../src/utils/oracle-mongo-wrapper", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
+vi.mock("../../../../src/config/db", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
 
 // The shared setup file can load audit.log.model before this file's vi.mock is
 // registered, so load fresh instances (bound to the fake wrapper) explicitly.

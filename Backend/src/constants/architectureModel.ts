@@ -43,7 +43,7 @@ const layers = [
     { id: "api", label: "API modules", color: "#34d399", description: "Route → Controller → Service → Model, one node per /api/v1 mount. Project services live inside their module." },
     { id: "service", label: "Shared services", color: "#2dd4bf", description: "Cross-cutting engines and utilities used by several modules." },
     { id: "runtime", label: "Runtime & schedulers", color: "#fb923c", description: "server.ts: cluster primary, HTTP workers, leader-only schedulers." },
-    { id: "data", label: "Oracle data", color: "#f472b6", description: "Two pools (appDb, appDbBulk) via oracle-mongo-wrapper; table groups in the app schema." },
+    { id: "data", label: "Oracle data", color: "#f472b6", description: "Two pools (appDb, appDbBulk) via Mira (@paunlagui/mira); table groups in the app schema." },
     { id: "external", label: "External", color: "#94a3b8", description: "SMTP relay and the local filesystem." },
 ];
 
@@ -101,7 +101,7 @@ const nodes = [
     { id: "svc.excel", layer: "service", label: "Excel I/O", sub: "ExcelJS", description: "Shared ExcelJS helpers: .xlsx magic-byte check, normalizeCellValue (every upload parser reads cell.value through it: formula → result, rich text → text, error → null; never \"[object Object]\"), money/date cell formatters, upload-outcome builder. Each module builds its own export workbook.", files: [U("validateXlsxMagicBytes.js"), U("excelCell.js"), U("excelFormat.js"), U("uploadOutcome.js")] },
     { id: "svc.email", layer: "service", label: "Email subsystem", sub: "SharedTransporter · protection", description: "Pooled nodemailer transport (10.2.1, exact pin), retry/classify SMTP errors, recipient resolution by permission flag (CAN_RECEIVE_*), HTML templates per feature. Typed addresses pass singleAddress (one plain address, max 254 chars) before they reach nodemailer.", files: [U("emailAddress.js"), S("email/SharedTransporter.js"), S("email/EmailProtectionService.js"), S("email/RecipientResolver.js"), S("email/ServerNotificationService.js"), U("email-templates/")] },
     { id: "svc.sse", layer: "service", label: "SSE infrastructure", sub: "ScopedSsePoller", description: "ScopedSsePoller backs per-scope report streams. Integrity, audit-log and system-log run controller-level shared pollers. All register in SseConnectionRegistry (shutdown broadcast).", files: [U("sse/ScopedSsePoller.js"), U("sse/SseConnectionRegistry.js"), U("sse/ssePreflight.js")] },
-    { id: "svc.wrapper", layer: "service", label: "oracle-mongo-wrapper", sub: "Mongo-style Oracle API", description: "Query builder, aggregation pipelines, joins, CTEs, transactions and pool management with absolute bind-variable safety. Every model goes through it.", files: [`${API}src/config/index.ts`, U("dbTimezone.js"), U("oracle-mongo-wrapper/"), `${API}src/config/database.ts`] },
+    { id: "svc.wrapper", layer: "service", label: "Mira (@paunlagui/mira)", sub: "Mongo-style Oracle API", description: "Query builder, aggregation pipelines, joins, CTEs, transactions and pool management with absolute bind-variable safety, from the @paunlagui/mira package. Every model goes through it (src/config/db.ts), and every call through the app adapter (request watchdog).", files: [`${API}src/config/index.ts`, `${API}src/config/mira.ts`, `${API}src/config/db.ts`, U("dbTimezone.js"), `${API}src/config/database.ts`] },
     { id: "svc.backup", layer: "service", label: "Backup subsystem", sub: "store · archive · token · restore", description: "Streams tables to a signed .zip (JSONL + xlsx + manifest + HMAC), stores under db-backup/, single-use backup tokens, verify and restore.", files: [S("BackupStoreService.js"), S("BackupArchiveService.js"), S("BackupTokenService.js"), S("DataRestoreService.js"), S("BackupEmailService.js")] },
     { id: "svc.logger", layer: "service", label: "Logger", sub: "daily rotation", description: "In-house RFC 5424 8-level logger with millisecond timestamps, redaction, per-day log folders with 50 MB size roll-over, and LogRetentionService cleanup.", files: [`${API}src/constants/messages/`, U("logger.js"), U("logRedaction.js"), S("LogRetentionService.js"), S("SystemLogTailService.js")] },
     { id: "svc.schedstate", layer: "service", label: "Scheduler state", sub: "SchedulerStateService", description: "Records each scheduled job run (see schedulerJobs.js) for the scheduler-activity view; replicated to the primary over IPC.", files: [S("SchedulerStateService.js"), `${API}src/constants/schedulerJobs.ts`] },
@@ -407,7 +407,7 @@ const flows = [
             ["edge.router", "api.platform", "GET /health/live", "Public, rate-limit exempt; 200 with the pid while the process runs."],
             ["edge.router", "api.platform", "GET /health/ready", "503 until every pool answers and every breaker is closed."],
             ["api.platform", "db.app", "appDb pool", "Gates readiness."],
-            ["svc.wrapper", "db.app", "Pool health", "The adapter's health monitor and breaker sit underneath every query."],
+            ["svc.wrapper", "db.app", "Pool health", "Mira's health monitor and breaker sit underneath every query."],
         ],
     },
     {
@@ -470,7 +470,7 @@ const META = {
     system: "CATHERINE — project-agnostic Express + React template",
     repos: ["Backend", "Frontend"],
     stack: {
-        backend: "Bun, Express 5 (class-based OOP), node-cron, cluster, OracleDB via oracle-mongo-wrapper, ExcelJS, nodemailer, argon2, Bun (runtime; .exe via bun build --compile)",
+        backend: "Bun, Express 5 (class-based OOP), node-cron, cluster, OracleDB via Mira (@paunlagui/mira), ExcelJS, nodemailer, argon2, Bun (runtime; .exe via bun build --compile)",
         frontend: "React 19, Vite, Tailwind CSS v4, axios, Headless UI",
         database: "Oracle — pools appDb (interactive) and appDbBulk (bulk)",
     },

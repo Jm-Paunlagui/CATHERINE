@@ -14,7 +14,7 @@
 const {
     convertTypes,
     rowToDoc,
-} = require("../../src/utils/oracle-mongo-wrapper/utils");
+} = require("@paunlagui/mira");
 
 describe("convertTypes fence — never re-rounds money/rate strings", function () {
     it("leaves a scale-4 money string AS A STRING", function () {

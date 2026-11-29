@@ -65,7 +65,7 @@
  */
 
 import db from "../config";
-import { createDb, OracleCollection, Transaction } from "../utils/oracle-mongo-wrapper";
+import { createDb, OracleCollection, Transaction } from "../config/db";
 import { getEntry, getDeleteOrder } from "../constants/purgeTables";
 import { logger } from "../utils/logger";
 import { dataPurgeMessages } from "../constants/messages";
@@ -418,7 +418,7 @@ class DataPurgeModel {
      * @returns {Promise<number>} Total rows streamed for this table.
      * @private
      */
-    static async _streamRowsOnConnection(conn: Pick<import('../utils/oracle-mongo-wrapper/db').DbConnection, "execute">, entry: import('../constants/purgeTables').PurgeTableEntry, opts: { pageSize?: number; onBatch?: (rows: Record<string, unknown>[]) => (Promise<void> | void); whereColumns?: string[]; whereValue?: string | number; }, callerLabel: string): Promise<number> {
+    static async _streamRowsOnConnection(conn: Pick<import('../config/db').DbConnection, "execute">, entry: import('../constants/purgeTables').PurgeTableEntry, opts: { pageSize?: number; onBatch?: (rows: Record<string, unknown>[]) => (Promise<void> | void); whereColumns?: string[]; whereValue?: string | number; }, callerLabel: string): Promise<number> {
         const outFormat = { outFormat: _db.oracledb.OUT_FORMAT_OBJECT };
         const pageSize = typeof opts.pageSize === "number" && Number.isInteger(opts.pageSize) && opts.pageSize > 0 ? opts.pageSize : 1000;
         const onBatch = typeof opts.onBatch === "function" ? opts.onBatch : () => {};
@@ -520,7 +520,7 @@ class DataPurgeModel {
      * `deleteOrderTier` order, inside one shared `Transaction`.
      *
      * @param {string} table
-     * @param {import('../utils/oracle-mongo-wrapper/Transaction').Session} session
+     * @param {import('../config/db').Session} session
      * @param {string} [highWater] - Optional PK high-water; only honoured for `appendOnlyLog` tables (deletes `pk <= hw`, keeps rows appended after the backup).
      * @returns {Promise<number>} Rows deleted from this table.
      * @throws {Error} When `table` is not a registered purge table.
@@ -533,7 +533,7 @@ class DataPurgeModel {
      *     }
      * });
      */
-    static async deleteTable(table: string, session: import('../utils/oracle-mongo-wrapper/Transaction').Session, highWater: string): Promise<number> {
+    static async deleteTable(table: string, session: import('../config/db').Session, highWater: string): Promise<number> {
         const entry = _requireEntry(table, "deleteTable");
         const result = await session.collection(entry.table).deleteMany(_boundedFilter(entry, highWater));
         return result.deletedCount ?? 0;
@@ -628,7 +628,7 @@ class DataPurgeModel {
      *
      * @param {string} table
      * @param {object[]} rows - Already FK-remapped rows for this table, in the exact order they should be inserted.
-     * @param {import('../utils/oracle-mongo-wrapper/Transaction').Session} session
+     * @param {import('../config/db').Session} session
      * @returns {Promise<{ insertedCount: number, returning: Array<Record<string, number | null>> }>}
      *   `returning` is `[]` when `entry.isIdentity` is false (the table's
      *   primary key is natural and was inserted as backed up — there is
@@ -646,7 +646,7 @@ class DataPurgeModel {
      * );
      * // returning[i].ID -> the NEW identity value Oracle assigned to remappedRows[i]
      */
-    static async insertRestoreBatch(table: string, rows: Record<string, unknown>[], session: import('../utils/oracle-mongo-wrapper/Transaction').Session): Promise<{ insertedCount: number; returning: Array<Record<string, number | null>>; }> {
+    static async insertRestoreBatch(table: string, rows: Record<string, unknown>[], session: import('../config/db').Session): Promise<{ insertedCount: number; returning: Array<Record<string, number | null>>; }> {
         const entry = _requireEntry(table, "insertRestoreBatch");
         if (!Array.isArray(rows) || rows.length === 0) {
             return { insertedCount: 0, returning: [] };

@@ -15,7 +15,7 @@ const collection = vi.hoisted(() => ({
     ctorArgs: [] as unknown[][],
 }));
 
-vi.mock("../../../../src/utils/oracle-mongo-wrapper", () => ({
+vi.mock("../../../../src/config/db", () => ({
     createDb: vi.fn(() => ({ name: "fake-db" })),
     OracleCollection: class {
         constructor(...args: unknown[]) {

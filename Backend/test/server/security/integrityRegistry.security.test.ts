@@ -32,8 +32,8 @@ const cap = vi.hoisted(() => {
     return { calls, results, db };
 });
 
-vi.mock("../../../src/utils/oracle-mongo-wrapper", async (importOriginal) => ({
-    ...(await importOriginal<typeof import("../../../src/utils/oracle-mongo-wrapper")>()),
+vi.mock("../../../src/config/db", async (importOriginal) => ({
+    ...(await importOriginal<typeof import("../../../src/config/db")>()),
     createDb: () => cap.db,
 }));
 

@@ -18,7 +18,7 @@
 const {
     OracleCollection,
     Transaction,
-} = require("../../../../src/utils/oracle-mongo-wrapper");
+} = require("../../../../src/config/db");
 const config = require("../../../../src/config").default;
 const AdminModel = require("../../../../src/models/admin.model").default;
 const demo = require("../../../../src/models/demo/demoStore").default;

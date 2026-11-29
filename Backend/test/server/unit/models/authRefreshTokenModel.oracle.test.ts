@@ -10,7 +10,7 @@
 import AuthRefreshTokenModel from "../../../../src/models/auth.refresh.token.model";
 import { fake } from "../../helpers/modelsWrapperFake";
 
-vi.mock("../../../../src/utils/oracle-mongo-wrapper", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
+vi.mock("../../../../src/config/db", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
 
 const rec = (n: string) => ({ jtiHash: n, familyId: "fam", userKey: "alice", roleSource: "user" as const, issuedAtMs: 1_000, expiresAtMs: 2_000 });
 const NOW = new Date("2026-06-01T00:00:00Z");

@@ -28,7 +28,7 @@
  *   const votes = await BackupVoteModel.findVotesByArchive("bk_2026...");
  */
 
-import { createDb, OracleCollection } from "../utils/oracle-mongo-wrapper";
+import { createDb, OracleCollection } from "../config/db";
 import { isDemoMode } from "../config/demoMode";
 import demo from "./demo/demoStore";
 

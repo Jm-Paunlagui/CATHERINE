@@ -11,7 +11,7 @@ import demo from "../../../../src/models/demo/demoStore";
 import { logger } from "../../../../src/utils/logger";
 import { fake } from "../../helpers/modelsWrapperFake";
 
-vi.mock("../../../../src/utils/oracle-mongo-wrapper", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
+vi.mock("../../../../src/config/db", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
 
 const mkAdmin = (over: Record<string, unknown> = {}) => ({
     ID: 1, USERNAME: "root", PASSWORD: "h", EMAIL: "root@x.io", ROLE: "SUPER_ADMIN", IS_ACTIVE: "Y",

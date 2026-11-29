@@ -28,7 +28,7 @@ const DataPurgeService = (require("../../../../src/services/DataPurgeService") a
 const DataPurgeModel = (require("../../../../src/models/data-purge.model") as typeof import("../../../../src/models/data-purge.model")).default;
 const AuditLogModel = (require("../../../../src/models/audit.log.model") as typeof import("../../../../src/models/audit.log.model")).default;
 const { CryptoVault } = (require("../../../../src/utils/encryption/CryptoVault") as typeof import("../../../../src/utils/encryption/CryptoVault"));
-const { Transaction } = (require("../../../../src/utils/oracle-mongo-wrapper") as typeof import("../../../../src/utils/oracle-mongo-wrapper"));
+const { Transaction } = (require("../../../../src/config/db") as typeof import("../../../../src/config/db"));
 const { PURGE_ERRORS } = (require("../../../../src/constants/errors") as typeof import("../../../../src/constants/errors"));
 
 const ADMIN_ID = 7;

@@ -1,9 +1,6 @@
 "use strict";
 
-const {
-    parseFilter,
-    resetBindCounter,
-} = require("../../../../src/utils/oracle-mongo-wrapper/parsers/filterParser");
+const { parseFilter } = require("@paunlagui/mira");
 
 describe("filterParser — parseFilter", function () {
     describe("empty / null filter", function () {
@@ -134,7 +131,10 @@ describe("filterParser — parseFilter", function () {
             const { whereClause, binds } = parseFilter({ GID: { $in: vals } });
             expect(whereClause.match(/ IN \(/g)).toHaveLength(2);
             expect(whereClause.match(/ OR /g)).toHaveLength(1);
-            expect(Object.keys(binds)).toHaveLength(1501);
+            // Mira 3.1 pads each IN list to a fixed size (repeating its last value) so
+            // lists of any length reuse a few SQL texts: more binds, the same values.
+            expect(Object.keys(binds).length).toBeGreaterThanOrEqual(1501);
+            expect(new Set(Object.values(binds))).toEqual(new Set(vals));
         });
     });
 
@@ -255,12 +255,6 @@ describe("filterParser — parseFilter", function () {
             const keys2 = Object.keys(r2.binds);
             expect(keys1[0]).toMatch(/_0$/);
             expect(keys2[0]).toMatch(/_0$/);
-        });
-    });
-
-    describe("resetBindCounter", function () {
-        it("is a no-op and does not throw", function () {
-            expect(() => resetBindCounter()).not.toThrow();
         });
     });
 

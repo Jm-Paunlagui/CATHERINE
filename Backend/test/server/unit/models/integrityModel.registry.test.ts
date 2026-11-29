@@ -14,7 +14,7 @@
 import IntegrityModel, { TABLE_REGISTRY, type TableConfig } from "../../../../src/models/integrity.model";
 import { fake } from "../../helpers/modelsWrapperFake";
 
-vi.mock("../../../../src/utils/oracle-mongo-wrapper", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
+vi.mock("../../../../src/config/db", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
 
 type Row = Record<string, unknown>;
 

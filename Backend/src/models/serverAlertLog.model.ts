@@ -60,7 +60,7 @@
  *   );
  */
 
-import { createDb, OracleCollection } from "../utils/oracle-mongo-wrapper";
+import { createDb, OracleCollection } from "../config/db";
 import { isDemoMode } from "../config/demoMode";
 import { normalizeText } from "../utils/textNormalize";
 
@@ -244,7 +244,7 @@ class ServerAlertLogModel {
         }
 
         const handle = db();
-        return handle.withConnection(async (conn: import("../utils/oracle-mongo-wrapper/db").DbConnection) => {
+        return handle.withConnection(async (conn: import("../config/db").DbConnection) => {
             await conn.execute(
                 `INSERT INTO ${resolveTableName()} (
                      ALERT_KEY, RULE, SEVERITY, TRANSITION, VALUE_NUM, DESCRIPTION,
@@ -300,7 +300,7 @@ class ServerAlertLogModel {
         const handle = db();
         const table = resolveTableName();
 
-        return handle.withConnection(async (conn: import("../utils/oracle-mongo-wrapper/db").DbConnection) => {
+        return handle.withConnection(async (conn: import("../config/db").DbConnection) => {
             const countResult = await conn.execute<{ CNT: number }>(
                 `SELECT COUNT(*) AS CNT FROM ${table} ${whereSql}`,
                 binds,

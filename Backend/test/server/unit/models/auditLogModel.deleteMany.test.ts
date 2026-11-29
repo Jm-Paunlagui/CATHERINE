@@ -7,7 +7,7 @@
  * 0 rows deleted no matter how many were removed (proven on Oracle 19c, 2026-11-22).
  */
 
-const { OracleCollection } = require("../../../../src/utils/oracle-mongo-wrapper");
+const { OracleCollection } = require("../../../../src/config/db");
 
 describe("AuditLogModel.deleteMany (DB storage)", function () {
     let AuditLogModel;

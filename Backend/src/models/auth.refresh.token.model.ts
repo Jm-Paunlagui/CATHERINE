@@ -24,7 +24,7 @@
  * connection is opened.
  */
 
-import { createDb, OracleCollection } from "../utils/oracle-mongo-wrapper";
+import { createDb, OracleCollection } from "../config/db";
 import { isDemoMode } from "../config/demoMode";
 import demo from "./demo/demoStore";
 
@@ -121,7 +121,7 @@ class AuthRefreshTokenModel {
             demoInsert(rec);
             return;
         }
-        await _db.withTransaction((conn: import("../utils/oracle-mongo-wrapper/db").DbConnection) => conn.execute(INSERT_SQL, insertBinds(rec)));
+        await _db.withTransaction((conn: import("../config/db").DbConnection) => conn.execute(INSERT_SQL, insertBinds(rec)));
     }
 
     /**
@@ -154,7 +154,7 @@ class AuthRefreshTokenModel {
             if (row.REVOKED_AT) return { outcome: "revoked" };
             return { outcome: "reused" };
         }
-        return _db.withTransaction(async (conn: import("../utils/oracle-mongo-wrapper/db").DbConnection) => {
+        return _db.withTransaction(async (conn: import("../config/db").DbConnection) => {
             const upd = await conn.execute(ROTATE_SQL, {
                 nowTs: now,
                 newHash: next.jtiHash,
@@ -201,7 +201,7 @@ class AuthRefreshTokenModel {
             }
             return n;
         }
-        const res = await _db.withTransaction((conn: import("../utils/oracle-mongo-wrapper/db").DbConnection) =>
+        const res = await _db.withTransaction((conn: import("../config/db").DbConnection) =>
             conn.execute(REVOKE_FAMILY_SQL, { nowTs: now, reason, fid: familyId }),
         );
         return res?.rowsAffected ?? 0;
@@ -257,7 +257,7 @@ class AuthRefreshTokenModel {
                 .slice(0, Math.max(0, Number(limit) || 0))
                 .map(([familyId, revokedAt]) => ({ familyId, revokedAt }));
         }
-        const res = await _db.withConnection((conn: import("../utils/oracle-mongo-wrapper/db").DbConnection) =>
+        const res = await _db.withConnection((conn: import("../config/db").DbConnection) =>
             conn.execute(
                 RECENTLY_REVOKED_SQL,
                 { sinceTs: since, lim: limit },

@@ -8,7 +8,7 @@ import SystemConfigModel from "../../../../src/models/system.config.model";
 import demo from "../../../../src/models/demo/demoStore";
 import { fake } from "../../helpers/modelsWrapperFake";
 
-vi.mock("../../../../src/utils/oracle-mongo-wrapper", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
+vi.mock("../../../../src/config/db", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
 
 describe("SystemConfigModel", function () {
     afterEach(function () {

@@ -25,8 +25,6 @@ export default defineConfig({
         exclude: [
             // Not a Vitest/mocha test — custom async runner with its own it/assert
             "test/encryption/cryptosuite.test.ts",
-            // Oracle-wrapper dev/sample scripts — not test suites
-            "test/oracle-mongo-wrapper/**",
             "node_modules/**",
         ],
         // ── Setup files ─────────────────────────────────────────────────────────
@@ -45,7 +43,6 @@ export default defineConfig({
             include: ["src/**/*.ts"],
             exclude: [
                 "src/config/**",
-                "src/utils/oracle-mongo-wrapper/**",
                 "node_modules/**",
             ],
             thresholds: {

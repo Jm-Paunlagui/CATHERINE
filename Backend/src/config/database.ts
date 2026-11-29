@@ -54,6 +54,10 @@ function buildTNSConnectString(host: unknown, port: unknown, sid: unknown) {
  *   poolMax        {number}  optional — overrides global default
  *   queueMax       {number}  optional — bounds the acquire queue (NJS-076 when full)
  *   poolTimeout    {number}  optional — idle seconds above poolMin before close (0 = never)
+ *   callTimeout    {number}  optional — ms one round trip may take before Mira cuts it (0 = no limit)
+ *
+ * Mira validates these when the first pool opens (src/config/mira.ts): an
+ * unknown key or a value that cannot work is refused with MiraConfigError.
  */
 const appDbCredentials = {
     user: process.env.APP_DB_USERNAME,
@@ -75,6 +79,12 @@ const connections = {
         poolMax: parseInt(process.env.APP_POOL_MAX ?? "", 10) || 20,
         queueMax: parseInt(process.env.APP_QUEUE_MAX ?? "", 10) || 40,
         poolTimeout: nonNegativeInt(process.env.APP_POOL_TIMEOUT, 30),
+        // One round trip (execute, fetch, commit) may take this long before Mira cuts it
+        // (DPI-1067 / NJS-123). The default is the request watchdog's own ceiling for an
+        // in-flight DB call (DB_CALL_PROGRESS_CAP_MS, 30 min), so a request is never cut
+        // sooner than before; a call outside a request (cron, startup) on a link that
+        // stopped answering now fails after it instead of hanging. 0 = no limit.
+        callTimeout: nonNegativeInt(process.env.APP_CALL_TIMEOUT, 1_800_000),
     },
 
     // ── appDbBulk — same credentials, separate pool for long-hold work (export,
@@ -85,8 +95,11 @@ const connections = {
         poolMax: parseInt(process.env.APP_BULK_POOL_MAX ?? "", 10) || 6,
         queueMax: parseInt(process.env.APP_BULK_QUEUE_MAX ?? "", 10) || 24,
         queueTimeout: parseInt(process.env.APP_BULK_QUEUE_TIMEOUT ?? "", 10) || 30000,
-        // ms (app acquire race); converted to whole seconds for the driver in adapters/oracle.js.
+        // ms to open one connection; Mira converts it to whole seconds for the driver.
         connectTimeout: parseInt(process.env.APP_BULK_CONNECT_TIMEOUT ?? "", 10) || 20000,
+        // Backups, purges and restores can run a single statement for a long time:
+        // no per-call limit unless set (ms). 0 = no limit.
+        callTimeout: nonNegativeInt(process.env.APP_BULK_CALL_TIMEOUT, 0),
     },
 
     // ── Add new connections below ──────────────────────────────────────────

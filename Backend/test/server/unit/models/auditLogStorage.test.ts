@@ -16,7 +16,7 @@
 
 const {
     OracleCollection,
-} = require("../../../../src/utils/oracle-mongo-wrapper");
+} = require("../../../../src/config/db");
 const AuditLogModel = require("../../../../src/models/audit.log.model").default;
 const AuditLogFileModel = require("../../../../src/models/audit.log.file.model").default;
 const demo = require("../../../../src/models/demo/demoStore").default;

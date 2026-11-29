@@ -56,6 +56,7 @@
         "test:money": "bun --bun vitest run test/unit/money.test.ts test/unit/moneyFetchTypeHandler.test.ts test/unit/signedFields.test.ts test/unit/constants/currencies.test.ts test/unit/FxRateService.test.ts test/unit/bootGuardMoney.test.ts test/unit/convertTypesFence.test.ts"
     },
     "dependencies": {
+        "@paunlagui/mira": "^3.1.1",
         "archiver": "^6.0.2",
         "argon2": "^0.44.0",
         "axios": "^1.15.3",
@@ -79,7 +80,7 @@
         "node-cache": "^5.1.2",
         "node-cron": "^4.2.1",
         "nodemailer": "10.2.1",
-        "oracledb": "^6.10.0",
+        "oracledb": "^7.0.1",
         "pdfkit": "^0.18.0",
         "uuid": "^11.1.1"
     },
