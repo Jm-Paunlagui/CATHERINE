@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ReleaseControl.jsx — release-train control card (SUPER_ADMIN only).
  *
@@ -14,28 +13,28 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Button from "@/components/ui/Button";
 
 import { ANIMATE_FADE_IN_UP, ANIMATE_PULSE_SCALE, ANIM_DELAY_100, BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER } from "@/assets/styles/pre-set-styles";
-import { STAGE_META } from "@/config/appVersion";
+import { STAGE_META, type StageId } from "@/config/appVersion";
+import type { ReleaseBump } from "@/features/support/changelog/changelog.api";
+import type { UseChangelogResult } from "@/features/support/changelog/changelog.hook";
 
 import { StageBadge, VersionBadge } from "@/features/support/changelog/components/shared/ChangelogBadges";
 
-const RELEASE_LADDER = ["dev", "alpha", "beta", "rc", "stable"];
-const BUMP_OPTIONS = [
+const RELEASE_LADDER: readonly StageId[] = ["dev", "alpha", "beta", "rc", "stable"];
+const BUMP_OPTIONS: ReadonlyArray<{ bump: ReleaseBump; label: string }> = [
     { bump: "patch", label: "Patch" },
     { bump: "minor", label: "Minor" },
     { bump: "major", label: "Major" },
 ];
 
-/**
- * @param {{ hook: object }} props
- */
-export function ReleaseControl({ hook }) {
+/** Release-train control card. Renders nothing for non-SUPER_ADMIN. */
+export function ReleaseControl({ hook }: { hook: UseChangelogResult }) {
     if (!hook.isSuperAdmin) return null;
 
     const rs = hook.releaseState;
     const drafts = rs?.drafts;
     const stage = rs?.stage ?? null;
     const curIdx = stage ? RELEASE_LADDER.indexOf(stage) : -1;
-    const nextStage = curIdx >= 0 && curIdx < RELEASE_LADDER.length - 2 ? RELEASE_LADDER[curIdx + 1] : null;
+    const nextStage: StageId | null = curIdx >= 0 && curIdx < RELEASE_LADDER.length - 2 ? (RELEASE_LADDER[curIdx + 1] ?? null) : null;
 
     return (
         <div className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-5 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
@@ -85,14 +84,14 @@ export function ReleaseControl({ hook }) {
                 {drafts?.cut && (
                     <Button variant="accent" size="sm" onClick={() => hook.openReleaseDraft(drafts.cut)}>
                         <FontAwesomeIcon icon={faFlagCheckered} className="w-3.5 h-3.5 mr-1.5" />
-                        Cut {rs.core} to Stable
+                        Cut {rs?.core} to Stable
                     </Button>
                 )}
                 {drafts?.open && (
                     <>
                         <span className={`text-xs ${BASE_COLOR_TEXT} opacity-55`}>Open next cycle:</span>
                         {BUMP_OPTIONS.map((b) => (
-                            <Button key={b.bump} variant="ghost" size="sm" onClick={() => hook.openReleaseDraft(drafts.open[b.bump])}>
+                            <Button key={b.bump} variant="ghost" size="sm" onClick={() => hook.openReleaseDraft(drafts.open?.[b.bump])}>
                                 {b.label}
                             </Button>
                         ))}

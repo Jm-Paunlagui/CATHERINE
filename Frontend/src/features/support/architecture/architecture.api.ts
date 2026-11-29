@@ -8,7 +8,11 @@
  * in-memory `useRequest` entry for the session.
  */
 
+import type { AxiosResponse } from "axios";
+
 import httpClient from "@/lib/http/HttpClient";
+import type { SystemMapData } from "@/components/shared/systemMap";
+import type { ApiSuccess } from "@/types/api";
 
 export const architectureApi = {
     /**
@@ -16,7 +20,7 @@ export const architectureApi = {
      *
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    getMap: () => httpClient.get("architecture"),
+    getMap: (): Promise<AxiosResponse<ApiSuccess<SystemMapData>>> => httpClient.get<ApiSuccess<SystemMapData>>("architecture"),
 };
 
 export default architectureApi;

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * DateJourneyNav.jsx — the date-wise journey rail.
  *
@@ -22,15 +21,15 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-import { formatDisplayDate, formatRailDate, formatRailWeekday, typeMeta } from "@/features/support/changelog/components/shared/changelogMeta";
+import type { UseChangelogResult } from "@/features/support/changelog/changelog.hook";
+import { formatDisplayDate, formatRailDate, formatRailWeekday, typeMeta, type DateGroup } from "@/features/support/changelog/components/shared/changelogMeta";
 
 /**
  * One date row in the rail.
  *
- * @param {{ group: object, active: boolean, onSelect: Function }} props
  */
-function DateRailItem({ group, active, onSelect }) {
-    const ref = useRef(null);
+function DateRailItem({ group, active, onSelect }: { group: DateGroup; active: boolean; onSelect: (date: string) => void }) {
+    const ref = useRef<HTMLButtonElement>(null);
 
     // Keep the active date in view when the selection changes from OUTSIDE the
     // rail (deep link on load, prev/next buttons in the panel). `scrollIntoView`
@@ -72,17 +71,15 @@ function DateRailItem({ group, active, onSelect }) {
     );
 }
 
-/**
- * @param {{ hook: object }} props
- */
-export function DateJourneyNav({ hook }) {
+/** The date-wise journey rail. */
+export function DateJourneyNav({ hook }: { hook: UseChangelogResult }) {
     const { dateGroups, filteredDateGroups, selectedDate, selectDate, dateQuery, setDateQuery, navOpen, setNavOpen, loading } = hook;
 
     // Year → its groups, preserving the newest-first order of the filtered list.
-    const years = [];
+    const years: Array<{ year: string; groups: DateGroup[] }> = [];
     for (const group of filteredDateGroups) {
         const last = years[years.length - 1];
-        if (last?.year === group.year) last.groups.push(group);
+        if (last && last.year === group.year) last.groups.push(group);
         else years.push({ year: group.year, groups: [group] });
     }
 

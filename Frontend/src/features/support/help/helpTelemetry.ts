@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * helpTelemetry.js — fire-and-forget "zero-result search" reporter for Help.
  *
@@ -52,19 +51,17 @@ const MAX_QUERY_LEN = 120;
  * sent only once. Cleared naturally on full page reload. A Set keeps membership
  * O(1); the size is bounded by the number of DISTINCT failing queries in one
  * session, which is tiny.
- * @type {Set<string>}
  */
-const reported = new Set();
+const reported = new Set<string>();
 
 /**
  * Report a zero-result Help search, at most once per distinct query per session.
  * Safe to call on every zero-match render — the dedupe guard makes repeats free.
  *
- * @param {string} query - the normalised (trimmed, lowercased) query that missed
- * @param {"assistant"|"center"} surface - which Help surface produced the miss
- * @returns {void}
+ * @param query - the normalised (trimmed, lowercased) query that missed
+ * @param surface - which Help surface produced the miss
  */
-export function reportHelpMiss(query, surface) {
+export function reportHelpMiss(query: string, surface: "assistant" | "center"): void {
     const q = typeof query === "string" ? query.trim().slice(0, MAX_QUERY_LEN) : "";
     if (!q) return; // nothing to learn from an empty query
 
@@ -84,8 +81,7 @@ export function reportHelpMiss(query, surface) {
 /**
  * Test-only hook to clear the per-session dedupe memory between cases.
  * Not used in production code.
- * @returns {void}
  */
-export function __resetHelpTelemetry() {
+export function __resetHelpTelemetry(): void {
     reported.clear();
 }

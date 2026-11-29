@@ -46,7 +46,10 @@ import {
     LuTriangleAlert,
     LuUserCog,
 } from "react-icons/lu";
-import { Callout, DefList, Formula, Mark, WorkedExample } from "@/features/support/help/components/HelpFormula";
+import type { ReactNode } from "react";
+import type { IconType } from "react-icons";
+import { Callout, DefList, Formula, Mark, WorkedExample, type AnswerRenderOptions } from "@/features/support/help/components/HelpFormula";
+import type { Role } from "@/types/auth";
 
 // LuCircleHelp is imported for typedoc parity with the nav rail's default icon;
 // it is intentionally unused inside the category table (each category names its
@@ -55,36 +58,53 @@ void LuCircleHelp;
 
 // ── Role tier mapping ─────────────────────────────────────────────────────────
 
-/** @type {Record<string|null, number>} */
-export const ROLE_TIERS = { null: 0, undefined: 0, USER: 0, ADMIN: 1, SUPER_ADMIN: 2 };
+/**
+ * Tier per role. Keys include the literal strings "null" / "undefined" so an
+ * anonymous visitor (`ROLE_TIERS[String(role)]`) resolves to tier 0.
+ */
+export const ROLE_TIERS: Readonly<Record<string, number>> = { null: 0, undefined: 0, USER: 0, ADMIN: 1, SUPER_ADMIN: 2 };
 
 // ── Categories & articles ─────────────────────────────────────────────────────
 
-/**
- * @typedef {object} HelpArticle
- * @property {string}            id       — unique slug
- * @property {string}            question — the question text
- * @property {string}            answer   — plain-English answer (no evidence, no code)
- * @property {object}            [answerRender] — { chunk, perChunk, chunkThreshold, highlight }
- * @property {React.ReactNode}   [detail] — optional rich JSX content (formulas, tables, examples)
- * @property {string[]}          tags     — search keywords
- */
+/** Colour keys a category may use (badge / timeline dot). */
+export type HelpCategoryColor = "blue" | "orange" | "yellow" | "grey" | "purple" | "turquoise" | "red";
 
-/**
- * @typedef {object} HelpCategory
- * @property {string}        id          — unique slug (used in URL ?category=)
- * @property {string}        label       — display name
- * @property {Function}      icon        — Lucide icon component
- * @property {string}        color       — badge/dot colour key (blue|orange|yellow|grey|purple|turquoise|red)
- * @property {string|null}   minRole     — minimum role to see this category (ignored when `roles` is set)
- * @property {string[]}      [roles]     — exact role allow-list; authoritative when present
- * @property {string}        [roleGroup] — nav divider label for a `roles`-scoped category; ignored when `roles` is absent
- * @property {string}        description — short summary
- * @property {HelpArticle[]} articles    — Q&A pairs
- */
+/** Tier-ladder minimum role. `null` = visible to everyone, including anonymous. */
+export type HelpMinRole = Extract<Role, "ADMIN" | "SUPER_ADMIN"> | null;
 
-/** @type {HelpCategory[]} */
-export const HELP_CATEGORIES = [
+/** One Q&A article. */
+export interface HelpArticle {
+    /** Unique slug. */
+    id: string;
+    question: string;
+    /** Plain-English answer (no evidence, no code). */
+    answer: string;
+    /** Chunking / highlighting options for the answer body. */
+    answerRender?: AnswerRenderOptions;
+    /** Optional rich JSX content (formulas, tables, examples). */
+    detail?: ReactNode;
+    /** Search keywords. */
+    tags: string[];
+}
+
+/** One help category: a group of articles plus its visibility rule. */
+export interface HelpCategory {
+    /** Unique slug (used in URL `?category=`). */
+    id: string;
+    label: string;
+    icon: IconType;
+    color: HelpCategoryColor;
+    /** Minimum role tier to see this category (ignored when `roles` is set). */
+    minRole?: HelpMinRole;
+    /** Exact role allow-list; authoritative when present. */
+    roles?: Role[];
+    /** Nav divider label for a `roles`-scoped category; ignored when `roles` is absent. */
+    roleGroup?: string;
+    description: string;
+    articles: HelpArticle[];
+}
+
+export const HELP_CATEGORIES: HelpCategory[] = [
     // ══════════════════════════════════════════════════════════════════════════
     // TIER 0 — General (visible to everyone, including unauthenticated)
     // ══════════════════════════════════════════════════════════════════════════

@@ -1,13 +1,9 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * HelpArticlePanel.jsx — Main content area for the Help Center.
  *
  * Renders filtered Q&A articles grouped by category, using a timeline
  * dot-and-line pattern. Re-mounts on category change (via key prop) to replay
  * the enter animation.
- *
- * @param {object} props
- * @param {object} props.hook — return value of useHelp()
  */
 
 import { MagnifyingGlassIcon } from "@heroicons/react/24/outline";
@@ -17,10 +13,11 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 import { ANIMATE_FADE_IN, ANIMATE_FADE_IN_UP, ANIM_DELAY_100, BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TITLE_COLOR_TEXT, staggerDelay } from "@/assets/styles/pre-set-styles";
 
+import type { UseHelpResult } from "@/features/support/help/help.hook";
 import { HelpArticleCard } from "@/features/support/help/components/HelpArticleCard";
 
-/** @type {Record<string, string>} category color → timeline dot bg class */
-const DOT_COLORS = {
+/** Category color → timeline dot bg class. */
+const DOT_COLORS: Readonly<Record<string, string>> = {
     blue: "bg-blue-400",
     orange: "bg-orange-400",
     yellow: "bg-warn-400",
@@ -30,11 +27,8 @@ const DOT_COLORS = {
     red: "bg-danger-400",
 };
 
-/**
- * @param {object} props
- * @param {object} props.hook
- */
-export function HelpArticlePanel({ hook }) {
+/** `hook` is the return value of `useHelp()`. */
+export function HelpArticlePanel({ hook }: { hook: UseHelpResult }) {
     const { isLoading, filteredCategories, searchQuery, selectedCategoryId, expandedArticleId, toggleArticle, clearFilters, matchCount, suggestion, applySuggestion } = hook;
 
     // ── Loading skeleton ──────────────────────────────────────────────────────

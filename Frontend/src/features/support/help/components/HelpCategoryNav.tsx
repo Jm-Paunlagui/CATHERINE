@@ -1,13 +1,9 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * HelpCategoryNav.jsx — Right-rail category navigation for the Help Center.
  *
  * Sticky sidebar on desktop, collapsible disclosure on mobile. Categories are
  * grouped by role tier with section dividers. Search matches show per-category
  * hit counts as badges.
- *
- * @param {object} props
- * @param {object} props.hook — return value of useHelp()
  */
 
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
@@ -19,10 +15,11 @@ import Badge from "@/components/ui/Badge";
 
 import { ANIMATE_FADE_IN_UP, ANIM_DELAY_100, BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-import { ROLE_TIERS } from "@/features/support/help/help.data";
+import type { UseHelpResult } from "@/features/support/help/help.hook";
+import { ROLE_TIERS, type HelpCategory } from "@/features/support/help/help.data";
 
-/** @type {Record<string, string>} category color → dot bg class */
-const DOT_COLORS = {
+/** Category color → dot bg class. */
+const DOT_COLORS: Readonly<Record<string, string>> = {
     blue: "bg-blue-400",
     orange: "bg-orange-400",
     yellow: "bg-warn-400",
@@ -33,7 +30,7 @@ const DOT_COLORS = {
 };
 
 /** Section divider labels by tier boundary. Tier 0 (general) has no divider. */
-const TIER_LABELS = {
+const TIER_LABELS: Readonly<Record<number, string>> = {
     1: "Admin",
     2: "Super Admin",
 };
@@ -49,24 +46,18 @@ const DEFAULT_ROLE_GROUP_LABEL = "Role-Scoped";
  * label — without it, every `roles`-array category would collapse into a single
  * generic group and the second one's rows would print under the first one's
  * name.
- *
- * @param {import("@/features/support/help/help.data").HelpCategory} cat
- * @returns {{ key: string, label: string|null }}
  */
-function categoryGroup(cat) {
+function categoryGroup(cat: HelpCategory): { key: string; label: string | null } {
     if (Array.isArray(cat.roles)) {
         const label = cat.roleGroup ?? DEFAULT_ROLE_GROUP_LABEL;
         return { key: `roles-${label}`, label };
     }
-    const tier = ROLE_TIERS[cat.minRole] ?? 0;
+    const tier = ROLE_TIERS[String(cat.minRole)] ?? 0;
     return { key: `tier-${tier}`, label: TIER_LABELS[tier] ?? null };
 }
 
-/**
- * @param {object} props
- * @param {object} props.hook
- */
-export function HelpCategoryNav({ hook }) {
+/** `hook` is the return value of `useHelp()`. */
+export function HelpCategoryNav({ hook }: { hook: UseHelpResult }) {
     const { visibleCategories, selectedCategoryId, selectCategory, searchQuery, setSearchQuery, categoryMatchCounts, totalArticleCount, navOpen, setNavOpen } = hook;
 
     const isSearching = !!searchQuery.trim();
@@ -117,13 +108,13 @@ export function HelpCategoryNav({ hook }) {
                     {/* Vertical connector behind dots */}
                     <ul className="relative space-y-1 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-grey-200 dark:before:bg-white/10">
                         {visibleCategories.map((cat, i) => {
-                            const group = groups[i];
+                            const group = groups[i] ?? { key: "", label: null };
                             const active = selectedCategoryId === cat.id;
                             const dotColor = DOT_COLORS[cat.color] ?? "bg-grey-400";
                             const count = categoryMatchCounts[cat.id] ?? 0;
 
                             // Show a section divider when crossing a group boundary
-                            const startsGroup = i === 0 || groups[i - 1].key !== group.key;
+                            const startsGroup = i === 0 || groups[i - 1]?.key !== group.key;
                             const divider =
                                 startsGroup && group.label ? (
                                     <li key={`divider-${group.key}`} className="pt-3 pb-1 pl-6">

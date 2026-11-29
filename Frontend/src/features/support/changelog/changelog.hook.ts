@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * changelog.hook.js
  *
@@ -18,15 +17,82 @@
  * that empties a date must not strand the page on it).
  */
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "@/lib/navigation";
 import { extractApiError, toast } from "@/components/ui/toast.utils";
 import { useVersion } from "@/contexts/version/VersionContext";
 import { AuthMiddleware } from "@/lib/auth/AuthMiddleware";
-import { changelogApi } from "@/features/support/changelog/changelog.api";
-import { buildDateGroups, filterDateGroups } from "@/features/support/changelog/components/shared/changelogMeta";
+import { httpStatusOf } from "@/types/api";
+import type { AuthUser } from "@/types/auth";
+import { changelogApi, type ChangelogEntry, type ChangelogPayload, type ReleaseDraft, type ReleaseState, type WhatChangedItem } from "@/features/support/changelog/changelog.api";
+import { buildDateGroups, filterDateGroups, type DateGroup } from "@/features/support/changelog/components/shared/changelogMeta";
 
-const EMPTY_FORM = {
+/** Create / edit form state — all text; parsed to a payload by `buildPayload`. */
+export interface ChangelogFormState {
+    displayDate: string;
+    version: string;
+    title: string;
+    message: string;
+    whatChanged: string;
+    type: string;
+    authors: string;
+    coAuthors: string;
+}
+
+/** Keys accepted by `handleFormChange`. */
+export type ChangelogFormField = keyof ChangelogFormState;
+
+/** Inline API error shape held in state (output of `extractApiError`). */
+export type ChangelogApiError = ReturnType<typeof extractApiError>;
+
+/** Return object of {@link useChangelog}. */
+export interface UseChangelogResult {
+    entries: ChangelogEntry[];
+    loading: boolean;
+    user: AuthUser | null;
+    isSuperAdmin: boolean;
+
+    dateGroups: DateGroup[];
+    filteredDateGroups: DateGroup[];
+    totalReleases: number;
+    selectedDate: string | null;
+    selectDate: (date: string) => void;
+    activeGroup: DateGroup | null;
+    olderDate: string | null;
+    newerDate: string | null;
+    dateQuery: string;
+    setDateQuery: Dispatch<SetStateAction<string>>;
+    navOpen: boolean;
+    setNavOpen: Dispatch<SetStateAction<boolean>>;
+
+    createOpen: boolean;
+    openCreate: () => void;
+    closeCreate: () => void;
+    handleCreate: () => Promise<void>;
+
+    editTarget: ChangelogEntry | null;
+    openEdit: (entry: ChangelogEntry) => void;
+    closeEdit: () => void;
+    handleUpdate: () => Promise<void>;
+
+    deleteTarget: ChangelogEntry | null;
+    openDelete: (entry: ChangelogEntry) => void;
+    closeDelete: () => void;
+    handleDelete: () => Promise<void>;
+
+    form: ChangelogFormState;
+    handleFormChange: (field: ChangelogFormField, value: string) => void;
+    saving: boolean;
+    deleting: boolean;
+
+    releaseState: ReleaseState | null;
+    openReleaseDraft: (draft: ReleaseDraft | undefined) => void;
+
+    apiError: ChangelogApiError | null;
+    setApiError: Dispatch<SetStateAction<ChangelogApiError | null>>;
+}
+
+const EMPTY_FORM: ChangelogFormState = {
     displayDate: "",
     version: "",
     title: "",
@@ -37,8 +103,8 @@ const EMPTY_FORM = {
     coAuthors: "",
 };
 
-/** @returns {string} today's date as YYYY-MM-DD (local) */
-function todayStr() {
+/** @returns today's date as YYYY-MM-DD (local) */
+function todayStr(): string {
     const d = new Date();
     return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
@@ -49,14 +115,12 @@ function todayStr() {
  * Converts a whatChanged structured array to a textarea-friendly string.
  * Top-level items are plain lines; nested items are indented with 2 spaces.
  *
- * @param {Array<{ text: string, items?: string[] }>} items
- * @returns {string}
  */
-export function serializeWhatChanged(items) {
+export function serializeWhatChanged(items: readonly WhatChangedItem[] | null | undefined): string {
     if (!items?.length) return "";
     return items
         .map((item) => {
-            const lines = [item.text ?? ""];
+            const lines: string[] = [item.text ?? ""];
             (item.items ?? []).forEach((nested) => lines.push(`  ${nested}`));
             return lines.join("\n");
         })
@@ -67,20 +131,18 @@ export function serializeWhatChanged(items) {
  * Parses a textarea string back into a whatChanged structured array.
  * Lines with 2+ leading spaces are nested under the previous top-level item.
  *
- * @param {string} text
- * @returns {Array<{ text: string, items?: string[] }>}
  */
-export function parseWhatChanged(text) {
+export function parseWhatChanged(text: string | null | undefined): WhatChangedItem[] {
     if (!text?.trim()) return [];
     const lines = text
         .split("\n")
         .map((l) => l.trimEnd())
         .filter((l) => l.trim());
-    const result = [];
+    const result: WhatChangedItem[] = [];
     for (const line of lines) {
         const isNested = /^ {2,}/.test(line);
-        if (isNested && result.length > 0) {
-            const last = result[result.length - 1];
+        const last = result[result.length - 1];
+        if (isNested && last) {
             if (!last.items) last.items = [];
             last.items.push(line.trim());
         } else {
@@ -91,14 +153,15 @@ export function parseWhatChanged(text) {
 }
 
 /**
- * @returns {object} hook
+ * State, server data, modals and form logic for the Version History page.
+ * @returns the hook object consumed by the Changelog view and its components
  */
-export function useChangelog() {
-    const [entries, setEntries] = useState([]);
+export function useChangelog(): UseChangelogResult {
+    const [entries, setEntries] = useState<ChangelogEntry[]>([]);
     const [loading, setLoading] = useState(true);
-    const [user, setUser] = useState(null);
-    /** Inline API error `{ message, requestId }` — displayed via ApiErrorAlert. */
-    const [apiError, setApiError] = useState(null);
+    const [user, setUser] = useState<AuthUser | null>(null);
+    /** Inline API error — displayed via ApiErrorAlert. */
+    const [apiError, setApiError] = useState<ChangelogApiError | null>(null);
 
     // Survives React Strict Mode's artificial unmount/remount — prevents
     // fetchEntries from firing a second network request on the remount.
@@ -106,23 +169,23 @@ export function useChangelog() {
 
     // Modal state
     const [createOpen, setCreateOpen] = useState(false);
-    const [editTarget, setEditTarget] = useState(null); // entry being edited
-    const [deleteTarget, setDeleteTarget] = useState(null); // entry pending delete
+    const [editTarget, setEditTarget] = useState<ChangelogEntry | null>(null); // entry being edited
+    const [deleteTarget, setDeleteTarget] = useState<ChangelogEntry | null>(null); // entry pending delete
 
     // Form state (shared for create / edit)
-    const [form, setForm] = useState(EMPTY_FORM);
+    const [form, setForm] = useState<ChangelogFormState>(EMPTY_FORM);
     const [saving, setSaving] = useState(false);
     const [deleting, setDeleting] = useState(false);
 
     // Release-train state (derived server-side; drives the Release Control card
     // and seeds the create form). Null until the SUPER_ADMIN fetch resolves.
     const { refresh: refreshVersionBadge } = useVersion();
-    const [releaseState, setReleaseState] = useState(null);
+    const [releaseState, setReleaseState] = useState<ReleaseState | null>(null);
 
     // ── Date journey state ────────────────────────────────────────────────────
     const [searchParams, setSearchParams] = useSearchParams();
     const urlDate = searchParams.get("date");
-    const [selectedDate, setSelectedDate] = useState(null);
+    const [selectedDate, setSelectedDate] = useState<string | null>(null);
     const [dateQuery, setDateQuery] = useState("");
     /** Mobile-only disclosure for the rail; the rail is always open on lg+. */
     const [navOpen, setNavOpen] = useState(false);
@@ -132,7 +195,7 @@ export function useChangelog() {
      * wrote. A ref, not state: the reconcile must see it regardless of whether
      * React batched the refetch and the request together.
      */
-    const pendingDateRef = useRef(null);
+    const pendingDateRef = useRef<string | null>(null);
 
     // ── Auth ─────────────────────────────────────────────────────────────────
     useEffect(() => {
@@ -171,13 +234,13 @@ export function useChangelog() {
             let res;
             try {
                 res = await changelogApi.list();
-            } catch (err) {
-                const status = err.response?.status;
+            } catch (err: unknown) {
+                const status = httpStatusOf(err);
                 if (status !== 401 && status !== 403) throw err;
                 res = await changelogApi.listPublic();
             }
             setEntries(res.data?.data ?? []);
-        } catch (err) {
+        } catch (err: unknown) {
             setApiError(extractApiError(err, "Failed to load version history."));
         } finally {
             setLoading(false);
@@ -237,17 +300,17 @@ export function useChangelog() {
         setSelectedDate((cur) => {
             if (cur && dateKeys.includes(cur)) return cur;
             if (urlDate && dateKeys.includes(urlDate)) return urlDate;
-            return dateKeys[0];
+            return dateKeys[0] ?? null;
         });
     }, [dateKeys, urlDate]);
 
     /**
      * Jumps the journey to a date. Writes `?date=` so the day is linkable —
      * `replace` so walking the journey does not stack history entries.
-     * @param {string} date YYYY-MM-DD
+     * @param date YYYY-MM-DD
      */
     const selectDate = useCallback(
-        (date) => {
+        (date: string) => {
             pendingDateRef.current = null; // an explicit pick overrides a queued jump
             setSelectedDate(date);
             setNavOpen(false);
@@ -264,10 +327,10 @@ export function useChangelog() {
     );
 
     const activeIndex = selectedDate ? dateKeys.indexOf(selectedDate) : -1;
-    const activeGroup = activeIndex >= 0 ? dateGroups[activeIndex] : null;
+    const activeGroup = activeIndex >= 0 ? (dateGroups[activeIndex] ?? null) : null;
     // dateGroups is newest-first, so the NEXT index is the OLDER date.
     const olderDate = activeIndex >= 0 ? (dateKeys[activeIndex + 1] ?? null) : null;
-    const newerDate = activeIndex > 0 ? dateKeys[activeIndex - 1] : null;
+    const newerDate = activeIndex > 0 ? (dateKeys[activeIndex - 1] ?? null) : null;
 
     // ── Create (single write path for content + release markers) ────────────────
     const closeCreate = useCallback(() => {
@@ -292,9 +355,9 @@ export function useChangelog() {
     /**
      * Opens the form pre-filled from a Release Control draft (promote / cut /
      * open). The admin reviews + edits, then saves via the normal create flow.
-     * @param {{ version: string, type: string, title?: string, message?: string }} d
+     * @param d backend-supplied draft
      */
-    const openReleaseDraft = useCallback((d) => {
+    const openReleaseDraft = useCallback((d: ReleaseDraft | undefined) => {
         if (!d) return;
         setForm({
             ...EMPTY_FORM,
@@ -319,7 +382,7 @@ export function useChangelog() {
             await fetchReleaseState();
             refreshVersionBadge?.();
             closeCreate();
-        } catch (err) {
+        } catch (err: unknown) {
             setApiError(extractApiError(err, "Failed to create entry."));
         } finally {
             setSaving(false);
@@ -327,7 +390,7 @@ export function useChangelog() {
     }, [form, fetchEntries, fetchReleaseState, refreshVersionBadge, closeCreate]);
 
     // ── Edit ──────────────────────────────────────────────────────────────────
-    const openEdit = useCallback((entry) => {
+    const openEdit = useCallback((entry: ChangelogEntry) => {
         setApiError(null);
         setEditTarget(entry);
         setForm({
@@ -361,7 +424,7 @@ export function useChangelog() {
             await fetchReleaseState();
             refreshVersionBadge?.();
             closeEdit();
-        } catch (err) {
+        } catch (err: unknown) {
             setApiError(extractApiError(err, "Failed to update entry."));
         } finally {
             setSaving(false);
@@ -369,7 +432,7 @@ export function useChangelog() {
     }, [editTarget, form, fetchEntries, fetchReleaseState, refreshVersionBadge, closeEdit]);
 
     // ── Delete ────────────────────────────────────────────────────────────────
-    const openDelete = useCallback((entry) => {
+    const openDelete = useCallback((entry: ChangelogEntry) => {
         setApiError(null);
         setDeleteTarget(entry);
     }, []);
@@ -388,7 +451,7 @@ export function useChangelog() {
             await fetchReleaseState();
             refreshVersionBadge?.();
             closeDelete();
-        } catch (err) {
+        } catch (err: unknown) {
             setApiError(extractApiError(err, "Failed to delete entry."));
         } finally {
             setDeleting(false);
@@ -398,7 +461,7 @@ export function useChangelog() {
     // ── Form helpers ──────────────────────────────────────────────────────────
     // Stage is no longer chosen here — it is owned by the Release Control and
     // derived from the (pre-filled) version. The version stays freely editable.
-    const handleFormChange = useCallback((field, value) => {
+    const handleFormChange = useCallback((field: ChangelogFormField, value: string) => {
         setForm((prev) => ({ ...prev, [field]: value }));
     }, []);
 
@@ -459,10 +522,8 @@ export function useChangelog() {
  * Authors/coAuthors: comma-separated string → trimmed string array.
  * whatChanged: textarea string → structured array.
  *
- * @param {object} form
- * @returns {object}
  */
-function buildPayload(form) {
+function buildPayload(form: ChangelogFormState): ChangelogPayload {
     return {
         displayDate: form.displayDate.trim(),
         version: form.version.trim(),

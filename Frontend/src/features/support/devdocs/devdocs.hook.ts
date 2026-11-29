@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * devdocs.hook.js — state for the developer documentation viewer.
  *
@@ -22,19 +21,51 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "@/lib/navigation";
 import { extractApiError } from "@/components/ui/toast.utils";
-import { buildToc } from "@/features/support/devdocs/devdocsToc";
+import { httpStatusOf } from "@/types/api";
+import { buildToc, type TocEntry } from "@/features/support/devdocs/devdocsToc";
 import useDebounce from "@/hooks/useDebounce";
 import { useRequest } from "@/hooks/useRequest";
-import { devDocsApi } from "@/features/support/devdocs/devdocs.api";
+import { devDocsApi, type DevDocContent, type DevDocMeta, type DevDocSearchHit, type DevDocSearchResult, type DevDocSection, type DevDocTree } from "@/features/support/devdocs/devdocs.api";
+
+/** Document metadata plus the name of its section. */
+export interface DevDocWithSection extends DevDocMeta {
+    section: string;
+}
+
+/** Return object of {@link useDevDocs}. */
+export interface UseDevDocsResult {
+    sections: DevDocSection[];
+    treeLoading: boolean;
+    docsById: Map<string, DevDocWithSection>;
+
+    selectedId: string | null;
+    setSelectedId: (id: string | null) => void;
+    selectedMeta: DevDocWithSection | null;
+
+    doc: DevDocContent | null;
+    docLoading: boolean;
+
+    toc: TocEntry[];
+
+    searchRaw: string;
+    setSearchRaw: (value: string) => void;
+    searchActive: boolean;
+    searchResults: DevDocSearchHit[];
+    searchTotal: number;
+    searchTruncated: boolean;
+    searchLoading: boolean;
+
+    apiError: ReturnType<typeof extractApiError> | null;
+}
 
 /** Server rejects anything shorter; mirrored so we do not spend a 400 to learn it. */
 const MIN_QUERY_LENGTH = 2;
 
 /**
  * Core hook for the dev-docs feature.
- * @returns {object} state and handlers consumed by DevDocs.view.jsx
+ * @returns state and handlers consumed by DevDocs.view.tsx
  */
-export const useDevDocs = () => {
+export const useDevDocs = (): UseDevDocsResult => {
     const [searchParams, setSearchParams] = useSearchParams();
 
     // ── Section tree ─────────────────────────────────────────────────────────
@@ -42,7 +73,7 @@ export const useDevDocs = () => {
         data: treeData,
         loading: treeLoading,
         error: treeError,
-    } = useRequest("devdocs/tree", () => devDocsApi.getTree().then((r) => r.data?.data ?? {}), {
+    } = useRequest<DevDocTree>("devdocs/tree", () => devDocsApi.getTree().then((r) => r.data?.data ?? {}), {
         staleTime: 300_000,
     });
 
@@ -52,7 +83,7 @@ export const useDevDocs = () => {
 
     /** Flat id → doc metadata, for resolving the selection without re-walking. */
     const docsById = useMemo(() => {
-        const map = new Map();
+        const map = new Map<string, DevDocWithSection>();
         for (const section of sections) {
             for (const doc of section.docs ?? []) map.set(doc.id, { ...doc, section: section.name });
         }
@@ -66,7 +97,7 @@ export const useDevDocs = () => {
     const selectedId = searchParams.get("doc") ?? null;
 
     const setSelectedId = useCallback(
-        (id) => {
+        (id: string | null) => {
             setSearchParams(
                 (prev) => {
                     const next = new URLSearchParams(prev);
@@ -93,9 +124,9 @@ export const useDevDocs = () => {
         data: docData,
         loading: docLoading,
         error: docError,
-    } = useRequest(
+    } = useRequest<DevDocContent | null>(
         selectedId ? `devdocs/doc/${selectedId}` : null,
-        () => devDocsApi.getDoc(selectedId).then((r) => r.data?.data ?? null),
+        () => (selectedId ? devDocsApi.getDoc(selectedId) : Promise.resolve(null)).then((r) => (r ? (r.data?.data ?? null) : null)),
         { staleTime: 300_000, enabled: !!selectedId },
     );
 
@@ -107,7 +138,7 @@ export const useDevDocs = () => {
     const { value: debouncedSearch } = useDebounce(searchRaw, 400);
     const searchActive = debouncedSearch.trim().length >= MIN_QUERY_LENGTH;
 
-    const { data: searchData, loading: searchLoading } = useRequest(
+    const { data: searchData, loading: searchLoading } = useRequest<DevDocSearchResult | null>(
         searchActive ? `devdocs/search/${debouncedSearch}` : null,
         () => devDocsApi.search(debouncedSearch).then((r) => r.data?.data ?? null),
         { staleTime: 60_000, enabled: searchActive },
@@ -130,7 +161,7 @@ export const useDevDocs = () => {
         // letting a generic message imply the page is broken — the server is
         // working exactly as intended.
         const fallback =
-            err?.response?.status === 403
+            httpStatusOf(err) === 403
                 ? "Developer documentation is available to administrators only."
                 : "Failed to load developer documentation.";
         return extractApiError(err, fallback);

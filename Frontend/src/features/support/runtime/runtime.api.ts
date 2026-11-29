@@ -6,7 +6,11 @@
  * auth check. The server sends `Cache-Control: private, no-store`.
  */
 
+import type { AxiosResponse } from "axios";
+
 import httpClient from "@/lib/http/HttpClient";
+import type { SystemMapData } from "@/components/shared/systemMap";
+import type { ApiSuccess } from "@/types/api";
 
 export const runtimeApi = {
     /**
@@ -15,7 +19,7 @@ export const runtimeApi = {
      *
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    getMap: () => httpClient.get("architecture/runtime"),
+    getMap: (): Promise<AxiosResponse<ApiSuccess<SystemMapData>>> => httpClient.get<ApiSuccess<SystemMapData>>("architecture/runtime"),
 };
 
 export default runtimeApi;

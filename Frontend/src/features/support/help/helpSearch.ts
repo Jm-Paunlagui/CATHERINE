@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * helpSearch.js — Shared, deterministic search engine for the Help corpus.
  *
@@ -58,7 +57,19 @@ export const STOP_WORDS = new Set(["a", "an", "and", "are", "as", "at", "be", "b
  *
  * @type {Record<string, string[]>}
  */
-export const SYNONYMS = {
+/** Minimal article shape the search engine reads. */
+export interface SearchableArticle {
+    question: string;
+    answer: string;
+    tags: readonly string[];
+}
+
+/** Minimal category shape the search engine reads. */
+export interface SearchableCategory {
+    articles: readonly SearchableArticle[];
+}
+
+export const SYNONYMS: Readonly<Record<string, readonly string[]>> = {
     money: ["balance", "wallet", "funds", "amount", "currency"],
     cash: ["balance", "funds"],
     freeze: ["lock", "disable", "block"],
@@ -129,7 +140,7 @@ export const MIN_SUBSTRING_LEN = 3;
  * @param {Set<string>} [haystackWords] — optional pre-split corpus word set
  * @returns {boolean}
  */
-export function haystackMatchesToken(haystack, token, haystackWords) {
+export function haystackMatchesToken(haystack: string, token: string, haystackWords?: ReadonlySet<string> | null): boolean {
     if (token.length >= MIN_SUBSTRING_LEN) return haystack.includes(token);
     // Short token → whole-word only.
     if (haystackWords) return haystackWords.has(token);
@@ -159,25 +170,26 @@ const FUZZY_LEN_FOR_TWO_EDITS = 7;
  * @param {number} max — tolerance ceiling; anything above returns max+1
  * @returns {number}
  */
-export function boundedLevenshtein(a, b, max) {
+export function boundedLevenshtein(a: string, b: string, max: number): number {
     const la = a.length;
     const lb = b.length;
     if (Math.abs(la - lb) > max) return max + 1;
-    let prev = new Array(lb + 1);
-    let curr = new Array(lb + 1);
+    let prev: number[] = new Array<number>(lb + 1).fill(0);
+    let curr: number[] = new Array<number>(lb + 1).fill(0);
     for (let j = 0; j <= lb; j += 1) prev[j] = j;
     for (let i = 1; i <= la; i += 1) {
         curr[0] = i;
         let rowMin = curr[0];
         for (let j = 1; j <= lb; j += 1) {
             const cost = a[i - 1] === b[j - 1] ? 0 : 1;
-            curr[j] = Math.min(prev[j] + 1, curr[j - 1] + 1, prev[j - 1] + cost);
-            if (curr[j] < rowMin) rowMin = curr[j];
+            const v = Math.min((prev[j] ?? 0) + 1, (curr[j - 1] ?? 0) + 1, (prev[j - 1] ?? 0) + cost);
+            curr[j] = v;
+            if (v < rowMin) rowMin = v;
         }
         if (rowMin > max) return max + 1;
         [prev, curr] = [curr, prev];
     }
-    return prev[lb];
+    return prev[lb] ?? max + 1;
 }
 
 /**
@@ -190,7 +202,7 @@ export function boundedLevenshtein(a, b, max) {
  * @param {string} word
  * @returns {number}
  */
-export function fuzzyToleranceFor(word) {
+export function fuzzyToleranceFor(word: string): number {
     return word.length < FUZZY_MIN_LEN ? 0 : 1;
 }
 
@@ -207,7 +219,7 @@ export function fuzzyToleranceFor(word) {
  * @param {string} word
  * @returns {number}
  */
-export function suggestionToleranceFor(word) {
+export function suggestionToleranceFor(word: string): number {
     if (word.length < FUZZY_MIN_LEN) return 0;
     if (word.length < FUZZY_LEN_FOR_TWO_EDITS) return 1;
     return 2;
@@ -246,7 +258,7 @@ export const MIN_MEANINGFUL_TOKEN_LEN = 3;
  * @param {string} raw — the trimmed, lowercased query
  * @returns {string[]}
  */
-export function tokenize(raw) {
+export function tokenize(raw: string): string[] {
     const words = raw
         // Split only on separators that are NOT an intra-word hyphen/apostrophe.
         .split(/[^a-z0-9'-]+/i)
@@ -268,7 +280,7 @@ export function tokenize(raw) {
  * @param {string} word — a single lowercased token
  * @returns {string} the stem, or the original word if none applies
  */
-export function stem(word) {
+export function stem(word: string): string {
     if (word.length <= MIN_STEM_LEN) return word;
     for (const suffix of STEM_SUFFIXES) {
         if (word.endsWith(suffix) && word.length - suffix.length >= MIN_STEM_LEN) {
@@ -291,8 +303,8 @@ export function stem(word) {
  * @param {string[]} tokens
  * @returns {string[]}
  */
-export function expandSynonyms(tokens) {
-    const out = new Set();
+export function expandSynonyms(tokens: readonly string[]): string[] {
+    const out = new Set<string>();
     for (const token of tokens) {
         out.add(token);
         const stemmed = stem(token);
@@ -319,7 +331,7 @@ export function expandSynonyms(tokens) {
  *        bounded fuzzy fallback; omit it to run exact-substring only.
  * @returns {number} accumulated match score (0 = no match)
  */
-export function scoreTokens(haystack, tokens, haystackWords) {
+export function scoreTokens(haystack: string, tokens: readonly string[], haystackWords?: ReadonlySet<string> | null): number {
     let score = 0;
     for (const token of tokens) {
         if (haystackMatchesToken(haystack, token, haystackWords)) {
@@ -370,7 +382,7 @@ export function scoreTokens(haystack, tokens, haystackWords) {
  * @param {string[]} tokens — synonym+stem-expanded query tokens
  * @returns {number} weighted relevance score (0 = no match)
  */
-export function scoreArticle(article, tokens) {
+export function scoreArticle(article: SearchableArticle, tokens: readonly string[]): number {
     const question = article.question.toLowerCase();
     const answer = article.answer.toLowerCase();
     const tagBlob = article.tags.join(" ").toLowerCase();
@@ -382,7 +394,7 @@ export function scoreArticle(article, tokens) {
     /** Exact substring (weight) else bounded/stem fuzzy (half weight) else 0.
      *  Short tokens are held to a whole-word match (see haystackMatchesToken)
      *  so "re" cannot substring-inflate an article's score across the board. */
-    const fieldScore = (haystack, words, weight, token) => {
+    const fieldScore = (haystack: string, words: ReadonlySet<string>, weight: number, token: string): number => {
         if (haystackMatchesToken(haystack, token, words)) return weight;
         const tol = fuzzyToleranceFor(token);
         if (tol > 0) {
@@ -426,7 +438,7 @@ export function scoreArticle(article, tokens) {
  * @param {string[]} tokens — synonym-expanded query tokens
  * @returns {boolean}
  */
-export function articleMatches(article, tokens) {
+export function articleMatches(article: SearchableArticle, tokens: readonly string[]): boolean {
     const haystack = `${article.question} ${article.answer} ${article.tags.join(" ")}`.toLowerCase();
     if (haystack.includes(tokens.join(" "))) return true; // fast path
     const haystackWords = new Set(haystack.split(/[^a-z0-9]+/i).filter(Boolean));
@@ -443,8 +455,8 @@ export function articleMatches(article, tokens) {
  * @param {import("@/features/support/help/help.data").HelpCategory[]} categories — the VISIBLE (role-gated) categories
  * @returns {Set<string>}
  */
-export function buildVocabulary(categories) {
-    const vocab = new Set();
+export function buildVocabulary(categories: readonly SearchableCategory[]): Set<string> {
+    const vocab = new Set<string>();
     for (const cat of categories) {
         for (const article of cat.articles) {
             const blob = `${article.question} ${article.tags.join(" ")}`.toLowerCase();
@@ -474,13 +486,13 @@ export function buildVocabulary(categories) {
  * @param {Set<string>} vocabulary — deduped corpus word set
  * @returns {string|null} the suggested word, or null if no close match
  */
-export function findSuggestion(tokens, vocabulary) {
+export function findSuggestion(tokens: readonly string[], vocabulary: ReadonlySet<string>): string | null {
     // Longest tokens first: they are the most information-bearing and their
     // edit distance is the least ambiguous. A copy keeps the caller's array
     // order intact (no in-place sort side effect).
     const ordered = [...tokens].sort((a, b) => b.length - a.length);
 
-    let best = null;
+    let best: string | null = null;
     let bestDist = Infinity;
     for (const candidate of ordered) {
         const tol = suggestionToleranceFor(candidate);

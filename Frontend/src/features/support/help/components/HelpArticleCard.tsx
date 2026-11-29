@@ -1,24 +1,30 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * HelpArticleCard.jsx — Individual Q&A item with timeline dot + expand/collapse.
  *
  * Uses the same dot-and-line timeline pattern as ChangelogEntry, combined with
  * a click-to-expand accordion for the answer. The Accordion component is not
  * used directly because we need the timeline rail layout (custom markup).
- *
- * @param {object}   props
- * @param {object}   props.article    — { id, question, answer, tags }
- * @param {string}   props.dotColor   — Tailwind bg class for the timeline dot
- * @param {boolean}  props.showLine   — whether to render the connector line
- * @param {boolean}  props.expanded   — whether the answer is visible
- * @param {Function} props.onToggle   — called with article.id on click
  */
 
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_FADE_IN_UP, TRANSITION_COLORS, TRANSITION_TRANSFORM_SPRING } from "@/assets/styles/pre-set-styles";
+import type { HelpArticle } from "@/features/support/help/help.data";
 import { AnswerBody } from "@/features/support/help/components/HelpFormula";
 
-export function HelpArticleCard({ article, dotColor, showLine, expanded, onToggle }) {
+/** Props for {@link HelpArticleCard}. */
+export interface HelpArticleCardProps {
+    article: HelpArticle;
+    /** Tailwind bg class for the timeline dot. */
+    dotColor: string;
+    /** Whether to render the connector line. */
+    showLine: boolean;
+    /** Whether the answer is visible. */
+    expanded: boolean;
+    /** Called with `article.id` on click. */
+    onToggle: (id: string) => void;
+}
+
+export function HelpArticleCard({ article, dotColor, showLine, expanded, onToggle }: HelpArticleCardProps) {
     return (
         <div className="relative flex gap-4">
             {/* Timeline rail: dot + optional connector line */}
@@ -55,7 +61,7 @@ export function HelpArticleCard({ article, dotColor, showLine, expanded, onToggl
                             metadata beneath the answer, not as actionable pills
                             competing with the DefList accent bars above them. A
                             hairline divider separates them from the content. */}
-                        {article.tags?.length > 0 && (
+                        {article.tags && article.tags.length > 0 && (
                             <div className="mt-4 pt-3 border-t border-grey-200/70 dark:border-white/10">
                                 <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
                                     {article.tags.map((tag) => (

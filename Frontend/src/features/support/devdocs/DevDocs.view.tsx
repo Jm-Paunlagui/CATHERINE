@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
@@ -28,6 +27,7 @@ import ErrorBoundary from "@/components/feedback/ErrorBoundary";
 import { useScrollSpy } from "@/components/shared/DocsPage";
 import DocIndexNav from "@/features/support/devdocs/components/DocIndexNav";
 import MarkdownDoc from "@/features/support/devdocs/components/MarkdownDoc";
+import type { DevDocFreshness } from "@/features/support/devdocs/devdocs.api";
 import { useDevDocs } from "@/features/support/devdocs/devdocs.hook";
 
 /**
@@ -37,8 +37,8 @@ import { useDevDocs } from "@/features/support/devdocs/devdocs.hook";
  * not evidence that it is current, and saying so is more useful than showing
  * nothing at all.
  */
-function FreshnessBadge({ freshness, docCommittedAt, sourceCommittedAt }) {
-    const config = {
+function FreshnessBadge({ freshness, docCommittedAt, sourceCommittedAt }: { freshness?: DevDocFreshness; docCommittedAt?: string | null; sourceCommittedAt?: string | null }) {
+    const configs: Record<DevDocFreshness, { variant: "green" | "amber" | "grey"; label: string; tip: string }> = {
         CURRENT: {
             variant: "green",
             label: "Current",
@@ -57,8 +57,9 @@ function FreshnessBadge({ freshness, docCommittedAt, sourceCommittedAt }) {
             label: "Age unknown",
             tip: "No commit history available for this document or the code it describes.",
         },
-    }[freshness];
+    };
 
+    const config = freshness ? configs[freshness] : undefined;
     if (!config) return null;
 
     return (

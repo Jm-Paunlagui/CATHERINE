@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * DateJourneyPanel.jsx — the content half of the date-wise journey.
  *
@@ -16,21 +15,23 @@ import { Skeleton } from "@/components/ui/Skeleton";
 
 import { ANIMATE_FADE_IN, ANIMATE_FADE_IN_UP, ANIM_DELAY_100, BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
+import type { UseChangelogResult } from "@/features/support/changelog/changelog.hook";
+import type { ChangelogEntry as ChangelogEntryData, WhatChangedItem } from "@/features/support/changelog/changelog.api";
 import { StageBadge, VersionBadge } from "@/features/support/changelog/components/shared/ChangelogBadges";
 import { formatDisplayDate, formatMediumDate, typeMeta } from "@/features/support/changelog/components/shared/changelogMeta";
 
 // ── Entry sub-components ──────────────────────────────────────────────────────
 
-function AuthorList({ authors, coAuthors }) {
+function AuthorList({ authors, coAuthors }: { authors?: string[]; coAuthors?: string[] }) {
     if (!authors?.length && !coAuthors?.length) return null;
     return (
         <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs ${BASE_COLOR_TEXT} opacity-45`}>
-            {authors?.length > 0 && (
+            {authors && authors.length > 0 && (
                 <span>
                     <span className="font-semibold opacity-75">By:</span> {authors.join(", ")}
                 </span>
             )}
-            {coAuthors?.length > 0 && (
+            {coAuthors && coAuthors.length > 0 && (
                 <span>
                     <span className="font-semibold opacity-75">Co-authors:</span> {coAuthors.join(", ")}
                 </span>
@@ -39,7 +40,7 @@ function AuthorList({ authors, coAuthors }) {
     );
 }
 
-function EntryActions({ entry, isSuperAdmin, onEdit, onDelete }) {
+function EntryActions({ entry, isSuperAdmin, onEdit, onDelete }: { entry: ChangelogEntryData; isSuperAdmin: boolean; onEdit: (entry: ChangelogEntryData) => void; onDelete: (entry: ChangelogEntryData) => void }) {
     if (!isSuperAdmin) return null;
     return (
         <div className="flex items-center gap-1 shrink-0">
@@ -57,10 +58,8 @@ function EntryActions({ entry, isSuperAdmin, onEdit, onDelete }) {
  * Collapsible "What Changed" section — collapsed by default.
  * Shows a `▾ N changes` disclosure toggle; expands inline on click.
  * Inspired by GitHub's PR review thread collapse pattern.
- *
- * @param {{ items: Array<{ text: string, items?: string[] }> }} props
  */
-function WhatChangedSection({ items }) {
+function WhatChangedSection({ items }: { items?: WhatChangedItem[] }) {
     const [open, setOpen] = useState(false);
     if (!items?.length) return null;
 
@@ -78,7 +77,7 @@ function WhatChangedSection({ items }) {
                             <span className="text-(--accent-icon) mt-0.75 shrink-0 text-xs leading-none select-none">•</span>
                             <div className="min-w-0">
                                 <span className={`text-sm leading-snug ${BASE_COLOR_TEXT} opacity-75`}>{item.text}</span>
-                                {item.items?.length > 0 && (
+                                {item.items && item.items.length > 0 && (
                                     <ul className="mt-1 space-y-1 pl-1">
                                         {item.items.map((nested, j) => (
                                             <li key={j} className="flex items-start gap-2">
@@ -101,10 +100,8 @@ function WhatChangedSection({ items }) {
  * Single changelog entry rendered as a timeline row.
  * Left column: coloured dot + optional vertical connector to the next entry.
  * Right column: version badge, type badge, title, message, disclosure toggle.
- *
- * @param {{ entry: object, showLine: boolean, isSuperAdmin: boolean, onEdit: Function, onDelete: Function }} props
  */
-function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete }) {
+function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete }: { entry: ChangelogEntryData; showLine: boolean; isSuperAdmin: boolean; onEdit: (entry: ChangelogEntryData) => void; onDelete: (entry: ChangelogEntryData) => void }) {
     const meta = typeMeta(entry.type);
     return (
         <div className="relative flex gap-4">
@@ -150,13 +147,11 @@ function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete }) {
 /**
  * Older / Newer steppers. `olderDate` walks back in time (further down the
  * rail), `newerDate` walks forward — both are null at the ends of the journey.
- *
- * @param {{ olderDate: string|null, newerDate: string|null, onSelect: Function }} props
  */
-function JourneySteps({ olderDate, newerDate, onSelect }) {
+function JourneySteps({ olderDate, newerDate, onSelect }: { olderDate: string | null; newerDate: string | null; onSelect: (date: string) => void }) {
     if (!olderDate && !newerDate) return null;
 
-    const step = (date, direction) => (
+    const step = (date: string, direction: "older" | "newer") => (
         <button type="button" onClick={() => onSelect(date)} className={`flex-1 min-w-0 flex items-center gap-3 rounded-xl ${STANDARD_BORDER} p-4 text-left ${TRANSITION_COLORS} hover:bg-grey-100 dark:hover:bg-white/5 ${direction === "newer" ? "flex-row-reverse text-right" : ""}`}>
             <FontAwesomeIcon icon={direction === "older" ? faArrowLeft : faArrowRight} className="w-3 h-3 shrink-0 text-(--accent-icon)" />
             <span className="min-w-0">
@@ -176,10 +171,8 @@ function JourneySteps({ olderDate, newerDate, onSelect }) {
 
 // ── Panel ─────────────────────────────────────────────────────────────────────
 
-/**
- * @param {{ hook: object }} props
- */
-export function DateJourneyPanel({ hook }) {
+/** The selected-date content panel. */
+export function DateJourneyPanel({ hook }: { hook: UseChangelogResult }) {
     const { loading, activeGroup, selectedDate, olderDate, newerDate, selectDate, isSuperAdmin } = hook;
 
     if (loading) {

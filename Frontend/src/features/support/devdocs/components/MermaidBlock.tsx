@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * MermaidBlock.jsx — renders one ```mermaid fence.
  *
@@ -44,30 +43,57 @@
  * and dragging moves the diagram.
  */
 
-import { useCallback, useEffect, useId, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } from "react";
 import { LuHand, LuMaximize, LuZoomIn, LuZoomOut } from "react-icons/lu";
 import { useTheme } from "@/contexts/theme/useTheme";
 import { Spinner } from "@/components/ui/Spinner";
 
 /** Module-scoped so the ~1 MB import is paid once per session, not per diagram. */
-let _mermaidPromise = null;
+let _mermaidPromise: Promise<MermaidApi> | null = null;
+
+/** Mermaid's default export, inferred from the lazy import. */
+type MermaidApi = typeof import("mermaid").default;
+
+/** Keyed render result — see `renderKey`. */
+interface RenderResult {
+    key: string | null;
+    svg: string | null;
+    failed: boolean;
+}
+
+/** Pan/zoom viewport, stamped with the renderKey it belongs to. */
+interface Viewport {
+    key: string | null;
+    scale: number;
+    x: number;
+    y: number;
+}
+
+/** In-flight drag origin. */
+interface DragOrigin {
+    startX: number;
+    startY: number;
+    originX: number;
+    originY: number;
+}
 
 /**
  * Loads mermaid once and returns the shared instance.
- * @returns {Promise<object>}
  */
-function loadMermaid() {
+function loadMermaid(): Promise<MermaidApi> {
     if (!_mermaidPromise) {
-        _mermaidPromise = import("mermaid").then((m) => m.default ?? m);
+        _mermaidPromise = import("mermaid").then((m) => m.default);
     }
     return _mermaidPromise;
 }
 
-/**
- * @param {object} props
- * @param {string} props.code - the raw body of the ```mermaid fence
- */
-export default function MermaidBlock({ code }) {
+/** Props for {@link MermaidBlock}. */
+export interface MermaidBlockProps {
+    /** The raw body of the ```mermaid fence. */
+    code: string;
+}
+
+export default function MermaidBlock({ code }: MermaidBlockProps) {
     const { isDark } = useTheme();
     const reactId = useId();
     // Mermaid needs a DOM-id-safe string; useId contains colons.
@@ -79,7 +105,7 @@ export default function MermaidBlock({ code }) {
     // is set synchronously inside the effect body, which would be a cascading
     // render.
     const renderKey = `${isDark ? "d" : "l"}:${code}`;
-    const [result, setResult] = useState({ key: null, svg: null, failed: false });
+    const [result, setResult] = useState<RenderResult>({ key: null, svg: null, failed: false });
 
     // Guards a late render landing after the theme flipped again, or after
     // unmount: both would otherwise leave a diagram in the wrong theme.
@@ -168,15 +194,15 @@ export default function MermaidBlock({ code }) {
     const ZOOM_MIN = 0.5;
     const ZOOM_MAX = 4;
 
-    const [view, setView] = useState({ key: null, scale: 1, x: 0, y: 0 });
+    const [view, setView] = useState<Viewport>({ key: null, scale: 1, x: 0, y: 0 });
     const [panMode, setPanMode] = useState(false);
     const [dragging, setDragging] = useState(false);
-    const drag = useRef(null);
+    const drag = useRef<DragOrigin | null>(null);
 
     // Every mutation stamps the current renderKey, so a viewport left over
     // from the previous diagram is recognisable as stale rather than applied.
     const zoom = useCallback(
-        (delta) =>
+        (delta: number) =>
             setView((v) => {
                 const base = v.key === renderKey ? v : { scale: 1, x: 0, y: 0 };
                 return {
@@ -201,20 +227,20 @@ export default function MermaidBlock({ code }) {
         });
     }, [renderKey]);
 
-    const onPointerDown = (e) => {
+    const onPointerDown = (e: PointerEvent<HTMLDivElement>) => {
         if (!panMode) return;
         drag.current = { startX: e.clientX, startY: e.clientY, originX: viewFor.x, originY: viewFor.y };
         setDragging(true);
         e.currentTarget.setPointerCapture?.(e.pointerId);
     };
 
-    const onPointerMove = (e) => {
+    const onPointerMove = (e: PointerEvent<HTMLDivElement>) => {
         if (!panMode || !drag.current) return;
         const d = drag.current;
         setView((v) => ({ ...v, key: renderKey, x: d.originX + (e.clientX - d.startX), y: d.originY + (e.clientY - d.startY) }));
     };
 
-    const endDrag = (e) => {
+    const endDrag = (e: PointerEvent<HTMLDivElement>) => {
         drag.current = null;
         setDragging(false);
         e.currentTarget.releasePointerCapture?.(e.pointerId);
@@ -228,7 +254,7 @@ export default function MermaidBlock({ code }) {
     // effect that calls setState synchronously is a cascading render; storing
     // the key the viewport belongs to and ignoring a stale one is the same
     // behaviour without the extra pass.
-    const viewFor = view.key === renderKey ? view : { key: renderKey, scale: 1, x: 0, y: 0 };
+    const viewFor: Viewport = view.key === renderKey ? view : { key: renderKey, scale: 1, x: 0, y: 0 };
 
     if (fresh && result.failed) {
         return (

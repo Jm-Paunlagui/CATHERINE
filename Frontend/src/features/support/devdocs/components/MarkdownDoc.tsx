@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * MarkdownDoc.jsx — renders one document's markdown.
  *
@@ -19,8 +18,8 @@
  * additional safety. See devdocsToc.js.
  */
 
-import { useCallback, useMemo } from "react";
-import ReactMarkdown from "react-markdown";
+import { useCallback, useMemo, type ComponentPropsWithoutRef, type ElementType, type ReactElement, type ReactNode } from "react";
+import ReactMarkdown, { type Components } from "react-markdown";
 import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import MermaidBlock from "@/features/support/devdocs/components/MermaidBlock";
@@ -32,27 +31,26 @@ import "@/features/support/devdocs/devdocs-syntax.css";
 /**
  * Flattens a React children tree to plain text, for slugging a heading that
  * contains inline code or emphasis.
- *
- * @param {import('react').ReactNode} node
- * @returns {string}
  */
-function toText(node) {
+function toText(node: ReactNode): string {
     if (node == null || typeof node === "boolean") return "";
     if (typeof node === "string" || typeof node === "number") return String(node);
     if (Array.isArray(node)) return node.map(toText).join("");
-    if (node.props?.children) return toText(node.props.children);
+    const props = (node as ReactElement<{ children?: ReactNode }>).props;
+    if (props?.children) return toText(props.children);
     return "";
 }
 
-/**
- * @param {object} props
- * @param {string} props.markdown - raw markdown from the server
- */
-export default function MarkdownDoc({ markdown }) {
+/** Props for {@link MarkdownDoc}. */
+export interface MarkdownDocProps {
+    /** Raw markdown from the server. */
+    markdown?: string | null;
+}
 
-    const heading = useCallback((depth) => {
-        const Tag = `h${depth}`;
-        const sizes = {
+export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
+    const heading = useCallback((depth: 1 | 2 | 3 | 4 | 5 | 6) => {
+        const Tag: ElementType = `h${depth}`;
+        const sizes: Record<number, string> = {
             1: "text-2xl font-bold mt-6 mb-3",
             2: "text-xl font-bold mt-6 mb-2",
             3: "text-lg font-semibold mt-5 mb-2",
@@ -60,7 +58,7 @@ export default function MarkdownDoc({ markdown }) {
             5: "text-sm font-semibold mt-3 mb-1",
             6: "text-sm font-medium mt-3 mb-1",
         };
-        return function Heading({ children }) {
+        return function Heading({ children }: { children?: ReactNode }) {
             // Every heading gets an anchor, including the h4+ that buildToc
             // leaves out of the nav — a deep heading is still a link target
             // someone may have been sent.
@@ -73,7 +71,7 @@ export default function MarkdownDoc({ markdown }) {
         };
     }, []);
 
-    const components = useMemo(
+    const components = useMemo<Components>(
         () => ({
             h1: heading(1),
             h2: heading(2),
@@ -86,17 +84,10 @@ export default function MarkdownDoc({ markdown }) {
              * Intercepts ```mermaid and hands it to MermaidBlock; everything
              * else falls through to rehype-highlight's output.
              */
-            code({ inline, className, children, ...rest }) {
+            code({ className, children, node: _node, ...rest }: ComponentPropsWithoutRef<"code"> & { node?: unknown }) {
                 const language = /language-(\w+)/.exec(className ?? "")?.[1];
-                if (!inline && language === "mermaid") {
+                if (language === "mermaid") {
                     return <MermaidBlock code={String(children).replace(/\n$/, "")} />;
-                }
-                if (inline) {
-                    return (
-                        <code className="px-1.5 py-0.5 rounded text-[0.85em]" {...rest}>
-                            {children}
-                        </code>
-                    );
                 }
                 return (
                     <code className={className} {...rest}>

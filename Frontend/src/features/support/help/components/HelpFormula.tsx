@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * HelpFormula.jsx — Reusable formula and definition components for the Help Center.
  *
@@ -9,8 +8,10 @@
  * No dangerouslySetInnerHTML — all content is static JSX (CWE-79 safe).
  */
 
+import type { ReactNode } from "react";
+
 import { BASE_COLOR_TEXT, STANDARD_BORDER } from "@/assets/styles/pre-set-styles";
-import Badge from "@/components/ui/Badge";
+import Badge, { type BadgeProps } from "@/components/ui/Badge";
 
 /**
  * Colour accent classes for a DefList term. Each entry gives the term-label
@@ -20,7 +21,7 @@ import Badge from "@/components/ui/Badge";
 // Palette-adaptive families (orange/blue/purple) use the contrast-safe
 // --*-foreground text token so the DefList term label is always legible on
 // vivid/pale palettes; semantic families (green/red/grey) keep fixed anchors.
-const DEFLIST_ACCENT = {
+const DEFLIST_ACCENT: Readonly<Record<string, { text: string; bar: string }>> = {
     orange: { text: "text-(--accent-foreground)", bar: "border-orange-400/60 dark:border-orange-400/50" },
     blue: { text: "text-(--blue-foreground)", bar: "border-blue-400/60 dark:border-blue-400/50" },
     green: { text: "text-success-600 dark:text-success-300", bar: "border-success-400/60 dark:border-success-400/50" },
@@ -29,16 +30,26 @@ const DEFLIST_ACCENT = {
     grey: { text: "text-grey-600 dark:text-grey-300", bar: "border-grey-400/60 dark:border-grey-500/50" },
 };
 
+/** Tone for an inline highlight (see {@link Mark}). */
+export type MarkTone = "key" | "good" | "bad" | "plain";
+
+/** A phrase to highlight in an answer, optionally with a tone. */
+export type HelpHighlight = string | { phrase: string; tone?: Exclude<MarkTone, "plain"> };
+
+/** Per-article render options for {@link AnswerBody}. */
+export interface AnswerRenderOptions {
+    chunk?: boolean;
+    perChunk?: number;
+    chunkThreshold?: number;
+    highlight?: HelpHighlight[];
+}
+
 // ── Formula block ─────────────────────────────────────────────────────────────
 
 /**
  * Renders a formula in a styled code-like block.
- *
- * @param {object} props
- * @param {React.ReactNode} props.children — the formula content
- * @param {string} [props.label] — optional label above the formula (e.g., "Formula")
  */
-export function Formula({ children, label }) {
+export function Formula({ children, label }: { children?: ReactNode; label?: string }) {
     return (
         <div className="my-2">
             {label && <span className={`block text-[10px] uppercase tracking-widest font-semibold ${BASE_COLOR_TEXT} opacity-40 mb-1`}>{label}</span>}
@@ -51,18 +62,14 @@ export function Formula({ children, label }) {
 
 /**
  * Renders a list of variable definitions (name → description).
- *
- * @param {object} props
- * @param {Array<{ name: string, desc: string, color?: string }>} props.items
- * @param {string} [props.label] — optional label above the list
  */
-export function DefList({ items, label }) {
+export function DefList({ items, label }: { items: ReadonlyArray<{ name: string; desc: string; color?: string }>; label?: string }) {
     return (
         <div className="my-2">
             {label && <span className={`block text-[10px] uppercase tracking-widest font-semibold ${BASE_COLOR_TEXT} opacity-40 mb-1.5`}>{label}</span>}
             <dl className="space-y-2.5">
                 {items.map((item) => {
-                    const accent = DEFLIST_ACCENT[item.color] ?? DEFLIST_ACCENT.purple;
+                    const accent = (item.color ? DEFLIST_ACCENT[item.color] : undefined) ?? DEFLIST_ACCENT.purple!;
                     return (
                         <div key={item.name} className={`border-l-2 pl-3 ${accent.bar}`}>
                             <dt className={`font-mono text-xs font-semibold leading-snug ${accent.text}`}>{item.name}</dt>
@@ -85,7 +92,7 @@ export function DefList({ items, label }) {
  * of the variant the caller asked for. Translate here so every call site keeps
  * its readable semantic name AND gets the right colour.
  */
-const EXAMPLE_BADGE_VARIANT = {
+const EXAMPLE_BADGE_VARIANT: Readonly<Record<string, NonNullable<BadgeProps["variant"]>>> = {
     success: "green",
     danger: "red",
     warn: "warning",
@@ -102,15 +109,10 @@ const EXAMPLE_BADGE_VARIANT = {
 /**
  * Renders a worked example with a scenario description and step-by-step values.
  *
- * @param {object} props
- * @param {string} props.title — scenario title (e.g., "First failed login")
- * @param {("success"|"danger"|"warn"|"info"|"blue"|"green"|"red"|"purple"|"orange"|"grey")} [props.variant="blue"]
- *   — colour of the "Example" badge. Semantic names (success/danger/warn/info)
- *   are mapped to Badge's colour keys; unknown values fall back to grey.
- * @param {Array<{ label: string, value: string }>} props.steps — computation steps
- * @param {string} [props.result] — final result summary
+ * `variant` colours the "Example" badge: semantic names (success/danger/warn/info)
+ * are mapped to Badge's colour keys; unknown values fall back to grey.
  */
-export function WorkedExample({ title, variant = "blue", steps, result }) {
+export function WorkedExample({ title, variant = "blue", steps, result }: { title: string; variant?: "success" | "danger" | "warn" | "info" | "blue" | "green" | "red" | "purple" | "orange" | "grey"; steps: ReadonlyArray<{ label: string; value: string }>; result?: string }) {
     const badgeVariant = EXAMPLE_BADGE_VARIANT[variant] ?? "grey";
     return (
         <div className={`my-2 rounded-lg ${STANDARD_BORDER} overflow-hidden`}>
@@ -145,13 +147,9 @@ export function WorkedExample({ title, variant = "blue", steps, result }) {
 
 /**
  * Renders a small info callout box.
- *
- * @param {object} props
- * @param {React.ReactNode} props.children
- * @param {"info"|"warn"|"success"} [props.variant="info"]
  */
-export function Callout({ children, variant = "info" }) {
-    const styles = {
+export function Callout({ children, variant = "info" }: { children?: ReactNode; variant?: "info" | "warn" | "success" }) {
+    const styles: Record<string, string> = {
         info: "bg-blue-400/5 dark:bg-blue-400/10 border-blue-400/20 text-(--blue-foreground)",
         warn: "bg-warn-400/5 dark:bg-warn-400/10 border-warn-400/20 text-warn-500 dark:text-warn-300",
         success: "bg-success-400/5 dark:bg-success-400/10 border-success-400/20 text-success-500 dark:text-success-300",
@@ -199,13 +197,11 @@ export function Callout({ children, variant = "info" }) {
  *     colour onto an already-coloured box. Emphasis needs contrast against its
  *     container, not agreement with it.
  *
- * @param {object} props
- * @param {React.ReactNode} props.children — the phrase to emphasise
- * @param {"key"|"good"|"bad"|"plain"} [props.tone="key"] — key (accent),
- *   good (green), bad (red), plain (neutral — for use inside coloured callouts).
+ * `tone`: key (accent), good (green), bad (red), plain (neutral — for use
+ * inside coloured callouts).
  */
-export function Mark({ children, tone = "key" }) {
-    const tones = {
+export function Mark({ children, tone = "key" }: { children?: ReactNode; tone?: MarkTone }) {
+    const tones: Record<string, string> = {
         key: "bg-orange-400/15 text-(--accent-foreground) dark:bg-orange-400/20",
         good: "bg-success-400/15 text-success-600 dark:bg-success-400/20 dark:text-success-300",
         bad: "bg-danger-400/15 text-danger-600 dark:bg-danger-400/20 dark:text-danger-300",
@@ -222,11 +218,8 @@ export function Mark({ children, tone = "key" }) {
  * Escapes a string for safe use inside a RegExp. Prevents a phrase containing
  * regex metacharacters (e.g. "(provisional)", "one-for-one") from being
  * interpreted as a pattern.
- *
- * @param {string} s
- * @returns {string}
  */
-function escapeRegExp(s) {
+function escapeRegExp(s: string): string {
     return s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 }
 
@@ -242,14 +235,10 @@ function escapeRegExp(s) {
  * happens only at render time.
  *
  * CWE-79 safe: builds React nodes from plain string slices — no raw HTML.
- *
- * @param {string} text
- * @param {Array<string|{phrase:string, tone?:"key"|"good"|"bad"}>} phrases
- * @returns {React.ReactNode[]}
  */
-function markPhrases(text, phrases) {
+function markPhrases(text: string, phrases: readonly HelpHighlight[] | undefined): ReactNode[] {
     const list = (phrases ?? [])
-        .map((p) => (typeof p === "string" ? { phrase: p, tone: "key" } : { tone: "key", ...p }))
+        .map((p): { phrase: string; tone: MarkTone } => (typeof p === "string" ? { phrase: p, tone: "key" } : { tone: "key", ...p }))
         .filter((p) => p.phrase);
     if (list.length === 0) return [text];
 
@@ -258,9 +247,9 @@ function markPhrases(text, phrases) {
     const toneByPhrase = new Map(list.map((p) => [p.phrase, p.tone]));
     const pattern = new RegExp(`(${list.map((p) => escapeRegExp(p.phrase)).join("|")})`, "g");
 
-    const nodes = [];
+    const nodes: ReactNode[] = [];
     let last = 0;
-    let m;
+    let m: RegExpExecArray | null;
     while ((m = pattern.exec(text)) !== null) {
         if (m.index > last) nodes.push(text.slice(last, m.index));
         nodes.push(
@@ -291,13 +280,13 @@ function markPhrases(text, phrases) {
  *
  * O(n) time, O(n) space — n = text length, single left-to-right pass.
  *
- * @param {string} text — the raw answer string
- * @returns {string[]} sentences, each retaining its trailing punctuation + space
+ * @param text — the raw answer string
+ * @returns sentences, each retaining its trailing punctuation + space
  */
 // Module-private: only AnswerBody consumes it. Not exported, so this file keeps
 // a components-only public surface (react-refresh/only-export-components).
-function splitSentences(text) {
-    const out = [];
+function splitSentences(text: string): string[] {
+    const out: string[] = [];
     let start = 0;
     for (let i = 0; i < text.length; i++) {
         const ch = text[i];
@@ -315,7 +304,7 @@ function splitSentences(text) {
         const after = text[j + 1];
         if (after === undefined || /\s/.test(after)) {
             let end = j + 1;
-            while (end < text.length && /\s/.test(text[end])) end++; // absorb trailing space
+            while (end < text.length && /\s/.test(text[end] ?? "")) end++; // absorb trailing space
             out.push(text.slice(start, end));
             start = end;
             i = end - 1;
@@ -346,15 +335,11 @@ function splitSentences(text) {
  *
  * CWE-79 safe: plain strings only, never raw HTML.
  *
- * @param {object} props
- * @param {string} props.text — the raw `article.answer` string
- * @param {boolean} [props.chunk=false] — auto-chunk a long answer into paragraphs
- * @param {number} [props.perChunk=2] — sentences per auto-chunked paragraph
- * @param {number} [props.chunkThreshold=3] — min sentences before auto-chunking
- * @param {Array<string|{phrase:string, tone?:"key"|"good"|"bad"}>} [props.highlight]
- *   — exact phrases to wrap in a theme-aware highlight
+ * `text` is the raw `article.answer` string; `chunk` / `perChunk` /
+ * `chunkThreshold` control auto-chunking; `highlight` lists the exact phrases
+ * to wrap in a theme-aware highlight.
  */
-export function AnswerBody({ text, chunk = false, perChunk = 2, chunkThreshold = 3, highlight }) {
+export function AnswerBody({ text, chunk = false, perChunk = 2, chunkThreshold = 3, highlight }: AnswerRenderOptions & { text: string }) {
     // 1) Author-inserted blank lines always win.
     let paragraphs = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
 
@@ -369,7 +354,7 @@ export function AnswerBody({ text, chunk = false, perChunk = 2, chunkThreshold =
         }
     }
 
-    const render = (para, i) => (
+    const render = (para: string, i: number) => (
         <p key={i} className={`text-sm leading-relaxed ${BASE_COLOR_TEXT} opacity-70`}>
             {markPhrases(para, highlight)}
         </p>

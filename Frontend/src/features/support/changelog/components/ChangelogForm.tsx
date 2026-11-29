@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ChangelogForm.jsx — shared create / edit form body for a changelog entry.
  *
@@ -13,25 +12,27 @@ import { Datepicker } from "@/components/ui/Datepicker";
 
 import { BASE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";
 
+import type { ChangelogFormState, ChangelogFormField } from "@/features/support/changelog/changelog.hook";
 import { TYPE_OPTIONS } from "@/features/support/changelog/components/shared/changelogMeta";
 
 /**
  * Parses a "YYYY-MM-DD" string to a local Date (avoids UTC midnight shift).
  * Returns null for empty / invalid strings.
- * @param {string} iso
- * @returns {Date|null}
  */
-function parseDateString(iso) {
+function parseDateString(iso: string): Date | null {
     if (!iso) return null;
     const [y, m, d] = iso.split("-").map(Number);
     if (!y || !m || !d) return null;
     return new Date(y, m - 1, d);
 }
 
-/**
- * @param {{ form: object, onChange: Function }} props
- */
-export function ChangelogForm({ form, onChange }) {
+/** Props for {@link ChangelogForm}. */
+export interface ChangelogFormProps {
+    form: ChangelogFormState;
+    onChange: (field: ChangelogFormField, value: string) => void;
+}
+
+export function ChangelogForm({ form, onChange }: ChangelogFormProps) {
     return (
         <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

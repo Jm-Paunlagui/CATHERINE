@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * runtime.hook.js — state for Support → Runtime.
  *
@@ -6,18 +5,18 @@
  * this feature only supplies its fetcher and copy.
  */
 
-import { useSystemMap } from "@/components/shared/systemMap";
+import { useSystemMap, type SystemMapData, type UseSystemMapConfig, type UseSystemMapResult } from "@/components/shared/systemMap";
 import { runtimeApi } from "@/features/support/runtime/runtime.api";
 
-const CONFIG = {
+const CONFIG: UseSystemMapConfig = {
     cacheKey: "architecture/runtime",
-    fetchMap: () => runtimeApi.getMap().then((r) => r.data?.data ?? null),
+    fetchMap: () => runtimeApi.getMap().then((r) => (r.data?.data ?? null) as SystemMapData), // envelope always carries the map; null kept for identical fallback behaviour
     downloadName: "runtime.json",
     forbiddenMessage: "The runtime map is available to Super Admins only.",
     loadErrorMessage: "Failed to load the runtime map.",
 };
 
-/** @returns {object} see useSystemMap */
-export const useRuntime = () => useSystemMap(CONFIG);
+/** @returns the shared system-map hook result, configured for Runtime */
+export const useRuntime = (): UseSystemMapResult => useSystemMap(CONFIG);
 
 export default useRuntime;

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * architecture.hook.js — state for Support → Architecture.
  *
@@ -6,18 +5,18 @@
  * this feature only supplies its fetcher and copy.
  */
 
-import { useSystemMap } from "@/components/shared/systemMap";
+import { useSystemMap, type SystemMapData, type UseSystemMapConfig, type UseSystemMapResult } from "@/components/shared/systemMap";
 import { architectureApi } from "@/features/support/architecture/architecture.api";
 
-const CONFIG = {
+const CONFIG: UseSystemMapConfig = {
     cacheKey: "architecture/map",
-    fetchMap: () => architectureApi.getMap().then((r) => r.data?.data ?? null),
+    fetchMap: () => architectureApi.getMap().then((r) => (r.data?.data ?? null) as SystemMapData), // envelope always carries the map; null kept for identical fallback behaviour
     downloadName: "architecture.json",
     forbiddenMessage: "The architecture map is available to Super Admins only.",
     loadErrorMessage: "Failed to load the architecture map.",
 };
 
-/** @returns {object} see useSystemMap */
-export const useArchitecture = () => useSystemMap(CONFIG);
+/** @returns the shared system-map hook result, configured for Architecture */
+export const useArchitecture = (): UseSystemMapResult => useSystemMap(CONFIG);
 
 export default useArchitecture;

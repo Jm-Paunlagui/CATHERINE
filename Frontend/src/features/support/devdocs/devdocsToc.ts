@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * devdocsToc.js — heading slugs and table-of-contents extraction.
  *
@@ -16,17 +15,22 @@
  * the two agree on what a heading is as well as on what it is called.
  */
 
+/** One h2/h3 outline entry. `label` mirrors `text` so the list satisfies `useScrollSpy`. */
+export interface TocEntry {
+    id: string;
+    depth: number;
+    text: string;
+    label: string;
+}
+
 /**
  * Turns heading text into a stable anchor slug.
  *
  * Stability matters more than prettiness: an admin links a colleague to a
  * section, so the same heading must yield the same slug on every render and
  * across restarts.
- *
- * @param {string} text
- * @returns {string}
  */
-export function slugify(text) {
+export function slugify(text: unknown): string {
     return String(text ?? "")
         .trim()
         .toLowerCase()
@@ -41,27 +45,24 @@ export function slugify(text) {
  *
  * h1 is the document title and is already shown in the breadcrumb; h4 and
  * deeper is detail that would make the nav longer than the reader's screen.
- *
- * @param {string} markdown
- * @returns {Array<{ id: string, depth: number, text: string }>}
  */
-export function buildToc(markdown) {
+export function buildToc(markdown: string | null | undefined): TocEntry[] {
     if (!markdown) return [];
 
     // Strip fenced blocks before scanning — see the file header.
     const withoutFences = String(markdown).replace(/^```[\s\S]*?^```/gm, "");
 
-    const out = [];
+    const out: TocEntry[] = [];
     for (const line of withoutFences.split(/\r?\n/)) {
         const match = /^(#{2,3})\s+(.*\S)\s*$/.exec(line);
         if (!match) continue;
-        const depth = match[1].length;
+        const depth = (match[1] ?? "").length;
         // Strip inline markdown so "## `foo` bar" slugs the same way the
         // rendered heading's text content does.
-        const text = match[2].replace(/[`*_]/g, "").trim();
+        const text = (match[2] ?? "").replace(/[`*_]/g, "").trim();
         const id = slugify(text);
         if (!id) continue;
-        out.push({ id, depth, text });
+        out.push({ id, depth, text, label: text });
     }
     return out;
 

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * DocIndexNav.jsx — the documentation index rail.
  *
@@ -17,6 +16,15 @@
 import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import { SearchInput } from "@/components/forms/SearchInput";
 import { Skeleton } from "@/components/ui/Skeleton";
+import type { DevDocMeta, DevDocSearchHit } from "@/features/support/devdocs/devdocs.api";
+import type { UseDevDocsResult } from "@/features/support/devdocs/devdocs.hook";
+
+/** Skeleton shape: [label width, row widths]. */
+const SKELETON_ROWS: ReadonlyArray<readonly [string, readonly string[]]> = [
+    ["w-16", ["w-11/12", "w-4/5"]],
+    ["w-20", ["w-full", "w-10/12", "w-3/4"]],
+    ["w-24", ["w-5/6", "w-full"]],
+];
 
 /**
  * One document row.
@@ -25,7 +33,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
  * this is where someone chooses what to read, and "this one may be behind the
  * code" is worth knowing before opening it rather than after.
  */
-function DocRow({ doc, active, onSelect }) {
+function DocRow({ doc, active, onSelect }: { doc: DevDocMeta; active: boolean; onSelect: (id: string) => void }) {
     return (
         <li>
             <button
@@ -61,11 +69,8 @@ function DocRow({ doc, active, onSelect }) {
     );
 }
 
-/**
- * @param {object} props
- * @param {object} props.hook - useDevDocs() return value
- */
-export function DocIndexNav({ hook }) {
+/** Documentation index rail. `hook` is the `useDevDocs()` return value. */
+export function DocIndexNav({ hook }: { hook: UseDevDocsResult }) {
     const {
         sections, treeLoading, selectedId, setSelectedId,
         searchRaw, setSearchRaw, searchActive, searchResults, searchTotal, searchTruncated, searchLoading,
@@ -113,11 +118,7 @@ export function DocIndexNav({ hook }) {
                     // the tell that a skeleton was drawn rather than derived.
                     <div role="status" aria-live="polite" aria-busy="true" className="space-y-4">
                         <span className="sr-only">Loading documentation index…</span>
-                        {[
-                            ["w-16", ["w-11/12", "w-4/5"]],
-                            ["w-20", ["w-full", "w-10/12", "w-3/4"]],
-                            ["w-24", ["w-5/6", "w-full"]],
-                        ].map(([labelW, rows], s) => (
+                        {SKELETON_ROWS.map(([labelW, rows], s) => (
                             <div key={s}>
                                 <Skeleton className={`h-2.5 ${labelW} mb-2 ml-2`} />
                                 <div className="space-y-1.5">
@@ -160,7 +161,7 @@ export function DocIndexNav({ hook }) {
 }
 
 /** Search hits. Server-side search, so this renders what came back and nothing more. */
-function SearchResults({ loading, results, total, truncated, onSelect }) {
+function SearchResults({ loading, results, total, truncated, onSelect }: { loading: boolean; results: DevDocSearchHit[]; total: number; truncated: boolean; onSelect: (id: string) => void }) {
     if (loading) {
         return (
             <div className="space-y-2">

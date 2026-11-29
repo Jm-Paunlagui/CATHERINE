@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * help.hook.js — State, search, category filter, and URL sync for the Help Center.
  *
@@ -12,21 +11,57 @@
  * @module help.hook
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "@/lib/navigation";
 import { AuthMiddleware } from "@/lib/auth/AuthMiddleware";
-import { HELP_CATEGORIES, ROLE_TIERS } from "@/features/support/help/help.data";
+import { HELP_CATEGORIES, ROLE_TIERS, type HelpCategory } from "@/features/support/help/help.data";
+import type { AuthUser } from "@/types/auth";
 import { articleMatches, buildVocabulary, expandSynonyms, findSuggestion, tokenize } from "@/features/support/help/helpSearch";
 import { reportHelpMiss } from "@/features/support/help/helpTelemetry";
 
 /** Idle time (ms) after the query settles before a zero-result is reported. */
 const MISS_REPORT_DEBOUNCE_MS = 1200;
 
+/** Return object of {@link useHelp}. */
+export interface UseHelpResult {
+    // Auth
+    user: AuthUser | null;
+    isLoading: boolean;
+    userTier: number;
+
+    // Categories
+    visibleCategories: HelpCategory[];
+    filteredCategories: HelpCategory[];
+    totalArticleCount: number;
+
+    // Search
+    searchQuery: string;
+    setSearchQuery: (q: string) => void;
+    matchCount: number;
+    categoryMatchCounts: Record<string, number>;
+    suggestion: string | null;
+    applySuggestion: () => void;
+
+    // Selection
+    selectedCategoryId: string | null;
+    selectCategory: (id: string | null) => void;
+    expandedArticleId: string | null;
+    toggleArticle: (id: string) => void;
+
+    // Mobile nav
+    navOpen: boolean;
+    setNavOpen: Dispatch<SetStateAction<boolean>>;
+
+    // Actions
+    clearFilters: () => void;
+}
+
 /**
- * @returns {object} hook — Help Center state and actions
+ * Help Center state: role-filtered categories, search, URL sync.
+ * @returns Help Center state and actions
  */
-export function useHelp() {
-    const [user, setUser] = useState(null);
+export function useHelp(): UseHelpResult {
+    const [user, setUser] = useState<AuthUser | null>(null);
     const [isLoading, setIsLoading] = useState(true);
 
     // ── URL sync ──────────────────────────────────────────────────────────────
@@ -35,9 +70,9 @@ export function useHelp() {
     const urlQuery = searchParams.get("q") ?? "";
 
     // ── Input state ───────────────────────────────────────────────────────────
-    const [selectedCategoryId, setSelectedCategoryId] = useState(urlCategory);
+    const [selectedCategoryId, setSelectedCategoryId] = useState<string | null>(urlCategory);
     const [searchQuery, setSearchQuery] = useState(urlQuery);
-    const [expandedArticleId, setExpandedArticleId] = useState(null);
+    const [expandedArticleId, setExpandedArticleId] = useState<string | null>(null);
 
     /** Mobile-only disclosure for the category rail. */
     const [navOpen, setNavOpen] = useState(false);
@@ -57,7 +92,7 @@ export function useHelp() {
         };
     }, []);
 
-    const userTier = ROLE_TIERS[user?.role] ?? 0;
+    const userTier = ROLE_TIERS[String(user?.role)] ?? 0;
     const userRole = user?.role ?? null;
 
     // ── Derived: visible categories ───────────────────────────────────────────
@@ -69,7 +104,7 @@ export function useHelp() {
     const visibleCategories = useMemo(() => {
         return HELP_CATEGORIES.filter((cat) => {
             if (Array.isArray(cat.roles)) return userRole != null && cat.roles.includes(userRole);
-            const catTier = ROLE_TIERS[cat.minRole] ?? 0;
+            const catTier = ROLE_TIERS[String(cat.minRole)] ?? 0;
             return userTier >= catTier;
         });
     }, [userTier, userRole]);
@@ -88,10 +123,10 @@ export function useHelp() {
     const corpusVocabulary = useMemo(() => buildVocabulary(visibleCategories), [visibleCategories]);
 
     const { filteredCategories, matchCount, categoryMatchCounts } = useMemo(() => {
-        const counts = {};
+        const counts: Record<string, number> = {};
 
         const filtered = visibleCategories
-            .map((cat) => {
+            .map((cat): HelpCategory | null => {
                 // Category filter
                 if (selectedCategoryId && cat.id !== selectedCategoryId) {
                     counts[cat.id] = 0;
@@ -106,7 +141,7 @@ export function useHelp() {
                 if (articles.length === 0) return null;
                 return { ...cat, articles };
             })
-            .filter(Boolean);
+            .filter((cat): cat is HelpCategory => cat !== null);
 
         // Summed from the kept categories rather than accumulated inside the
         // map callback — identical value (a dropped category contributes 0),
@@ -162,13 +197,13 @@ export function useHelp() {
 
     // ── Actions ───────────────────────────────────────────────────────────────
 
-    const selectCategory = useCallback((id) => {
+    const selectCategory = useCallback((id: string | null) => {
         setSelectedCategoryId(id);
         setExpandedArticleId(null);
         setNavOpen(false);
     }, []);
 
-    const handleSearch = useCallback((q) => {
+    const handleSearch = useCallback((q: string) => {
         setSearchQuery(q);
         setExpandedArticleId(null);
     }, []);
@@ -185,7 +220,7 @@ export function useHelp() {
         setExpandedArticleId(null);
     }, [suggestion]);
 
-    const toggleArticle = useCallback((id) => {
+    const toggleArticle = useCallback((id: string) => {
         setExpandedArticleId((prev) => (prev === id ? null : id));
     }, []);
 

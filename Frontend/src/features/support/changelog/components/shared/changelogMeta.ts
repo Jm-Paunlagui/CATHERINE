@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * changelogMeta.js — shared metadata and pure date/grouping helpers for the
  * Version History feature.
@@ -13,11 +12,32 @@
  * (react-refresh/only-export-components).
  */
 
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { faBug, faCodeBranch, faFileLines, faFlagCheckered, faFlask, faGears, faRocket, faShieldHalved, faTriangleExclamation, faWrench } from "@fortawesome/free-solid-svg-icons";
+
+import type { BadgeProps } from "@/components/ui/Badge";
+import type { ChangelogEntry, ChangelogType } from "@/features/support/changelog/changelog.api";
+
+/** Display metadata for one changelog entry type. */
+export interface TypeMetaEntry {
+    badge: NonNullable<BadgeProps["variant"]>;
+    icon: IconDefinition;
+    label: string;
+    dotColor: string;
+}
+
+/** One bucket of entries sharing a displayDate. */
+export interface DateGroup {
+    date: string;
+    year: string;
+    entries: ChangelogEntry[];
+    count: number;
+    types: string[];
+}
 
 // ── Type metadata ─────────────────────────────────────────────────────────────
 
-export const TYPE_META = {
+export const TYPE_META: Readonly<Record<ChangelogType, TypeMetaEntry>> = {
     breaking: { badge: "red", icon: faTriangleExclamation, label: "Breaking", dotColor: "bg-danger-400" },
     feat: { badge: "blue", icon: faRocket, label: "Feature", dotColor: "bg-blue-400" },
     fix: { badge: "red", icon: faBug, label: "Bug Fix", dotColor: "bg-danger-400" },
@@ -33,15 +53,14 @@ export const TYPE_META = {
     release: { badge: "green", icon: faFlagCheckered, label: "Release", dotColor: "bg-success-400" },
 };
 
-export const TYPE_OPTIONS = Object.entries(TYPE_META).map(([value, { label }]) => ({ value, label }));
+export const TYPE_OPTIONS: Array<{ value: string; label: string }> = Object.entries(TYPE_META).map(([value, { label }]) => ({ value, label }));
 
 /**
  * Type metadata for an entry, falling back to `feat` for an unknown type so a
  * future backend type never renders an undefined badge.
- * @param {string} type
  */
-export function typeMeta(type) {
-    return TYPE_META[type] ?? TYPE_META.feat;
+export function typeMeta(type: string): TypeMetaEntry {
+    return (TYPE_META as Readonly<Record<string, TypeMetaEntry | undefined>>)[type] ?? TYPE_META.feat;
 }
 
 // ── Date formatting ───────────────────────────────────────────────────────────
@@ -49,31 +68,29 @@ export function typeMeta(type) {
 /**
  * "YYYY-MM-DD" → a LOCAL Date. Never `new Date(iso)` — that parses the string
  * as UTC midnight and renders the previous day west of UTC.
- * @param {string} iso
- * @returns {Date}
  */
-function localDate(iso) {
-    const [y, m, d] = iso.split("-").map(Number);
+function localDate(iso: string): Date {
+    const [y = 0, m = 1, d = 1] = iso.split("-").map(Number);
     return new Date(y, m - 1, d);
 }
 
 /** Full, human date used for the panel heading. e.g. "Sunday, July 26, 2026" */
-export function formatDisplayDate(iso) {
+export function formatDisplayDate(iso: string): string {
     return localDate(iso).toLocaleDateString("en-US", { weekday: "long", year: "numeric", month: "long", day: "numeric" });
 }
 
 /** Compact date used in the journey rail. e.g. "Jul 26" */
-export function formatRailDate(iso) {
+export function formatRailDate(iso: string): string {
     return localDate(iso).toLocaleDateString("en-US", { month: "short", day: "numeric" });
 }
 
 /** Short weekday used as the rail's secondary line. e.g. "Sun" */
-export function formatRailWeekday(iso) {
+export function formatRailWeekday(iso: string): string {
     return localDate(iso).toLocaleDateString("en-US", { weekday: "short" });
 }
 
 /** Medium date used in the prev/next journey footer. e.g. "Jul 26, 2026" */
-export function formatMediumDate(iso) {
+export function formatMediumDate(iso: string): string {
     return localDate(iso).toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
 }
 
@@ -83,16 +100,15 @@ export function formatMediumDate(iso) {
  * Groups entries into one bucket per displayDate, newest date first, and
  * pre-computes everything the rail needs so it never re-scans entries per row.
  *
- * @param {object[]} entries
- * @returns {Array<{ date: string, year: string, entries: object[], count: number, types: string[] }>}
  */
-export function buildDateGroups(entries) {
-    const byDate = new Map();
+export function buildDateGroups(entries: readonly ChangelogEntry[] | null | undefined): DateGroup[] {
+    const byDate = new Map<string, ChangelogEntry[]>();
     for (const entry of entries ?? []) {
         const key = entry.displayDate;
         if (!key) continue;
-        if (!byDate.has(key)) byDate.set(key, []);
-        byDate.get(key).push(entry);
+        const bucket = byDate.get(key);
+        if (bucket) bucket.push(entry);
+        else byDate.set(key, [entry]);
     }
 
     return [...byDate.entries()]
@@ -113,10 +129,8 @@ export function buildDateGroups(entries) {
  * title / message / type label — so searching "1.20.0" or "security" finds the
  * date that shipped it, not just dates whose label matches.
  *
- * @param {ReturnType<typeof buildDateGroups>} groups
- * @param {string} query
  */
-export function filterDateGroups(groups, query) {
+export function filterDateGroups(groups: DateGroup[], query: string): DateGroup[] {
     const q = query.trim().toLowerCase();
     if (!q) return groups;
     return groups.filter((g) => {
