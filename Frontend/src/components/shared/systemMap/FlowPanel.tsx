@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * FlowPanel.jsx — the Flows tab: a list of flows, or one flow's step player.
  *
@@ -18,8 +17,15 @@ import { LuChevronLeft, LuChevronRight, LuPause, LuPlay } from "react-icons/lu";
 import { BASE_COLOR_TEXT, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import { Badge } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
+import type { SystemMapFlow } from "@/components/shared/systemMap/systemMap.types";
+import { toneOf } from "@/components/shared/systemMap/systemMapTones";
+import type { SystemMapReadyHook } from "@/components/shared/systemMap/useSystemMap";
 
-function FlowList({ hook }) {
+export interface FlowPanelProps {
+    hook: SystemMapReadyHook;
+}
+
+function FlowList({ hook }: FlowPanelProps) {
     const { map, enterFlow } = hook;
     const categories = [...new Set(map.flows.map((f) => f.category))];
     return (
@@ -56,9 +62,9 @@ function FlowList({ hook }) {
     );
 }
 
-function FlowPlayer({ hook }) {
-    const { flow, stepIdx, playing, nodeById, layerTone, goStep, nextStep, prevStep, togglePlay, showPath, clear } = hook;
-    const listRef = useRef(null);
+function FlowPlayer({ hook, flow }: FlowPanelProps & { flow: SystemMapFlow }) {
+    const { stepIdx, playing, nodeById, layerTone, goStep, nextStep, prevStep, togglePlay, showPath, clear } = hook;
+    const listRef = useRef<HTMLOListElement | null>(null);
 
     // Keep the active step in view while stepping or playing. Smooth only when
     // the reader has not asked for reduced motion.
@@ -68,11 +74,15 @@ function FlowPlayer({ hook }) {
         listRef.current?.querySelector(`[data-step="${stepIdx}"]`)?.scrollIntoView?.({ block: "nearest", behavior: reduce ? "auto" : "smooth" });
     }, [stepIdx]);
 
-    const nodeLabel = (id) => (
-        <span style={{ color: layerTone[nodeById[id].layer].text }} className="font-aumovio-bold">
-            {nodeById[id].label}
-        </span>
-    );
+    const nodeLabel = (id: string) => {
+        const node = nodeById[id];
+        if (!node) return null;
+        return (
+            <span style={{ color: toneOf(layerTone, node.layer).text }} className="font-aumovio-bold">
+                {node.label}
+            </span>
+        );
+    };
 
     return (
         <div className="flex min-h-0 flex-1 flex-col">
@@ -137,6 +147,6 @@ function FlowPlayer({ hook }) {
     );
 }
 
-export default function FlowPanel({ hook }) {
-    return hook.flow ? <FlowPlayer hook={hook} /> : <FlowList hook={hook} />;
+export default function FlowPanel({ hook }: FlowPanelProps) {
+    return hook.flow ? <FlowPlayer hook={hook} flow={hook.flow} /> : <FlowList hook={hook} />;
 }

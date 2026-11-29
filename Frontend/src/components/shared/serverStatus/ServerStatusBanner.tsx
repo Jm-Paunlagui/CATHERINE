@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ServerStatusBanner — Global, always-mounted API reachability banner.
  *
@@ -41,15 +40,24 @@ import { useInRouterContext, useLocation } from "@/lib/navigation";
 import { ArrowPathIcon, CheckCircleIcon, SignalSlashIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_BOUNCE_IN, ANIMATE_FADE_IN, ANIMATE_FADE_OUT, ANIMATE_PULSE, ANIMATE_SPIN_SLOW, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import Banner from "@/components/ui/Banner";
+import type { IconComponent } from "@/components/ui/types";
 import { SERVER_BANNER_EXIT_MS, SERVER_LOCK_MESSAGES, SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS, useServerStatus } from "@/components/shared/serverStatus/useServerStatus";
 import { isOutageRoute } from "@/components/shared/serverStatus/outageRoute";
+import type { ServerStatusPhase, ServerStatusSeverity } from "@/utils/serverStatus";
 import { useServerLock } from "@/components/shared/serverStatus/useServerLock";
 
-const ICONS = { restarting: ArrowPathIcon, unavailable: SignalSlashIcon, recovered: CheckCircleIcon };
+/** What the banner is currently showing. */
+interface BannerPayload {
+    phase: ServerStatusPhase;
+    severity: ServerStatusSeverity | null;
+    message: string | null;
+}
+
+const ICONS: Partial<Record<ServerStatusPhase, IconComponent>> = { restarting: ArrowPathIcon, unavailable: SignalSlashIcon, recovered: CheckCircleIcon };
 const NO_MOTION = "motion-reduce:animate-none!";
 // The pulse is capped at 3 cycles (~4.5 s, WCAG 2.2.2 five-second limit); the spinner is a progress
 // indicator for the restart and keeps turning until the state changes.
-const ICON_MOTION = { restarting: ANIMATE_SPIN_SLOW, unavailable: `${ANIMATE_PULSE} [animation-iteration-count:3]!`, recovered: ANIMATE_BOUNCE_IN };
+const ICON_MOTION: Partial<Record<ServerStatusPhase, string>> = { restarting: ANIMATE_SPIN_SLOW, unavailable: `${ANIMATE_PULSE} [animation-iteration-count:3]!`, recovered: ANIMATE_BOUNCE_IN };
 const SERVER_COUNTDOWN_CLASS = "whitespace-nowrap";
 const HAIRLINE_FLOW = "after:animate-gradient motion-reduce:after:animate-none!";
 const COLLAPSE_BASE = "grid transition-[grid-template-rows] duration-(--duration-moderate) motion-reduce:transition-none!";
@@ -72,13 +80,13 @@ export function ServerStatusBanner() {
 }
 
 /** @param {{ silent: boolean }} props `silent`: visible but not announced (the 523 page owns the live region). */
-function BannerBody({ silent }) {
+function BannerBody({ silent }: { silent: boolean }) {
     const { phase, severity, visible, message } = useServerStatus();
-    const current = { phase, severity, message };
+    const current: BannerPayload = { phase, severity, message };
     // Last visible payload and the "latched" exit payload, adjusted during render (React's
     // supported pattern for state derived from a changing input; no refs written in render).
-    const [prev, setPrev] = useState({ visible: false, payload: null });
-    const [latched, setLatched] = useState(null);
+    const [prev, setPrev] = useState<{ visible: boolean; payload: BannerPayload | null }>({ visible: false, payload: null });
+    const [latched, setLatched] = useState<BannerPayload | null>(null);
     const changed = !prev.payload || prev.payload.phase !== phase || prev.payload.severity !== severity || prev.payload.message !== message;
     if (visible && (!prev.visible || changed)) setPrev({ visible: true, payload: current });
     if (!visible && prev.visible) {
@@ -101,8 +109,8 @@ function BannerBody({ silent }) {
     const countdown = !silent && visible && locked && !shouldRedirect && redirectInMs !== null;
     // The sr-only sentence is chosen when the countdown first appears and re-picked ONLY when the message changes
     // (cause swap) — never per tick, so there is no per-second announcement.
-    const [notice, setNotice] = useState(null);
-    const [noticeFor, setNoticeFor] = useState(null);
+    const [notice, setNotice] = useState<string | null>(null);
+    const [noticeFor, setNoticeFor] = useState<string | null>(null);
     const messageNow = shown ? shown.message : null;
     if (countdown && (notice === null || noticeFor !== messageNow)) {
         setNotice(redirectInMs >= SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS ? SERVER_LOCK_MESSAGES.noticeMinute : SERVER_LOCK_MESSAGES.noticeShortly);
@@ -114,8 +122,8 @@ function BannerBody({ silent }) {
     }
     const secs = countdown ? Math.ceil(redirectInMs / 1000) : 0;
     // Restarting is expected, not a fault: the palette-aware "info" fill. Every other state keeps its semantic colour.
-    const variant = shown && (shown.phase === "restarting" && shown.severity !== "danger" ? "info" : shown.severity);
-    const Icon = shown && (shown.severity === "danger" ? SignalSlashIcon : ICONS[shown.phase]);
+    const variant = shown ? (shown.phase === "restarting" && shown.severity !== "danger" ? "info" : (shown.severity ?? undefined)) : undefined;
+    const Icon: IconComponent | undefined = shown ? (shown.severity === "danger" ? SignalSlashIcon : ICONS[shown.phase]) : undefined;
     const iconMotion = shown && shown.severity !== "danger" && ICON_MOTION[shown.phase] ? `${ICON_MOTION[shown.phase]} ${NO_MOTION}` : "";
 
     return (

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview RequestIdTag — shared click-to-copy Request ID tag.
  *
@@ -30,19 +29,28 @@
  * @param {string} [props.title="Click to copy Request ID"] - Tooltip text for the button.
  */
 
-import { useCallback, useState } from "react";
+import { useCallback, useState, type MouseEvent } from "react";
 import { LuCopy, LuCopyCheck } from "react-icons/lu";
 import { copyToClipboard } from "@/utils/clipboard";
 
-export function RequestIdTag({ requestId, className = "", title = "Click to copy Request ID" }) {
+export interface RequestIdTagProps {
+    /** Server-assigned Request ID. Renders nothing when falsy. */
+    requestId: string | null | undefined;
+    /** Caller-supplied Tailwind classes for colour/size/spacing. */
+    className?: string;
+    /** Tooltip text for the button. */
+    title?: string;
+}
+
+export function RequestIdTag({ requestId, className = "", title = "Click to copy Request ID" }: RequestIdTagProps) {
     const [copied, setCopied] = useState(false);
 
     const handleCopy = useCallback(
-        async (e) => {
+        async (e: MouseEvent<HTMLButtonElement>) => {
             e.stopPropagation();
             // copyToClipboard falls back to execCommand when navigator.clipboard
             // is unavailable (HTTP / non-secure context), so this works off HTTPS.
-            const ok = await copyToClipboard(requestId);
+            const ok = await copyToClipboard(requestId ?? "");
             if (!ok) return;
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * systemMapTones.js — theme- and palette-aware colours for the system-map
  * diagrams.
@@ -24,7 +23,11 @@
  * that share a colour are still told apart by their stroke.
  */
 
-export const TONES = Object.freeze([
+import type { SystemMapTone } from "@/components/shared/systemMap/systemMap.types";
+
+type ToneBase = Omit<SystemMapTone, "dashed">;
+
+export const TONES: ReadonlyArray<ToneBase> = Object.freeze<ToneBase[]>([
     { name: "orange", fill: "var(--color-orange-400)", text: "var(--accent-foreground)", onFill: "var(--on-accent-text)" },
     { name: "blue", fill: "var(--color-blue-400)", text: "var(--blue-foreground)", onFill: "var(--on-blue-text)" },
     { name: "purple", fill: "var(--color-purple-400)", text: "var(--secondary-foreground)", onFill: "var(--on-secondary-text)" },
@@ -42,9 +45,16 @@ export const TONES = Object.freeze([
  * @param {number} index
  * @returns {{ name: string, fill: string, text: string, onFill: string, dashed: boolean }}
  */
-export function toneAt(index) {
+export function toneAt(index: number): SystemMapTone {
     const i = Math.max(0, Number(index) || 0);
-    return { ...TONES[i % TONES.length], dashed: i >= TONES.length };
+    // `i % TONES.length` is always in range, so the lookup cannot be undefined.
+    const base = TONES[i % TONES.length] as ToneBase;
+    return { ...base, dashed: i >= TONES.length };
+}
+
+/** Tone for `id`, falling back to the first tone (a validated map never misses). */
+export function toneOf(tones: Readonly<Record<string, SystemMapTone>>, id: string): SystemMapTone {
+    return tones[id] ?? toneAt(0);
 }
 
 /**
@@ -53,6 +63,6 @@ export function toneAt(index) {
  * @param {string[]} ids
  * @returns {Record<string, ReturnType<typeof toneAt>>}
  */
-export function tonesById(ids) {
+export function tonesById(ids: readonly string[]): Record<string, SystemMapTone> {
     return Object.fromEntries(ids.map((id, i) => [id, toneAt(i)]));
 }

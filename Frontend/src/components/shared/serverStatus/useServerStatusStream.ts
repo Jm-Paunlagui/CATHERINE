@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useServerStatusStream.js — The app-wide readiness push.
  *
@@ -47,14 +46,20 @@ const STALE_CHECK_MS = 5000;
  * @param {{ ready?: boolean, cause?: string|null }} data
  * @returns {void}
  */
-export function applyStatusFrame(data) {
+/** The `status` SSE frame payload (only `ready` is read). */
+export interface StatusFrame {
+    ready?: boolean;
+}
+
+export function applyStatusFrame(data: StatusFrame | null | undefined): void {
     if (data?.ready === true) reportServerStatus(SERVER_STATUS_KIND.OK, { sentAt: Date.now(), healthy: true });
     else if (data?.ready === false) reportServerStatus(SERVER_STATUS_KIND.OUTAGE, { cause: "database" });
 }
 
-function parse(e) {
+function parse(e: Event): StatusFrame | null {
     try {
-        return JSON.parse(e.data);
+        // SSE `data` is a string; the frame is operator-controlled JSON, read defensively by applyStatusFrame.
+        return JSON.parse((e as MessageEvent<string>).data) as StatusFrame | null;
     } catch {
         return null;
     }
@@ -64,14 +69,20 @@ function parse(e) {
  * Keeps the readiness stream open while mounted. Mount ONCE (ServerStatusWatch in App).
  * @returns {{ fallback: boolean }}
  */
-export function useServerStatusStream() {
+/** Result of {@link useServerStatusStream}. */
+export interface UseServerStatusStreamResult {
+    /** True when SSE is unsupported or refused — the polling probe owns detection. */
+    fallback: boolean;
+}
+
+export function useServerStatusStream(): UseServerStatusStreamResult {
     const supported = typeof EventSource !== "undefined";
     const [refused, setRefused] = useState(false);
     const [retryKey, setRetryKey] = useState(0);
 
     useEffect(() => {
         if (!supported || refused) return undefined;
-        let es = null;
+        let es: EventSource | null = null;
         let lastFrameAt = Date.now();
         let stopped = false;
 
@@ -88,7 +99,7 @@ export function useServerStatusStream() {
             es.onopen = () => {
                 lastFrameAt = Date.now();
             };
-            es.addEventListener("status", (e) => {
+            es.addEventListener("status", (e: Event) => {
                 lastFrameAt = Date.now();
                 applyStatusFrame(parse(e));
             });
@@ -104,7 +115,7 @@ export function useServerStatusStream() {
                 // CLOSED = the server answered but refused (non-200 / not an event stream): it is
                 // reachable, so the poll decides what is wrong. CONNECTING = the connection dropped
                 // and the browser is retrying: the server is (for now) unreachable.
-                if (es.readyState === 2) {
+                if (es?.readyState === 2) {
                     es.close();
                     setRefused(true);
                     return;

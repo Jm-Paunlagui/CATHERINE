@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ExcelStepDropzone.jsx — Shared Step 1 component for all Excel upload steppers.
  *
@@ -14,12 +13,12 @@
 import { faCheck, faCheckCircle, faExclamationCircle, faExclamationTriangle, faFileExcel, faXmark } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CloudArrowUpIcon } from "@heroicons/react/24/outline";
-import PropTypes from "prop-types";
-import { useCallback } from "react";
+import { useCallback, type AnimationEventHandler } from "react";
 import { useDropzone } from "react-dropzone";
 import { ANIMATE_FADE_IN_UP, ANIMATE_SHAKE, TITLE_COLOR_TEXT, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
+import type { ExcelPrecisionWarning } from "@/utils/excelUtils";
 
 /**
  * Step 1 dropzone component for any 3-step Excel upload stepper.
@@ -48,9 +47,58 @@ import Button from "@/components/ui/Button";
  * @param {string}        [props.dropzoneLabel]      - Idle label inside the dropzone.
  * @param {string}        [props.proceedLabel]       - Text on the Proceed button.
  */
-export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicates = null, parseError = null, headersMissing = [], parseWarnings = [], fileError, shaking, verifying, maxFileSize, onShakingEnd, onFile, onRemoveFile, onProceed, onDownloadTemplate, formatFileSize, requiredHeaders = [], dropzoneLabel = "Drag & drop your Excel file here", proceedLabel = "Proceed to Verify Data" }) {
+/** One intra-file duplicate group reported by a feature's parser. */
+export interface ParsedDuplicate {
+    field: string;
+    value: unknown;
+    /** Zero-based row indices that share `value`. */
+    rowIndices: number[];
+}
+
+export interface ExcelStepDropzoneProps {
+    /** Currently selected file, or null. */
+    uploadFile: File | null;
+    /** Parsed rows, for the row-count display. */
+    parsedRows?: ReadonlyArray<unknown>;
+    /** Intra-file duplicates; null = feature does not detect them. */
+    parsedDuplicates?: ParsedDuplicate[] | null;
+    /** Client-side header or parse error message. */
+    parseError?: string | null;
+    /** Missing required column names. */
+    headersMissing?: ReadonlyArray<string>;
+    /** Non-blocking precision warnings from `parseExcelBufferSafe`. */
+    parseWarnings?: ReadonlyArray<ExcelPrecisionWarning>;
+    /** File type / size validation error. */
+    fileError?: string | null;
+    /** When true, applies ANIMATE_SHAKE to the dropzone. */
+    shaking?: boolean;
+    /** True while the verify request is in flight. */
+    verifying?: boolean;
+    /** Maximum accepted file size in bytes. */
+    maxFileSize: number;
+    /** Resets the shaking flag (onAnimationEnd handler). */
+    onShakingEnd: AnimationEventHandler<HTMLDivElement>;
+    /** Called with the dropped or selected File. */
+    onFile: (file: File) => void;
+    /** Clears the selected file. */
+    onRemoveFile: () => void;
+    /** Triggers the verify step. */
+    onProceed: () => void;
+    /** Generates and downloads the sample .xlsx template. */
+    onDownloadTemplate: () => void;
+    /** Formats a byte count to a human-readable string. */
+    formatFileSize: (bytes: number) => string;
+    /** Required header names shown in the info panel. */
+    requiredHeaders?: ReadonlyArray<string>;
+    /** Idle label inside the dropzone. */
+    dropzoneLabel?: string;
+    /** Text on the Proceed button. */
+    proceedLabel?: string;
+}
+
+export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicates = null, parseError = null, headersMissing = [], parseWarnings = [], fileError, shaking, verifying, maxFileSize, onShakingEnd, onFile, onRemoveFile, onProceed, onDownloadTemplate, formatFileSize, requiredHeaders = [], dropzoneLabel = "Drag & drop your Excel file here", proceedLabel = "Proceed to Verify Data" }: ExcelStepDropzoneProps) {
     const onDrop = useCallback(
-        (accepted) => {
+        (accepted: File[]) => {
             const f = accepted[0];
             if (f) onFile(f);
         },
@@ -158,7 +206,7 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
                                 <FontAwesomeIcon icon={hasDuplicates ? faExclamationTriangle : faCheckCircle} className={hasDuplicates ? "text-warn-400" : "text-success-400"} />
                                 <span className={`text-sm font-aumovio-bold ${hasDuplicates ? "text-warn-500 dark:text-warn-400" : "text-success-400"}`}>
                                     {parsedRows.length} row{parsedRows.length !== 1 ? "s" : ""} read
-                                    {hasDuplicates ? ` · ${parsedDuplicates.length} duplicate value${parsedDuplicates.length !== 1 ? "s" : ""} detected` : " · no duplicates found"}
+                                    {hasDuplicates ? ` · ${(parsedDuplicates?.length ?? 0)} duplicate value${parsedDuplicates.length !== 1 ? "s" : ""} detected` : " · no duplicates found"}
                                 </span>
                             </div>
                         )}
@@ -236,33 +284,5 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
         </div>
     );
 }
-
-ExcelStepDropzone.propTypes = {
-    uploadFile: PropTypes.object,
-    parsedRows: PropTypes.array,
-    parsedDuplicates: PropTypes.array,
-    parseError: PropTypes.string,
-    headersMissing: PropTypes.arrayOf(PropTypes.string),
-    parseWarnings: PropTypes.arrayOf(
-        PropTypes.shape({
-            rowNumber: PropTypes.number,
-            column: PropTypes.string,
-            issue: PropTypes.string,
-        }),
-    ),
-    fileError: PropTypes.string,
-    shaking: PropTypes.bool,
-    verifying: PropTypes.bool,
-    maxFileSize: PropTypes.number,
-    onShakingEnd: PropTypes.func,
-    onFile: PropTypes.func,
-    onRemoveFile: PropTypes.func,
-    onProceed: PropTypes.func,
-    onDownloadTemplate: PropTypes.func,
-    formatFileSize: PropTypes.func,
-    requiredHeaders: PropTypes.arrayOf(PropTypes.string),
-    dropzoneLabel: PropTypes.string,
-    proceedLabel: PropTypes.string,
-};
 
 export default ExcelStepDropzone;

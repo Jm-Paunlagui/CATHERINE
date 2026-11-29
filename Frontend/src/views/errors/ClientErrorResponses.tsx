@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
@@ -15,7 +14,7 @@
  *          LoginTimeOut, InvalidToken, ServiceUnavailable
  */
 
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { NavLink, useLocation } from "@/lib/navigation";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_BOUNCE_IN, ANIMATE_FADE_OUT, ANIMATE_PING, ANIMATE_PULSE, ANIMATE_SPIN, ANIMATE_SCALE_IN, ANIMATE_SCALE_SPRING, ANIM_DELAY_150, FOCUS_RING, staggerDelay } from "@/assets/styles/pre-set-styles";
@@ -27,14 +26,14 @@ import { H2 } from "@/components/ui/typography/Heading";
 import Paragraph from "@/components/ui/typography/Paragraph";
 import Text from "@/components/ui/typography/Text";
 import { RequestIdTag } from "@/components/feedback/RequestIdTag";
-import { consumeErrorPagePayload } from "@/utils/storage";
+import { consumeErrorPagePayload, type ErrorPagePayload } from "@/utils/storage";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
 import CsrfMiddleware from "@/lib/security/CsrfMiddleware";
 import { useServiceRecovery } from "@/components/shared/serverStatus/useServiceRecovery";
 import { returnToPathname } from "@/utils/returnTo";
 import { homeNavigation, hrefPath, resolveHomeHref } from "@/utils/smartHome";
 import { ServiceStatusPanel } from "@/views/errors/components/ServiceStatusPanel";
-import { SERVICE_PAGE_COPY, SERVICE_STATUS_COPY, SERVICE_STATUS_TEST_IDS } from "@/views/errors/serviceStatus.copy";
+import { SERVICE_PAGE_COPY, SERVICE_STATUS_COPY, SERVICE_STATUS_TEST_IDS, type ServiceStatusKey } from "@/views/errors/serviceStatus.copy";
 
 /* ─── Shared keyframe injection ─────────────────────────────────────────────── */
 const KEYFRAMES = `
@@ -150,7 +149,7 @@ function injectKeyframes() {
  * @param {unknown} value
  * @returns {string|null}
  */
-function usableText(value) {
+function usableText(value: unknown): string | null {
     return typeof value === "string" && value.trim() !== "" ? value : null;
 }
 
@@ -160,7 +159,7 @@ function usableText(value) {
  * @param {...unknown} candidates
  * @returns {string|null}
  */
-function firstUsable(...candidates) {
+function firstUsable(...candidates: unknown[]): string | null {
     for (const candidate of candidates) {
         const text = usableText(candidate);
         if (text !== null) return text;
@@ -183,12 +182,42 @@ function firstUsable(...candidates) {
  * @example
  * const { title, subtitle, requestId } = useErrorOverrides("Access denied.", "No clearance.", titleProp, subtitleProp, 401);
  */
-function useErrorOverrides(defaultTitle, defaultSubtitle, titleProp, subtitleProp, pageCode) {
-    const { state } = useLocation();
+/** Router state an error screen may receive (soft navigation). Every field is untrusted. */
+interface ErrorNavState {
+    title?: unknown;
+    subtitle?: unknown;
+    retryAfter?: unknown;
+    _serverError?: {
+        title?: unknown;
+        message?: unknown;
+        requestId?: unknown;
+        error?: { details?: unknown };
+    } | null;
+}
+
+/** What {@link useErrorOverrides} resolves. */
+export interface ErrorOverrides {
+    title: string;
+    subtitle: string;
+    requestId: string | null;
+    /** The stashed payload, only when it names this page's code. */
+    stored: ErrorPagePayload | null;
+}
+
+/** Props every exported error page takes. */
+export interface ErrorPageProps {
+    /** Overrides the page headline (server text in router state / the stash still wins). */
+    title?: string;
+    /** Overrides the lead paragraph (server text in router state / the stash still wins). */
+    subtitle?: string;
+}
+
+function useErrorOverrides(defaultTitle: string, defaultSubtitle: string, titleProp?: string, subtitleProp?: string, pageCode?: number | string | ReadonlySet<number>): ErrorOverrides {
+    const state = useLocation().state as ErrorNavState | null | undefined;
 
     // Lazy initialiser: consuming CLEARS the payload, so this must happen
     // exactly once per mount, never in the render body.
-    const [stored] = useState(consumeErrorPagePayload);
+    const [stored] = useState<ErrorPagePayload | null>(consumeErrorPagePayload);
 
     // A payload stashed for a different screen is not this screen's message.
     const codeMatches = pageCode instanceof Set ? pageCode.has(Number(stored?.code)) : String(stored?.code) === String(pageCode);
@@ -211,7 +240,7 @@ function useErrorOverrides(defaultTitle, defaultSubtitle, titleProp, subtitlePro
  * @returns {{ home: string, homeHref: string }} `home` (path + search) is for navigation only;
  *   `homeHref` is the PATH, the only part ever written into a DOM href (CWE-598).
  */
-function useSmartHome(returnTo) {
+function useSmartHome(returnTo: unknown): { home: string; homeHref: string } {
     return useMemo(() => {
         const home = resolveHomeHref(returnTo);
         return { home, homeHref: hrefPath(home) };
@@ -229,7 +258,34 @@ function useSmartHome(returnTo) {
  *   contentWidth   max-width classes for the lead, divider and children (default `max-w-sm`); the 523
  *                  page widens it so its status cards do not wrap into a narrow strip on a laptop
  */
-function ErrorLayout({ code, title, subtitle, linkTo, linkLabel, accentClass, bgClass, illustration, leftDecor, rightDecor, requestId, children, codeLabel, codeClassName = "", codeKey, actions, statusRegion, contentWidth = "max-w-sm" }) {
+export interface ErrorLayoutProps {
+    code: string;
+    title: string;
+    subtitle: string;
+    linkTo: string;
+    linkLabel: string;
+    accentClass: string;
+    bgClass: string;
+    illustration: ReactNode;
+    leftDecor?: ReactNode;
+    rightDecor?: ReactNode;
+    requestId?: string | null;
+    children?: ReactNode;
+    /** Replaces the small "Error" caption above the code. */
+    codeLabel?: ReactNode;
+    /** Extra classes on the <h1> code (animation). */
+    codeClassName?: string;
+    /** React key on the <h1>: a changed key remounts it so its enter animation replays. */
+    codeKey?: string | number;
+    /** Replaces the default NavLink > Button block. */
+    actions?: ReactNode;
+    /** A node rendered once in the content cell (the page's single live region). */
+    statusRegion?: ReactNode;
+    /** max-width classes for the lead, divider and children. */
+    contentWidth?: string;
+}
+
+function ErrorLayout({ code, title, subtitle, linkTo, linkLabel, accentClass, bgClass, illustration, leftDecor, rightDecor, requestId, children, codeLabel, codeClassName = "", codeKey, actions, statusRegion, contentWidth = "max-w-sm" }: ErrorLayoutProps) {
     useEffect(() => {
         injectKeyframes();
     }, []);
@@ -428,7 +484,7 @@ function SpaceLeftDecor() {
 
             {/* Constellation */}
             <svg className="absolute" style={{ left: 60, top: "48%" }} width="130" height="110" viewBox="0 0 130 110" fill="none">
-                {[
+                {([
                     [12, 22],
                     [54, 10],
                     [84, 42],
@@ -436,7 +492,7 @@ function SpaceLeftDecor() {
                     [18, 62],
                     [96, 82],
                     [48, 48],
-                ].map(([x, y], i) => (
+                ] as const).map(([x, y], i) => (
                     <circle
                         key={i}
                         cx={x}
@@ -557,11 +613,11 @@ function SpaceLeftDecor() {
             </div>
 
             {/* Space debris / small rocks */}
-            {[
+            {([
                 [14, "95%", 8],
                 [55, "97%", 5],
                 [80, "93%", 6],
-            ].map(([left, top, size], i) => (
+            ] as const).map(([left, top, size], i) => (
                 <div
                     key={i}
                     className="absolute"
@@ -886,7 +942,7 @@ function SpaceRightDecor() {
             {/* Star cluster */}
             <div className="absolute" style={{ right: 5, top: "80%" }}>
                 <svg width="90" height="50" viewBox="0 0 90 50" fill="none">
-                    {[
+                    {([
                         [15, 25, 4],
                         [30, 10, 3],
                         [50, 30, 5],
@@ -894,7 +950,7 @@ function SpaceRightDecor() {
                         [75, 38, 4],
                         [40, 42, 3],
                         [10, 40, 2],
-                    ].map(([cx, cy, r], i) => (
+                    ] as const).map(([cx, cy, r], i) => (
                         <circle
                             key={i}
                             cx={cx}
@@ -1028,11 +1084,11 @@ function TerminalLeftDecor() {
                 }}
             >
                 <svg width="100" height="40" viewBox="0 0 100 40" fill="none" opacity="0.5">
-                    {[
+                    {([
                         [10, 35, 30],
                         [50, 35, 22],
                         [80, 38, 16],
-                    ].map(([cx, cy, r], i) => (
+                    ] as const).map(([cx, cy, r], i) => (
                         <path
                             key={i}
                             d={`M${cx} ${cy - r * 1.1} L${cx - r} ${cy + r * 0.6} L${cx + r} ${cy + r * 0.6}Z`}
@@ -1295,11 +1351,11 @@ function TerminalRightDecor() {
                         NETWORK STATUS
                     </text>
                     <line x1="0" y1="17" x2="100" y2="17" stroke="var(--err-chrome-line)" strokeWidth="0.8" />
-                    {[
+                    {([
                         ["REQ", "400", "var(--err-danger)"],
                         ["BODY", "BAD", "var(--err-warn-bright)"],
                         ["AUTH", "N/A", "var(--err-chrome-text)"],
-                    ].map(([k, v, c], i) => (
+                    ] as const).map(([k, v, c], i) => (
                         <g key={i}>
                             <text x="6" y={30 + i * 10} fontFamily="monospace" fontSize="7" fill="var(--err-chrome-text)">
                                 {k}
@@ -1442,14 +1498,14 @@ function VaultLeftDecor() {
             {/* Footprint detector dots */}
             <div className="absolute" style={{ left: 8, top: "75%" }}>
                 <svg width="80" height="50" viewBox="0 0 80 50" fill="none" opacity="0.4">
-                    {[
+                    {([
                         [10, 40, 5],
                         [22, 28, 4],
                         [32, 38, 5],
                         [45, 24, 4],
                         [56, 36, 5],
                         [68, 22, 4],
-                    ].map(([x, y, r], i) => (
+                    ] as const).map(([x, y, r], i) => (
                         <circle
                             key={i}
                             cx={x}
@@ -1535,12 +1591,12 @@ function VaultRightDecor() {
                     <path d="M48 80 L35 90" stroke="var(--err-danger)" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
                     <path d="M60 95 L72 105" stroke="var(--err-danger)" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
                     {/* Rivet details */}
-                    {[
+                    {([
                         [20, 65],
                         [90, 65],
                         [20, 118],
                         [90, 118],
-                    ].map(([cx, cy], i) => (
+                    ] as const).map(([cx, cy], i) => (
                         <circle key={i} cx={cx} cy={cy} r="4" fill="var(--err-chrome-line)" stroke="var(--err-chrome-line-2)" strokeWidth="1" />
                     ))}
                 </svg>
@@ -1589,10 +1645,10 @@ function VaultRightDecor() {
             </div>
 
             {/* CLASSIFIED stamps */}
-            {[
+            {([
                 ["DENIED", "68%", 18],
                 ["REVOKED", "78%", 28],
-            ].map(([text, top, right], i) => (
+            ] as const).map(([text, top, right], i) => (
                 <div
                     key={i}
                     className="absolute font-mono font-black text-xs border-2 border-danger-400/60 text-danger-400/60 px-2 py-0.5 rounded"
@@ -1610,11 +1666,11 @@ function VaultRightDecor() {
             {/* Warning triangles */}
             <div className="absolute" style={{ right: 15, top: "88%" }}>
                 <svg width="120" height="50" viewBox="0 0 120 50" fill="none">
-                    {[
+                    {([
                         [15, 45, 20],
                         [55, 45, 16],
                         [90, 45, 12],
-                    ].map(([cx, cy, r], i) => (
+                    ] as const).map(([cx, cy, r], i) => (
                         <g key={i}>
                             <path
                                 d={`M${cx} ${cy - r * 1.1} L${cx - r} ${cy + r * 0.6} L${cx + r} ${cy + r * 0.6}Z`}
@@ -2069,10 +2125,10 @@ function TimeRightDecor() {
             </div>
 
             {/* EXPIRED badges */}
-            {[
+            {([
                 ["EXPIRED", "68%", 25, -6],
                 ["TIMED OUT", "78%", 10, 4],
-            ].map(([text, top, right, rot], i) => (
+            ] as const).map(([text, top, right, rot], i) => (
                 <div
                     key={i}
                     className="absolute font-mono font-black text-xs border-2 rounded px-2 py-0.5"
@@ -2234,14 +2290,14 @@ function CircuitLeftDecor() {
                         }}
                     />
                     {/* Component pads */}
-                    {[
+                    {([
                         [80, 40],
                         [160, 80],
                         [50, 140],
                         [100, 160],
                         [70, 260],
                         [150, 220],
-                    ].map(([x, y], i) => (
+                    ] as const).map(([x, y], i) => (
                         <rect key={i} x={x - 5} y={y - 5} width="10" height="10" rx="2" fill={i === 1 || i === 5 ? "var(--err-danger)" : "var(--err-green)"} opacity={i === 1 || i === 5 ? 0.8 : 0.6} />
                     ))}
                     {/* IC chip */}
@@ -2289,7 +2345,7 @@ function CircuitLeftDecor() {
                 }}
             >
                 <svg width="120" height="30" viewBox="0 0 120 30" fill="none">
-                    {[
+                    {([
                         [0, "var(--err-danger)", 0.7],
                         [12, "var(--err-danger-strong)", 0.5],
                         [22, "var(--err-danger)", 0.8],
@@ -2300,7 +2356,7 @@ function CircuitLeftDecor() {
                         [80, "var(--err-danger-strong)", 0.6],
                         [90, "var(--err-danger)", 0.4],
                         [102, "var(--err-danger-strong)", 0.7],
-                    ].map(([x, col, op], i) => (
+                    ] as const).map(([x, col, op], i) => (
                         <rect key={i} x={x} y={5 + (i % 3) * 7} width={8 + (i % 4) * 2} height={10 + (i % 2) * 5} rx="1" fill={col} opacity={op} />
                     ))}
                 </svg>
@@ -2691,7 +2747,7 @@ function ServerLeftDecor() {
  * @param {{ recovered?: boolean }} props `recovered`: the service is back. The lightning and the rain fade
  *   out, then unmount (no endless storm over a healthy server); the sign flips to "BACK ONLINE" and stops pulsing.
  */
-function ServerRightDecor({ recovered = false }) {
+function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
     // The storm fades for ANIMATE_FADE_OUT's duration, then leaves the DOM.
     const [faded, setFaded] = useState(false);
     useEffect(() => {
@@ -2740,13 +2796,13 @@ function ServerRightDecor({ recovered = false }) {
                                 style={recovered ? undefined : { animation: "err-thunder 2s 0.5s ease-in-out infinite" }}
                             />
                             {/* Rain drops */}
-                            {[
+                            {([
                                 [60, 96],
                                 [72, 102],
                                 [84, 98],
                                 [96, 104],
                                 [45, 100],
-                            ].map(([x, y], i) => (
+                            ] as const).map(([x, y], i) => (
                                 <line
                                     key={i}
                                     x1={x}
@@ -2869,7 +2925,7 @@ function ServerRightDecor({ recovered = false }) {
 /* ══════════════════════════════════════════════════════════════════════════════
    400 — Bad Request
    ══════════════════════════════════════════════════════════════════════════════ */
-export function BadRequest({ title: titleProp, subtitle: subtitleProp } = {}) {
+export function BadRequest({ title: titleProp, subtitle: subtitleProp }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides("You said what now?", "The request arrived garbled beyond comprehension. Even the server looked twice.", titleProp, subtitleProp, 400);
     const { homeHref } = useSmartHome(stored?.returnTo);
     return (
@@ -2945,7 +3001,7 @@ function BadRequestIllustration() {
 /* ══════════════════════════════════════════════════════════════════════════════
    401 — Unauthorized
    ══════════════════════════════════════════════════════════════════════════════ */
-export function Unauthorized({ title: titleProp, subtitle: subtitleProp } = {}) {
+export function Unauthorized({ title: titleProp, subtitle: subtitleProp }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides("Access denied.", "You don't have clearance for this zone. Credentials, please.", titleProp, subtitleProp, 401);
     const { homeHref } = useSmartHome(stored?.returnTo);
     return <ErrorLayout code="401" title={title} subtitle={subtitle} linkTo={homeHref}  linkLabel="Return to safety" accentClass="text-(--secondary-foreground)" bgClass="bg-gradient-to-br from-white via-purple-50/20 to-white dark:from-[var(--bg-surface)] dark:via-purple-950/30 dark:to-[var(--bg-surface)]" requestId={requestId} illustration={<UnauthorizedIllustration />} leftDecor={<VaultLeftDecor />} rightDecor={<VaultRightDecor />} />;
@@ -3020,7 +3076,7 @@ function UnauthorizedIllustration() {
 /* ══════════════════════════════════════════════════════════════════════════════
    404 — Page Not Found
    ══════════════════════════════════════════════════════════════════════════════ */
-export function PageNotFound({ title: titleProp, subtitle: subtitleProp } = {}) {
+export function PageNotFound({ title: titleProp, subtitle: subtitleProp }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides("Lost in the void.", "This page packed its bags and went exploring. We have no idea where it ended up.", titleProp, subtitleProp, 404);
     const { homeHref } = useSmartHome(stored?.returnTo);
     return <ErrorLayout code="404" title={title} subtitle={subtitle} linkTo={homeHref}  linkLabel="Beam me home" accentClass="text-(--blue-foreground)" bgClass="bg-gradient-to-br from-white via-blue-50/20 to-white dark:from-[#06080F] dark:via-[#0a1020] dark:to-[#06080F]" requestId={requestId} illustration={<PageNotFoundIllustration />} leftDecor={<SpaceLeftDecor />} rightDecor={<SpaceRightDecor />} />;
@@ -3029,14 +3085,14 @@ export function PageNotFound({ title: titleProp, subtitle: subtitleProp } = {}) 
 function PageNotFoundIllustration() {
     return (
         <div className="relative flex items-center justify-center" style={{ width: 220, height: 220 }}>
-            {[
+            {([
                 [20, 30],
                 [180, 20],
                 [40, 160],
                 [190, 150],
                 [100, 10],
                 [160, 90],
-            ].map(([cx, cy], i) => (
+            ] as const).map(([cx, cy], i) => (
                 <div
                     key={i}
                     className="absolute bg-blue-400 rounded-full"
@@ -3096,7 +3152,7 @@ function PageNotFoundIllustration() {
 /* ══════════════════════════════════════════════════════════════════════════════
    440 — Login Timeout
    ══════════════════════════════════════════════════════════════════════════════ */
-export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp } = {}) {
+export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp }: ErrorPageProps = {}) {
     const { title, subtitle, requestId } = useErrorOverrides("Time stole your session.", "You were gone a little too long. Your session slipped away while you were distracted.", titleProp, subtitleProp, 440);
 
     useEffect(() => {
@@ -3188,7 +3244,7 @@ function LoginTimeOutIllustration() {
 /* ══════════════════════════════════════════════════════════════════════════════
    498 — Invalid Token
    ══════════════════════════════════════════════════════════════════════════════ */
-export function InvalidToken({ title: titleProp, subtitle: subtitleProp } = {}) {
+export function InvalidToken({ title: titleProp, subtitle: subtitleProp }: ErrorPageProps = {}) {
     const { title, subtitle, requestId } = useErrorOverrides("Token corrupted.", "Your access token arrived in pieces. Someone's been tampering — or time ate it.", titleProp, subtitleProp, 498);
 
     useEffect(() => {
@@ -3318,7 +3374,7 @@ const RATE_LIMIT_FALLBACK_SECONDS = 60;
  * @param {*} raw
  * @returns {number|null} Whole positive seconds, or null when unusable.
  */
-function parseRetrySeconds(raw) {
+function parseRetrySeconds(raw: unknown): number | null {
     if (raw === null || raw === undefined) return null;
     const parsed = typeof raw === "number" ? raw : Number.parseInt(String(raw), 10);
     return Number.isFinite(parsed) && parsed > 0 ? Math.ceil(parsed) : null;
@@ -3338,8 +3394,10 @@ function parseRetrySeconds(raw) {
  * @param {object|null} stored      - Payload from `useErrorOverrides`
  * @returns {number} Whole seconds, never negative.
  */
-function resolveRetryAfter(retryAfterProp, state, stored) {
-    const fromState = state?._serverError?.error?.details?.find?.((d) => d?.field === "retryAfter")?.issue ?? state?.retryAfter;
+function resolveRetryAfter(retryAfterProp: unknown, state: ErrorNavState | null | undefined, stored: ErrorPagePayload | null): number {
+    const details = state?._serverError?.error?.details;
+    const detail = Array.isArray(details) ? (details as Array<{ field?: unknown; issue?: unknown } | null>).find((d) => d?.field === "retryAfter") : undefined;
+    const fromState = detail?.issue ?? state?.retryAfter;
     return parseRetrySeconds(fromState) ?? parseRetrySeconds(stored?.retryAfter) ?? parseRetrySeconds(retryAfterProp) ?? RATE_LIMIT_FALLBACK_SECONDS;
 }
 
@@ -3349,7 +3407,7 @@ function resolveRetryAfter(retryAfterProp, state, stored) {
  * @param {number} totalSeconds
  * @returns {string}
  */
-function formatCountdown(totalSeconds) {
+function formatCountdown(totalSeconds: number): string {
     const safe = Math.max(0, totalSeconds);
     const minutes = Math.floor(safe / 60);
     const seconds = safe % 60;
@@ -3365,8 +3423,15 @@ function formatCountdown(totalSeconds) {
  * @param {number}  [props.retryAfter] - Seconds to wait. Router state overrides this.
  * @param {string}  [props.requestId]  - Correlation id, rendered click-to-copy when present.
  */
-export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, retryAfter: retryAfterProp, requestId: requestIdProp } = {}) {
-    const { state } = useLocation();
+export interface TooManyRequestsProps extends ErrorPageProps {
+    /** Seconds to wait; the stash and router state win over it. */
+    retryAfter?: string | number | null;
+    /** Request ID fallback when the stash carries none. */
+    requestId?: string | null;
+}
+
+export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, retryAfter: retryAfterProp, requestId: requestIdProp }: TooManyRequestsProps = {}) {
+    const state = useLocation().state as ErrorNavState | null | undefined;
 
     // ONE consumption for the whole screen. `useErrorOverrides` already reads
     // the stashed payload in a lazy initialiser and hands it back, so this view
@@ -3529,14 +3594,14 @@ function QueueRightDecor() {
    523 — Service Unavailable
    ══════════════════════════════════════════════════════════════════════════════ */
 /** Spinner icon for `Button leftIcon` (the button's own `loading` prop would natively disable it). */
-function CooldownSpinner({ className = "" }) {
+function CooldownSpinner({ className = "" }: { className?: string }) {
     return <span aria-hidden="true" className={`${className} border-2 border-current border-t-transparent rounded-full ${ANIMATE_SPIN} motion-reduce:animate-none!`} />;
 }
 
 /** 523 content column: wider than the other pages (two status cards + a cadence line) on laptop screens. */
 const SERVICE_CONTENT_WIDTH = "max-w-sm sm:max-w-lg xl:max-w-xl";
 
-export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp } = {}) {
+export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides(SERVICE_PAGE_COPY.defaultTitle, SERVICE_PAGE_COPY.defaultSubtitle, titleProp, subtitleProp, SERVICE_UNAVAILABLE_PAGE_CODES);
     // Mounting this page IS the outage signal (a takeover hard-navigates so the store starts idle, OR the
     // server-lock guard navigates in-app, with the store already in danger):
@@ -3653,11 +3718,11 @@ const NO_MOTION_HIDDEN = "motion-reduce:animate-none! motion-reduce:opacity-100!
  *
  * @param {{ status: string, attempt?: number }} props `attempt` replays the "ping" ring once per probe.
  */
-function ServiceUnavailableIllustration({ status = "checking", attempt = 0 }) {
+function ServiceUnavailableIllustration({ status = "checking", attempt = 0 }: { status?: ServiceStatusKey; attempt?: number }) {
     const available = status === "available";
     const restarting = status === "restarting";
     const pinging = status === "checking" || status === "unavailable" || status === "database";
-    const led = (i) => {
+    const led = (i: number): string => {
         if (available) return "bg-(--status-success-base)";
         if (restarting) return `bg-(--accent) ${ANIMATE_PULSE} ${staggerDelay(i)} motion-reduce:animate-none!`;
         return i === 1 ? "bg-(--status-danger-base)" : "bg-grey-400 dark:bg-grey-600";
@@ -3877,14 +3942,14 @@ function SealRightDecor() {
                     <text x="82" y="28" fontFamily="monospace" fontSize="6" fill="var(--err-danger)">
                         Received
                     </text>
-                    {[
+                    {([
                         ["a3f9", "a3f9", true],
                         ["2c18", "2c18", true],
                         ["e047", "e047", true],
                         ["b81d", "b81d", true],
                         ["c42a", "d99f", false],
                         ["9e51", "3b7a", false],
-                    ].map(([exp, got, match], i) => (
+                    ] as const).map(([exp, got, match], i) => (
                         <g key={i}>
                             <text x="10" y={40 + i * 11} fontFamily="monospace" fontSize="6.5" fill={match ? "var(--err-green)" : "var(--err-chrome-text)"}>
                                 {exp}
@@ -3950,7 +4015,7 @@ function SealRightDecor() {
 /* ══════════════════════════════════════════════════════════════════════════════
    422 — Unprocessable Entity (Signature Mismatch)
    ══════════════════════════════════════════════════════════════════════════════ */
-export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp } = {}) {
+export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp }: ErrorPageProps = {}) {
     // Brought onto the shared resolver so all eight screens behave identically.
     // It was the only page that hardcoded its copy outright, which meant a
     // server that explained WHICH signature failed had no way to say so.

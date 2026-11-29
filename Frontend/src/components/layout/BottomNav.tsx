@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * BottomNav — Mobile fixed bottom navigation bar.
  *
@@ -8,11 +7,27 @@
  *   onChange — (id) => void
  *   variant — 'default' | 'pill' | 'floating'
  */
+import type { IconComponent } from "@/components/ui/types";
 import { NavLink } from "@/lib/navigation";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-export function BottomNav({ items = [], variant = "default" }) {
-    const base = {
+export type BottomNavVariant = "default" | "pill" | "floating";
+
+export interface BottomNavItem {
+    id: string;
+    label: string;
+    icon: IconComponent;
+    href: string;
+    badge?: string | number;
+}
+
+export interface BottomNavProps {
+    items?: ReadonlyArray<BottomNavItem>;
+    variant?: BottomNavVariant;
+}
+
+export function BottomNav({ items = [], variant = "default" }: BottomNavProps) {
+    const base: Record<BottomNavVariant, string> = {
         default: "fixed bottom-0 left-0 right-0 z-50 bg-(--surface-2) border-t border-(--border-elevation) px-2 py-1 flex justify-around",
         pill: "fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-(--surface-2) shadow-2xl rounded-full border border-(--border-elevation) px-4 py-2 flex gap-1",
         floating: "fixed bottom-6 left-4 right-4 z-50 bg-(--surface-2)/90 backdrop-blur-md shadow-2xl rounded-2xl border border-(--border-elevation) px-3 py-2 flex justify-around",

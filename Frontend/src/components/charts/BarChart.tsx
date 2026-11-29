@@ -1,7 +1,7 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
+import type { ApexAxisChartSeries, ApexOptions } from "apexcharts";
 import ReactApexChart from "react-apexcharts";
 import { useTheme } from "@/contexts/theme/useTheme";
-import { chartBase } from "@/utils/chartDefaults";
+import { chartBase } from "@/components/charts/chartBase";
 
 /**
  * Vertical (or horizontal) bar chart.
@@ -22,10 +22,25 @@ import { chartBase } from "@/utils/chartDefaults";
  *   y-axis ticks AND the tooltip value. Pass a currency formatter for money
  *   charts so an axis never renders a money figure as a bare number.
  */
-export function BarChart({ series = [], categories = [], height = 300, horizontal = false, title, stacked = false, rounded = true, colors, valueFormatter }) {
+export interface BarChartProps {
+    series?: ApexAxisChartSeries;
+    categories?: Array<string | number>;
+    height?: number | string;
+    /** Bars run left-to-right instead of bottom-up. */
+    horizontal?: boolean;
+    title?: string;
+    /** Stack series into one bar per category (false = grouped). */
+    stacked?: boolean;
+    rounded?: boolean;
+    colors?: string[];
+    /** Formats the y-axis ticks AND the tooltip value. */
+    valueFormatter?: (value: number) => string;
+}
+
+export function BarChart({ series = [], categories = [], height = 300, horizontal = false, title, stacked = false, rounded = true, colors, valueFormatter }: BarChartProps) {
     const { isDark } = useTheme();
 
-    const options = {
+    const options: ApexOptions = {
         ...chartBase,
         ...(isDark ? { theme: { mode: "dark" } } : {}),
         ...(colors ? { colors } : {}),

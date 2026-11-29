@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ApiErrorAlert — Structured inline error display for API failures.
  *
@@ -30,15 +29,37 @@
 
 import Alert from "@/components/ui/Alert";
 import RequestIdTag from "@/components/feedback/RequestIdTag";
-import { getStatusSeverity, getStatusTitle } from "@/constants/httpStatus";
+import { getStatusSeverity, getStatusTitle, type StatusSeverity } from "@/constants/httpStatus";
+import type { ApiErrorDetail } from "@/types/api";
 
-export default function ApiErrorAlert({ error, onDismiss, className = "", variant }) {
+/** Normalised error shape (output of `extractApiError`); every field except `message` is optional. */
+export interface ApiErrorView {
+    title?: string | null;
+    code?: number | null;
+    message: string;
+    requestId?: string | null;
+    type?: string | null;
+    details?: Array<ApiErrorDetail | string> | null;
+    hint?: string | null;
+    severity?: StatusSeverity;
+}
+
+export interface ApiErrorAlertProps {
+    error: ApiErrorView | null | undefined;
+    onDismiss?: () => void;
+    className?: string;
+    /** Overrides the severity-derived tone. */
+    variant?: StatusSeverity;
+}
+
+export default function ApiErrorAlert({ error, onDismiss, className = "", variant }: ApiErrorAlertProps) {
     if (!error) return null;
 
-    const hasDetails = error.details && error.details.length > 0;
     const hasFooter = error.code || error.type || error.requestId;
     const tone = variant ?? error.severity ?? (error.code != null ? getStatusSeverity(error.code) : "danger");
     const heading = error.title ?? (error.code != null ? getStatusTitle(error.code) : undefined);
+    const details = error.details ?? [];
+    const hasDetails = details.length > 0;
 
     return (
         <Alert variant={tone} size="sm" title={heading} dismissible onDismiss={onDismiss} className={className}>
@@ -48,7 +69,7 @@ export default function ApiErrorAlert({ error, onDismiss, className = "", varian
             {/* ── Field-level details ── */}
             {hasDetails && (
                 <ul className="mt-2 space-y-1 text-[11px] list-disc list-inside opacity-80 dark:opacity-70">
-                    {error.details.map((item, i) => (
+                    {details.map((item, i) => (
                         <li key={i}>
                             {item && typeof item === "object" && item.field ? (
                                 <>

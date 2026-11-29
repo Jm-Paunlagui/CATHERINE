@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * verifyStatus.js — Shared status vocabulary for the upload-stepper verify stage.
  *
@@ -21,7 +20,7 @@
  *
  * @type {{ [status: string]: string|null }}
  */
-export const CONFLICT_SUBTYPE_LABELS = {
+export const CONFLICT_SUBTYPE_LABELS: Readonly<Record<string, string | null>> = {
     Conflict:      null,
     DuplicateRow:  "Duplicate Row",
     Duplicate:     "Duplicate",
@@ -42,6 +41,6 @@ export const CONFLICT_SUBTYPE_LABELS = {
  * @param {string|null|undefined} status
  * @returns {boolean}
  */
-export function isConflictStatus(status) {
+export function isConflictStatus(status: string | null | undefined): boolean {
     return status != null && status in CONFLICT_SUBTYPE_LABELS;
 }

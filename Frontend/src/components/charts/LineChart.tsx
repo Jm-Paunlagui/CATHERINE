@@ -1,7 +1,7 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
+import type { ApexAnnotations, ApexAxisChartSeries, ApexLegend, ApexOptions, ApexPlotOptions, ApexStroke, ApexYAxis } from "apexcharts";
 import ReactApexChart from "react-apexcharts";
 import { useTheme } from "@/contexts/theme/useTheme";
-import { chartBase } from "@/utils/chartDefaults";
+import { chartBase } from "@/components/charts/chartBase";
 
 /**
  * Line chart, optionally with a second y-axis and per-series mark types.
@@ -35,6 +35,25 @@ import { chartBase } from "@/utils/chartDefaults";
  * @param {object}   [props.plotOptions] - merged over the defaults.
  * @param {number[]} [props.strokeDashArray] - per-series dash pattern.
  */
+export interface LineChartProps {
+    series?: ApexAxisChartSeries;
+    categories?: Array<string | number>;
+    height?: number | string;
+    title?: string;
+    stacked?: boolean;
+    colors?: string[];
+    /** Formats the y-axis ticks AND the tooltip value. */
+    valueFormatter?: (value: number) => string;
+    /** Dual-axis config; wins outright over the single-axis default. */
+    yAxes?: ApexYAxis | ApexYAxis[];
+    curve?: ApexStroke["curve"];
+    markerSize?: number;
+    legend?: ApexLegend;
+    annotations?: ApexAnnotations;
+    plotOptions?: ApexPlotOptions;
+    strokeDashArray?: number | number[];
+}
+
 export function LineChart({
     series = [],
     categories = [],
@@ -50,10 +69,10 @@ export function LineChart({
     annotations,
     plotOptions,
     strokeDashArray,
-}) {
+}: LineChartProps) {
     const { isDark } = useTheme();
 
-    const options = {
+    const options: ApexOptions = {
         ...chartBase,
         ...(isDark ? { theme: { mode: "dark" } } : {}),
         ...(colors ? { colors } : {}),

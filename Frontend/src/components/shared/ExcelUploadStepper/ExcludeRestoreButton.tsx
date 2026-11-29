@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ExcludeRestoreButton.jsx — Shared per-row Exclude / Restore toggle for Excel upload Step 2 verify tables.
  *
@@ -17,7 +16,6 @@
 
 import { faBan, faRedoAlt } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import PropTypes from "prop-types";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 /**
@@ -49,7 +47,18 @@ import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
  *   excludableStatuses={["Create", "Conflict"]}
  * />
  */
-export function ExcludeRestoreButton({ excluded, onToggle, status, excludableStatuses = ["Create", "Update", "Conflict"] }) {
+export interface ExcludeRestoreButtonProps {
+    /** Whether the row is currently excluded from the save. */
+    excluded: boolean;
+    /** Fired with no arguments when the button is clicked. */
+    onToggle: () => void;
+    /** The row's classification status string from the verify step. */
+    status: string;
+    /** Statuses eligible for exclusion; others render null. Default ["Create", "Update", "Conflict"]. */
+    excludableStatuses?: ReadonlyArray<string>;
+}
+
+export function ExcludeRestoreButton({ excluded, onToggle, status, excludableStatuses = ["Create", "Update", "Conflict"] }: ExcludeRestoreButtonProps) {
     if (!excludableStatuses.includes(status)) {
         return null;
     }
@@ -72,19 +81,5 @@ export function ExcludeRestoreButton({ excluded, onToggle, status, excludableSta
         </button>
     );
 }
-
-ExcludeRestoreButton.propTypes = {
-    /** Whether the row is currently excluded from the save. */
-    excluded: PropTypes.bool.isRequired,
-    /** Callback fired with no arguments when the button is clicked. */
-    onToggle: PropTypes.func.isRequired,
-    /** The row's classification status string from the verify step. */
-    status: PropTypes.string.isRequired,
-    /**
-     * Statuses that are eligible for exclusion. Rows not in this list render null.
-     * Defaults to ["Create", "Update", "Conflict"].
-     */
-    excludableStatuses: PropTypes.arrayOf(PropTypes.string),
-};
 
 export default ExcludeRestoreButton;

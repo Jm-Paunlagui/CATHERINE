@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * WhereToGoNext.jsx — "Where to Go Next" link grid for documentation pages.
  *
@@ -20,7 +19,19 @@ import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRAN
  *        `to` set → in-app link; otherwise a plain repo-file reference (use `code`).
  * @returns {JSX.Element}
  */
-export function WhereToGoNext({ items }) {
+export interface WhereToGoNextItem {
+    label?: string;
+    code?: string;
+    desc: string;
+    /** Set → in-app link; otherwise a plain repo-file reference (use `code`). */
+    to?: string;
+}
+
+export interface WhereToGoNextProps {
+    items: ReadonlyArray<WhereToGoNextItem>;
+}
+
+export function WhereToGoNext({ items }: WhereToGoNextProps) {
     return (
         <div className="grid gap-3 sm:grid-cols-2">
             {items.map((item) =>

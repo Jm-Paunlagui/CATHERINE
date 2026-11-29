@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serverLockDom.js — Imperative DOM side of the server lock (no React, no JSX).
  *
@@ -54,7 +53,7 @@ export const LOCK_TARGET_SELECTOR = [
 /** Elements (and their descendants) the lock never touches. */
 export const LOCK_EXEMPT_SELECTOR = '[data-lock-exempt], [data-testid="server-status-banner"], .Toastify';
 
-const isExempt = (el) => !!el.closest(LOCK_EXEMPT_SELECTOR);
+const isExempt = (el: Element): boolean => !!el.closest(LOCK_EXEMPT_SELECTOR);
 
 /** Marker set alongside `inert` so the dimming CSS matches exactly what JS inerted (never a pre-existing `inert`). */
 const INERT_MARK = "data-server-inert";
@@ -65,21 +64,23 @@ const INERT_MARK = "data-server-inert";
  * @param {Document} [doc] Defaults to the global `document`.
  * @returns {() => void} Release.
  */
-export function applyServerLock(doc = document) {
+export function applyServerLock(doc: Document = document): () => void {
     const win = doc.defaultView;
-    const inerted = new Set();
+    // A document with no browsing context cannot be locked (nothing to observe or block).
+    if (!win) return () => {};
+    const inerted = new Set<Element>();
 
-    const unlockElement = (el) => {
+    const unlockElement = (el: Element): void => {
         el.removeAttribute("inert");
         el.removeAttribute(INERT_MARK);
     };
     /** Where focus goes when its control is locked: the open dialog's panel (keeps Modal's Tab trap and × reachable), else <body>. */
-    const relocateFocus = (el) => {
-        const panel = el.closest('[aria-modal="true"]')?.querySelector('[tabindex="-1"]');
+    const relocateFocus = (el: Element): void => {
+        const panel = el.closest('[aria-modal="true"]')?.querySelector<HTMLElement>('[tabindex="-1"]');
         if (panel && !panel.closest("[inert]")) panel.focus({ preventScroll: true });
-        else el.blur();
+        else (el as HTMLElement).blur();
     };
-    const lockElement = (el) => {
+    const lockElement = (el: Element): void => {
         if (isExempt(el) || el.hasAttribute("inert")) return;
         const hadFocus = doc.activeElement === el;
         el.setAttribute("inert", "");
@@ -87,13 +88,13 @@ export function applyServerLock(doc = document) {
         inerted.add(el);
         if (hadFocus) relocateFocus(el);
     };
-    const lockTree = (root) => {
-        if (root.nodeType !== 1) return;
+    const lockTree = (root: Node): void => {
+        if (!(root instanceof win.Element)) return;
         if (root.matches(LOCK_TARGET_SELECTOR)) lockElement(root);
         root.querySelectorAll(LOCK_TARGET_SELECTOR).forEach(lockElement);
     };
     /** Detached nodes would otherwise be held by the Set for the whole outage; strip the markers so a re-attach is re-locked by the observer. */
-    const pruneDetached = () => {
+    const pruneDetached = (): void => {
         inerted.forEach((el) => {
             if (el.isConnected) return;
             unlockElement(el);
@@ -104,7 +105,7 @@ export function applyServerLock(doc = document) {
     doc.documentElement.setAttribute("data-server-locked", "");
     doc.querySelectorAll(LOCK_TARGET_SELECTOR).forEach(lockElement);
 
-    const observer = new win.MutationObserver((records) => {
+    const observer = new win.MutationObserver((records: MutationRecord[]) => {
         let removed = false;
         for (const record of records) {
             if (record.type === "attributes") lockTree(record.target);
@@ -117,7 +118,7 @@ export function applyServerLock(doc = document) {
     });
     observer.observe(doc.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["role", "href", "contenteditable", "tabindex"] });
 
-    const blockClick = (event) => {
+    const blockClick = (event: Event): void => {
         const target = event.target;
         if (target instanceof win.Element && isExempt(target)) return;
         event.preventDefault();

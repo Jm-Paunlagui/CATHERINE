@@ -1,10 +1,28 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * excelStepperHelpers.js — Pure helper functions shared across all Excel
  * upload stepper features.
  *
  * Plain JS module — no React, no JSX. All exports are named; no default export.
  */
+
+/** One entry of the Stepper `steps` array. */
+export interface UploadStep {
+    id: string;
+    label: string;
+    description: string;
+}
+
+/** Minimum row shape the sort/tint helpers read. */
+export interface ClassifiedRowLike {
+    status?: string | null;
+    excluded?: boolean;
+}
+
+/** A row paired with its position in the unsorted array. */
+export interface IndexedRow<R> {
+    row: R;
+    originalIndex: number;
+}
 
 // ─── Step factory ─────────────────────────────────────────────────────────────
 
@@ -24,7 +42,7 @@
  * //   { id: 'complete', label: 'Complete',     description: 'Invoices updated' },
  * // ]
  */
-export function makeUploadSteps(completeDescription) {
+export function makeUploadSteps(completeDescription: string): UploadStep[] {
     return [
         { id: "upload", label: "Upload File", description: "Select your .xlsx file" },
         { id: "verify", label: "Verify Data", description: "Review DB-classified rows" },
@@ -53,15 +71,15 @@ export function makeUploadSteps(completeDescription) {
  * const sorted = sortAndIndexRows(verifiedRows, ORDER);
  * sorted.forEach(({ row, originalIndex }) => { ... });
  */
-export function sortAndIndexRows(rows, sortOrder, useExcluded = true) {
+export function sortAndIndexRows<R extends ClassifiedRowLike>(rows: readonly R[], sortOrder: Readonly<Record<string, number>>, useExcluded = true): IndexedRow<R>[] {
     return rows
-        .map((row, originalIndex) => ({ row, originalIndex }))
+        .map((row, originalIndex): IndexedRow<R> => ({ row, originalIndex }))
         .sort((a, b) => {
             if (useExcluded && a.row.excluded !== b.row.excluded) {
                 return a.row.excluded ? 1 : -1;
             }
-            const orderA = sortOrder[a.row.status] ?? 99;
-            const orderB = sortOrder[b.row.status] ?? 99;
+            const orderA = sortOrder[a.row.status ?? ""] ?? 99;
+            const orderB = sortOrder[b.row.status ?? ""] ?? 99;
             if (orderA !== orderB) return orderA - orderB;
             return a.originalIndex - b.originalIndex;
         });
@@ -91,7 +109,7 @@ export function sortAndIndexRows(rows, sortOrder, useExcluded = true) {
  * };
  * const cls = rowTintClass(row.status, row.excluded, COLOR_MAP);
  */
-export function rowTintClass(status, excluded, colorMap, defaultClass = "bg-(--bg-surface)") {
+export function rowTintClass(status: string | null | undefined, excluded: boolean | undefined, colorMap: Readonly<Record<string, string>>, defaultClass = "bg-(--bg-surface)"): string {
     if (excluded) return "bg-grey-50 dark:bg-grey-800/30 opacity-50";
-    return colorMap[status] ?? defaultClass;
+    return colorMap[status ?? ""] ?? defaultClass;
 }

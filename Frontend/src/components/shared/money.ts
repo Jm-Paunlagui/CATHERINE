@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview money.js — shared money formatting helpers (tier 3).
  *
@@ -27,6 +26,19 @@
  */
 
 import { getCurrency } from "@/constants/currencies";
+
+/** Anything the display formatters accept (they fall back on non-finite input); a fixed-scale decimal string is canonical. */
+export type MoneyInput = unknown;
+
+/** Options for {@link formatMoney}. */
+export interface FormatMoneyOptions {
+    /** Placeholder for null/undefined/non-finite input (default: zero in the currency). */
+    nullText?: string;
+    /** Override the registry locale. */
+    locale?: string;
+    /** Intl `currencyDisplay` (default "symbol"). */
+    currencyDisplay?: "symbol" | "narrowSymbol" | "code" | "name";
+}
 
 /**
  * Formats a numeric peso value as a localised Philippine peso string.
@@ -60,7 +72,7 @@ import { getCurrency } from "@/constants/currencies";
  * formatPeso({}, "—")         // "—"
  * formatPeso(Infinity, "—")   // "—"
  */
-export function formatPeso(value, nullText = "₱0.00") {
+export function formatPeso(value: MoneyInput, nullText = "₱0.00"): string {
     if (value == null) return nullText;
     const n = Number(value);
     if (!Number.isFinite(n)) return nullText;
@@ -100,14 +112,14 @@ export function formatPeso(value, nullText = "₱0.00") {
  * formatMoney(null, "USD")                       // "$0.00"
  * formatMoney("nope", "EUR", { nullText: "—" })  // "—"
  */
-export function formatMoney(value, currencyCode, opts = {}) {
+export function formatMoney(value: MoneyInput, currencyCode: string, opts: FormatMoneyOptions = {}): string {
     // getCurrency throws on an unknown code — deliberate: a formatter must never
     // guess a display scale for a currency the registry does not know.
     const entry = getCurrency(currencyCode);
     const locale = opts.locale || entry.locale;
     const currencyDisplay = opts.currencyDisplay || "symbol";
 
-    const fmt = (n) =>
+    const fmt = (n: number): string =>
         n.toLocaleString(locale, {
             style: "currency",
             currency: entry.code,

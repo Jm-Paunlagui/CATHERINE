@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * nav.config.jsx — Single source of truth for all navigation.
  *
@@ -23,16 +22,19 @@
  * a broken link in a boilerplate whose whole job is to be copied cleanly.
  */
 
+import type { IconType } from "react-icons";
+import type { NavGroupConfig, NavLinkConfig } from "@/i18n/nav";
+import type { Role } from "@/types/auth";
 import { LuBookOpen, LuCircleHelp, LuCoins, LuDatabase, LuDatabaseBackup, LuGitBranch, LuHistory, LuHouse, LuLayoutDashboard, LuLogIn, LuNetwork, LuRocket, LuScrollText, LuServerCog, LuShieldCheck, LuUserCog } from "react-icons/lu";
 
 const SIZE = 18;
 const STROKE = 1.75;
 
 // Single factory so every icon shares size + stroke — guarantees a uniform set.
-const icon = (Glyph) => <Glyph size={SIZE} strokeWidth={STROKE} />;
+const icon = (Glyph: IconType) => <Glyph size={SIZE} strokeWidth={STROKE} />;
 
 // ── Unauthenticated flat links ────────────────────────────────────────────────
-export const PUBLIC_LINKS = [
+export const PUBLIC_LINKS: NavLinkConfig[] = [
     { name: "Home", href: "/home", icon: icon(LuHouse) },
     { name: "Getting Started", href: "/about/getting-started", icon: icon(LuRocket) },
     { name: "Help Center", href: "/about/help", icon: icon(LuCircleHelp) },
@@ -40,7 +42,7 @@ export const PUBLIC_LINKS = [
 ];
 
 // ── Authenticated flat links (shown above groups in both layouts) ──────────────
-export const AUTH_FLAT_LINKS = [{ name: "Dashboard", href: "/dashboard", icon: icon(LuLayoutDashboard) }];
+export const AUTH_FLAT_LINKS: NavLinkConfig[] = [{ name: "Dashboard", href: "/dashboard", icon: icon(LuLayoutDashboard) }];
 
 // ── Version-disclosure policy ─────────────────────────────────────────────────
 // Single source of truth for who may SEE the app version in the chrome
@@ -48,23 +50,23 @@ export const AUTH_FLAT_LINKS = [{ name: "Dashboard", href: "/dashboard", icon: i
 // visible version string helps an attacker match known CVEs) asks for it hidden
 // from non-admins. The /about/changelog route stays public
 // and link-reachable regardless — this only controls surfaced visibility.
-const VERSION_VISIBLE_ROLES = new Set(["ADMIN", "SUPER_ADMIN"]);
+const VERSION_VISIBLE_ROLES: ReadonlySet<string> = new Set<Role>(["ADMIN", "SUPER_ADMIN"]);
 
 /**
  * Whether the given role may see the version badge / Version History nav entry.
- * @param {string} [role] - The authenticated user's role string (e.g. "ADMIN").
+ * @param {Role|null} [role] - The authenticated user's role string (e.g. "ADMIN").
  * @returns {boolean} True for ADMIN / SUPER_ADMIN, false for everyone else and anon.
  * @example canSeeVersion("USER") // false
  * @example canSeeVersion("ADMIN") // true
  */
-export function canSeeVersion(role) {
-    return VERSION_VISIBLE_ROLES.has(role);
+export function canSeeVersion(role: Role | null | undefined): boolean {
+    return role != null && VERSION_VISIBLE_ROLES.has(role);
 }
 
 // ── Reference group ───────────────────────────────────────────────────────────
 // The template's documentation surface. Shared by every authenticated role.
 // Version History visibility is filtered per-role via the *_NO_VERSION variant.
-const REFERENCE_GROUP = {
+const REFERENCE_GROUP: NavGroupConfig = {
     label: "Reference",
     color: "blue",
     items: [
@@ -78,14 +80,14 @@ const REFERENCE_GROUP = {
 
 // A copy of REFERENCE_GROUP with Version History dropped — for roles that may
 // not surface the version string (canSeeVersion === false).
-const REFERENCE_GROUP_NO_VERSION = {
+const REFERENCE_GROUP_NO_VERSION: NavGroupConfig = {
     ...REFERENCE_GROUP,
     items: REFERENCE_GROUP.items.filter((i) => i.href !== "/about/changelog"),
 };
 
 // ── System group ──────────────────────────────────────────────────────────────
 // Operational tooling. SUPER_ADMIN only (matches the ProtectedRoute gates in App.jsx).
-const SYSTEM_GROUP = {
+const SYSTEM_GROUP: NavGroupConfig = {
     label: "System",
     color: "purple",
     items: [
@@ -97,7 +99,7 @@ const SYSTEM_GROUP = {
 };
 
 // ── Support group ─────────────────────────────────────────────────────────────
-const SUPPORT_GROUP = {
+const SUPPORT_GROUP: NavGroupConfig = {
     label: "Support",
     color: "grey",
     items: [
@@ -107,9 +109,9 @@ const SUPPORT_GROUP = {
 };
 
 // Omission from other roles is discoverability only; the API gates are requireAdminAccess (/dev-docs) and requireSuperAdmin (/architecture).
-const DEV_DOCS_ITEM = { name: "Dev Docs", href: "/support/dev-docs", icon: icon(LuBookOpen), description: "Internal architecture reference" };
-const SUPPORT_GROUP_ADMIN = { ...SUPPORT_GROUP, items: [...SUPPORT_GROUP.items, DEV_DOCS_ITEM] };
-const SUPPORT_GROUP_SUPER_ADMIN = {
+const DEV_DOCS_ITEM: NavLinkConfig = { name: "Dev Docs", href: "/support/dev-docs", icon: icon(LuBookOpen), description: "Internal architecture reference" };
+const SUPPORT_GROUP_ADMIN: NavGroupConfig = { ...SUPPORT_GROUP, items: [...SUPPORT_GROUP.items, DEV_DOCS_ITEM] };
+const SUPPORT_GROUP_SUPER_ADMIN: NavGroupConfig = {
     ...SUPPORT_GROUP,
     items: [
         ...SUPPORT_GROUP.items,
@@ -121,7 +123,7 @@ const SUPPORT_GROUP_SUPER_ADMIN = {
 
 // ── Role-based nav groups ─────────────────────────────────────────────────────
 // Add or remove roles here to match your backend's role strings.
-export const NAV_GROUPS = {
+export const NAV_GROUPS: Readonly<Record<Role, NavGroupConfig[]>> = {
     USER: [REFERENCE_GROUP_NO_VERSION, SUPPORT_GROUP],
 
     ADMIN: [REFERENCE_GROUP, SUPPORT_GROUP_ADMIN],

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * StepUploadComplete.jsx — The single Step 3 ("Complete") screen for every
  * Excel upload stepper.
@@ -28,30 +27,40 @@
  * Receives all data via props. Never imports a feature hook or API file.
  */
 
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { faChevronDown, faChevronUp, faCircleCheck, faCircleExclamation, faTriangleExclamation, faUpload } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type ReactNode } from "react";
 import { ANIMATE_FADE_IN_UP, STANDARD_BORDER, STATUS_BG_COLORS, STATUS_BORDER_COLORS, STATUS_TEXT_COLORS, TITLE_COLOR_TEXT, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import Button from "@/components/ui/Button";
 import Clipboard from "@/components/ui/Clipboard";
 import { Table } from "@/components/ui/Table";
-import { CATEGORY_LABELS, DETAIL_BUCKETS, OUTCOME_BUCKETS, outcomeToJson, summarySentence } from "@/components/shared/ExcelUploadStepper/uploadOutcome";
+import { CATEGORY_LABELS, DETAIL_BUCKETS, OUTCOME_BUCKETS, outcomeToJson, summarySentence, type DetailBucketKey, type OutcomeTone, type UploadDetailRow, type UploadOutcome, type UploadSeverity } from "@/components/shared/ExcelUploadStepper/uploadOutcome";
 
 // ─── Static configuration ─────────────────────────────────────────────────────
 
 /** Hero icon + tint per severity. */
-const SEVERITY_STYLE = {
+const SEVERITY_STYLE: Record<UploadSeverity, { icon: IconDefinition; ring: string; text: string }> = {
     success: { icon: faCircleCheck, ring: "bg-success-100/60 dark:bg-success-400/10", text: "text-success-400" },
     warning: { icon: faTriangleExclamation, ring: "bg-warn-100/60 dark:bg-warn-400/10", text: "text-warn-500 dark:text-warn-400" },
     danger: { icon: faCircleExclamation, ring: "bg-danger-100/60 dark:bg-danger-400/10", text: "text-danger-400" },
 };
 
 /** Collapsible header styling per detail bucket. */
-const DETAIL_STYLE = {
+const DETAIL_STYLE: Record<DetailBucketKey, { tone: OutcomeTone; bar: string; row: string; noun: string }> = {
     skipped: { tone: "grey", bar: "bg-grey-100 dark:bg-grey-400/5 hover:bg-grey-200 dark:hover:bg-grey-400/10", row: "bg-(--bg-surface) dark:bg-(--bg-surface-2)", noun: "Skipped — not written" },
     failed: { tone: "red", bar: "bg-danger-100/30 dark:bg-danger-400/5 hover:bg-danger-100 dark:hover:bg-danger-400/10", row: "bg-danger-100/10 dark:bg-danger-400/5", noun: "Failed — rejected by the server" },
     pending: { tone: "blue", bar: "bg-blue-100/30 dark:bg-blue-400/5 hover:bg-blue-100 dark:hover:bg-blue-400/10", row: "bg-blue-100/10 dark:bg-blue-400/5", noun: "Pending — re-upload required" },
 };
+
+/** Detail-table header text for the first two columns. */
+export interface StepUploadCompleteColumnLabels {
+    key: string;
+    label: string;
+}
+
+/** A detail row with the `id` the Table needs for its React key. */
+type DetailRowWithId = UploadDetailRow & { id: number };
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
@@ -60,7 +69,7 @@ const DETAIL_STYLE = {
  *
  * @param {{ label: string, value: number, danger?: boolean }} props
  */
-function ReconCell({ label, value, danger = false }) {
+function ReconCell({ label, value, danger = false }: { label: string; value: number; danger?: boolean }) {
     return (
         <div className="flex flex-col items-center px-2" data-upload-recon={label.toLowerCase()} data-upload-value={value}>
             <span className={`text-sm font-aumovio-bold ${danger ? "text-danger-400" : "text-black/70 dark:text-white/70"}`}>{value}</span>
@@ -70,7 +79,7 @@ function ReconCell({ label, value, danger = false }) {
 }
 
 /** Small operator between reconciliation cells. */
-function ReconOp({ children }) {
+function ReconOp({ children }: { children: ReactNode }) {
     return <span className="text-sm select-none text-black/25 dark:text-white/25">{children}</span>;
 }
 
@@ -80,7 +89,7 @@ function ReconOp({ children }) {
  *
  * @param {{ bucket: string, rows: Array<object>, columnLabels: object }} props
  */
-function DetailSection({ bucket, rows, columnLabels }) {
+function DetailSection({ bucket, rows, columnLabels }: { bucket: DetailBucketKey; rows: UploadDetailRow[]; columnLabels: StepUploadCompleteColumnLabels }) {
     const [open, setOpen] = useState(false);
     const style = DETAIL_STYLE[bucket];
 
@@ -90,7 +99,7 @@ function DetailSection({ bucket, rows, columnLabels }) {
 
     const columns = useMemo(
         () => [
-            { key: "key", label: columnLabels.key, render: (r) => <span className="font-aumovio-bold whitespace-nowrap">{r.key}</span> },
+            { key: "key", label: columnLabels.key, render: (r: DetailRowWithId) => <span className="font-aumovio-bold whitespace-nowrap">{r.key}</span> },
             { key: "label", label: columnLabels.label, render: (r) => <span className="whitespace-nowrap">{r.label ?? "—"}</span> },
             { key: "reason", label: "Reason", render: (r) => <span className={STATUS_TEXT_COLORS[style.tone].replace("font-aumovio-bold", "")}>{r.reason}</span> },
             { key: "category", label: "Category", render: (r) => <span className="font-mono text-xs whitespace-nowrap text-black/50 dark:text-white/40">{CATEGORY_LABELS[r.category] ?? r.category}</span> },
@@ -132,7 +141,22 @@ function DetailSection({ bucket, rows, columnLabels }) {
  *   (e.g. an archived-records table or an email-delivery badge). Rendered after
  *   the detail tables and before the machine-readable block.
  */
-export function StepUploadComplete({ outcome, title, onReset, resetLabel = "Upload Another File", columnLabels = { key: "Record", label: "Details" }, children }) {
+export interface StepUploadCompleteProps {
+    /** Normalised ledger from `normalizeUploadOutcome`. */
+    outcome: UploadOutcome;
+    /** What was uploaded, e.g. "Users", "Products". */
+    title: string;
+    /** Restarts the wizard at Step 1. */
+    onReset: () => void;
+    /** Reset button text. */
+    resetLabel?: string;
+    /** Header text for the first two detail-table columns. */
+    columnLabels?: StepUploadCompleteColumnLabels;
+    /** Feature-specific sections rendered after the detail tables. */
+    children?: ReactNode;
+}
+
+export function StepUploadComplete({ outcome, title, onReset, resetLabel = "Upload Another File", columnLabels = { key: "Record", label: "Details" }, children }: StepUploadCompleteProps) {
     const [showJson, setShowJson] = useState(false);
 
     const { counts, file, severity, balanced, fileBalanced, written } = outcome;

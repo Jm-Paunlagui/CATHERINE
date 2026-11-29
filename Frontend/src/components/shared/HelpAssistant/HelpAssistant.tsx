@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * HelpAssistant.jsx — Global, platform-wide help launcher (tier-2 shared).
  *
@@ -62,7 +61,7 @@ import { HelpArticleCard } from "@/features/support/help/components/HelpArticleC
 import { useHelpAssistant } from "@/components/shared/HelpAssistant/useHelpAssistant";
 
 /** @type {Record<string, string>} category colour → timeline dot bg class (mirrors HelpArticlePanel). */
-const DOT_COLORS = {
+const DOT_COLORS: Record<string, string> = {
     blue: "bg-blue-400",
     orange: "bg-orange-400",
     yellow: "bg-warn-400",
@@ -78,7 +77,7 @@ const DOT_COLORS = {
  * Badge component's variant names (cyan/amber/red), so map explicitly rather
  * than let unmapped keys fall through to an undefined variant style.
  */
-const BADGE_VARIANTS = {
+const BADGE_VARIANTS: Record<string, "blue" | "orange" | "amber" | "grey" | "purple" | "cyan" | "red"> = {
     blue: "blue",
     orange: "orange",
     yellow: "amber",
@@ -109,11 +108,11 @@ export function HelpAssistant() {
     const hook = useHelpAssistant();
     const { open, openAssistant, closeAssistant, query, setQuery, clearQuery, results, totalMatches, capped, suggestion, applySuggestion, hasQuery, hidden, showHint, dismissHint, expandedArticleId, toggleArticle, goToHelpCenter } = hook;
 
-    const searchRef = useRef(null);
+    const searchRef = useRef<HTMLDivElement | null>(null);
     // The launcher element, so focus can be RESTORED to it when the panel closes
     // (accessibility: keyboard/AT users are returned to the control they invoked
     // instead of being dropped at the top of the document — mirrors Modal.jsx).
-    const fabRef = useRef(null);
+    const fabRef = useRef<HTMLButtonElement | null>(null);
     const restoreFocusRef = useRef(false);
 
     // ── FAB comet: hover-sustained, idle-settling (mirrors SearchInput) ─────────
@@ -130,26 +129,31 @@ export function HelpAssistant() {
     // The shared `.ai-typing` class is applied while (hovering || settling).
     const [hovering, setHovering] = useState(false);
     const [settling, setSettling] = useState(false);
-    const idleTimer = useRef(null);
+    const idleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
     const startHover = useCallback(() => {
         // Any deliberate engagement with the FAB (hover or keyboard focus) means
         // the user has DISCOVERED it — retire the one-time hint immediately so it
         // never nags again. Idempotent in the hook, so calling it every hover is
         // free after the first.
         dismissHint();
-        clearTimeout(idleTimer.current);
+        if (idleTimer.current) clearTimeout(idleTimer.current);
         setHovering(true);
         setSettling(false);
     }, [dismissHint]);
     const endHover = useCallback(() => {
         setHovering(false);
         setSettling(true);
-        clearTimeout(idleTimer.current);
+        if (idleTimer.current) clearTimeout(idleTimer.current);
         idleTimer.current = setTimeout(() => setSettling(false), COMET_IDLE_MS);
     }, []);
     const cometActive = hovering || settling;
     // Clear the idle timer on unmount so it can't setState on a gone component.
-    useEffect(() => () => clearTimeout(idleTimer.current), []);
+    useEffect(
+        () => () => {
+            if (idleTimer.current) clearTimeout(idleTimer.current);
+        },
+        [],
+    );
 
     // While the panel is open, replicate the base Modal's open behaviour so this
     // bespoke panel is INDISTINGUISHABLE from every other modal:
@@ -178,7 +182,7 @@ export function HelpAssistant() {
         }
         restoreFocusRef.current = true;
 
-        const onKeyDown = (e) => {
+        const onKeyDown = (e: KeyboardEvent): void => {
             if (e.key === "Escape") closeAssistant();
         };
         document.addEventListener("keydown", onKeyDown);

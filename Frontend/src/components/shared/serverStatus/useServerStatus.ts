@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useServerStatus.js — Reads the server-status store and owns the ONE readiness
  * probe loop.
@@ -33,8 +32,8 @@
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { probeBackoffMs } from "@/utils/retryAfter";
-import { SERVER_STATUS_KIND, getServerEpisode, getServerStatusSnapshot, reportServerStatus, subscribeServerStatus } from "@/utils/serverStatus";
-import { serverStatusApi } from "@/components/shared/serverStatus/serverStatus.api";
+import { SERVER_STATUS_KIND, getServerEpisode, getServerStatusSnapshot, reportServerStatus, subscribeServerStatus, type ServerStatusCause, type ServerStatusPhase, type ServerStatusSeverity, type ServerStatusSnapshot } from "@/utils/serverStatus";
+import { serverStatusApi, type ProbeResult } from "@/components/shared/serverStatus/serverStatus.api";
 
 /** How long the banner stays mounted while it collapses (= --duration-moderate, 350 ms). */
 export const SERVER_BANNER_EXIT_MS = 350;
@@ -63,40 +62,47 @@ export const SERVER_LOCK_MESSAGES = Object.freeze({
 /** Wording threshold only (which sr-only sentence to use); NOT a timer. */
 export const SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS = 45000;
 
-/** @type {AbortController|null} Module guard: the single live probe loop. */
-let loopOwner = null;
+/** Module guard: the single live probe loop. */
+let loopOwner: AbortController | null = null;
 /** Mounted hook instances. When the loop owner unmounts, a remaining one must take the loop over. */
 let consumers = 0;
 /** `checkNow()` asks the next loop start to skip the first-probe jitter. */
 let immediateNext = false;
 let loopNonce = 0;
-const nonceListeners = new Set();
-const subscribeNonce = (fn) => {
+const nonceListeners = new Set<() => void>();
+const subscribeNonce = (fn: () => void): (() => void) => {
     nonceListeners.add(fn);
-    return () => nonceListeners.delete(fn);
+    return () => {
+        nonceListeners.delete(fn);
+    };
 };
 const getNonce = () => loopNonce;
 
-/**
- * @typedef {object} ProbeMeta
- * @property {number} attempt      Settled probes in this episode.
- * @property {number} lastProbeAt  `Date.now()` when the last probe settled (0 = none yet).
- * @property {number} nextProbeAt  `Date.now()` the next probe is due (0 = none scheduled).
- * @property {number} firstAt      Episode start (0 = no episode).
- * @property {number} recoveredAt  Episode end (0 = not recovered).
- */
-const metaListeners = new Set();
-let metaEpisodeId = 0;
-/** @type {Readonly<ProbeMeta>} */
-let probeMeta = Object.freeze({ attempt: 0, lastProbeAt: 0, nextProbeAt: 0, firstAt: 0, recoveredAt: 0 });
-
-function freshMeta() {
-    const ep = getServerEpisode();
-    metaEpisodeId = ep.id;
-    return Object.freeze({ attempt: 0, lastProbeAt: 0, nextProbeAt: 0, firstAt: ep.firstAt, recoveredAt: ep.recoveredAt });
+/** Probe cadence of an episode (numbers only). */
+export interface ProbeMeta {
+    /** Settled probes in this episode. */
+    attempt: number;
+    /** `Date.now()` when the last probe settled (0 = none yet). */
+    lastProbeAt: number;
+    /** `Date.now()` the next probe is due (0 = none scheduled). */
+    nextProbeAt: number;
+    /** Episode start (0 = no episode). */
+    firstAt: number;
+    /** Episode end (0 = not recovered). */
+    recoveredAt: number;
 }
 
-function publishMeta(patch) {
+const metaListeners = new Set<() => void>();
+let metaEpisodeId = 0;
+let probeMeta: Readonly<ProbeMeta> = Object.freeze<ProbeMeta>({ attempt: 0, lastProbeAt: 0, nextProbeAt: 0, firstAt: 0, recoveredAt: 0 });
+
+function freshMeta(): Readonly<ProbeMeta> {
+    const ep = getServerEpisode();
+    metaEpisodeId = ep.id;
+    return Object.freeze<ProbeMeta>({ attempt: 0, lastProbeAt: 0, nextProbeAt: 0, firstAt: ep.firstAt, recoveredAt: ep.recoveredAt });
+}
+
+function publishMeta(patch: Partial<ProbeMeta>): void {
     const ep = getServerEpisode();
     const base = metaEpisodeId === ep.id ? probeMeta : freshMeta();
     probeMeta = Object.freeze({ ...base, ...patch, firstAt: ep.firstAt || base.firstAt, recoveredAt: ep.recoveredAt });
@@ -107,7 +113,7 @@ function publishMeta(patch) {
  * Probe cadence of the current episode (numbers only). Stable identity until something changes.
  * @returns {Readonly<ProbeMeta>}
  */
-export function getProbeMeta() {
+export function getProbeMeta(): Readonly<ProbeMeta> {
     if (metaEpisodeId !== getServerEpisode().id) probeMeta = freshMeta(); // a new episode starts from zero
     return probeMeta;
 }
@@ -117,9 +123,11 @@ export function getProbeMeta() {
  * @param {() => void} fn
  * @returns {() => void} Unsubscribe.
  */
-export function subscribeProbeMeta(fn) {
+export function subscribeProbeMeta(fn: () => void): () => void {
     metaListeners.add(fn);
-    return () => metaListeners.delete(fn);
+    return () => {
+        metaListeners.delete(fn);
+    };
 }
 
 /**
@@ -127,19 +135,19 @@ export function subscribeProbeMeta(fn) {
  * jitter. Callers own the cooldown (the 523 page enforces 5 s). No-op while nothing is down.
  * @returns {void}
  */
-export function checkNow() {
+export function checkNow(): void {
     if (!isActivePhase()) return;
     immediateNext = true;
     loopNonce += 1;
     nonceListeners.forEach((fn) => fn());
 }
 
-const isActivePhase = () => {
+const isActivePhase = (): boolean => {
     const p = getServerStatusSnapshot().phase;
     return p === "restarting" || p === "unavailable";
 };
 
-function messageFor({ phase, severity, outage, cause }) {
+function messageFor({ phase, severity, outage, cause }: ServerStatusSnapshot): string | null {
     if (phase === "restarting") return severity === "danger" ? SERVER_STATUS_MESSAGES.danger : SERVER_STATUS_MESSAGES.restarting;
     if (phase === "unavailable" && cause === "database") return severity === "danger" ? SERVER_STATUS_MESSAGES.databaseDanger : SERVER_STATUS_MESSAGES.databaseUnavailable;
     if (phase === "unavailable") {
@@ -151,8 +159,8 @@ function messageFor({ phase, severity, outage, cause }) {
 }
 
 /** Abortable sleep; resolves early (without throwing) on abort. */
-function wait(ms, signal) {
-    return new Promise((resolve) => {
+function wait(ms: number, signal: AbortSignal): Promise<void> {
+    return new Promise<void>((resolve) => {
         if (signal.aborted) return resolve();
         const t = setTimeout(done, ms);
         function done() {
@@ -164,7 +172,7 @@ function wait(ms, signal) {
     });
 }
 
-async function runLoop(signal, immediate) {
+async function runLoop(signal: AbortSignal, immediate: boolean): Promise<void> {
     if (!immediate) await wait(Math.random() * FIRST_PROBE_JITTER_MS, signal);
     let attempt = 0;
     while (!signal.aborted && isActivePhase()) {
@@ -172,12 +180,12 @@ async function runLoop(signal, immediate) {
         // A probe is going out now. After "Check again" the previous round's due time is still in the
         // future; stamping it as due lets the 523 card say "Checking now…" instead of counting down.
         if (getProbeMeta().nextProbeAt > sentAt) publishMeta({ nextProbeAt: sentAt });
-        let result;
+        let result: ProbeResult;
         try {
             result = await serverStatusApi.probeReady(signal);
         } catch {
             if (signal.aborted) return;
-            result = { ready: false, healthy: false, draining: false, reachable: false, retryAfterMs: 0 };
+            result = { ready: false, healthy: false, draining: false, reachable: false, retryAfterMs: 0, cause: null };
         }
         if (signal.aborted) return;
         const gap = probeBackoffMs(attempt, result.retryAfterMs);
@@ -200,10 +208,18 @@ async function runLoop(signal, immediate) {
     }
 }
 
-/**
- * @returns {{ phase: string, severity: "warning"|"danger"|"success"|null, visible: boolean, message: string|null, outage: boolean, cause: "server"|"database"|null }}
- */
-export function useServerStatus() {
+/** What `useServerStatus` returns. */
+export interface UseServerStatusResult {
+    phase: ServerStatusPhase;
+    severity: ServerStatusSeverity | null;
+    visible: boolean;
+    /** Fixed copy (never server text), or null when idle. */
+    message: string | null;
+    outage: boolean;
+    cause: ServerStatusCause | null;
+}
+
+export function useServerStatus(): UseServerStatusResult {
     const snap = useSyncExternalStore(subscribeServerStatus, getServerStatusSnapshot, getServerStatusSnapshot);
     const [tabVisible, setTabVisible] = useState(() => typeof document === "undefined" || document.visibilityState !== "hidden");
     const [restartKey, setRestartKey] = useState(0);

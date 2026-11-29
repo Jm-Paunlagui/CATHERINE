@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * DefRow.jsx — A two-column definition row (<tr>) for docs tables.
  *
@@ -6,6 +5,7 @@
  * <table><tbody> on a docs page. Shared (tier 3) by docs-style views.
  */
 
+import type { ReactNode } from "react";
 import { BASE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";
 
 /**
@@ -14,7 +14,14 @@ import { BASE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";
  * @param {React.ReactNode} props.value  Description cell.
  * @returns {JSX.Element}
  */
-export function DefRow({ name, value }) {
+export interface DefRowProps {
+    /** Key/identifier shown as a monospace chip. */
+    name: string;
+    /** Description cell. */
+    value: ReactNode;
+}
+
+export function DefRow({ name, value }: DefRowProps) {
     return (
         <tr className="border-b border-grey-200/30 dark:border-grey-700/30">
             <td className="py-2.5 pr-4 align-top">

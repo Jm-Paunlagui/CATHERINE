@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useNav — shared navigation hook for Navbar and Sidebar.
  *
@@ -22,10 +21,53 @@ import { useNavigate } from "@/lib/navigation";
 import { AuthMiddleware } from "@/lib/auth/AuthMiddleware";
 import { AUTH_FLAT_LINKS, NAV_GROUPS, PUBLIC_LINKS } from "@/components/layout/config/nav.config";
 import { useDictionary } from "@/i18n/LocaleProvider";
-import { translateGroup, translateLink } from "@/i18n/nav";
+import { translateGroup, translateLink, type NavGroupConfig, type NavLinkConfig } from "@/i18n/nav";
+import type { IconComponent } from "@/components/ui/types";
+import type { BadgeProps } from "@/components/ui/Badge";
+import type { AuthUser } from "@/types/auth";
 
-export function useNav() {
-    const [user, setUser] = useState(null);
+/** One actionable entry of the profile menu. */
+export interface NavProfileAction {
+    id: string;
+    name: string;
+    label: string;
+    href?: string;
+    /** Component ref so the renderer can apply className. */
+    icon: IconComponent;
+    danger: boolean;
+    onClick?: () => void;
+    badge?: { label: string; variant?: BadgeProps["variant"] };
+    divider?: undefined;
+}
+
+/** A separator between profile menu entries. */
+export interface NavProfileDivider {
+    divider: true;
+}
+
+export type NavProfileItem = NavProfileAction | NavProfileDivider;
+
+/** What {@link useNav} returns. */
+export interface UseNavResult {
+    /** Decoded user (null when unauthenticated or loading). */
+    user: AuthUser | null;
+    /** True while the auth check is in flight. */
+    isLoading: boolean;
+    /** Role-based, translated nav groups ([] when unauthenticated). */
+    navGroups: NavGroupConfig[];
+    profileItems: NavProfileItem[];
+    /** Top-level authenticated links (e.g. Dashboard). */
+    authFlatLinks: NavLinkConfig[];
+    /** Unauthenticated links (Home, Help, Sign In). */
+    publicLinks: NavLinkConfig[];
+    logout: () => void;
+    profileOpen: boolean;
+    openProfile: () => void;
+    closeProfile: () => void;
+}
+
+export function useNav(): UseNavResult {
+    const [user, setUser] = useState<AuthUser | null>(null);
     const [isLoading, setIsLoading] = useState(true);
     const [profileOpen, setProfileOpen] = useState(false);
     const navigate = useNavigate();
@@ -53,7 +95,7 @@ export function useNav() {
     const closeProfile = useCallback(() => setProfileOpen(false), []);
 
     // Role-based groups from config — empty array when unauthenticated or loading
-    const navGroups = useMemo(() => {
+    const navGroups = useMemo((): NavGroupConfig[] => {
         if (isLoading || !user) return [];
         return (NAV_GROUPS[user.role] ?? NAV_GROUPS.USER ?? []).map((g) => translateGroup(g, dict));
     }, [isLoading, user, dict]);
@@ -62,7 +104,7 @@ export function useNav() {
     const publicLinks = useMemo(() => PUBLIC_LINKS.map((l) => translateLink(l, dict)), [dict]);
 
     // Profile + sign-out items — icon is a component ref so NavIcon can apply className
-    const profileItems = useMemo(() => {
+    const profileItems = useMemo((): NavProfileItem[] => {
         if (!user) return [];
         return [
             {

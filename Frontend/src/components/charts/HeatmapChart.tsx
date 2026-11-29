@@ -1,12 +1,18 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
+import type { ApexAxisChartSeries, ApexOptions } from "apexcharts";
 import ReactApexChart from "react-apexcharts";
 import { useTheme } from "@/contexts/theme/useTheme";
-import { chartBase } from "@/utils/chartDefaults";
+import { chartBase } from "@/components/charts/chartBase";
 
-export function HeatmapChart({ series = [], height = 300, title }) {
+export interface HeatmapChartProps {
+    series?: ApexAxisChartSeries;
+    height?: number | string;
+    title?: string;
+}
+
+export function HeatmapChart({ series = [], height = 300, title }: HeatmapChartProps) {
     const { isDark } = useTheme();
 
-    const options = {
+    const options: ApexOptions = {
         ...chartBase,
         ...(isDark ? { theme: { mode: "dark" } } : {}),
         chart: { ...chartBase.chart, type: "heatmap" },

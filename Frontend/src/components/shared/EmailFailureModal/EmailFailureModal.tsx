@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview EmailFailureModal — manual-dismiss dialog shown whenever a
  * backend flow reports `emailDelivery.status === 'FAILED'`: the automated
@@ -25,6 +24,7 @@
 
 import { faCircleExclamation, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { EmailFailureItem } from "@/utils/emailDeliveryFailure";
 import { toReadableName } from "@/utils/formatters";
 import RequestIdTag from "@/components/feedback/RequestIdTag";
 import Alert from "@/components/ui/Alert";
@@ -38,8 +38,9 @@ import { Divider } from "@/components/ui/typography/Divider";
  * payload carried, and the per-recipient cause.
  * @param {{ item: { subject?: string, recipient?: string, cause?: string, emailPayload?: object } }} props
  */
-function FailedEmailCard({ item }) {
-    const payload = item.emailPayload ?? {};
+function FailedEmailCard({ item }: { item: EmailFailureItem }) {
+    const payload: Record<string, unknown> = item.emailPayload && typeof item.emailPayload === "object" ? (item.emailPayload as Record<string, unknown>) : {};
+    const subject = typeof item.subject === "string" ? item.subject : typeof payload.subject === "string" ? payload.subject : "Email notification";
     const entries = Object.entries(payload).filter(([k, v]) => k !== "subject" && v != null && v !== "" && !(Array.isArray(v) && v.length === 0));
 
     return (
@@ -51,7 +52,7 @@ function FailedEmailCard({ item }) {
                     <span className="text-[10px] uppercase tracking-widest text-black/40 dark:text-white/35 shrink-0">Email notification</span>
                 </div>
 
-                <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/85 mb-1">{item.subject ?? payload.subject ?? "Email notification"}</p>
+                <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/85 mb-1">{subject}</p>
                 {item.recipient && (
                     <p className="text-xs text-black/45 dark:text-white/40 mb-3">
                         Recipient: <span className="font-aumovio-bold text-black/70 dark:text-white/60">{item.recipient}</span>
@@ -91,7 +92,19 @@ function FailedEmailCard({ item }) {
  * @param {string|null} [props.requestId] - Server-assigned Request ID (`res.data?.requestId`) for support/audit-log tracing of this incident, rendered as a click-to-copy tag.
  * @param {() => void} props.onDismiss - Called when the operator confirms they have captured the content.
  */
-export function EmailFailureModal({ open, smtpCause, items = [], requestId = null, onDismiss }) {
+export interface EmailFailureModalProps {
+    open: boolean;
+    /** SMTP failure cause surfaced by the backend (`emailDelivery.smtpCause`). */
+    smtpCause?: string | null;
+    /** One entry per undelivered email. */
+    items?: EmailFailureItem[];
+    /** Server-assigned Request ID for support/audit-log tracing. */
+    requestId?: string | null;
+    /** Called when the operator confirms they have captured the content. */
+    onDismiss: () => void;
+}
+
+export function EmailFailureModal({ open, smtpCause, items = [], requestId = null, onDismiss }: EmailFailureModalProps) {
     const list = Array.isArray(items) ? items : [];
     const count = list.length;
 

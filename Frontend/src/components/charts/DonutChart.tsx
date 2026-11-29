@@ -1,7 +1,7 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
+import type { ApexNonAxisChartSeries, ApexOptions } from "apexcharts";
 import ReactApexChart from "react-apexcharts";
 import { useTheme } from "@/contexts/theme/useTheme";
-import { chartBase } from "@/utils/chartDefaults";
+import { chartBase } from "@/components/charts/chartBase";
 
 /**
  * Donut / pie chart.
@@ -26,10 +26,29 @@ import { chartBase } from "@/utils/chartDefaults";
  *   legend below the chart at viewports <1024px (matching the `lg:` layout
  *   collapse); keeps it on the right side above that breakpoint.
  */
-export function DonutChart({ series = [], labels = [], height = 300, title, donut = true, colors, valueFormatter, centerFontSize = "15px", legendBottomOnNarrow = false }) {
+/** The slice of ApexCharts' formatter context this chart reads. */
+interface DonutTotalsContext {
+    globals?: { seriesTotals?: number[] };
+}
+
+export interface DonutChartProps {
+    series?: ApexNonAxisChartSeries;
+    labels?: string[];
+    height?: number | string;
+    title?: string;
+    /** Donut (true) or full pie (false). */
+    donut?: boolean;
+    colors?: string[];
+    /** Formats the centre total, hover value and tooltip. */
+    valueFormatter?: (value: number) => string;
+    centerFontSize?: string;
+    legendBottomOnNarrow?: boolean;
+}
+
+export function DonutChart({ series = [], labels = [], height = 300, title, donut = true, colors, valueFormatter, centerFontSize = "15px", legendBottomOnNarrow = false }: DonutChartProps) {
     const { isDark } = useTheme();
 
-    const options = {
+    const options: ApexOptions = {
         ...chartBase,
         ...(isDark ? { theme: { mode: "dark" } } : {}),
         ...(colors ? { colors } : {}),
@@ -46,7 +65,7 @@ export function DonutChart({ series = [], labels = [], height = 300, title, donu
                               value: {
                                   fontFamily: "Aumovio",
                                   fontWeight: 700,
-                                  ...(valueFormatter ? { fontSize: centerFontSize, formatter: (v) => valueFormatter(Number(v)) } : {}),
+                                  ...(valueFormatter ? { fontSize: centerFontSize, formatter: (v: string) => valueFormatter(Number(v)) } : {}),
                               },
                               // Shown at rest. Apex hands the formatter the whole
                               // chart context, not a number — the total has to be
@@ -58,7 +77,7 @@ export function DonutChart({ series = [], labels = [], height = 300, title, donu
                                   ...(valueFormatter
                                       ? {
                                             fontSize: centerFontSize,
-                                            formatter: (w) => valueFormatter((w?.globals?.seriesTotals ?? []).reduce((a, b) => a + Number(b || 0), 0)),
+                                            formatter: (w: DonutTotalsContext) => valueFormatter((w?.globals?.seriesTotals ?? []).reduce((a: number, b: number) => a + Number(b || 0), 0)),
                                         }
                                       : {}),
                               },
@@ -68,7 +87,7 @@ export function DonutChart({ series = [], labels = [], height = 300, title, donu
               }
             : {},
         // Omit the key when there is no title: an explicit `undefined` overrides Apex's `title: {}` default and crashes mount.
-        ...(valueFormatter ? { tooltip: { ...chartBase.tooltip, y: { formatter: (v) => valueFormatter(Number(v)) } } } : {}),
+        ...(valueFormatter ? { tooltip: { ...chartBase.tooltip, y: { formatter: (v: number) => valueFormatter(Number(v)) } } } : {}),
         ...(title ? { title: { text: title, style: { fontFamily: "Aumovio", fontWeight: 700 } } } : {}),
         ...(legendBottomOnNarrow ? { legend: { ...chartBase.legend, position: "right" } } : {}),
         ...(legendBottomOnNarrow ? { responsive: [{ breakpoint: 1024, options: { legend: { position: "bottom" } } }] } : {}),

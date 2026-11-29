@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * StatusFilterPills.jsx — inline pill row for filtering a list by status.
  *
@@ -21,7 +20,23 @@
  * @param {string}   [props.ariaLabel] - Group label for screen readers
  * @param {string}   [props.className] - Extra classes on the wrapper
  */
-export default function StatusFilterPills({ options = [], value, onChange, ariaLabel = "Filter by status", className = "" }) {
+export interface StatusFilterOption {
+    value: string;
+    label: string;
+}
+
+export interface StatusFilterPillsProps {
+    options?: StatusFilterOption[];
+    /** Currently selected option value. */
+    value: string;
+    onChange: (value: string) => void;
+    /** Group label for screen readers. */
+    ariaLabel?: string;
+    /** Extra classes on the wrapper. */
+    className?: string;
+}
+
+export default function StatusFilterPills({ options = [], value, onChange, ariaLabel = "Filter by status", className = "" }: StatusFilterPillsProps) {
     return (
         <div className={`flex gap-2 flex-wrap ${className}`} role="group" aria-label={ariaLabel}>
             {options.map((opt) => {

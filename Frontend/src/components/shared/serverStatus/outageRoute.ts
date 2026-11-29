@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * outageRoute.js — The one route that owns the "service is unavailable" screen.
  *
@@ -15,6 +14,6 @@ export const OUTAGE_ROUTE = ERROR_PAGE_ROUTES[523];
  * @param {string} pathname `location.pathname`.
  * @returns {boolean} True on the outage route itself or any sub-path (query is not part of a pathname).
  */
-export function isOutageRoute(pathname) {
+export function isOutageRoute(pathname: string): boolean {
     return pathname === OUTAGE_ROUTE || pathname.startsWith(`${OUTAGE_ROUTE}/`);
 }

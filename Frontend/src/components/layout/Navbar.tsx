@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Navbar.jsx — Responsive top navigation bar (Aumovio Design System v3.0)
  *
@@ -29,24 +28,33 @@ import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { VersionBadge } from "@/components/ui/VersionBadge";
 import { canSeeVersion } from "@/components/layout/config/nav.config";
 import { useNav } from "@/components/layout/config/useNav";
+import type { NavGroupConfig } from "@/i18n/nav";
 
 const APP_DISPLAY_NAME = process.env.NEXT_PUBLIC_APP_NAME || null;
 
 // ── Role helpers ──────────────────────────────────────────────────────────────
-function resolveRoleLabel(role) {
+function resolveRoleLabel(role: string | null | undefined): string {
     if (role === "SUPER_ADMIN") return "Super ADMIN";
     if (role === "ADMIN") return "ADMIN";
     return "USER";
 }
 
-function resolveRoleBadgeVariant(role) {
+function resolveRoleBadgeVariant(role: string | null | undefined): "purple" | "orange" | "grey" {
     if (role === "SUPER_ADMIN") return "purple";
     if (role === "ADMIN") return "orange";
     return "grey";
 }
 
 // ── NavItem — flat link pill ──────────────────────────────────────────────────
-function NavItem({ item }) {
+/** One entry of the flat link bar (or the loading placeholder). */
+interface NavBarLink {
+    name: string;
+    href: string;
+    isLoading?: boolean;
+    current?: boolean;
+}
+
+function NavItem({ item }: { item: NavBarLink }) {
     return (
         // The NavLink (the <a>) is the focusable element, so the focus ring must
         // live here — putting styling only on an inner <div> leaves the browser's
@@ -70,7 +78,7 @@ function NavItem({ item }) {
 // ── DropdownGroup — hover mega-menu ───────────────────────────────────────────
 // Computes its own active state from the current pathname so the hook can stay
 // data-only and the renderer decides what "active" means.
-function DropdownGroup({ group, isLoading }) {
+function DropdownGroup({ group, isLoading }: { group: NavGroupConfig; isLoading: boolean }) {
     const { pathname } = useLocation();
     const isActive = group.items.some((item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/")));
 
@@ -163,17 +171,17 @@ export default function Navbar() {
     // depth-1 segment, so a segment match lit them up together. Match the whole
     // href instead: exact, or a prefix followed by "/" so /about/help does not
     // also match /about/helpdesk. Same rule DropdownGroup already uses.
-    const isActive = useCallback((href) => pathname === href || (href !== "/" && pathname.startsWith(href + "/")), [pathname]);
+    const isActive = useCallback((href: string) => pathname === href || (href !== "/" && pathname.startsWith(href + "/")), [pathname]);
 
     // Derived user display values
     const userName = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : "";
-    const userRole = user?.role ?? "";
-    const userDivision = user?.segmentDesc ?? "";
+    const userRole = user?.role ?? null;
+    const userDivision = typeof user?.segmentDesc === "string" ? user.segmentDesc : "";
     const roleLabel = resolveRoleLabel(userRole);
     const roleBadge = resolveRoleBadgeVariant(userRole);
 
     // Flat link bar: loading skeleton | authenticated flat links | public links
-    const navigationLinks = useMemo(() => {
+    const navigationLinks = useMemo((): NavBarLink[] => {
         if (isLoading) return [{ name: "Loading…", href: "#", isLoading: true }];
         if (user) return authFlatLinks.map((item) => ({ ...item, current: isActive(item.href) }));
         return publicLinks.map((item) => ({ ...item, current: isActive(item.href) }));

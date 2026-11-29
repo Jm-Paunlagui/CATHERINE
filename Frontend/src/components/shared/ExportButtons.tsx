@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ExportButtons.jsx — the single "Export Excel / Export CSV" control pair.
  *
@@ -33,7 +32,19 @@ const CSV_TITLE = "Exact values in the file; opening directly in Excel may still
  *   className?:  string,
  * }} props
  */
-export function ExportButtons({ onExport, exporting = false, disabled = false, canExport = true, size = "sm", labels = {}, className = "" }) {
+export type ExportFormat = "xlsx" | "csv";
+
+export interface ExportButtonsProps {
+    onExport: (format: ExportFormat) => void;
+    exporting?: boolean;
+    disabled?: boolean;
+    canExport?: boolean;
+    size?: "xs" | "sm" | "md" | "lg";
+    labels?: { xlsx?: string; csv?: string };
+    className?: string;
+}
+
+export function ExportButtons({ onExport, exporting = false, disabled = false, canExport = true, size = "sm", labels = {}, className = "" }: ExportButtonsProps) {
     if (!canExport) return null;
 
     const isBlocked = exporting || disabled;

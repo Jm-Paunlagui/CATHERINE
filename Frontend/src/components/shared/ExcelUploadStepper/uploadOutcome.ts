@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * uploadOutcome.js — Canonical Step 3 result model for every Excel upload
  * stepper.
@@ -34,6 +33,88 @@
  * Pure module — no React, no imports, no side effects. Safe to unit test.
  */
 
+// ─── Types ────────────────────────────────────────────────────────────────────
+
+/** Keys of `STATUS_*_COLORS` the outcome buckets tint with. */
+export type OutcomeTone = "green" | "orange" | "grey" | "red" | "blue";
+
+/** The five terminal buckets. */
+export type OutcomeBucketKey = "inserted" | "updated" | "skipped" | "failed" | "pending";
+
+/** Buckets that carry a per-row detail table. */
+export type DetailBucketKey = "skipped" | "failed" | "pending";
+
+export interface OutcomeBucket {
+    key: OutcomeBucketKey;
+    label: string;
+    tone: OutcomeTone;
+}
+
+/** One canonical detail row; legacy extra fields are preserved. */
+export interface UploadDetailRow {
+    key: string;
+    label: string | null;
+    reason: string;
+    category: string;
+    [extra: string]: unknown;
+}
+
+export interface UploadCounts {
+    total: number;
+    inserted: number;
+    updated: number;
+    skipped: number;
+    failed: number;
+    pending: number;
+    unaccounted: number;
+}
+
+export interface UploadFileLedger {
+    parsed: number;
+    excluded: number;
+    submitted: number;
+}
+
+export type UploadSeverity = "success" | "warning" | "danger";
+
+/** Canonical Step 3 model produced by {@link normalizeUploadOutcome}. */
+export interface UploadOutcome {
+    feature: string;
+    file: UploadFileLedger;
+    counts: UploadCounts;
+    rows: Record<DetailBucketKey, UploadDetailRow[]>;
+    written: number;
+    balanced: boolean;
+    fileBalanced: boolean;
+    severity: UploadSeverity;
+    hasIssues: boolean;
+    ready: boolean;
+}
+
+/** Client-side context for {@link normalizeUploadOutcome}. */
+export interface UploadOutcomeContext {
+    /** Rows parsed from the .xlsx in Step 1. */
+    parsedRows?: number;
+    /** Rows the operator excluded in Step 2. */
+    excludedRows?: number;
+    /** Feature slug, when the result omits it. */
+    feature?: string;
+}
+
+/** Loose view of a save response (canonical or any legacy shape). */
+interface RawUploadResult {
+    feature?: unknown;
+    counts?: Record<string, unknown> | null;
+    rows?: Record<string, unknown> | null;
+    total?: unknown;
+    inserted?: unknown;
+    updated?: unknown;
+    skipped?: unknown;
+    failed?: unknown;
+    pending?: unknown;
+    skippedRows?: unknown;
+}
+
 // ─── Vocabulary (mirrors Backend/src/utils/uploadOutcome.js) ────────────────
 
 /**
@@ -41,7 +122,7 @@
  * `tone` keys into STATUS_BG_COLORS / STATUS_TEXT_COLORS / STATUS_BORDER_COLORS.
  * @type {ReadonlyArray<{ key: string, label: string, tone: string }>}
  */
-export const OUTCOME_BUCKETS = Object.freeze([
+export const OUTCOME_BUCKETS: ReadonlyArray<OutcomeBucket> = Object.freeze<OutcomeBucket[]>([
     { key: "inserted", label: "Inserted", tone: "green" },
     { key: "updated", label: "Updated", tone: "orange" },
     { key: "skipped", label: "Skipped", tone: "grey" },
@@ -50,10 +131,10 @@ export const OUTCOME_BUCKETS = Object.freeze([
 ]);
 
 /** Buckets that carry a per-row detail table. */
-export const DETAIL_BUCKETS = Object.freeze(["skipped", "failed", "pending"]);
+export const DETAIL_BUCKETS: ReadonlyArray<DetailBucketKey> = Object.freeze<DetailBucketKey[]>(["skipped", "failed", "pending"]);
 
 /** Human labels for the machine-readable `category` field on a detail row. */
-export const CATEGORY_LABELS = Object.freeze({
+export const CATEGORY_LABELS: Readonly<Record<string, string>> = Object.freeze<Record<string, string>>({
     // skip
     NOT_ACTIONABLE: "Not actionable",
     ALREADY_EXISTS: "Already exists",
@@ -86,7 +167,7 @@ const LEGACY_LABEL_FIELDS = ["label", "name", "NAME", "fullName", "title"];
  * @param {*} value
  * @returns {number}
  */
-function toCount(value) {
+function toCount(value: unknown): number {
     const n = Number(value);
     return Number.isFinite(n) ? n : 0;
 }
@@ -99,7 +180,7 @@ function toCount(value) {
  * @param {*} value
  * @returns {number}
  */
-function countOrLength(value) {
+function countOrLength(value: unknown): number {
     return Array.isArray(value) ? value.length : toCount(value);
 }
 
@@ -110,7 +191,7 @@ function countOrLength(value) {
  * @param {string[]} candidates
  * @returns {string|null}
  */
-function pickField(row, candidates) {
+function pickField(row: Record<string, unknown> | null | undefined, candidates: readonly string[]): string | null {
     for (const field of candidates) {
         const v = row?.[field];
         if (v !== undefined && v !== null && v !== "") return String(v);
@@ -127,8 +208,8 @@ function pickField(row, candidates) {
  * @param {string} fallbackCategory
  * @returns {{ key: string, label: string|null, reason: string, category: string }}
  */
-function normalizeDetailRow(row, fallbackReason, fallbackCategory) {
-    const source = row && typeof row === "object" ? row : {};
+function normalizeDetailRow(row: unknown, fallbackReason: string, fallbackCategory: string): UploadDetailRow {
+    const source: Record<string, unknown> = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
     return {
         ...source,
         key: pickField(source, LEGACY_KEY_FIELDS) ?? "—",
@@ -146,7 +227,7 @@ function normalizeDetailRow(row, fallbackReason, fallbackCategory) {
  * @param {string} fallbackCategory
  * @returns {Array<object>}
  */
-function normalizeDetailRows(rows, fallbackReason, fallbackCategory) {
+function normalizeDetailRows(rows: unknown, fallbackReason: string, fallbackCategory: string): UploadDetailRow[] {
     if (!Array.isArray(rows)) return [];
     return rows.map((r) => normalizeDetailRow(r, fallbackReason, fallbackCategory));
 }
@@ -180,8 +261,8 @@ function normalizeDetailRows(rows, fallbackReason, fallbackCategory) {
  *   ready: boolean,
  * }}
  */
-export function normalizeUploadOutcome(result, context = {}) {
-    const src = result && typeof result === "object" ? result : {};
+export function normalizeUploadOutcome(result: unknown, context: UploadOutcomeContext = {}): UploadOutcome {
+    const src: RawUploadResult = result && typeof result === "object" ? (result as RawUploadResult) : {};
     const { parsedRows = 0, excludedRows = 0, feature } = context;
 
     const canonical = src.counts && typeof src.counts === "object" ? src.counts : null;
@@ -229,7 +310,7 @@ export function normalizeUploadOutcome(result, context = {}) {
     // Only meaningful when the client actually supplied a parsed-row count.
     const fileBalanced = parsed === 0 || parsed === excluded + submitted;
 
-    let severity;
+    let severity: UploadSeverity;
     if (failed > 0 || !balanced || !fileBalanced) severity = "danger";
     else if (pending > 0 || written === 0) severity = "warning";
     else severity = "success";
@@ -261,7 +342,7 @@ export function normalizeUploadOutcome(result, context = {}) {
  * @param {ReturnType<typeof normalizeUploadOutcome>} outcome
  * @returns {string}
  */
-export function summarySentence(outcome) {
+export function summarySentence(outcome: UploadOutcome): string {
     const { counts, file } = outcome;
     const parts = OUTCOME_BUCKETS.filter((b) => counts[b.key] > 0).map(
         (b) => `${counts[b.key]} ${b.label.toLowerCase()}`,
@@ -291,7 +372,7 @@ export function summarySentence(outcome) {
  * @param {ReturnType<typeof normalizeUploadOutcome>} outcome
  * @returns {string} Pretty-printed JSON.
  */
-export function outcomeToJson(outcome) {
+export function outcomeToJson(outcome: UploadOutcome): string {
     return JSON.stringify(
         {
             feature: outcome.feature,
@@ -316,7 +397,7 @@ export function outcomeToJson(outcome) {
  * @param {object} row
  * @returns {{ key: string, label: string|null, reason: string, category: string }}
  */
-function toJsonRow(row) {
+function toJsonRow(row: UploadDetailRow): Pick<UploadDetailRow, "key" | "label" | "reason" | "category"> {
     return { key: row.key, label: row.label ?? null, reason: row.reason, category: row.category };
 }
 

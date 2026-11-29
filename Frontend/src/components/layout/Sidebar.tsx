@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Sidebar.jsx — Collapsible left sidebar (Aumovio Design System v3.0)
  *
@@ -17,7 +16,8 @@
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
-import { useCallback, useState } from "react";
+import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
+import { useCallback, useState, type ComponentType, type ReactNode } from "react";
 import { NavLink, useLocation } from "@/lib/navigation";
 
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
@@ -27,8 +27,20 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { VersionBadge } from "@/components/ui/VersionBadge";
 import { canSeeVersion } from "@/components/layout/config/nav.config";
 import { useNav } from "@/components/layout/config/useNav";
+import type { NavGroupConfig, NavLinkConfig } from "@/i18n/nav";
 
 // ── Group colour palette ──────────────────────────────────────────────────────
+interface GroupColors {
+    dot: string;
+    activeBg: string;
+    activeText: string;
+    hoverBg: string;
+    hoverText: string;
+    hoverBorder?: string;
+    activeBorder: string;
+    collapsedBg: string;
+}
+
 const GROUP_COLOR_MAP = {
     orange: {
         dot: "bg-[var(--side-active-border)]",
@@ -122,35 +134,58 @@ const GROUP_COLOR_MAP = {
         activeBorder: "border-l-2 border-grey-400",
         collapsedBg: "bg-grey-100/80 dark:bg-grey-800/50",
     },
-};
+} satisfies Record<string, GroupColors>;
 
-const DEFAULT_COL = GROUP_COLOR_MAP.orange;
-const resolveColor = (key) => GROUP_COLOR_MAP[key] ?? DEFAULT_COL;
+const DEFAULT_COL: GroupColors = GROUP_COLOR_MAP.orange;
+const resolveColor = (key: string | null | undefined): GroupColors => (key ? (GROUP_COLOR_MAP as Record<string, GroupColors>)[key] : undefined) ?? DEFAULT_COL;
 
 // ── Flexible icon renderer ────────────────────────────────────────────────────
-function NavIcon({ icon, className = "w-4 h-4 shrink-0" }) {
+type IconComponentLike = ComponentType<{ className?: string }>;
+
+interface NavIconProps {
+    /**
+     * Heterogeneous by design: a component (function or forwardRef object), a FontAwesome
+     * IconDefinition, or a JSX element — discriminated at runtime below.
+     */
+    icon?: unknown;
+    className?: string;
+}
+
+function NavIcon({ icon, className = "w-4 h-4 shrink-0" }: NavIconProps) {
     if (!icon) return null;
     if (typeof icon === "function") {
-        const Icon = icon;
+        const Icon = icon as IconComponentLike;
         return <Icon className={className} />;
     }
-    if (typeof icon === "object" && typeof icon.render === "function") {
+    if (typeof icon === "object" && "render" in icon && typeof icon.render === "function") {
         // React.forwardRef component (Heroicons v2)
-        const Icon = icon;
+        const Icon = icon as unknown as IconComponentLike;
         return <Icon className={className} />;
     }
     if (typeof icon === "object" && "iconName" in icon) {
-        return <FontAwesomeIcon icon={icon} className={className} />;
+        return <FontAwesomeIcon icon={icon as IconDefinition} className={className} />;
     }
     // JSX element (React Icons, etc.)
-    return <span className="shrink-0 flex items-center justify-center">{icon}</span>;
+    return <span className="shrink-0 flex items-center justify-center">{icon as ReactNode}</span>;
 }
 
 // ── FlatNavItem ───────────────────────────────────────────────────────────────
 // Renders a NavLink for items with an href, or a <button> for action-only items
 // (e.g. "Your Profile" which opens a modal via onClick).
 // Tailwind-docs-inspired: hybrid left-border + subtle tinted bg on active.
-function FlatNavItem({ item, collapsed, colorKey = "orange", danger = false }) {
+/** A nav link, optionally with an action handler (e.g. "Your Profile"). */
+interface FlatNavItemData extends NavLinkConfig {
+    onClick?: () => void;
+}
+
+interface FlatNavItemProps {
+    item: FlatNavItemData;
+    collapsed: boolean;
+    colorKey?: string;
+    danger?: boolean;
+}
+
+function FlatNavItem({ item, collapsed, colorKey = "orange", danger = false }: FlatNavItemProps) {
     const col = resolveColor(colorKey);
     const { pathname } = useLocation();
     const isActive = item.href ? pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/")) : false;
@@ -195,7 +230,13 @@ function FlatNavItem({ item, collapsed, colorKey = "orange", danger = false }) {
 // ── SidebarGroup ──────────────────────────────────────────────────────────────
 // Tailwind-docs-inspired: groups default to expanded, chevron shown on hover
 // only, child items use left-border active indicator with subtle tinted bg.
-function SidebarGroup({ group, collapsed, currentPath }) {
+interface SidebarGroupProps {
+    group: NavGroupConfig;
+    collapsed: boolean;
+    currentPath: string;
+}
+
+function SidebarGroup({ group, collapsed, currentPath }: SidebarGroupProps) {
     const col = resolveColor(group.color ?? "orange");
     const isGroupActive = group.items.some((item) => currentPath === item.href || (item.href !== "/" && currentPath.startsWith(item.href + "/")));
     // Default expanded (Tailwind docs style) — user can still collapse

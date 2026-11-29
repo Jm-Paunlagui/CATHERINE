@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ProfileModal — Simple "Your Profile" modal with a LinkedIn-style header
  * banner and a large initials avatar (Microsoft Teams style).
@@ -15,12 +14,15 @@
  * The avatar circle colour is deterministic based on the user's name,
  * exactly matching the Avatar component used in Navbar / Sidebar.
  */
+import type { ComponentType, SVGProps } from "react";
 import { BuildingOffice2Icon, EnvelopeIcon, IdentificationIcon, ShieldCheckIcon, XMarkIcon } from "@heroicons/react/24/outline";
 
 import headerImg from "@/assets/img/profile-header_1584x396.png";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import { Badge } from "@/components/ui/Badge";
+import { assetSrc } from "@/components/ui/assetSrc";
 import { Modal } from "@/components/ui/Modal";
+import type { Role } from "@/types/auth";
 
 /* ── Colour palette — must stay in sync with Avatar.jsx ────────────────── */
 // All entries use palette-responsive CSS variable families so they shift
@@ -35,7 +37,12 @@ import { Modal } from "@/components/ui/Modal";
 //
 // Kept in step with `Avatar.jsx`'s identical PALETTE (same order, same hash),
 // which was converted in Personalize round 4; this copy was missed then.
-const PALETTE = [
+interface PaletteEntry {
+    bg: string;
+    text: string;
+}
+
+const PALETTE: readonly PaletteEntry[] = [
     { bg: "bg-orange-400", text: "text-(--on-accent-text)" },
     { bg: "bg-purple-400", text: "text-(--on-secondary-text)" },
     { bg: "bg-blue-400", text: "text-(--on-blue-text)" },
@@ -46,33 +53,52 @@ const PALETTE = [
 ];
 
 /** Deterministic colour from a name string (same hash as Avatar.jsx). */
-function getColor(name = "") {
+function getColor(name = ""): PaletteEntry {
     const sum = [...name].reduce((acc, c) => acc + c.charCodeAt(0), 0);
-    return PALETTE[sum % PALETTE.length];
+    return PALETTE[sum % PALETTE.length] ?? PALETTE[0]!;
 }
 
 /** Extract initials — same logic as Avatar.jsx. */
-function getInitials(name = "") {
+function getInitials(name = ""): string {
     const parts = name.trim().split(" ").filter(Boolean);
     if (!parts.length) return "?";
-    return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    const first = parts[0] ?? "";
+    const last = parts[parts.length - 1] ?? "";
+    return parts.length === 1 ? first.slice(0, 2).toUpperCase() : ((first[0] ?? "") + (last[0] ?? "")).toUpperCase();
 }
 
 /* ── Role helpers (mirrors Navbar.jsx) ─────────────────────────────────── */
-function resolveRoleLabel(role) {
+function resolveRoleLabel(role: string | null | undefined): string {
     if (role === "SUPER_ADMIN") return "Super ADMIN";
     if (role === "ADMIN") return "ADMIN";
     return "USER";
 }
 
-function resolveRoleBadgeVariant(role) {
+function resolveRoleBadgeVariant(role: string | null | undefined): "purple" | "orange" | "grey" {
     if (role === "SUPER_ADMIN") return "purple";
     if (role === "ADMIN") return "orange";
     return "grey";
 }
 
 /* ── Component ─────────────────────────────────────────────────────────── */
-export default function ProfileModal({ open, onClose, user }) {
+/** User fields the profile card reads (a decoded `AuthUser` fits). */
+export interface ProfileModalUser {
+    firstName?: string | null;
+    lastName?: string | null;
+    role?: Role | string | null;
+    username?: string | null;
+    userId?: string | number | null;
+    email?: string | null;
+    segmentDesc?: string | null;
+}
+
+export interface ProfileModalProps {
+    open: boolean;
+    onClose: () => void;
+    user: ProfileModalUser | null | undefined;
+}
+
+export default function ProfileModal({ open, onClose, user }: ProfileModalProps) {
     if (!user) return null;
 
     const fullName = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim();
@@ -85,7 +111,7 @@ export default function ProfileModal({ open, onClose, user }) {
         <Modal open={open} onClose={onClose} size="md" ariaLabel="Your profile">
             {/* ── Header banner ─────────────────────────────────── */}
             <div className="relative aspect-4/1 -mx-6 -mt-5">
-                <img src={headerImg} alt="" className="w-full h-full object-cover" draggable={false} />
+                <img src={assetSrc(headerImg)} alt="" className="w-full h-full object-cover" draggable={false} />
                 {/* Gradient overlay for readability */}
                 <div className="absolute inset-0 bg-linear-to-t from-black/30 to-transparent" />
 
@@ -132,7 +158,7 @@ export default function ProfileModal({ open, onClose, user }) {
 
                 {/* Detail rows */}
                 <div className="space-y-3 text-left text-sm text-grey-600 dark:text-grey-300">
-                    {(user.username ?? user.userId) && <DetailRow icon={IdentificationIcon} label="Username" value={user.username ?? user.userId} />}
+                    {(user.username ?? user.userId) && <DetailRow icon={IdentificationIcon} label="Username" value={String(user.username ?? user.userId)} />}
                     {user.email && <DetailRow icon={EnvelopeIcon} label="Email" value={user.email} />}
                     {user.segmentDesc && <DetailRow icon={BuildingOffice2Icon} label="Division" value={user.segmentDesc} />}
                     {user.role && <DetailRow icon={ShieldCheckIcon} label="Role" value={roleLabel} />}
@@ -145,7 +171,13 @@ export default function ProfileModal({ open, onClose, user }) {
 /**
  * DetailRow — single labelled info line inside the profile card.
  */
-function DetailRow({ icon: Icon, label, value }) {
+interface DetailRowProps {
+    icon: ComponentType<SVGProps<SVGSVGElement>>;
+    label: string;
+    value: string;
+}
+
+function DetailRow({ icon: Icon, label, value }: DetailRowProps) {
     return (
         <div className="flex items-start gap-3">
             <Icon className="w-4.5 h-4.5 mt-1 shrink-0 text-grey-400 dark:text-grey-500" />

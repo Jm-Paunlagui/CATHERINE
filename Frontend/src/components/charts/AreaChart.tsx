@@ -1,12 +1,27 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
+import type { ApexAnnotations, ApexAxisChartSeries, ApexLegend, ApexOptions } from "apexcharts";
 import ReactApexChart from "react-apexcharts";
 import { useTheme } from "@/contexts/theme/useTheme";
-import { chartBase } from "@/utils/chartDefaults";
+import { chartBase } from "@/components/charts/chartBase";
 
-export function AreaChart({ series = [], categories = [], height = 300, title, gradient = true, stacked = false, colors, valueFormatter, legend, annotations }) {
+export interface AreaChartProps {
+    series?: ApexAxisChartSeries;
+    categories?: Array<string | number>;
+    height?: number | string;
+    title?: string;
+    /** Soft fade-to-transparent fill (default true). */
+    gradient?: boolean;
+    stacked?: boolean;
+    colors?: string[];
+    /** Formats the y-axis ticks AND the tooltip value. */
+    valueFormatter?: (value: number) => string;
+    legend?: ApexLegend;
+    annotations?: ApexAnnotations;
+}
+
+export function AreaChart({ series = [], categories = [], height = 300, title, gradient = true, stacked = false, colors, valueFormatter, legend, annotations }: AreaChartProps) {
     const { isDark } = useTheme();
 
-    const options = {
+    const options: ApexOptions = {
         ...chartBase,
         ...(isDark ? { theme: { mode: "dark" } } : {}),
         ...(colors ? { colors } : {}),

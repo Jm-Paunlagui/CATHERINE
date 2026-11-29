@@ -1,12 +1,21 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
+import type { ApexNonAxisChartSeries, ApexOptions } from "apexcharts";
 import ReactApexChart from "react-apexcharts";
 import { useTheme } from "@/contexts/theme/useTheme";
-import { chartBase } from "@/utils/chartDefaults";
+import { chartBase } from "@/components/charts/chartBase";
 
-export function RadialChart({ series = [], labels = [], height = 300, title, colors }) {
+export interface RadialChartProps {
+    /** Percentages (0-100), one per gauge. */
+    series?: ApexNonAxisChartSeries;
+    labels?: string[];
+    height?: number | string;
+    title?: string;
+    colors?: string[];
+}
+
+export function RadialChart({ series = [], labels = [], height = 300, title, colors }: RadialChartProps) {
     const { isDark } = useTheme();
 
-    const options = {
+    const options: ApexOptions = {
         ...chartBase,
         ...(isDark ? { theme: { mode: "dark" } } : {}),
         ...(colors ? { colors } : {}),

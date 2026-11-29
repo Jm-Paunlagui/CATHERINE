@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * DocShell — two-column reading shell: an article column and a sticky
  * "On This Page" rail, with an optional full-width header band above both.
@@ -35,10 +34,10 @@
 
 import { faChevronDown, faChevronRight, faListUl } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useState } from "react";
+import { useState, type MouseEvent, type ReactNode } from "react";
 
 import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
-import { useScrollSpy } from "@/components/shared/DocsPage/useScrollSpy";
+import { useScrollSpy, type ScrollSpySection } from "@/components/shared/DocsPage/useScrollSpy";
 
 /**
  * Sticky offset for the rail, measured from the top of the SCROLLPORT.
@@ -62,7 +61,13 @@ const RAIL_TOP = "lg:top-6"; // 24px
  *
  * @param {{ section: {id: string, label: string}, active: boolean, onJump: Function }} props
  */
-function SectionRailItem({ section, active, onJump }) {
+interface SectionRailItemProps {
+    section: ScrollSpySection;
+    active: boolean;
+    onJump: (e: MouseEvent<HTMLAnchorElement>, id: string) => void;
+}
+
+function SectionRailItem({ section, active, onJump }: SectionRailItemProps) {
     return (
         <li>
             <a
@@ -98,7 +103,16 @@ function SectionRailItem({ section, active, onJump }) {
  * @param {string} [props.className=""] - Extra classes on the outer container.
  * @param {import('react').ReactNode} props.children - The article content.
  */
-export function DocShell({ sections = [], title = "On This Page", railTop, header = null, className = "", children }) {
+export interface DocShellProps {
+    sections?: ReadonlyArray<ScrollSpySection>;
+    title?: string;
+    railTop?: string;
+    header?: ReactNode;
+    className?: string;
+    children?: ReactNode;
+}
+
+export function DocShell({ sections = [], title = "On This Page", railTop, header = null, className = "", children }: DocShellProps) {
     const resolvedRailTop = railTop ?? RAIL_TOP;
     const activeId = useScrollSpy(sections);
     // Mobile disclosure only — the `lg:block` below always reveals the list on
@@ -115,7 +129,7 @@ export function DocShell({ sections = [], title = "On This Page", railTop, heade
      * @param {import('react').MouseEvent<HTMLAnchorElement>} e
      * @param {string} id
      */
-    const handleJump = (e, id) => {
+    const handleJump = (e: MouseEvent<HTMLAnchorElement>, id: string) => {
         const el = document.getElementById(id);
         if (!el) return; // Anchor not mounted — let the browser resolve the href.
         e.preventDefault();

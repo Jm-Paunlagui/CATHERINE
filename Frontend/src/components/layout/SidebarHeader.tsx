@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * SidebarHeader.jsx — Top header bar for sidebar layout mode (Aumovio Design System v3.1)
  *
@@ -32,13 +31,13 @@ const APP_DISPLAY_NAME = process.env.NEXT_PUBLIC_APP_NAME || null;
 const CHANGELOG_HREF = "/about/changelog";
 
 // ── Role helpers (shared with Navbar) ─────────────────────────────────────────
-function resolveRoleLabel(role) {
+function resolveRoleLabel(role: string | null | undefined): string {
     if (role === "SUPER_ADMIN") return "Super ADMIN";
     if (role === "ADMIN") return "ADMIN";
     return "USER";
 }
 
-function resolveRoleBadgeVariant(role) {
+function resolveRoleBadgeVariant(role: string | null | undefined): "purple" | "orange" | "grey" {
     if (role === "SUPER_ADMIN") return "purple";
     if (role === "ADMIN") return "orange";
     return "grey";

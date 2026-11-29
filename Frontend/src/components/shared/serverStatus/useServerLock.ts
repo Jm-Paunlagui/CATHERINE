@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useServerLock.js — Derives the app-wide "server lock" and the outage countdown from the
  * server-status store (utils/serverStatus). No JSX, no router, no probe loop.
@@ -24,19 +23,36 @@
  */
 
 import { useState, useSyncExternalStore } from "react";
-import { SERVER_DANGER_AFTER_MS, getServerEpisode, getServerStatusSnapshot, subscribeServerStatus } from "@/utils/serverStatus";
+import { SERVER_DANGER_AFTER_MS, getServerEpisode, getServerStatusSnapshot, subscribeServerStatus, type ServerStatusCause, type ServerStatusSnapshot } from "@/utils/serverStatus";
+
+/** Derived lock / countdown state. */
+export interface ServerLockState {
+    /** A restarting/unavailable episode is VISIBLE (the banner is up). */
+    locked: boolean;
+    /** The store's own danger timer fired. */
+    shouldRedirect: boolean;
+    /** Ms until that timer fires (null when not locked; 0 floor). */
+    redirectInMs: number | null;
+    /** Who is down. */
+    cause: ServerStatusCause | null;
+}
+
+export interface UseServerLockOptions {
+    /** `false` opts out of the per-second display clock. Default true. */
+    tick?: boolean;
+}
 
 // ── Display clock (external store) ─────────────────────────────────────────
 let clockNow = 0;
-const clockListeners = new Set();
-let tickTimer = null;
-let onVisibility = null;
+const clockListeners = new Set<() => void>();
+let tickTimer: ReturnType<typeof setTimeout> | null = null;
+let onVisibility: (() => void) | null = null;
 
 const getClock = () => clockNow;
 const subscribeNever = () => () => {};
 
 function scheduleTick() {
-    clearTimeout(tickTimer);
+    if (tickTimer !== null) clearTimeout(tickTimer);
     tickTimer = null;
     const remaining = getServerEpisode().firstAt + SERVER_DANGER_AFTER_MS - clockNow;
     if (remaining <= 0) return; // display holds "Redirecting…" until the store flips to danger
@@ -50,7 +66,7 @@ function tick() {
     scheduleTick();
 }
 
-function subscribeClock(fn) {
+function subscribeClock(fn: () => void): () => void {
     clockListeners.add(fn);
     if (clockListeners.size === 1) {
         clockNow = Date.now();
@@ -63,7 +79,7 @@ function subscribeClock(fn) {
     return () => {
         clockListeners.delete(fn);
         if (clockListeners.size === 0) {
-            clearTimeout(tickTimer);
+            if (tickTimer !== null) clearTimeout(tickTimer);
             tickTimer = null;
             if (onVisibility) document.removeEventListener("visibilitychange", onVisibility);
             onVisibility = null;
@@ -72,7 +88,7 @@ function subscribeClock(fn) {
 }
 
 /** Store subscription that refreshes the clock first, so the render where the lock engages is current. */
-function subscribeLockServer(fn) {
+function subscribeLockServer(fn: () => void): () => void {
     return subscribeServerStatus(() => {
         clockNow = Date.now();
         fn();
@@ -87,7 +103,7 @@ function subscribeLockServer(fn) {
  * @param {number} now Current time, ms.
  * @returns {{ locked: boolean, shouldRedirect: boolean, redirectInMs: number|null, cause: "server"|"database"|null }}
  */
-export function deriveServerLock(snapshot, firstAt, now) {
+export function deriveServerLock(snapshot: ServerStatusSnapshot, firstAt: number, now: number): ServerLockState {
     const locked = (snapshot.phase === "restarting" || snapshot.phase === "unavailable") && snapshot.visible;
     return {
         locked,
@@ -105,7 +121,7 @@ export function deriveServerLock(snapshot, firstAt, now) {
  *        and `redirectInMs` is not kept fresh.
  * @returns {{ locked: boolean, shouldRedirect: boolean, redirectInMs: number|null, cause: "server"|"database"|null }}
  */
-export function useServerLock({ tick = true } = {}) {
+export function useServerLock({ tick = true }: UseServerLockOptions = {}): ServerLockState {
     const snap = useSyncExternalStore(subscribeLockServer, getServerStatusSnapshot, getServerStatusSnapshot);
     const [mountNow] = useState(() => Date.now()); // floor: a stale shared clock never shows more than 60 s
     const counting = tick && deriveServerLock(snap, 0, 0).locked && snap.severity !== "danger";
@@ -114,8 +130,8 @@ export function useServerLock({ tick = true } = {}) {
 }
 
 /** Test-only: stops the clock and drops its listeners. */
-export function _resetServerLockForTests() {
-    clearTimeout(tickTimer);
+export function _resetServerLockForTests(): void {
+    if (tickTimer !== null) clearTimeout(tickTimer);
     tickTimer = null;
     if (onVisibility) document.removeEventListener("visibilitychange", onVisibility);
     onVisibility = null;

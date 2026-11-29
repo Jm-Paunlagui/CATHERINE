@@ -1,10 +1,30 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * systemMapLayout.js — pure geometry and highlight rules for the system-map
  * diagrams (Architecture, Runtime). No React, no DOM: everything here is unit-tested in
  * jsdom, which cannot measure SVG paths, so edge midpoints are computed from
  * the bezier itself rather than with `getPointAtLength`.
  */
+
+import type {
+    Adjacency,
+    BBox,
+    EdgeGeometry,
+    EdgeState,
+    MapGeometry,
+    MapHighlight,
+    MapRegion,
+    NodePos,
+    Point,
+    StepBadge,
+    SystemMapData,
+    SystemMapEdge,
+    SystemMapFlow,
+    SystemMapLayoutSpec,
+    SystemMapNode,
+} from "@/components/shared/systemMap/systemMap.types";
+
+/** True for any non-null object (arrays included, as in the payload checks). */
+const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object";
 
 export const NODE_W = 176;
 export const NODE_H = 46;
@@ -21,8 +41,8 @@ const BAND_GAP = 62;
  * @param {{ columns: {layer:string,nodes:string[]}[], band: {layer:string,nodes:{id:string,col:number}[]} }} layout
  * @returns {{ pos: Record<string,{x:number,y:number,col:number,row:number,band:string}>, world: {w:number,h:number}, regions: {layer:string,x:number,y:number,w:number,h:number,labelX:number,labelY:number}[] }}
  */
-export function computeLayout(layout) {
-    const pos = {};
+export function computeLayout(layout: SystemMapLayoutSpec): MapGeometry {
+    const pos: Record<string, NodePos> = {};
     const maxRows = Math.max(...layout.columns.map((c) => c.nodes.length));
     const gridH = maxRows * ROW_H;
 
@@ -37,7 +57,7 @@ export function computeLayout(layout) {
     for (const b of layout.band.nodes) pos[b.id] = { x: LEFT + b.col * COL_W, y: bandY, col: b.col, row: 0, band: "runtime" };
 
     // One shaded region per layer, spanning all of its columns.
-    const regions = [];
+    const regions: MapRegion[] = [];
     layout.columns.forEach((c, ci) => {
         if (regions.some((r) => r.layer === c.layer)) return;
         const span = layout.columns.filter((x) => x.layer === c.layer).length;
@@ -72,16 +92,18 @@ export function computeLayout(layout) {
  *
  * @returns {{ d: string, p0: number[], c1: number[], c2: number[], p3: number[] }}
  */
-export function edgeGeometry(edge, pos) {
+export function edgeGeometry(edge: Pick<SystemMapEdge, "source" | "target">, pos: Readonly<Record<string, NodePos>>): EdgeGeometry {
     const a = pos[edge.source];
     const b = pos[edge.target];
+    // validateMap rejects unknown endpoints before anything is drawn; this guards direct callers.
+    if (!a || !b) throw new Error(`edgeGeometry: unknown endpoint on edge ${edge.source} -> ${edge.target}`);
     const acx = a.x + NODE_W / 2;
     const acy = a.y + NODE_H / 2;
     const bcx = b.x + NODE_W / 2;
     const bcy = b.y + NODE_H / 2;
     const dx = bcx - acx;
     const dy = bcy - acy;
-    let p0, c1, c2, p3;
+    let p0: Point, c1: Point, c2: Point, p3: Point;
 
     if (a.col === b.col && a.band === b.band) {
         if (Math.abs(a.row - b.row) === 1) {
@@ -124,14 +146,15 @@ export function edgeGeometry(edge, pos) {
 }
 
 /** Point on the bezier at parameter t (0..1). */
-export function pointAt({ p0, c1, c2, p3 }, t) {
+export function pointAt({ p0, c1, c2, p3 }: Pick<EdgeGeometry, "p0" | "c1" | "c2" | "p3">, t: number): Point {
     const u = 1 - t;
     const k = [u * u * u, 3 * u * u * t, 3 * u * t * t, t * t * t];
-    return [0, 1].map((i) => k[0] * p0[i] + k[1] * c1[i] + k[2] * c2[i] + k[3] * p3[i]);
+    const [k0, k1, k2, k3] = k as [number, number, number, number];
+    return [k0 * p0[0] + k1 * c1[0] + k2 * c2[0] + k3 * p3[0], k0 * p0[1] + k1 * c1[1] + k2 * c2[1] + k3 * p3[1]];
 }
 
 /** Bounding box (world units, padded) around a set of node ids. */
-export function bboxOf(ids, pos, pad = 30) {
+export function bboxOf(ids: Iterable<string>, pos: Readonly<Record<string, NodePos>>, pad = 30): BBox | null {
     let x0 = Infinity;
     let y0 = Infinity;
     let x1 = -Infinity;
@@ -149,8 +172,8 @@ export function bboxOf(ids, pos, pad = 30) {
 }
 
 /** id → { out: edge[], in: edge[] } */
-export function buildAdjacency(nodes, edges) {
-    const adj = Object.fromEntries(nodes.map((n) => [n.id, { out: [], in: [] }]));
+export function buildAdjacency(nodes: ReadonlyArray<Pick<SystemMapNode, "id">>, edges: ReadonlyArray<SystemMapEdge>): Record<string, Adjacency> {
+    const adj: Record<string, Adjacency> = Object.fromEntries(nodes.map((n): [string, Adjacency] => [n.id, { out: [], in: [] }]));
     for (const e of edges) {
         adj[e.source]?.out.push(e);
         adj[e.target]?.in.push(e);
@@ -159,7 +182,7 @@ export function buildAdjacency(nodes, edges) {
 }
 
 /** Case-insensitive match on id, label, subtitle, description, files and endpoints. */
-export function searchNodes(nodes, query) {
+export function searchNodes(nodes: ReadonlyArray<SystemMapNode>, query: unknown): string[] {
     const q = String(query ?? "").trim().toLowerCase();
     if (!q) return [];
     return nodes
@@ -173,18 +196,26 @@ export function searchNodes(nodes, query) {
  *
  * @returns {{ dimNodes: Set<string>, curNodes: Set<string>, edgeState: Map<string,'hl'|'flow'|'cur'|'dim'>, current: object|null }}
  */
-export function computeHighlight({ adj, edges, flow, stepIdx, focusId }) {
-    const dimNodes = new Set();
-    const curNodes = new Set();
-    const edgeState = new Map();
-    let current = null;
+export interface ComputeHighlightArgs {
+    adj: Readonly<Record<string, Adjacency>>;
+    edges: ReadonlyArray<SystemMapEdge>;
+    flow: SystemMapFlow | null;
+    stepIdx: number;
+    focusId: string | null | undefined;
+}
+
+export function computeHighlight({ adj, edges, flow, stepIdx, focusId }: ComputeHighlightArgs): MapHighlight {
+    const dimNodes = new Set<string>();
+    const curNodes = new Set<string>();
+    const edgeState = new Map<string, EdgeState>();
+    let current: MapHighlight["current"] = null;
 
     if (flow) {
         const inFlow = new Set(flow.nodes);
         const flowEdges = new Set(flow.edges);
         for (const id of Object.keys(adj)) if (!inFlow.has(id)) dimNodes.add(id);
         for (const e of edges) edgeState.set(e.id, flowEdges.has(e.id) ? "flow" : "dim");
-        current = stepIdx >= 0 ? flow.steps[stepIdx] ?? null : null;
+        current = stepIdx >= 0 ? (flow.steps[stepIdx] ?? null) : null;
         if (current) {
             edgeState.set(current.edge, "cur");
             curNodes.add(current.from);
@@ -193,9 +224,10 @@ export function computeHighlight({ adj, edges, flow, stepIdx, focusId }) {
         return { dimNodes, curNodes, edgeState, current };
     }
 
-    if (focusId && adj[focusId]) {
+    const focused = focusId ? adj[focusId] : undefined;
+    if (focusId && focused) {
         const keep = new Set([focusId]);
-        for (const e of [...adj[focusId].out, ...adj[focusId].in]) {
+        for (const e of [...focused.out, ...focused.in]) {
             keep.add(e.source);
             keep.add(e.target);
         }
@@ -211,28 +243,30 @@ export function computeHighlight({ adj, edges, flow, stepIdx, focusId }) {
  *
  * @returns {{ step: number, index: number, edge: string, x: number, y: number }[]}
  */
-export function stepBadges(flow, geometryById) {
+export function stepBadges(flow: SystemMapFlow | null, geometryById: Readonly<Record<string, EdgeGeometry>>): StepBadge[] {
     if (!flow) return [];
-    const byEdge = new Map();
+    const byEdge = new Map<string, number[]>();
     flow.steps.forEach((s, i) => {
-        if (!byEdge.has(s.edge)) byEdge.set(s.edge, []);
-        byEdge.get(s.edge).push(i);
+        const list = byEdge.get(s.edge);
+        if (list) list.push(i);
+        else byEdge.set(s.edge, [i]);
     });
-    const out = [];
+    const out: StepBadge[] = [];
     for (const [edgeId, idxs] of byEdge) {
         const g = geometryById[edgeId];
         if (!g) continue;
         idxs.forEach((i, j) => {
             const t = idxs.length === 1 ? 0.5 : 0.3 + (0.4 * j) / (idxs.length - 1);
             const [x, y] = pointAt(g, t);
-            out.push({ step: flow.steps[i].step, index: i, edge: edgeId, x, y });
+            const s = flow.steps[i];
+            if (s) out.push({ step: s.step, index: i, edge: edgeId, x, y });
         });
     }
     return out;
 }
 
 /** The copy offered for download: the map without diagram placement. */
-export function agentJson(map) {
+export function agentJson(map: SystemMapData): string {
     const { layout, ...rest } = map;
     return JSON.stringify(rest, null, 2);
 }
@@ -243,67 +277,75 @@ export function agentJson(map) {
  * arrives incomplete or inconsistent (proxy truncation, a mismatched deploy):
  * an edge to an unknown node would otherwise throw inside edgeGeometry.
  *
- * @param {object} map
- * @returns {string[]} problems; empty when the map is drawable
+ * @param map - the untrusted payload
+ * @returns problems; empty when the map is drawable
  */
-export function validateMap(map) {
-    if (!map || typeof map !== "object") return ["map is missing"];
-    const problems = [];
+export function validateMap(map: unknown): string[] {
+    if (!isObj(map)) return ["map is missing"];
+    const problems: string[] = [];
     for (const key of ["layers", "nodes", "edges", "flows"]) if (!Array.isArray(map[key])) problems.push(`${key} is not a list`);
-    if (!map.layout || !Array.isArray(map.layout.columns) || !Array.isArray(map.layout.band?.nodes)) problems.push("layout is missing");
-    if (!map.edgeKinds || typeof map.edgeKinds !== "object") problems.push("edgeKinds is missing");
-    if (problems.length) return problems;
+    const layout = map.layout;
+    const band = isObj(layout) ? layout.band : undefined;
+    if (!isObj(layout) || !Array.isArray(layout.columns) || !isObj(band) || !Array.isArray(band.nodes)) problems.push("layout is missing");
+    const edgeKinds = map.edgeKinds;
+    if (!isObj(edgeKinds)) problems.push("edgeKinds is missing");
+    if (problems.length || !isObj(layout) || !isObj(band) || !isObj(edgeKinds)) return problems;
 
-    const isObj = (v) => v !== null && typeof v === "object";
-    const isStrList = (v) => Array.isArray(v) && v.every((x) => typeof x === "string");
-    const nodes = map.nodes.filter(isObj);
-    const edges = map.edges.filter(isObj);
-    const layers = map.layers.filter(isObj);
-    const columns = map.layout.columns.filter(isObj);
-    const bandNodes = map.layout.band.nodes.filter(isObj);
-    if (nodes.length !== map.nodes.length) problems.push("nodes contains an empty entry");
-    if (edges.length !== map.edges.length) problems.push("edges contains an empty entry");
-    if (layers.length !== map.layers.length) problems.push("layers contains an empty entry");
-    if (columns.length !== map.layout.columns.length) problems.push("layout columns contain an empty entry");
-    if (bandNodes.length !== map.layout.band.nodes.length) problems.push("layout band contains an empty entry");
+    const rawNodes = map.nodes as unknown[];
+    const rawEdges = map.edges as unknown[];
+    const rawLayers = map.layers as unknown[];
+    const rawColumns = layout.columns as unknown[];
+    const rawBand = band.nodes as unknown[];
+    const isStrList = (v: unknown): boolean => Array.isArray(v) && v.every((x) => typeof x === "string");
+    const nodes = rawNodes.filter(isObj);
+    const edges = rawEdges.filter(isObj);
+    const layers = rawLayers.filter(isObj);
+    const columns = rawColumns.filter(isObj);
+    const bandNodes = rawBand.filter(isObj);
+    if (nodes.length !== rawNodes.length) problems.push("nodes contains an empty entry");
+    if (edges.length !== rawEdges.length) problems.push("edges contains an empty entry");
+    if (layers.length !== rawLayers.length) problems.push("layers contains an empty entry");
+    if (columns.length !== rawColumns.length) problems.push("layout columns contain an empty entry");
+    if (bandNodes.length !== rawBand.length) problems.push("layout band contains an empty entry");
     // computeLayout reads `c.nodes.length` for every column.
-    map.layout.columns.forEach((c, i) => {
+    rawColumns.forEach((c, i) => {
         if (isObj(c) && !Array.isArray(c.nodes)) problems.push(`layout column ${i + 1} nodes is not a list`);
     });
 
-    const nodeIds = new Set(nodes.map((n) => n.id));
-    const layerIds = new Set(layers.map((l) => l.id));
-    const placed = new Set([...columns.flatMap((c) => (Array.isArray(c.nodes) ? c.nodes : [])), ...bandNodes.map((b) => b.id)]);
+    const nodeIds = new Set<unknown>(nodes.map((n) => n.id));
+    const layerIds = new Set<unknown>(layers.map((l) => l.id));
+    const placed = new Set<unknown>([...columns.flatMap((c) => (Array.isArray(c.nodes) ? (c.nodes as unknown[]) : [])), ...bandNodes.map((b) => b.id)]);
     for (const n of nodes) {
-        if (!layerIds.has(n.layer)) problems.push(`node ${n.id} has unknown layer`);
-        if (!placed.has(n.id)) problems.push(`node ${n.id} is not placed`);
+        if (!layerIds.has(n.layer)) problems.push(`node ${String(n.id)} has unknown layer`);
+        if (!placed.has(n.id)) problems.push(`node ${String(n.id)} is not placed`);
         // NodeDetails maps these and splits each endpoint on a space.
-        for (const key of ["files", "endpoints"]) if (n[key] !== undefined && n[key] !== null && !isStrList(n[key])) problems.push(`node ${n.id} ${key} is not a list of text`);
+        for (const key of ["files", "endpoints"]) if (n[key] !== undefined && n[key] !== null && !isStrList(n[key])) problems.push(`node ${String(n.id)} ${key} is not a list of text`);
     }
-    const edgeIds = new Set();
+    const edgeIds = new Set<unknown>();
     for (const e of edges) {
         edgeIds.add(e.id);
-        if (!nodeIds.has(e.source) || !nodeIds.has(e.target)) problems.push(`edge ${e.id} has an unknown endpoint`);
-        if (!map.edgeKinds[e.kind]) problems.push(`edge ${e.id} has unknown kind`);
+        if (!nodeIds.has(e.source) || !nodeIds.has(e.target)) problems.push(`edge ${String(e.id)} has an unknown endpoint`);
+        if (!edgeKinds[String(e.kind)]) problems.push(`edge ${String(e.id)} has unknown kind`);
     }
-    map.flows.forEach((f, fi) => {
+    (map.flows as unknown[]).forEach((f, fi) => {
         if (!isObj(f)) {
             problems.push(`flow ${fi + 1} is missing`);
             return;
         }
+        const fid = String(f.id);
         // Every consumer (FlowPanel, useSystemMap, computeHighlight) reads these as lists.
-        if (!Array.isArray(f.nodes)) problems.push(`flow ${f.id} nodes is not a list`);
-        else if (f.nodes.some((id) => !nodeIds.has(id))) problems.push(`flow ${f.id} has an unknown node`);
-        if (f.edges !== undefined && !Array.isArray(f.edges)) problems.push(`flow ${f.id} edges is not a list`);
+        if (!Array.isArray(f.nodes)) problems.push(`flow ${fid} nodes is not a list`);
+        else if ((f.nodes as unknown[]).some((id) => !nodeIds.has(id))) problems.push(`flow ${fid} has an unknown node`);
+        if (f.edges !== undefined && !Array.isArray(f.edges)) problems.push(`flow ${fid} edges is not a list`);
         if (!Array.isArray(f.steps)) {
-            problems.push(`flow ${f.id} steps is not a list`);
+            problems.push(`flow ${fid} steps is not a list`);
             return;
         }
-        f.steps.forEach((s, i) => {
-            if (!isObj(s)) problems.push(`flow ${f.id} step ${i + 1} is missing`);
+        (f.steps as unknown[]).forEach((s, i) => {
+            if (!isObj(s)) problems.push(`flow ${fid} step ${i + 1} is missing`);
             else {
-                if (!edgeIds.has(s.edge)) problems.push(`flow ${f.id} step ${s.step} has unknown edge`);
-                if (!nodeIds.has(s.from) || !nodeIds.has(s.to)) problems.push(`flow ${f.id} step ${s.step} has an unknown node`);
+                if (!edgeIds.has(s.edge)) problems.push(`flow ${fid} step ${String(s.step)} has unknown edge`);
+                if (!nodeIds.has(s.from) || !nodeIds.has(s.to)) problems.push(`flow ${fid} step ${String(s.step)} has an unknown node`);
             }
         });
     });

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useOutageRedirect.js — Sends the user to the 523 page, in-app, once per outage episode.
  *
@@ -30,7 +29,14 @@ let handledEpisodeId = 0;
  * @param {{ shouldRedirect: boolean, onOutageRoute: boolean, pathname: string, search: string }} args
  * @returns {void}
  */
-export function useOutageRedirect({ shouldRedirect, onOutageRoute, pathname, search }) {
+export interface UseOutageRedirectArgs {
+    shouldRedirect: boolean;
+    onOutageRoute: boolean;
+    pathname: string;
+    search: string;
+}
+
+export function useOutageRedirect({ shouldRedirect, onOutageRoute, pathname, search }: UseOutageRedirectArgs): void {
     const navigate = useNavigate();
     useEffect(() => {
         if (!shouldRedirect) return;
@@ -44,6 +50,6 @@ export function useOutageRedirect({ shouldRedirect, onOutageRoute, pathname, sea
 }
 
 /** Test-only: forgets which episode was handled. */
-export function _resetOutageRedirectForTests() {
+export function _resetOutageRedirectForTests(): void {
     handledEpisodeId = 0;
 }

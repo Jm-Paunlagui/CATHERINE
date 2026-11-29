@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useScrollSpy — tracks which anchored section is currently in view.
  *
@@ -26,9 +25,14 @@
 
 import { useEffect, useState } from "react";
 
-/**
- * @typedef {{ id: string, label: string }} ScrollSpySection
- */
+export interface ScrollSpySection {
+    id: string;
+    label: string;
+}
+
+export interface UseScrollSpyOptions {
+    rootMargin?: string;
+}
 
 /**
  * Observe `sections` and report the one currently in view.
@@ -43,9 +47,9 @@ import { useEffect, useState } from "react";
  *   the bottom.
  * @returns {string|null} Active section id, or null when there are no sections.
  */
-export function useScrollSpy(sections, options = {}) {
+export function useScrollSpy(sections: ReadonlyArray<ScrollSpySection> | null | undefined, options: UseScrollSpyOptions = {}): string | null {
     const { rootMargin = "-96px 0px -70% 0px" } = options;
-    const [observedId, setObservedId] = useState(null);
+    const [observedId, setObservedId] = useState<string | null>(null);
 
     useEffect(() => {
         if (!sections?.length) return undefined;
@@ -54,7 +58,7 @@ export function useScrollSpy(sections, options = {}) {
         // derived first-section fallback below rather than throwing mid-render.
         if (typeof IntersectionObserver === "undefined") return undefined;
 
-        const visible = new Set();
+        const visible = new Set<string>();
         const observer = new IntersectionObserver(
             (entries) => {
                 for (const entry of entries) {
@@ -80,7 +84,7 @@ export function useScrollSpy(sections, options = {}) {
     // Derived, not stored: an id that no longer exists in `sections` (a section
     // disappeared on the midnight rollover) must never stay highlighted.
     if (!sections?.length) return null;
-    return sections.some((s) => s.id === observedId) ? observedId : sections[0].id;
+    return sections.some((s) => s.id === observedId) ? observedId : (sections[0]?.id ?? null);
 }
 
 export default useScrollSpy;

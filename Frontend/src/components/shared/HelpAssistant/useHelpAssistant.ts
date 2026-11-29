@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useHelpAssistant.js — State + search for the global Help Assistant launcher.
  *
@@ -51,6 +50,27 @@ import { HELP_CATEGORIES, ROLE_TIERS } from "@/features/support/help/help.data";
 import { buildVocabulary, expandSynonyms, findSuggestion, scoreArticle, tokenize } from "@/features/support/help/helpSearch";
 import { reportHelpMiss } from "@/features/support/help/helpTelemetry";
 import { storage } from "@/utils/storage";
+import type { Role } from "@/types/auth";
+
+/** A help category as declared in `help.data`. */
+export type HelpCategoryEntry = (typeof HELP_CATEGORIES)[number];
+
+/** A help article as declared in `help.data`. */
+export type HelpArticleEntry = HelpCategoryEntry["articles"][number];
+
+/**
+ * A flat, ranked article result with its owning category metadata attached so
+ * the panel can render the timeline dot colour and category label.
+ */
+export interface HelpResult {
+    article: HelpArticleEntry;
+    categoryId: string;
+    categoryLabel: string;
+    categoryColor: string;
+}
+
+/** Ladder tier for a role (anonymous / unknown → 0). */
+const tierOf = (role: string | null | undefined): number => (role != null ? ((ROLE_TIERS as Record<string, number>)[role] ?? 0) : 0);
 
 /** Max articles surfaced in the launcher before prompting "open full Help Center". */
 const RESULT_CAP = 8;
@@ -107,7 +127,7 @@ export const HIDDEN_PATHS = Object.freeze(["/about/help"]);
  * @example isHiddenPath("/about/help/articles") // true
  * @example isHiddenPath("/about/helpdesk")      // false
  */
-export function isHiddenPath(pathname) {
+export function isHiddenPath(pathname: string | null | undefined): boolean {
     if (!pathname) return false;
     return HIDDEN_PATHS.some((base) => pathname === base || pathname.startsWith(`${base}/`));
 }
@@ -121,51 +141,44 @@ export function isHiddenPath(pathname) {
  */
 
 
-/**
- * A flat, ranked article result with its owning category metadata attached so
- * the panel can render the timeline dot colour and category label.
- *
- * @typedef {object} HelpResult
- * @property {import("@/features/support/help/help.data").HelpArticle} article
- * @property {string} categoryId
- * @property {string} categoryLabel
- * @property {string} categoryColor
- */
+/** What {@link useHelpAssistant} returns. */
+export interface UseHelpAssistantResult {
+    /** Effective open state (false while the launcher is suppressed on the route). */
+    open: boolean;
+    openAssistant: () => void;
+    closeAssistant: () => void;
+    toggleAssistant: () => void;
+    query: string;
+    setQuery: (v: string) => void;
+    clearQuery: () => void;
+    results: HelpResult[];
+    totalMatches: number;
+    capped: boolean;
+    suggestion: string | null;
+    applySuggestion: () => void;
+    hasQuery: boolean;
+    isReady: boolean;
+    hidden: boolean;
+    showHint: boolean;
+    dismissHint: () => void;
+    expandedArticleId: string | null;
+    toggleArticle: (id: string) => void;
+    goToHelpCenter: () => void;
+    goToArticle: (categoryId: string) => void;
+}
 
 /**
  * Global Help Assistant hook.
  *
- * @returns {{
- *   open: boolean,
- *   openAssistant: () => void,
- *   closeAssistant: () => void,
- *   toggleAssistant: () => void,
- *   query: string,
- *   setQuery: (v: string) => void,
- *   clearQuery: () => void,
- *   results: HelpResult[],
- *   totalMatches: number,
- *   capped: boolean,
- *   suggestion: string|null,
- *   applySuggestion: () => void,
- *   hasQuery: boolean,
- *   isReady: boolean,
- *   hidden: boolean,
- *   showHint: boolean,
- *   dismissHint: () => void,
- *   expandedArticleId: string|null,
- *   toggleArticle: (id: string) => void,
- *   goToHelpCenter: () => void,
- *   goToArticle: (categoryId: string) => void,
- * }}
+ * @returns {UseHelpAssistantResult}
  */
-export function useHelpAssistant() {
+export function useHelpAssistant(): UseHelpAssistantResult {
     const navigate = useNavigate();
     const { pathname } = useLocation();
 
     const [open, setOpen] = useState(false);
     const [query, setQueryState] = useState("");
-    const [expandedArticleId, setExpandedArticleId] = useState(null);
+    const [expandedArticleId, setExpandedArticleId] = useState<string | null>(null);
 
     // ── First-visit discoverability hint ─────────────────────────────────────────
     // A one-time attention affordance: on a user's FIRST ever render of the
@@ -178,10 +191,10 @@ export function useHelpAssistant() {
     // Initialised straight from storage (lazy initialiser, runs once) so there is
     // no first-paint flash of the hint for a user who has already seen it.
     const [showHint, setShowHint] = useState(() => storage.get(HINT_SEEN_KEY) !== true);
-    const hintTimer = useRef(null);
+    const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Resolved user role (null on /auth or when unauthenticated → tier 0).
-    const [userRole, setUserRole] = useState(null);
+    const [userRole, setUserRole] = useState<Role | null>(null);
     const [isReady, setIsReady] = useState(false);
 
     // ── Auth resolution ────────────────────────────────────────────────────────
@@ -216,7 +229,7 @@ export function useHelpAssistant() {
         };
     }, [pathname]);
 
-    const userTier = ROLE_TIERS[userRole] ?? 0;
+    const userTier = tierOf(userRole);
 
     // Route suppression only — every template role (USER / ADMIN / SUPER_ADMIN)
     // is a human operator and gets the launcher. Known synchronously from the
@@ -247,7 +260,7 @@ export function useHelpAssistant() {
     // either, so the (unrendered) panel can never be opened via keyboard.
     useEffect(() => {
         if (hidden) return;
-        const onKeyDown = (e) => {
+        const onKeyDown = (e: KeyboardEvent): void => {
             if ((e.metaKey || e.ctrlKey) && (e.key === "k" || e.key === "K")) {
                 e.preventDefault();
                 setOpen((prev) => !prev);
@@ -260,8 +273,8 @@ export function useHelpAssistant() {
     // ── Visible categories (role-gated) ─────────────────────────────────────────
     const visibleCategories = useMemo(() => {
         return HELP_CATEGORIES.filter((cat) => {
-            if (Array.isArray(cat.roles)) return userRole != null && cat.roles.includes(userRole);
-            const catTier = ROLE_TIERS[cat.minRole] ?? 0;
+            if (Array.isArray(cat.roles)) return userRole != null && (cat.roles as readonly string[]).includes(userRole);
+            const catTier = tierOf(cat.minRole);
             return userTier >= catTier;
         });
     }, [userTier, userRole]);
@@ -284,8 +297,7 @@ export function useHelpAssistant() {
         // matches the corpus's word ("logging"). Additive — originals are kept.
         const tokens = expandSynonyms(tokenize(q));
 
-        /** @type {(HelpResult & { _score: number, _order: number })[]} */
-        const scored = [];
+        const scored: Array<HelpResult & { _score: number; _order: number }> = [];
         let order = 0;
         for (const cat of visibleCategories) {
             for (const article of cat.articles) {
@@ -310,7 +322,7 @@ export function useHelpAssistant() {
         // Zero matches: compute the single closest real corpus word to the
         // longest query token, so the empty state can offer "Did you mean X?"
         // instead of a dead end. Skipped entirely when there ARE results.
-        let didYouMean = null;
+        let didYouMean: string | null = null;
         if (ranked.length === 0) {
             didYouMean = findSuggestion(tokenize(q), corpusVocabulary);
         }
@@ -369,7 +381,7 @@ export function useHelpAssistant() {
         });
     }, [dismissHint]);
 
-    const setQuery = useCallback((v) => {
+    const setQuery = useCallback((v: string) => {
         setQueryState(v);
         setExpandedArticleId(null); // collapse any open answer when the query changes
     }, []);
@@ -390,7 +402,7 @@ export function useHelpAssistant() {
         setExpandedArticleId(null);
     }, [suggestion]);
 
-    const toggleArticle = useCallback((id) => {
+    const toggleArticle = useCallback((id: string) => {
         setExpandedArticleId((cur) => (cur === id ? null : id));
     }, []);
 
@@ -402,7 +414,7 @@ export function useHelpAssistant() {
     }, [navigate, q, query]);
 
     const goToArticle = useCallback(
-        (categoryId) => {
+        (categoryId: string) => {
             setOpen(false);
             setExpandedArticleId(null);
             navigate(`/about/help?category=${encodeURIComponent(categoryId)}`);
@@ -419,7 +431,9 @@ export function useHelpAssistant() {
     useEffect(() => {
         if (!showHint || !isReady || hidden) return;
         hintTimer.current = setTimeout(dismissHint, HINT_PEEK_MS);
-        return () => clearTimeout(hintTimer.current);
+        return () => {
+            if (hintTimer.current !== null) clearTimeout(hintTimer.current);
+        };
     }, [showHint, isReady, hidden, dismissHint]);
 
     return {

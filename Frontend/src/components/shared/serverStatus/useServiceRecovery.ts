@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useServiceRecovery.js — State machine behind the 523 "Service Unavailable" page.
  *
@@ -36,9 +35,10 @@
 
 import { hardReplace } from "@/lib/navigation/hard";
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
+import type { ServerStatusCause } from "@/utils/serverStatus";
 import { SERVER_STATUS_KIND, getServerEpisode, onServerRecovered, reportServerStatus } from "@/utils/serverStatus";
 import { returnToPathname, sanitizeReturnTo } from "@/utils/returnTo";
-import { checkNow as restartProbeLoop, getProbeMeta, subscribeProbeMeta, useServerStatus } from "@/components/shared/serverStatus/useServerStatus";
+import { checkNow as restartProbeLoop, getProbeMeta, subscribeProbeMeta, useServerStatus, type ProbeMeta } from "@/components/shared/serverStatus/useServerStatus";
 
 /** Minimum gap between two manual "Check again" presses. */
 export const CHECK_COOLDOWN_MS = 5000;
@@ -47,7 +47,7 @@ export const CHECK_COOLDOWN_MS = 5000;
  * Public unattended screens (e.g. a wall board) that auto-continue on recovery: exact pathname,
  * query allowed. Empty in the template; a project adds its own routes here.
  */
-export const AUTO_CONTINUE_PATHS = Object.freeze([]);
+export const AUTO_CONTINUE_PATHS: ReadonlyArray<string> = Object.freeze<string[]>([]);
 
 /**
  * Navigation seam for "Continue". A hard navigation on purpose (drops every in-memory store after an
@@ -56,7 +56,7 @@ export const AUTO_CONTINUE_PATHS = Object.freeze([]);
  */
 export const serviceRecoveryNavigation = {
     /** @param {string} url Already-validated root-relative path. */
-    go(url) {
+    go(url: string): void {
         hardReplace(url);
     },
 };
@@ -78,14 +78,36 @@ const isOnline = () => typeof navigator === "undefined" || navigator.onLine !== 
  * @example
  * const { status, meta, checkNow, continueToApp } = useServiceRecovery({ returnTo: stored?.returnTo });
  */
-export function useServiceRecovery({ returnTo } = {}) {
+/** The state the 523 page renders. */
+export type ServiceRecoveryStatus = "checking" | "unavailable" | "database" | "restarting" | "danger" | "offline" | "available";
+
+export interface UseServiceRecoveryOptions {
+    /** Raw `returnTo` hint (re-validated with `sanitizeReturnTo`). */
+    returnTo?: string | null;
+}
+
+export interface UseServiceRecoveryResult {
+    status: ServiceRecoveryStatus;
+    cause: ServerStatusCause | null;
+    /** Probe cadence (numbers only); frozen to the episode times once recovered. */
+    meta: Readonly<ProbeMeta>;
+    /** Restart the probe loop now (5 s cooldown enforced here). */
+    checkNow: () => void;
+    checkCooldown: boolean;
+    /** Hard-navigates to the validated returnTo (or "/"). */
+    continueToApp: () => void;
+    /** The validated returnTo, or null. */
+    returnTo: string | null;
+}
+
+export function useServiceRecovery({ returnTo }: UseServiceRecoveryOptions = {}): UseServiceRecoveryResult {
     const server = useServerStatus(); // also keeps the single probe loop alive
     const probeMeta = useSyncExternalStore(subscribeProbeMeta, getProbeMeta, getProbeMeta);
     const [mountedAt] = useState(() => Date.now());
-    const [latched, setLatched] = useState(null);
+    const [latched, setLatched] = useState<{ firstAt: number; recoveredAt: number } | null>(null);
     const [online, setOnline] = useState(isOnline);
     const [checkCooldown, setCheckCooldown] = useState(false);
-    const cooldownTimer = useRef(null);
+    const cooldownTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // 1) Recovery subscription FIRST …
     useEffect(
@@ -111,7 +133,12 @@ export function useServiceRecovery({ returnTo } = {}) {
         };
     }, []);
 
-    useEffect(() => () => clearTimeout(cooldownTimer.current), []);
+    useEffect(
+        () => () => {
+            if (cooldownTimer.current) clearTimeout(cooldownTimer.current);
+        },
+        [],
+    );
 
     const validReturnTo = useMemo(() => sanitizeReturnTo(returnTo), [returnTo]);
 
@@ -132,15 +159,16 @@ export function useServiceRecovery({ returnTo } = {}) {
     // Unattended public board: nobody is there to press Continue, so recovery goes straight back (once).
     // Only an exact pathname match on a validated returnTo qualifies; everything else stays manual.
     const autoContinued = useRef(false);
-    const autoContinue = validReturnTo !== null && AUTO_CONTINUE_PATHS.includes(returnToPathname(validReturnTo));
+    const autoPath = validReturnTo !== null ? returnToPathname(validReturnTo) : null;
+    const autoContinue = autoPath !== null && AUTO_CONTINUE_PATHS.includes(autoPath);
     useEffect(() => {
-        if (!latched || !autoContinue || autoContinued.current) return;
+        if (!latched || !autoContinue || autoContinued.current || validReturnTo === null) return;
         autoContinued.current = true;
         serviceRecoveryNavigation.go(validReturnTo);
     }, [latched, autoContinue, validReturnTo]);
 
     const settled = probeMeta.attempt > 0 && probeMeta.lastProbeAt >= mountedAt;
-    let status;
+    let status: ServiceRecoveryStatus;
     if (latched) status = "available";
     else if (!online) status = "offline";
     else if (server.severity === "danger") status = "danger";

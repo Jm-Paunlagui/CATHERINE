@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ServiceStatusPanel — Tier-1 status card for the 523 "Service Unavailable" page.
  *
@@ -21,15 +20,24 @@
  * cadence line is visible and the probe is not yet due.
  */
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ComponentType, type SVGProps } from "react";
+import type { ProbeMeta } from "@/components/shared/serverStatus/useServerStatus";
+import type { ServerStatusCause } from "@/utils/serverStatus";
 import { ArrowPathIcon, CheckCircleIcon, CircleStackIcon, ExclamationTriangleIcon, SignalSlashIcon, WifiIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_BOUNCE_IN, ANIMATE_GRADIENT, ANIMATE_SPIN_SLOW, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
-import { SERVICE_CADENCE_COPY, SERVICE_STATUS_COPY, SERVICE_STATUS_TEST_IDS, formatClock, formatDownFor } from "@/views/errors/serviceStatus.copy";
+import { SERVICE_CADENCE_COPY, type ServiceStatusKey, SERVICE_STATUS_COPY, SERVICE_STATUS_TEST_IDS, formatClock, formatDownFor } from "@/views/errors/serviceStatus.copy";
 
 const NO_MOTION = "motion-reduce:animate-none!";
 
 // Complete class strings (never built dynamically) so Tailwind's scanner sees every one.
-const CARD = {
+interface CardStyle {
+    stripe: string;
+    title: string;
+    Icon: ComponentType<SVGProps<SVGSVGElement>>;
+    iconClass: string;
+}
+
+const CARD: Record<ServiceStatusKey | "databaseDanger", CardStyle> = {
     checking: { stripe: "border-l-(--accent)", title: "text-(--accent-foreground)", Icon: ArrowPathIcon, iconClass: `text-(--accent-icon) ${ANIMATE_SPIN_SLOW} ${NO_MOTION}` },
     restarting: { stripe: "border-l-(--accent)", title: "text-(--accent-foreground)", Icon: ArrowPathIcon, iconClass: `text-(--accent-icon) ${ANIMATE_SPIN_SLOW} ${NO_MOTION}` },
     unavailable: { stripe: "border-l-(--status-warning-base)", title: "text-(--status-warning-text)", Icon: SignalSlashIcon, iconClass: "text-(--status-warning-text)" },
@@ -48,11 +56,17 @@ const CARD = {
  * @param {{ attempt:number, lastProbeAt:number, nextProbeAt:number, firstAt:number, recoveredAt:number }} props.meta
  * @returns {import("react").ReactElement}
  */
-export function ServiceStatusPanel({ status, meta, cause = null }) {
+export interface ServiceStatusPanelProps {
+    status: ServiceStatusKey;
+    /** Who is down; with `status="danger"` it picks the database copy. */
+    cause?: ServerStatusCause | null;
+    meta: ProbeMeta;
+}
+
+export function ServiceStatusPanel({ status, meta, cause = null }: ServiceStatusPanelProps) {
     const key = status === "danger" && cause === "database" ? "databaseDanger" : status;
     const card = CARD[key] ?? CARD.checking;
     const copy = SERVICE_STATUS_COPY[key] ?? SERVICE_STATUS_COPY.checking;
-    const available = status === "available";
     const showMeta = status === "unavailable" || status === "database" || status === "restarting" || status === "danger" || status === "offline";
     const showBar = status === "checking" || status === "unavailable" || status === "database" || status === "restarting";
     const { Icon } = card;
@@ -64,8 +78,8 @@ export function ServiceStatusPanel({ status, meta, cause = null }) {
     const { nextProbeAt } = meta;
     useEffect(() => {
         if (!showMeta) return undefined;
-        let id;
-        const delayFrom = (t) => {
+        let id: ReturnType<typeof setTimeout>;
+        const delayFrom = (t: number): number | null => {
             const left = nextProbeAt - t;
             return left > 0 ? left % 1000 || 1000 : null;
         };
@@ -80,8 +94,8 @@ export function ServiceStatusPanel({ status, meta, cause = null }) {
         return () => clearTimeout(id);
     }, [showMeta, nextProbeAt]);
 
-    const title = available ? copy.cardTitle(formatClock(meta.recoveredAt || now)) : copy.cardTitle;
-    const body = available ? copy.cardBody(formatDownFor(meta.recoveredAt - meta.firstAt)) : copy.cardBody;
+    const title = typeof copy.cardTitle === "function" ? copy.cardTitle(formatClock(meta.recoveredAt || now)) : copy.cardTitle;
+    const body = typeof copy.cardBody === "function" ? copy.cardBody(formatDownFor(meta.recoveredAt - meta.firstAt)) : copy.cardBody;
 
     const hasProbe = meta.lastProbeAt > 0;
     // `now` can trail a just-settled probe by < 1 s; never count from before the probe settled.

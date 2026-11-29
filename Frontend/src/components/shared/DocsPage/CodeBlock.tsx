@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * CodeBlock.jsx — Copy-to-clipboard code block for documentation pages.
  *
@@ -8,7 +7,7 @@
 
 import { faCheck, faCopy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import { TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
 
 /**
@@ -20,12 +19,21 @@ import { TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
  * @example
  * <CodeBlock title="Terminal">{`bun install`}</CodeBlock>
  */
-export function CodeBlock({ children, title, language = "bash" }) {
+export interface CodeBlockProps {
+    /** Code text (trimmed before display + copy). */
+    children: ReactNode;
+    /** Header label (defaults to `language`). */
+    title?: string;
+    /** Fallback header label. */
+    language?: string;
+}
+
+export function CodeBlock({ children, title, language = "bash" }: CodeBlockProps) {
     const [copied, setCopied] = useState(false);
     const code = typeof children === "string" ? children.trim() : children;
 
     const handleCopy = useCallback(() => {
-        navigator.clipboard.writeText(code).then(() => {
+        navigator.clipboard.writeText(typeof code === "string" ? code : String(code ?? "")).then(() => {
             setCopied(true);
             setTimeout(() => setCopied(false), 2000);
         });

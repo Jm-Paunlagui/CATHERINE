@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * SystemMapCanvas.jsx — the interactive SVG diagram for a system map.
  *
@@ -14,9 +13,12 @@
  * categorical, not semantic.
  */
 
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react";
 import Button from "@/components/ui/Button";
 import { SearchBar } from "@/components/ui/SearchBar";
+import { toneOf } from "@/components/shared/systemMap/systemMapTones";
+import type { BBox, SystemMapEdge } from "@/components/shared/systemMap/systemMap.types";
+import type { SystemMapReadyHook } from "@/components/shared/systemMap/useSystemMap";
 import { NODE_H, NODE_W, bboxOf, computeHighlight, edgeGeometry, stepBadges } from "@/components/shared/systemMap/systemMapLayout";
 
 const MIN_K = 0.15;
@@ -25,26 +27,59 @@ const MAX_K = 3;
 const HOVER_LOCK_MS = 250;
 
 
-export default function SystemMapCanvas({ hook }) {
+export interface SystemMapCanvasProps {
+    hook: SystemMapReadyHook;
+}
+
+/** Camera: translate + uniform scale, written straight to the viewport `<g>`. */
+interface Camera {
+    x: number;
+    y: number;
+    k: number;
+}
+
+/** In-progress pan gesture. */
+interface DragState {
+    x: number;
+    y: number;
+    cx: number;
+    cy: number;
+    moved: boolean;
+}
+
+interface FitOptions {
+    maxK?: number;
+    pad?: number;
+    animate?: boolean;
+}
+
+/** Hovered-edge tooltip anchor, relative to the canvas wrapper. */
+interface EdgeTip {
+    edge: SystemMapEdge;
+    x: number;
+    y: number;
+}
+
+export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
     const { map, geometry, layerById, layerTone, kindTone, adj, nodeById, flow, stepIdx, selectedId, matches, hiddenLayers, focus, search, setSearch, focusMatches, toggleLayer, selectNode, clear, fitAll } = hook;
     const { pos, world, regions } = geometry;
 
-    const wrapRef = useRef(null);
-    const svgRef = useRef(null);
-    const vpRef = useRef(null);
-    const toolbarRef = useRef(null);
-    const legendRef = useRef(null);
-    const cam = useRef({ x: 0, y: 0, k: 1 });
+    const wrapRef = useRef<HTMLDivElement | null>(null);
+    const svgRef = useRef<SVGSVGElement | null>(null);
+    const vpRef = useRef<SVGGElement | null>(null);
+    const toolbarRef = useRef<HTMLDivElement | null>(null);
+    const legendRef = useRef<HTMLDivElement | null>(null);
+    const cam = useRef<Camera>({ x: 0, y: 0, k: 1 });
     const anim = useRef(0);
     const hoverLockUntil = useRef(0);
-    const drag = useRef(null);
+    const drag = useRef<DragState | null>(null);
 
-    const [hoverId, setHoverId] = useState(null);
-    const [edgeTip, setEdgeTip] = useState(null);
+    const [hoverId, setHoverId] = useState<string | null>(null);
+    const [edgeTip, setEdgeTip] = useState<EdgeTip | null>(null);
 
     const geometryById = useMemo(() => Object.fromEntries(map.edges.map((e) => [e.id, edgeGeometry(e, pos)])), [map.edges, pos]);
     const matchSet = useMemo(() => new Set(matches), [matches]);
-    const isHidden = useCallback((nodeIdOrEdge) => hiddenLayers.has(nodeById[nodeIdOrEdge]?.layer), [hiddenLayers, nodeById]);
+    const isHidden = useCallback((nodeIdOrEdge: string) => hiddenLayers.has(nodeById[nodeIdOrEdge]?.layer ?? ""), [hiddenLayers, nodeById]);
 
     const hl = useMemo(
         () => computeHighlight({ adj, edges: map.edges, flow, stepIdx, focusId: flow ? null : hoverId ?? selectedId }),
@@ -68,7 +103,7 @@ export default function SystemMapCanvas({ hook }) {
     }, []);
 
     const tweenTo = useCallback(
-        (next, ms = 380) => {
+        (next: Camera, ms = 380) => {
             cancelAnimationFrame(anim.current);
             const from = { ...cam.current };
             hoverLockUntil.current = performance.now() + ms + HOVER_LOCK_MS;
@@ -76,8 +111,8 @@ export default function SystemMapCanvas({ hook }) {
             // timestamp, never from performance.now(). Mixing them made progress negative whenever the
             // rAF clock was behind (a browser's frame-start time; jsdom by ~1 s), and the ease-out then
             // threw the camera the opposite way first (zoom went negative: a mirrored, huge map).
-            let t0 = null;
-            const step = (now) => {
+            let t0: number | null = null;
+            const step = (now: number): void => {
                 if (t0 === null) t0 = now;
                 const p = Math.min(1, Math.max(0, (now - t0) / ms));
                 const e = 1 - (1 - p) ** 3;
@@ -91,7 +126,7 @@ export default function SystemMapCanvas({ hook }) {
     );
 
     const fitBox = useCallback(
-        (b, { maxK = 1.35, pad = 24, animate = true } = {}) => {
+        (b: BBox | null, { maxK = 1.35, pad = 24, animate = true }: FitOptions = {}) => {
             const v = viewport();
             if (!v || !b) return;
             const avail = v.h - v.top - v.bottom;
@@ -108,7 +143,7 @@ export default function SystemMapCanvas({ hook }) {
 
     /** Move only if the box is not already fully on screen; never zoom in. */
     const ensureVisible = useCallback(
-        (b) => {
+        (b: BBox | null) => {
             const v = viewport();
             if (!v || !b) return;
             const { x, y, k } = cam.current;
@@ -135,7 +170,7 @@ export default function SystemMapCanvas({ hook }) {
     useLayoutEffect(() => {
         if (!focus) return fitBox(worldBox, { maxK: 1.2, pad: 12, animate: false });
         if (focus.mode === "all") return fitBox(worldBox, { maxK: 1.2, pad: 12 });
-        const b = bboxOf(focus.ids, pos);
+        const b = bboxOf(focus.ids ?? [], pos);
         if (focus.mode === "ensure") ensureVisible(b);
         else fitBox(b, { maxK: 1.15 });
         // focus is read through its key: a new key is a new request.
@@ -145,7 +180,7 @@ export default function SystemMapCanvas({ hook }) {
     useEffect(() => () => cancelAnimationFrame(anim.current), []);
 
     const zoomAt = useCallback(
-        (factor, cx, cy) => {
+        (factor: number, cx: number, cy: number) => {
             cancelAnimationFrame(anim.current);
             const { x, y, k } = cam.current;
             const nk = Math.max(MIN_K, Math.min(MAX_K, k * factor));
@@ -156,7 +191,7 @@ export default function SystemMapCanvas({ hook }) {
         [apply],
     );
 
-    const zoomCentre = (factor) => {
+    const zoomCentre = (factor: number): void => {
         const v = viewport();
         if (v) zoomAt(factor, v.w / 2, v.h / 2);
     };
@@ -165,7 +200,7 @@ export default function SystemMapCanvas({ hook }) {
     useEffect(() => {
         const svg = svgRef.current;
         if (!svg) return undefined;
-        const onWheel = (e) => {
+        const onWheel = (e: WheelEvent): void => {
             e.preventDefault();
             const r = svg.getBoundingClientRect();
             zoomAt(Math.exp(-e.deltaY * 0.0016), e.clientX - r.left, e.clientY - r.top);
@@ -174,13 +209,13 @@ export default function SystemMapCanvas({ hook }) {
         return () => svg.removeEventListener("wheel", onWheel);
     }, [zoomAt]);
 
-    const onPointerDown = (e) => {
-        if (e.target.closest?.("[data-node]")) return;
+    const onPointerDown = (e: ReactPointerEvent<SVGSVGElement>): void => {
+        if ((e.target as Element).closest?.("[data-node]")) return;
         cancelAnimationFrame(anim.current);
         drag.current = { x: e.clientX, y: e.clientY, cx: cam.current.x, cy: cam.current.y, moved: false };
         svgRef.current?.setPointerCapture?.(e.pointerId);
     };
-    const onPointerMove = (e) => {
+    const onPointerMove = (e: ReactPointerEvent<SVGSVGElement>): void => {
         const d = drag.current;
         if (!d) return;
         const dx = e.clientX - d.x;
@@ -189,21 +224,21 @@ export default function SystemMapCanvas({ hook }) {
         cam.current = { ...cam.current, x: d.cx + dx, y: d.cy + dy };
         apply();
     };
-    const onPointerUp = (e) => {
+    const onPointerUp = (e: ReactPointerEvent<SVGSVGElement>): void => {
         const d = drag.current;
         drag.current = null;
         // A click on empty canvas clears a node focus. It deliberately does NOT
         // leave a flow: stepping through a flow while panning around it would
         // otherwise lose the flow on every stray click.
-        if (d && !d.moved && !flow && !e.target.closest?.("[data-node]")) clear();
+        if (d && !d.moved && !flow && !(e.target as Element).closest?.("[data-node]")) clear();
     };
 
-    const onNodeEnter = (id) => {
+    const onNodeEnter = (id: string): void => {
         if (performance.now() < hoverLockUntil.current) return;
         setHoverId(id);
     };
 
-    const onEdgeMove = (e, edge) => {
+    const onEdgeMove = (e: ReactMouseEvent, edge: SystemMapEdge): void => {
         const r = wrapRef.current?.getBoundingClientRect();
         if (!r) return;
         setEdgeTip({ edge, x: e.clientX - r.left + 14, y: e.clientY - r.top + 14 });
@@ -252,7 +287,7 @@ export default function SystemMapCanvas({ hook }) {
                                 onClick={() => toggleLayer(l.id)}
                                 className={`flex h-7 items-center gap-1.5 rounded px-2 text-[11px] font-aumovio-bold text-(--text-primary) hover:bg-(--bg-surface-2) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 ${off ? "opacity-40 line-through" : ""}`}
                             >
-                                <span className="h-2 w-2 rounded-full" style={{ background: layerTone[l.id].fill }} />
+                                <span className="h-2 w-2 rounded-full" style={{ background: toneOf(layerTone, l.id).fill }} />
                                 {l.label.split(" ·")[0]}
                             </button>
                         );
@@ -273,7 +308,7 @@ export default function SystemMapCanvas({ hook }) {
                 <defs>
                     {Object.keys(kinds).map((k) => (
                         <marker key={k} id={`smap-m-${k}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
-                            <path d="M0,0 L10,5 L0,10 z" style={{ fill: kindTone[k].text }} />
+                            <path d="M0,0 L10,5 L0,10 z" style={{ fill: toneOf(kindTone, k).text }} />
                         </marker>
                     ))}
                     <marker id="smap-m-cur" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -285,9 +320,9 @@ export default function SystemMapCanvas({ hook }) {
                     {regions.map((r) =>
                         hiddenLayers.has(r.layer) ? null : (
                             <g key={`${r.layer}-${r.y}`}>
-                                <rect x={r.x} y={r.y} width={r.w} height={r.h} rx="14" fillOpacity="0.05" strokeOpacity="0.35" style={{ fill: layerTone[r.layer].fill, stroke: layerTone[r.layer].fill }} />
-                                <text x={r.labelX} y={r.labelY} fontSize="12" fontWeight="700" letterSpacing=".06em" style={{ fill: layerTone[r.layer].text }}>
-                                    {layerById[r.layer].label.toUpperCase()}
+                                <rect x={r.x} y={r.y} width={r.w} height={r.h} rx="14" fillOpacity="0.05" strokeOpacity="0.35" style={{ fill: toneOf(layerTone, r.layer).fill, stroke: toneOf(layerTone, r.layer).fill }} />
+                                <text x={r.labelX} y={r.labelY} fontSize="12" fontWeight="700" letterSpacing=".06em" style={{ fill: toneOf(layerTone, r.layer).text }}>
+                                    {layerById[r.layer]?.label.toUpperCase()}
                                 </text>
                             </g>
                         ),
@@ -299,9 +334,9 @@ export default function SystemMapCanvas({ hook }) {
                         return (
                             <path
                                 key={e.id}
-                                d={geometryById[e.id].d}
+                                d={geometryById[e.id]?.d}
                                 className={`smap-edge ${state ? `is-${state}` : ""}`}
-                                style={{ stroke: kindTone[e.kind].text, strokeDasharray: kindTone[e.kind].dashed ? "5 3" : undefined }}
+                                style={{ stroke: toneOf(kindTone, e.kind).text, strokeDasharray: toneOf(kindTone, e.kind).dashed ? "5 3" : undefined }}
                                 markerEnd={`url(#smap-m-${e.kind})`}
                                 data-edge={e.id}
                             />
@@ -310,19 +345,20 @@ export default function SystemMapCanvas({ hook }) {
 
                     {/* The current step is redrawn on top so it is never under another edge. */}
                     {current && geometryById[current.edge] && (
-                        <path d={geometryById[current.edge].d} className={`smap-edge-cur ${current.reverse ? "is-rev" : ""}`} markerEnd="url(#smap-m-cur)" />
+                        <path d={geometryById[current.edge]?.d} className={`smap-edge-cur ${current.reverse ? "is-rev" : ""}`} markerEnd="url(#smap-m-cur)" />
                     )}
 
                     {map.edges.map((e) =>
                         isHidden(e.source) || isHidden(e.target) ? null : (
-                            <path key={`hit-${e.id}`} d={geometryById[e.id].d} className="smap-edge-hit" onMouseMove={(ev) => onEdgeMove(ev, e)} onMouseLeave={() => setEdgeTip(null)} />
+                            <path key={`hit-${e.id}`} d={geometryById[e.id]?.d} className="smap-edge-hit" onMouseMove={(ev) => onEdgeMove(ev, e)} onMouseLeave={() => setEdgeTip(null)} />
                         ),
                     )}
 
                     {map.nodes.map((n) => {
                         if (hiddenLayers.has(n.layer)) return null;
                         const p = pos[n.id];
-                        const tone = layerTone[n.layer];
+                        if (!p) return null;
+                        const tone = toneOf(layerTone, n.layer);
                         const cls = [
                             "smap-node",
                             hl.dimNodes.has(n.id) && "is-dim",
@@ -340,7 +376,7 @@ export default function SystemMapCanvas({ hook }) {
                                 transform={`translate(${p.x},${p.y})`}
                                 role="button"
                                 tabIndex={0}
-                                aria-label={`${n.label} — ${layerById[n.layer].label}`}
+                                aria-label={`${n.label} — ${layerById[n.layer]?.label}`}
                                 aria-pressed={n.id === selectedId}
                                 onClick={(ev) => {
                                     ev.stopPropagation();
@@ -365,13 +401,13 @@ export default function SystemMapCanvas({ hook }) {
                                     The full text is in the node's <title> (hover) and aria-label. */}
                                 <foreignObject x="12" y="6" width={NODE_W - 20} height={NODE_H - 12} pointerEvents="none">
                                     <div className="smap-node-text">
-                                        <div className="smap-node-label" style={n.endpoints?.length > 0 ? { paddingRight: 26 } : undefined}>
+                                        <div className="smap-node-label" style={(n.endpoints?.length ?? 0) > 0 ? { paddingRight: 26 } : undefined}>
                                             {n.label}
                                         </div>
                                         <div className="smap-node-sub">{n.subtitle}</div>
                                     </div>
                                 </foreignObject>
-                                {n.endpoints?.length > 0 && (
+                                {n.endpoints && n.endpoints.length > 0 && (
                                     <g>
                                         <rect x={NODE_W - 30} y="6" width="24" height="14" rx="7" fillOpacity="0.18" style={{ fill: tone.fill }} />
                                         <text x={NODE_W - 18} y="16.5" textAnchor="middle" fontSize="9.5" fontWeight="700" style={{ fill: tone.text }}>
@@ -385,7 +421,7 @@ export default function SystemMapCanvas({ hook }) {
 
                     {badges.map((b) => (
                         <g key={`${b.edge}-${b.index}`} className={`smap-badge ${b.index === stepIdx ? "is-cur" : ""}`} transform={`translate(${b.x},${b.y})`} pointerEvents="none">
-                            <circle r="9.5" strokeWidth="1.6" style={{ stroke: kindTone[map.edges.find((e) => e.id === b.edge)?.kind]?.text }} />
+                            <circle r="9.5" strokeWidth="1.6" style={{ stroke: toneOf(kindTone, map.edges.find((e) => e.id === b.edge)?.kind ?? "").text }} />
                             <text textAnchor="middle" y="3.6" fontSize="10" fontWeight="700">
                                 {b.step}
                             </text>
@@ -401,10 +437,10 @@ export default function SystemMapCanvas({ hook }) {
                     style={{ left: edgeTip.x, top: edgeTip.y }}
                 >
                     <div className="font-aumovio-bold">
-                        {nodeById[edgeTip.edge.source].label} → {nodeById[edgeTip.edge.target].label}
+                        {nodeById[edgeTip.edge.source]?.label} → {nodeById[edgeTip.edge.target]?.label}
                     </div>
                     {edgeTip.edge.label && <div className="opacity-70">{edgeTip.edge.label}</div>}
-                    <div style={{ color: kindTone[edgeTip.edge.kind].text }}>{kinds[edgeTip.edge.kind].label}</div>
+                    <div style={{ color: toneOf(kindTone, edgeTip.edge.kind).text }}>{kinds[edgeTip.edge.kind]?.label}</div>
                 </div>
             )}
 
@@ -415,7 +451,7 @@ export default function SystemMapCanvas({ hook }) {
             >
                 {Object.entries(kinds).map(([k, v]) => (
                     <div key={k} className="flex items-center gap-1.5">
-                        <span className="inline-block w-4 border-t-2" style={{ borderColor: kindTone[k].text, borderTopStyle: kindTone[k].dashed ? "dashed" : "solid" }} />
+                        <span className="inline-block w-4 border-t-2" style={{ borderColor: toneOf(kindTone, k).text, borderTopStyle: toneOf(kindTone, k).dashed ? "dashed" : "solid" }} />
                         <span className="opacity-70">{v.label}</span>
                     </div>
                 ))}

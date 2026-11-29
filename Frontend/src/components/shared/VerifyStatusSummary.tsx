@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * VerifyStatusSummary.jsx — Canonical status-count chip strip for the verify stage
  * of every Excel Upload Stepper, whatever the feature.
@@ -21,9 +20,12 @@ import { isConflictStatus } from "@/components/shared/verifyStatus";
  * order requested, so every stepper is visually consistent. Excluded is appended
  * last (only when there are excluded rows).
  */
-const ORDER = ["Create", "Update", "Retain", "Conflict", "Pending"];
+type CountedStatus = "Create" | "Update" | "Retain" | "Conflict" | "Pending";
+type ChipKey = CountedStatus | "Excluded";
 
-const CHIP_COLORS = {
+const ORDER: CountedStatus[] = ["Create", "Update", "Retain", "Conflict", "Pending"];
+
+const CHIP_COLORS: Record<ChipKey, string> = {
     Create:   "bg-success-100/20 dark:bg-success-400/10 border border-success-400/30 text-success-400",
     Update:   "bg-orange-100/20 dark:bg-orange-400/10 border border-orange-400/30 text-(--accent-foreground)",
     Retain:   "bg-grey-100 dark:bg-(--bg-surface-3) border border-grey-200 dark:border-grey-700 text-grey-500 dark:text-white/50",
@@ -40,9 +42,21 @@ const CHIP_COLORS = {
  *   (count 0 included), e.g. ["Create","Update","Retain","Conflict"]. Rendered in
  *   the canonical ORDER. Defaults to Create / Update / Retain / Conflict.
  */
-export function VerifyStatusSummary({ rows = [], statuses = ["Create", "Update", "Retain", "Conflict"] }) {
+export interface VerifyStatusSummaryRow {
+    status?: string | null;
+    excluded?: boolean;
+}
+
+export interface VerifyStatusSummaryProps {
+    /** Classified verify rows. */
+    rows?: ReadonlyArray<VerifyStatusSummaryRow | null | undefined>;
+    /** Standard statuses to always display (count 0 included). */
+    statuses?: ReadonlyArray<string>;
+}
+
+export function VerifyStatusSummary({ rows = [], statuses = ["Create", "Update", "Retain", "Conflict"] }: VerifyStatusSummaryProps) {
     const { counts, excluded } = useMemo(() => {
-        const c = { Create: 0, Update: 0, Retain: 0, Conflict: 0, Pending: 0 };
+        const c: Record<CountedStatus, number> = { Create: 0, Update: 0, Retain: 0, Conflict: 0, Pending: 0 };
         let ex = 0;
         for (const r of rows) {
             if (r?.excluded) {
@@ -50,13 +64,13 @@ export function VerifyStatusSummary({ rows = [], statuses = ["Create", "Update",
                 continue;
             }
             if (isConflictStatus(r?.status)) c.Conflict++;
-            else if (r?.status in c) c[r.status]++;
+            else if (r?.status && r.status in c) c[r.status as CountedStatus]++;
         }
         return { counts: c, excluded: ex };
     }, [rows]);
 
     const show = new Set(statuses);
-    const chips = ORDER.filter((s) => show.has(s)).map((s) => ({ key: s, count: counts[s] }));
+    const chips = ORDER.filter((s) => show.has(s)).map((s): { key: ChipKey; count: number } => ({ key: s, count: counts[s] }));
     if (excluded > 0) chips.push({ key: "Excluded", count: excluded });
 
     return (

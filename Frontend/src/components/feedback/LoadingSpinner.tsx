@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * LoadingSpinner.jsx — Centered loading indicator.
  *
@@ -10,13 +9,23 @@
 
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-const SIZES = {
+export type LoadingSpinnerSize = "sm" | "md" | "lg";
+
+const SIZES: Record<LoadingSpinnerSize, string> = {
     sm: "w-5 h-5 border-2",
     md: "w-8 h-8 border-[3px]",
     lg: "w-12 h-12 border-4",
 };
 
-export function LoadingSpinner({ size = "md", fullPage = false, label }) {
+export interface LoadingSpinnerProps {
+    size?: LoadingSpinnerSize;
+    /** Fills the viewport. */
+    fullPage?: boolean;
+    /** Optional text shown below the spinner. */
+    label?: string;
+}
+
+export function LoadingSpinner({ size = "md", fullPage = false, label }: LoadingSpinnerProps) {
     const spinner = (
         <div className="flex flex-col items-center gap-3">
             <div

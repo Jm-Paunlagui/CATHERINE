@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * VerifyStatusBadge.jsx — Canonical badge for the row classification status
  * returned by an upload wizard's POST /verify step.
@@ -54,7 +53,32 @@ import { CONFLICT_SUBTYPE_LABELS } from "@/components/shared/verifyStatus";
  * @param {string}  [props.conflictReason] - Short conflict detail (file-vs-DB diff), rendered as the reason label.
  * @param {string}  [props.reason]         - Verbose conflict detail; becomes the hover tooltip.
  */
-export function VerifyStatusBadge({ status, excluded, conflictReason, reason }) {
+export type VerifyRowStatus =
+    | "Create"
+    | "Update"
+    | "Conflict"
+    | "Retain"
+    | "Pending"
+    | "DuplicateRow"
+    | "Duplicate"
+    | "IntraFileDupe"
+    | "Invalid"
+    | "NotInMaster"
+    | "OutOfPeriod"
+    | "Omitted";
+
+export interface VerifyStatusBadgeProps {
+    /** Classification status from the /verify API response. */
+    status?: VerifyRowStatus | string | null;
+    /** When true, overrides status with the grey "Excluded" badge. */
+    excluded?: boolean;
+    /** Short conflict detail (file-vs-DB diff), rendered as the reason label. */
+    conflictReason?: string | null;
+    /** Verbose conflict detail; becomes the hover tooltip. */
+    reason?: string | null;
+}
+
+export function VerifyStatusBadge({ status, excluded, conflictReason, reason }: VerifyStatusBadgeProps) {
     if (excluded) {
         return (
             <Badge variant="grey" size="sm" pill>

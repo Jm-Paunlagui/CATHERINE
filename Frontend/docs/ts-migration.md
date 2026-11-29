@@ -48,125 +48,125 @@ legacy file that already passed strict unchanged.
 
 ### src/components
 
-- [ ] `src/components/charts/AreaChart.tsx`
-- [ ] `src/components/charts/BarChart.tsx`
-- [ ] `src/components/charts/DonutChart.tsx`
-- [ ] `src/components/charts/HeatmapChart.tsx`
-- [ ] `src/components/charts/LineChart.tsx`
-- [ ] `src/components/charts/RadialChart.tsx`
-- [ ] `src/components/charts/ScatterChart.tsx`
-- [ ] `src/components/feedback/ApiErrorAlert.tsx`
-- [ ] `src/components/feedback/LoadingSpinner.tsx`
-- [ ] `src/components/feedback/ProfileModal.tsx`
-- [ ] `src/components/feedback/RequestIdTag.tsx`
-- [ ] `src/components/feedback/SessionWarningModal.tsx`
-- [ ] `src/components/forms/Checkbox.tsx`
-- [ ] `src/components/forms/FileInput.tsx`
-- [ ] `src/components/forms/FloatingLabel.tsx`
-- [ ] `src/components/forms/Input.tsx`
-- [ ] `src/components/forms/NumberInput.tsx`
-- [ ] `src/components/forms/PhoneInput.tsx`
-- [ ] `src/components/forms/Radio.tsx`
-- [ ] `src/components/forms/Range.tsx`
-- [ ] `src/components/forms/SearchInput.tsx`
-- [ ] `src/components/forms/Select.tsx`
-- [ ] `src/components/forms/Textarea.tsx`
-- [ ] `src/components/forms/Timepicker.tsx`
-- [ ] `src/components/forms/Toggle.tsx`
-- [ ] `src/components/layout/BottomNav.tsx`
-- [ ] `src/components/layout/LoadingScreen.tsx`
-- [ ] `src/components/layout/Navbar.tsx`
-- [ ] `src/components/layout/Sidebar.tsx`
-- [ ] `src/components/layout/SidebarHeader.tsx`
-- [ ] `src/components/layout/config/nav.config.tsx`
-- [ ] `src/components/layout/config/useNav.ts`
-- [ ] `src/components/shared/DocsPage/Callout.tsx`
-- [ ] `src/components/shared/DocsPage/CodeBlock.tsx`
-- [ ] `src/components/shared/DocsPage/DefRow.tsx`
-- [ ] `src/components/shared/DocsPage/DocShell.tsx`
-- [ ] `src/components/shared/DocsPage/WhereToGoNext.tsx`
-- [ ] `src/components/shared/DocsPage/useScrollSpy.ts`
-- [ ] `src/components/shared/EmailFailureModal/EmailFailureModal.tsx`
-- [ ] `src/components/shared/ExcelUploadStepper/ExcelStepDropzone.tsx`
-- [ ] `src/components/shared/ExcelUploadStepper/ExcludeRestoreButton.tsx`
-- [ ] `src/components/shared/ExcelUploadStepper/StepUploadComplete.tsx`
-- [ ] `src/components/shared/ExcelUploadStepper/excelStepperHelpers.ts`
-- [ ] `src/components/shared/ExcelUploadStepper/uploadOutcome.ts`
-- [ ] `src/components/shared/ExportButtons.tsx`
-- [ ] `src/components/shared/HelpAssistant/HelpAssistant.tsx`
-- [ ] `src/components/shared/HelpAssistant/useHelpAssistant.ts`
-- [ ] `src/components/shared/StatusFilterPills.tsx`
-- [ ] `src/components/shared/VerifyStatusBadge.tsx`
-- [ ] `src/components/shared/VerifyStatusSummary.tsx`
-- [ ] `src/components/shared/money.ts`
-- [ ] `src/components/shared/serverStatus/ServerStatusBanner.tsx`
-- [ ] `src/components/shared/serverStatus/outageRoute.ts`
-- [ ] `src/components/shared/serverStatus/serverLockDom.ts`
-- [ ] `src/components/shared/serverStatus/serverStatus.api.ts`
-- [ ] `src/components/shared/serverStatus/useOutageRedirect.ts`
-- [ ] `src/components/shared/serverStatus/useReadinessWatch.ts`
-- [ ] `src/components/shared/serverStatus/useServerLock.ts`
-- [ ] `src/components/shared/serverStatus/useServerStatus.ts`
-- [ ] `src/components/shared/serverStatus/useServerStatusStream.ts`
-- [ ] `src/components/shared/serverStatus/useServiceRecovery.ts`
-- [ ] `src/components/shared/systemMap/FlowPanel.tsx`
-- [ ] `src/components/shared/systemMap/NodeDetails.tsx`
-- [ ] `src/components/shared/systemMap/SystemMapCanvas.tsx`
-- [ ] `src/components/shared/systemMap/SystemMapView.tsx`
-- [ ] `src/components/shared/systemMap/systemMapLayout.ts`
-- [ ] `src/components/shared/systemMap/systemMapTones.ts`
-- [ ] `src/components/shared/systemMap/useSystemMap.ts`
-- [ ] `src/components/shared/verifyStatus.ts`
-- [ ] `src/components/ui/Accordion.tsx`
-- [ ] `src/components/ui/Alert.tsx`
-- [ ] `src/components/ui/Avatar.tsx`
-- [ ] `src/components/ui/Badge.tsx`
-- [ ] `src/components/ui/Banner.tsx`
-- [ ] `src/components/ui/Breadcrumb.tsx`
-- [ ] `src/components/ui/Button.tsx`
-- [ ] `src/components/ui/ButtonGroup.tsx`
-- [ ] `src/components/ui/Card.tsx`
-- [ ] `src/components/ui/Carousel.tsx`
-- [ ] `src/components/ui/ChatBubble.tsx`
-- [ ] `src/components/ui/Clipboard.tsx`
-- [ ] `src/components/ui/ColorPicker.tsx`
-- [ ] `src/components/ui/Datepicker.tsx`
-- [ ] `src/components/ui/DeviceMockup.tsx`
-- [ ] `src/components/ui/Drawer.tsx`
-- [ ] `src/components/ui/Dropdown.tsx`
-- [ ] `src/components/ui/Gallery.tsx`
-- [ ] `src/components/ui/Indicator.tsx`
-- [ ] `src/components/ui/Jumbotron.tsx`
-- [ ] `src/components/ui/KBD.tsx`
-- [ ] `src/components/ui/ListGroup.tsx`
-- [ ] `src/components/ui/Logo.tsx`
-- [ ] `src/components/ui/Modal.tsx`
-- [ ] `src/components/ui/Pagination.tsx`
-- [ ] `src/components/ui/Popover.tsx`
-- [ ] `src/components/ui/Progress.tsx`
-- [ ] `src/components/ui/QRCode.tsx`
-- [ ] `src/components/ui/Rating.tsx`
-- [ ] `src/components/ui/SearchBar.tsx`
-- [ ] `src/components/ui/Skeleton.tsx`
-- [ ] `src/components/ui/SpeedDial.tsx`
-- [ ] `src/components/ui/Spinner.tsx`
-- [ ] `src/components/ui/Stepper.tsx`
-- [ ] `src/components/ui/Table.tsx`
-- [ ] `src/components/ui/Tabs.tsx`
-- [ ] `src/components/ui/ThemeToggle.tsx`
-- [ ] `src/components/ui/Timeline.tsx`
-- [ ] `src/components/ui/Tooltip.tsx`
-- [ ] `src/components/ui/VersionBadge.tsx`
-- [ ] `src/components/ui/qr/qrGeometry.ts`
-- [ ] `src/components/ui/toast.utils.ts`
-- [ ] `src/components/ui/typography/Blockquote.tsx`
-- [ ] `src/components/ui/typography/Divider.tsx`
-- [ ] `src/components/ui/typography/Heading.tsx`
-- [ ] `src/components/ui/typography/Image.tsx`
-- [ ] `src/components/ui/typography/Link.tsx`
-- [ ] `src/components/ui/typography/List.tsx`
-- [ ] `src/components/ui/typography/Paragraph.tsx`
-- [ ] `src/components/ui/typography/Text.tsx`
+- [x] `src/components/charts/AreaChart.tsx`
+- [x] `src/components/charts/BarChart.tsx`
+- [x] `src/components/charts/DonutChart.tsx`
+- [x] `src/components/charts/HeatmapChart.tsx`
+- [x] `src/components/charts/LineChart.tsx`
+- [x] `src/components/charts/RadialChart.tsx`
+- [x] `src/components/charts/ScatterChart.tsx`
+- [x] `src/components/feedback/ApiErrorAlert.tsx`
+- [x] `src/components/feedback/LoadingSpinner.tsx`
+- [x] `src/components/feedback/ProfileModal.tsx`
+- [x] `src/components/feedback/RequestIdTag.tsx`
+- [x] `src/components/feedback/SessionWarningModal.tsx`
+- [x] `src/components/forms/Checkbox.tsx`
+- [x] `src/components/forms/FileInput.tsx`
+- [x] `src/components/forms/FloatingLabel.tsx`
+- [x] `src/components/forms/Input.tsx`
+- [x] `src/components/forms/NumberInput.tsx`
+- [x] `src/components/forms/PhoneInput.tsx`
+- [x] `src/components/forms/Radio.tsx`
+- [x] `src/components/forms/Range.tsx`
+- [x] `src/components/forms/SearchInput.tsx`
+- [x] `src/components/forms/Select.tsx`
+- [x] `src/components/forms/Textarea.tsx`
+- [x] `src/components/forms/Timepicker.tsx`
+- [x] `src/components/forms/Toggle.tsx`
+- [x] `src/components/layout/BottomNav.tsx`
+- [x] `src/components/layout/LoadingScreen.tsx`
+- [x] `src/components/layout/Navbar.tsx`
+- [x] `src/components/layout/Sidebar.tsx`
+- [x] `src/components/layout/SidebarHeader.tsx`
+- [x] `src/components/layout/config/nav.config.tsx`
+- [x] `src/components/layout/config/useNav.ts`
+- [x] `src/components/shared/DocsPage/Callout.tsx`
+- [x] `src/components/shared/DocsPage/CodeBlock.tsx`
+- [x] `src/components/shared/DocsPage/DefRow.tsx`
+- [x] `src/components/shared/DocsPage/DocShell.tsx`
+- [x] `src/components/shared/DocsPage/WhereToGoNext.tsx`
+- [x] `src/components/shared/DocsPage/useScrollSpy.ts`
+- [x] `src/components/shared/EmailFailureModal/EmailFailureModal.tsx`
+- [x] `src/components/shared/ExcelUploadStepper/ExcelStepDropzone.tsx`
+- [x] `src/components/shared/ExcelUploadStepper/ExcludeRestoreButton.tsx`
+- [x] `src/components/shared/ExcelUploadStepper/StepUploadComplete.tsx`
+- [x] `src/components/shared/ExcelUploadStepper/excelStepperHelpers.ts`
+- [x] `src/components/shared/ExcelUploadStepper/uploadOutcome.ts`
+- [x] `src/components/shared/ExportButtons.tsx`
+- [x] `src/components/shared/HelpAssistant/HelpAssistant.tsx`
+- [x] `src/components/shared/HelpAssistant/useHelpAssistant.ts`
+- [x] `src/components/shared/StatusFilterPills.tsx`
+- [x] `src/components/shared/VerifyStatusBadge.tsx`
+- [x] `src/components/shared/VerifyStatusSummary.tsx`
+- [x] `src/components/shared/money.ts`
+- [x] `src/components/shared/serverStatus/ServerStatusBanner.tsx`
+- [x] `src/components/shared/serverStatus/outageRoute.ts`
+- [x] `src/components/shared/serverStatus/serverLockDom.ts`
+- [x] `src/components/shared/serverStatus/serverStatus.api.ts`
+- [x] `src/components/shared/serverStatus/useOutageRedirect.ts`
+- [x] `src/components/shared/serverStatus/useReadinessWatch.ts`
+- [x] `src/components/shared/serverStatus/useServerLock.ts`
+- [x] `src/components/shared/serverStatus/useServerStatus.ts`
+- [x] `src/components/shared/serverStatus/useServerStatusStream.ts`
+- [x] `src/components/shared/serverStatus/useServiceRecovery.ts`
+- [x] `src/components/shared/systemMap/FlowPanel.tsx`
+- [x] `src/components/shared/systemMap/NodeDetails.tsx`
+- [x] `src/components/shared/systemMap/SystemMapCanvas.tsx`
+- [x] `src/components/shared/systemMap/SystemMapView.tsx`
+- [x] `src/components/shared/systemMap/systemMapLayout.ts`
+- [x] `src/components/shared/systemMap/systemMapTones.ts`
+- [x] `src/components/shared/systemMap/useSystemMap.ts`
+- [x] `src/components/shared/verifyStatus.ts`
+- [x] `src/components/ui/Accordion.tsx`
+- [x] `src/components/ui/Alert.tsx`
+- [x] `src/components/ui/Avatar.tsx`
+- [x] `src/components/ui/Badge.tsx`
+- [x] `src/components/ui/Banner.tsx`
+- [x] `src/components/ui/Breadcrumb.tsx`
+- [x] `src/components/ui/Button.tsx`
+- [x] `src/components/ui/ButtonGroup.tsx`
+- [x] `src/components/ui/Card.tsx`
+- [x] `src/components/ui/Carousel.tsx`
+- [x] `src/components/ui/ChatBubble.tsx`
+- [x] `src/components/ui/Clipboard.tsx`
+- [x] `src/components/ui/ColorPicker.tsx`
+- [x] `src/components/ui/Datepicker.tsx`
+- [x] `src/components/ui/DeviceMockup.tsx`
+- [x] `src/components/ui/Drawer.tsx`
+- [x] `src/components/ui/Dropdown.tsx`
+- [x] `src/components/ui/Gallery.tsx`
+- [x] `src/components/ui/Indicator.tsx`
+- [x] `src/components/ui/Jumbotron.tsx`
+- [x] `src/components/ui/KBD.tsx`
+- [x] `src/components/ui/ListGroup.tsx`
+- [x] `src/components/ui/Logo.tsx`
+- [x] `src/components/ui/Modal.tsx`
+- [x] `src/components/ui/Pagination.tsx`
+- [x] `src/components/ui/Popover.tsx`
+- [x] `src/components/ui/Progress.tsx`
+- [x] `src/components/ui/QRCode.tsx`
+- [x] `src/components/ui/Rating.tsx`
+- [x] `src/components/ui/SearchBar.tsx`
+- [x] `src/components/ui/Skeleton.tsx`
+- [x] `src/components/ui/SpeedDial.tsx`
+- [x] `src/components/ui/Spinner.tsx`
+- [x] `src/components/ui/Stepper.tsx`
+- [x] `src/components/ui/Table.tsx`
+- [x] `src/components/ui/Tabs.tsx`
+- [x] `src/components/ui/ThemeToggle.tsx`
+- [x] `src/components/ui/Timeline.tsx`
+- [x] `src/components/ui/Tooltip.tsx`
+- [x] `src/components/ui/VersionBadge.tsx`
+- [x] `src/components/ui/qr/qrGeometry.ts`
+- [x] `src/components/ui/toast.utils.ts`
+- [x] `src/components/ui/typography/Blockquote.tsx`
+- [x] `src/components/ui/typography/Divider.tsx`
+- [x] `src/components/ui/typography/Heading.tsx`
+- [x] `src/components/ui/typography/Image.tsx`
+- [x] `src/components/ui/typography/Link.tsx`
+- [x] `src/components/ui/typography/List.tsx`
+- [x] `src/components/ui/typography/Paragraph.tsx`
+- [x] `src/components/ui/typography/Text.tsx`
 
 ### src/config
 
@@ -331,10 +331,10 @@ legacy file that already passed strict unchanged.
 
 ### src/views
 
-- [ ] `src/views/coming-soon/ComingSoon.tsx`
-- [ ] `src/views/errors/ClientErrorResponses.tsx`
-- [ ] `src/views/errors/components/ServiceStatusPanel.tsx`
-- [ ] `src/views/errors/serviceStatus.copy.ts`
+- [x] `src/views/coming-soon/ComingSoon.tsx`
+- [x] `src/views/errors/ClientErrorResponses.tsx`
+- [x] `src/views/errors/components/ServiceStatusPanel.tsx`
+- [x] `src/views/errors/serviceStatus.copy.ts`
 
 ### test/chaos
 

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useReadinessWatch.js — Readiness poll. The fallback of the app-wide
  * ServerStatusWatch: it runs only when the readiness push stream cannot be used.
@@ -27,7 +26,7 @@
 
 import { useEffect } from "react";
 import { SERVER_STATUS_KIND, getServerStatusSnapshot, reportServerStatus } from "@/utils/serverStatus";
-import { serverStatusApi } from "@/components/shared/serverStatus/serverStatus.api";
+import { serverStatusApi, type ProbeResult } from "@/components/shared/serverStatus/serverStatus.api";
 
 /** Gap between idle readiness checks. */
 export const READINESS_WATCH_MS = 10000;
@@ -37,7 +36,7 @@ export const READINESS_WATCH_MS = 10000;
  * @param {import("@/components/shared/serverStatus/serverStatus.api").ProbeResult} result
  * @returns {void}
  */
-export function reportReadiness(result) {
+export function reportReadiness(result: ProbeResult): void {
     if (getServerStatusSnapshot().phase !== "idle") return; // an episode started meanwhile; the banner loop owns it
     if (result.draining) reportServerStatus(SERVER_STATUS_KIND.SHUTDOWN);
     else if (result.healthy) return;
@@ -52,15 +51,20 @@ export function reportReadiness(result) {
  * @param {{ enabled?: boolean }} [options]
  * @returns {void}
  */
-export function useReadinessWatch({ enabled = true } = {}) {
+export interface UseReadinessWatchOptions {
+    /** Default true. */
+    enabled?: boolean;
+}
+
+export function useReadinessWatch({ enabled = true }: UseReadinessWatchOptions = {}): void {
     useEffect(() => {
         if (!enabled) return undefined;
-        let timer = null;
-        let ac = null;
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        let ac: AbortController | null = null;
         let stopped = false;
 
-        const schedule = (ms) => {
-            clearTimeout(timer);
+        const schedule = (ms: number): void => {
+            if (timer !== null) clearTimeout(timer);
             timer = setTimeout(tick, ms);
         };
 
@@ -92,7 +96,7 @@ export function useReadinessWatch({ enabled = true } = {}) {
 
         return () => {
             stopped = true;
-            clearTimeout(timer);
+            if (timer !== null) clearTimeout(timer);
             ac?.abort();
             document.removeEventListener("visibilitychange", checkNow);
             window.removeEventListener("online", checkNow);

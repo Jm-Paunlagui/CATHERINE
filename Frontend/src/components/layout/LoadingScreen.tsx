@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 import { memo, useEffect, useRef, useState } from "react";
 
 // ─── Static constants ─────────────────────────────────────────────────────────
@@ -77,16 +76,21 @@ function injectKeyframes() {
 }
 
 // ─── Hooks ────────────────────────────────────────────────────────────────────
-function shuffle(length) {
+function shuffle(length: number): number[] {
     const arr = Array.from({ length }, (_, i) => i);
     for (let i = arr.length - 1; i > 0; i--) {
         const j = Math.floor(Math.random() * (i + 1));
-        [arr[i], arr[j]] = [arr[j], arr[i]];
+        const a = arr[i];
+        const b = arr[j];
+        if (a !== undefined && b !== undefined) {
+            arr[i] = b;
+            arr[j] = a;
+        }
     }
     return arr;
 }
 
-function useShuffleIndices(titleLen, subtitleLen) {
+function useShuffleIndices(titleLen: number, subtitleLen: number): { titleIdx: number; subtitleIdx: number; visible: boolean } {
     // `useState`'s lazy initializer computes each shuffle exactly once per
     // mount (its setter is never called — this is a "compute once" idiom,
     // not reactive state) and, unlike a ref, its return value is safe to
@@ -104,8 +108,8 @@ function useShuffleIndices(titleLen, subtitleLen) {
     const sQueue = useRef(initialSQueue);
     const sPos = useRef(0);
 
-    const [titleIdx, setTitleIdx] = useState(() => initialTQueue[0]);
-    const [subtitleIdx, setSubtitleIdx] = useState(() => initialSQueue[0]);
+    const [titleIdx, setTitleIdx] = useState(() => initialTQueue[0] ?? 0);
+    const [subtitleIdx, setSubtitleIdx] = useState(() => initialSQueue[0] ?? 0);
     const [visible, setVisible] = useState(true);
 
     useEffect(() => {
@@ -122,8 +126,8 @@ function useShuffleIndices(titleLen, subtitleLen) {
                     sQueue.current = shuffle(subtitleLen);
                     sPos.current = 0;
                 }
-                setTitleIdx(tQueue.current[tPos.current]);
-                setSubtitleIdx(sQueue.current[sPos.current]);
+                setTitleIdx(tQueue.current[tPos.current] ?? 0);
+                setSubtitleIdx(sQueue.current[sPos.current] ?? 0);
                 setVisible(true);
             }, FADE_MS);
         }, INTERVAL_MS);
@@ -208,7 +212,7 @@ const LoadingScreen = memo(() => {
     }, []);
 
     const { titleIdx, subtitleIdx, visible } = useShuffleIndices(TITLES.length, SUBTITLES.length);
-    const { prefix, highlight, suffix } = TITLES[titleIdx];
+    const { prefix, highlight, suffix } = TITLES[titleIdx] ?? { prefix: "", highlight: "", suffix: "" };
 
     const fadeStyle = {
         ...SLIDE_STYLE,

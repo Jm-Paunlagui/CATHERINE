@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serverStatus.api.js — Tier-3 HTTP layer for the server-reachability probe.
  *
@@ -14,25 +13,42 @@
 import httpClient from "@/lib/http/HttpClient";
 import { SERVER_SHUTTING_DOWN_TYPE } from "@/constants/httpStatus";
 import { parseRetryAfterSeconds } from "@/utils/retryAfter";
+import type { ServerStatusCause } from "@/utils/serverStatus";
+import type { HttpClientError } from "@/lib/http/HttpClient";
 
 /** Probe request budget. */
 export const PROBE_TIMEOUT_MS = 5000;
 
-/**
- * @typedef {object} ProbeResult
- * @property {boolean} ready       Server answers and is not draining (clear the banner).
- * @property {boolean} healthy     TRUE ONLY for HTTP 200. Distinct from `ready`: a 503 with an error
- *                                 envelope (e.g. a DB pool down) is "reachable" (`ready`) but NOT healthy.
- *                                 A strict outage episode (the 523 page) recovers on `healthy` alone.
- * @property {boolean} draining    503 ServerShuttingDown.
- * @property {boolean} reachable   Any HTTP answer from a real origin.
- * @property {number}  retryAfterMs Server-requested minimum wait (0 when absent).
- * @property {"server"|"database"|null} cause WHO is down. "database" = the API answers but a gating DB pool is
- *                                 down (503 `ServiceUnavailableError`, or `data.ready === false` while not draining);
- *                                 "server" = unreachable / no API envelope / any other failure; null = healthy or
- *                                 draining. A CLASSIFICATION ONLY: pool names and check details in the body are
- *                                 never copied out (CWE-209).
- */
+/** Outcome of one readiness probe. */
+export interface ProbeResult {
+    /** Server answers and is not draining (clear the banner). */
+    ready: boolean;
+    /**
+     * TRUE ONLY for HTTP 200. Distinct from `ready`: a 503 with an error envelope (e.g. a DB pool
+     * down) is "reachable" (`ready`) but NOT healthy. A strict outage episode (the 523 page)
+     * recovers on `healthy` alone.
+     */
+    healthy: boolean;
+    /** 503 ServerShuttingDown. */
+    draining: boolean;
+    /** Any HTTP answer from a real origin. */
+    reachable: boolean;
+    /** Server-requested minimum wait (0 when absent). */
+    retryAfterMs: number;
+    /**
+     * WHO is down. "database" = the API answers but a gating DB pool is down; "server" = unreachable /
+     * no API envelope / any other failure; null = healthy or draining. A CLASSIFICATION ONLY: pool
+     * names and check details in the body are never copied out (CWE-209).
+     */
+    cause: ServerStatusCause | null;
+}
+
+/** Only the fields the probe reads from the health body (never surfaced). */
+interface ProbeBody {
+    status?: string;
+    error?: { type?: string };
+    data?: { ready?: boolean };
+}
 
 export const serverStatusApi = {
     /**
@@ -44,13 +60,13 @@ export const serverStatusApi = {
      * @param {AbortSignal} [signal]
      * @returns {Promise<ProbeResult>}
      */
-    probeReady: async (signal) => {
+    probeReady: async (signal?: AbortSignal): Promise<ProbeResult> => {
         try {
-            const res = await httpClient.get("health/ready", {
+            const res = await httpClient.get<ProbeBody>("health/ready", {
                 signal,
                 timeout: PROBE_TIMEOUT_MS,
                 _serverStatusProbe: true,
-                validateStatus: (s) => s === 200 || s === 503,
+                validateStatus: (s: number) => s === 200 || s === 503,
             });
             if (res.status === 200) return { ready: true, healthy: true, draining: false, reachable: true, retryAfterMs: 0, cause: null };
 
@@ -64,8 +80,8 @@ export const serverStatusApi = {
                 return { ready: true, healthy: false, draining: false, reachable: true, retryAfterMs, cause: database ? "database" : "server" };
             }
             return { ready: false, healthy: false, draining: false, reachable: false, retryAfterMs, cause: "server" };
-        } catch (err) {
-            if (signal?.aborted || err?.code === "ERR_CANCELED") throw err;
+        } catch (err: unknown) {
+            if (signal?.aborted || (err as Partial<HttpClientError> | null)?.code === "ERR_CANCELED") throw err;
             return { ready: false, healthy: false, draining: false, reachable: false, retryAfterMs: 0, cause: "server" };
         }
     },
