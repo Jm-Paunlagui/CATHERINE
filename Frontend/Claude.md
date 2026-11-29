@@ -1,7 +1,33 @@
 # CLAUDE.md — Aumovio UI Component Usage Guide
 
-> **Persona:** Senior React + Tailwind CSS v4 Developer with design-system expertise.
+> **Persona:** Senior Next.js (App Router) + React 19 + TypeScript + Tailwind CSS v4 Developer with design-system expertise.
+>
+> **Stack:** Next.js 16 App Router, **static export** (`out/`, served by IIS), strict TypeScript, locales **en-US · en-PH · de** under `/<locale>/<path>/`. Dev: `bun run dev` → http://localhost:5173/en-US/. See §0.
 > Every feature use component library — never inline ad-hoc markup when component exists.
+
+---
+
+## 0. Next.js, routing and i18n (read first)
+
+| Concern | Where | Rule |
+| --- | --- | --- |
+| Routes | `src/app/[lang]/**/page.tsx` | One thin `page.tsx` per route that renders a feature view. The view file starts with `"use client"`. |
+| Access control | `src/app/[lang]/(authenticated\|super-admin\|admin)/layout.tsx` | Route groups wrap `ProtectedRoute` (children-based). Add a protected page by putting it in the right group folder. |
+| Chrome | `src/components/layout/AppShell.tsx` | Navbar/Sidebar/banners; `BARE_ROUTES` / `NAVBAR_ONLY_ROUTES` live here (locale-free paths). |
+| Providers + boot | `src/app/providers/AppProviders.tsx` | Provider chain, telemetry, CsrfGate (ex-`main.jsx`). |
+| Navigation | `@/lib/navigation` | **Never import `next/navigation` or `next/link` in app code.** Use `Link`, `NavLink`, `Navigate`, `useNavigate`, `useLocation`, `useSearchParams` from `@/lib/navigation` — same API as React Router. Reads return **locale-free** paths (`"/dashboard"`); writes add the active locale. |
+| Hard navigation | `@/lib/navigation/hard` | `hardReplace(appPath)`, `currentAppPath()` — never `window.location.replace("/x")` with a bare path. |
+| Locales | `src/i18n/config.ts` | `LOCALES = ["en-US","en-PH","de"]`, exact BCP 47 tags in the URL. `localizePath`, `splitLocalePath`, `matchLocale`. |
+| Strings | `src/i18n/dictionaries/{en-US,en-PH,de}.ts` | en-US is the source; its shape is the `Dictionary` type, so a missing key in another locale is a compile error. Read with `useDictionary()`; locale with `useLocale()`. Nav wording is keyed by href (`nav.items["/dashboard"]`). **de is machine-drafted — needs native review.** |
+| Env | `.env` | `NEXT_PUBLIC_*` (was `VITE_*`). Only `NEXT_PUBLIC_` vars reach the browser; they are inlined at build. |
+| CSP | `build/verify-export.ts` | Runs after `next build`: hashes every page's inline scripts into per-page `<location>` CSP blocks in `out/Web.config`. Never add `'unsafe-inline'` / `'unsafe-eval'`. |
+| TS migration | `docs/ts-migration.md` | `strict: true`. Legacy files carry a `// @ts-nocheck — TS-MIGRATION` first line until typed; new code never adds one. |
+
+Rules:
+
+- A page is a static file per locale (`out/de/dashboard/index.html`). No server, no API routes, no Server Actions, no middleware/proxy — static export forbids them.
+- Keep app logic locale-agnostic: compare and store **locale-free** paths (returnTo, lastLocation, BARE_ROUTES). Only `@/lib/navigation` and `localizePath` know about the prefix.
+- New user-facing shell text goes in all three dictionaries. Feature-page text extraction is a follow-up pass.
 
 ---
 
@@ -83,7 +109,7 @@
 | Auth guard               | `ProtectedRoute`        | `components/routing/ProtectedRoute`   |
 | Error catch              | `ErrorBoundary`         | `components/feedback/ErrorBoundary`   |
 | Copyable Request ID      | `RequestIdTag`          | `components/feedback/RequestIdTag`    |
-| Outage lock + auto-redirect | `ServerLockGuard` | `components/shared/serverStatus` (renders `null`; mounted once in `App.jsx` after `ServerStatusWatch`; never mount it again). Reader hook: `useServerLock`. A control that must stay usable during an outage carries `data-lock-exempt` (see "Outage lock" below) |
+| Outage lock + auto-redirect | `ServerLockGuard` | `components/shared/serverStatus` (renders `null`; mounted once in `AppShell.tsx` after `ServerStatusWatch`; never mount it again). Reader hook: `useServerLock`. A control that must stay usable during an outage carries `data-lock-exempt` (see "Outage lock" below) |
 | Loading indicator        | `LoadingSpinner`        | `components/feedback/LoadingSpinner`  |
 | Toast utilities          | `toast`                 | `components/ui/toast.utils`           |
 
@@ -656,7 +682,7 @@ if (!isStrongPassword(form.password)) {
 
 - Run `bun audit` before every release. Address critical/high severity advisories.
 - Pin exact versions for security-sensitive packages (auth, crypto, HTTP).
-- Never commit `.env` files — all secrets in environment variables injected at build time via Vite (`VITE_*`).
+- Never commit `.env` files. Only `NEXT_PUBLIC_*` variables are inlined into the browser bundle at build time — never put a secret in one.
 
 ### 5.8 Content Security Policy (CSP)
 
@@ -700,34 +726,32 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 > (`"SUPER_ADMIN" | "ADMIN" | "USER"`). Passing a numeric array — `role={[2, 3]}` —
 > matches nothing and **silently denies every user**, including a super admin.
 
-```jsx
-// App.jsx role constants — define ALL roles here.
-// The value is the string persisted in T_ADMINS_DEV.ROLE.
-const ROLES = {
-    SADMIN: "SUPER_ADMIN",
-    ADMIN: "ADMIN",
-    USER: "USER",
-};
+```tsx
+// src/types/auth.ts — define ALL roles here. The value is the string persisted
+// in T_ADMINS_DEV.ROLE; the `Role` type rejects numbers at compile time.
+export const ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" } as const;
 
-// Role-only guard
-<Route element={<ProtectedRoute role={[ROLES.USER, ROLES.ADMIN]} />}>
-  <Route path="dashboard" element={<DashboardView />} />
-</Route>
+// Role-only guard — a route group layout guards every page beneath it.
+// src/app/[lang]/(authenticated)/layout.tsx
+export default function Layout({ children }: { children: ReactNode }) {
+    return <ProtectedRoute role={ALL_ROLES}>{children}</ProtectedRoute>;
+}
+// → src/app/[lang]/(authenticated)/dashboard/page.tsx  is served at /<lang>/dashboard/
 
-// Role + fine-grained permission
-// `check` is a predicate over the decoded user — the app defines the
-// permission vocabulary; the template ships only the mechanism.
-<Route element={
-  <ProtectedRoute
-    role={[ROLES.ADMIN, ROLES.SADMIN]}
-    check={(user) => user.permissions?.includes('REPORTS')}
-  />
-}>
-  <Route path="reports" element={<ReportsView />} />
-</Route>
+// Role + fine-grained permission — `check` is a predicate over the decoded user;
+// the app defines the permission vocabulary, the template ships only the mechanism.
+// src/app/[lang]/(reports)/layout.tsx
+export default function Layout({ children }: { children: ReactNode }) {
+    return (
+        <ProtectedRoute role={[ROLES.ADMIN, ROLES.SADMIN]} check={(user) => user.permissions?.includes("REPORTS") ?? false}>
+            {children}
+        </ProtectedRoute>
+    );
+}
+// → src/app/[lang]/(reports)/reports/page.tsx
 ```
 
-Canonical role source: `ROLES` and `ALL_ROLES` in `src/App.jsx` (mirrored by `VALID_ROLES` in `features/systemadmin/adminmanagement/adminmanagement.hook.js`). Current route gates:
+Canonical role source: `ROLES`, `ALL_ROLES` and the `Role` type in `src/types/auth.ts` (mirrored by `VALID_ROLES` in `features/systemadmin/adminmanagement/adminmanagement.hook.js`). Current route gates:
 
 | Routes | Access |
 | --- | --- |
@@ -744,7 +768,7 @@ Canonical role source: `ROLES` and `ALL_ROLES` in `src/App.jsx` (mirrored by `VA
 `ProtectedRoute` props: `role` (array of role strings), `check` (`(user) => boolean`),
 `redirectTo` (default `/unauthorized`).
 
-Permission strings (`area` values) defined **inline at each route** in `App.jsx`, not in shared constant — keeps access control readable and co-located with route.
+Permission predicates (`check`) are defined **inline in the route group's `layout.tsx`**, not in a shared constant — keeps access control readable and co-located with the routes it guards.
 
 ---
 
@@ -901,10 +925,18 @@ src/
 │           └── shared/                  ← sub-components + pure helpers used by 2+ components
 ├── hooks/                  # useDebounce, useDocumentTitle, usePagination, useRequest, useLiveStream,
 │                           #   useSessionWarning, useExportAccess, useScrollportHeightVar
-├── middleware/
-│   ├── authentication/AuthMiddleware.js
-│   ├── security/CsrfMiddleware.js
-│   └── HttpClient.js
+├── app/                    # Next.js App Router — routes only
+│   ├── (root)/             # "/" → best-locale redirect (own root layout)
+│   ├── providers/          # AppProviders (provider chain + boot, ex-main.jsx)
+│   └── [lang]/             # layout.tsx (html lang, metadata), page.tsx, one folder per route
+│       ├── (authenticated)/ (super-admin)/ (admin)/   # guarded route groups
+├── i18n/                   # config.ts, LocaleProvider.tsx, nav.ts, dictionaries/
+├── lib/
+│   ├── auth/AuthMiddleware.ts
+│   ├── security/CsrfMiddleware.ts
+│   ├── http/HttpClient.ts
+│   └── navigation/         # locale-aware Link/useNavigate/… + hard.ts
+├── types/                  # auth.ts (ROLES, Role, AuthUser)
 └── utils/                  # chartDefaults, formatters, storage, tokens, validators, pagination,
                             #   clientLogger, frontendMetrics, serverStatus, excelUtils, retryAfter, …
 ```
@@ -919,11 +951,11 @@ src/
 
 | Artifact           | Convention               | Example                                  |
 | ------------------ | ------------------------ | ---------------------------------------- |
-| Component file     | PascalCase + `.jsx`      | `UserCard.jsx`                           |
-| View file          | PascalCase + `.view.jsx` | `Dashboard.view.jsx`                     |
-| Hook file          | camelCase + `.hook.js`   | `user.hook.js`                           |
-| API file           | camelCase + `.api.js`    | `user.api.js`                            |
-| Utility file       | camelCase + `.js`        | `formatters.js`                          |
+| Component file     | PascalCase + `.tsx`      | `UserCard.tsx`                           |
+| View file          | PascalCase + `.view.tsx` | `Dashboard.view.tsx`                     |
+| Hook file          | camelCase + `.hook.ts`   | `user.hook.ts`                           |
+| API file           | camelCase + `.api.ts`    | `user.api.ts`                            |
+| Utility file       | camelCase + `.ts`        | `formatters.ts`                          |
 | CSS class constant | SCREAMING_SNAKE          | `MAIN_BUTTON`                            |
 | Component export   | Named + default          | `export function X` + `export default X` |
 

@@ -208,7 +208,7 @@ bun run start                   # http://localhost:2108/api/v1/health; bun run b
 # Frontend
 cd Frontend
 bun install
-cp .env.example .env        # set VITE_API_BASE_URL=http://localhost:2108/api/v1/
+cp .env.example .env        # set NEXT_PUBLIC_API_BASE_URL=http://localhost:2108/api/v1/
 bun run dev
 ```
 
