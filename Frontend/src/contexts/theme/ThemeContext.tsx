@@ -1,22 +1,34 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
-import { useCallback, useEffect, useLayoutEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useState, type ReactNode } from "react";
 import { applyPaletteVars, clearPaletteVars, findPalette, generateCustomColors } from "@/features/personalize/personalize.palettes";
-import { ThemeContext } from "@/contexts/theme/useTheme";
+import { ThemeContext, type ResolvedTheme, type ThemeContextValue, type ThemeMode } from "@/contexts/theme/useTheme";
 
 const PERSONALIZE_KEY = "aumovio-personalize";
 const LEGACY_KEY = "aumovio-theme";
 
-function getSystemTheme() {
+const THEME_MODES: readonly ThemeMode[] = ["light", "dark", "system"];
+
+function isThemeMode(value: unknown): value is ThemeMode {
+    return typeof value === "string" && (THEME_MODES as readonly string[]).includes(value);
+}
+
+interface ThemePrefs {
+    mode: ThemeMode;
+    transparency: boolean;
+    palette: string;
+    customColor: string | null;
+}
+
+function getSystemTheme(): ResolvedTheme {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
 }
 
-function loadPrefs() {
+function loadPrefs(): ThemePrefs {
     try {
         const raw = localStorage.getItem(PERSONALIZE_KEY);
         if (raw) {
-            const p = JSON.parse(raw);
+            const p = JSON.parse(raw) as { mode?: unknown; transparency?: unknown; palette?: unknown; customColor?: unknown };
             return {
-                mode: ["light", "dark", "system"].includes(p.mode) ? p.mode : "system",
+                mode: isThemeMode(p.mode) ? p.mode : "system",
                 transparency: p.transparency !== false,
                 palette: typeof p.palette === "string" ? p.palette : "aumovio-orange",
                 customColor: typeof p.customColor === "string" ? p.customColor : null,
@@ -29,22 +41,22 @@ function loadPrefs() {
     }
     const legacy = localStorage.getItem(LEGACY_KEY);
     return {
-        mode: ["light", "dark", "system"].includes(legacy) ? legacy : process.env.NEXT_PUBLIC_THEME || "system",
+        mode: isThemeMode(legacy) ? legacy : isThemeMode(process.env.NEXT_PUBLIC_THEME) ? process.env.NEXT_PUBLIC_THEME : "system",
         transparency: true,
         palette: "aumovio-orange",
         customColor: null,
     };
 }
 
-export function ThemeProvider({ children }) {
+export function ThemeProvider({ children }: { children: ReactNode }) {
     const init = useMemo(() => loadPrefs(), []);
 
-    const [mode, setMode] = useState(init.mode);
+    const [mode, setMode] = useState<ThemeMode>(init.mode);
     const [transparency, setTransparency] = useState(init.transparency);
     const [palette, setPaletteState] = useState(init.palette);
-    const [customColor, setCustomColorState] = useState(init.customColor);
+    const [customColor, setCustomColorState] = useState<string | null>(init.customColor);
 
-    const [resolved, setResolved] = useState(() => (mode === "system" ? getSystemTheme() : mode));
+    const [resolved, setResolved] = useState<ResolvedTheme>(() => (mode === "system" ? getSystemTheme() : mode));
 
     // Re-resolve `resolved` synchronously during render when `mode` changes
     // (React's documented "adjusting state when a prop changes" pattern),
@@ -68,7 +80,7 @@ export function ThemeProvider({ children }) {
     useEffect(() => {
         if (mode !== "system") return;
         const mql = window.matchMedia("(prefers-color-scheme: dark)");
-        const handler = (e) => setResolved(e.matches ? "dark" : "light");
+        const handler = (e: MediaQueryListEvent) => setResolved(e.matches ? "dark" : "light");
         mql.addEventListener("change", handler);
         return () => mql.removeEventListener("change", handler);
     }, [mode]);
@@ -110,11 +122,11 @@ export function ThemeProvider({ children }) {
         if (entry?.colors) applyPaletteVars(entry.colors, resolved === "dark", entry.id);
     }, [palette, customColor, resolved]);
 
-    const toggle = useCallback(() => setMode((m) => (m === "system" ? "light" : m === "light" ? "dark" : "system")), []);
-    const setPalette = useCallback((id) => setPaletteState(id), []);
-    const setCustomColor = useCallback((hex) => setCustomColorState(hex), []);
+    const toggle = useCallback((): void => setMode((m) => (m === "system" ? "light" : m === "light" ? "dark" : "system")), []);
+    const setPalette = useCallback((id: string) => setPaletteState(id), []);
+    const setCustomColor = useCallback((hex: string | null) => setCustomColorState(hex), []);
 
-    const value = useMemo(
+    const value = useMemo<ThemeContextValue>(
         () => ({
             mode,
             theme: resolved,

@@ -620,7 +620,7 @@ const SHADES = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "9
  * @param {boolean} [isDark=false]
  * @param {string|null} [paletteId=null]
  */
-export function applyPaletteVars(colors, isDark = false, paletteId = null) {
+export function applyPaletteVars(colors, isDark: boolean = false, paletteId: string | null = null) {
     const { primary, secondary, blue, turquoise, yellow, darkSurface, darkText, darkMuted } = colors;
     const root = document.documentElement;
 

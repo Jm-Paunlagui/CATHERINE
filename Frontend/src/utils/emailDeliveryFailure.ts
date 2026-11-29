@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview emailDeliveryFailure.js — Pure helper shared by every feature
  * hook that consumes the additive `emailDelivery` response field (Data
@@ -43,7 +42,40 @@
  * const failure = extractEmailFailure(res.data?.data, "record-submit", res.data?.requestId ?? null);
  * if (failure) setEmailFailure(failure);
  */
-export function extractEmailFailure(data, flow, requestId = null) {
+/** One failed recipient handed to `<EmailFailureModal>`. */
+export interface EmailFailureItem {
+    emailPayload?: unknown;
+    recipient?: string | null;
+    cause?: string | null;
+    [key: string]: unknown;
+}
+
+/** Shape of the additive `emailDelivery` response field. */
+export interface EmailDelivery {
+    status?: string;
+    smtpCause?: string | null;
+    cause?: string | null;
+    recipient?: string | null;
+    emailPayload?: unknown;
+    failedItems?: EmailFailureItem[];
+}
+
+/** Response `data` that may carry `emailDelivery` / `emailPayload`. */
+export interface EmailDeliveryData {
+    emailDelivery?: EmailDelivery | null;
+    emailPayload?: unknown;
+    [key: string]: unknown;
+}
+
+/** Result handed to `<EmailFailureModal>`. */
+export interface EmailFailure {
+    flow: string;
+    smtpCause: string | null;
+    items: EmailFailureItem[];
+    requestId: string | null;
+}
+
+export function extractEmailFailure(data: EmailDeliveryData | null | undefined, flow: string, requestId: string | null = null): EmailFailure | null {
     const emailDelivery = data?.emailDelivery;
     if (!emailDelivery) return null;
 
@@ -64,7 +96,7 @@ export function extractEmailFailure(data, flow, requestId = null) {
                     // Backend returns `emailPayload` as a sibling of `emailDelivery`
                     // (data.emailPayload), never nested — see file header. The
                     // nested form is checked first only for forward-compatibility.
-                    emailPayload: emailDelivery.emailPayload ?? data.emailPayload ?? {},
+                    emailPayload: emailDelivery.emailPayload ?? data?.emailPayload ?? {},
                     recipient: emailDelivery.recipient ?? null,
                     cause: emailDelivery.cause ?? emailDelivery.smtpCause ?? null,
                 },

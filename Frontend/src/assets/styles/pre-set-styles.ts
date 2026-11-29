@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * pre-set-styles.js
  * ─────────────────
@@ -629,9 +628,9 @@ export const ANIM_DELAY_1000 = "delay-1000";
  *   </li>
  * ))
  */
-export const staggerDelay = (index) => {
+export const staggerDelay = (index: number): string => {
     const delays = ["delay-0", "delay-100", "delay-200", "delay-300", "delay-400", "delay-500"];
-    return delays[Math.min(index, delays.length - 1)];
+    return delays[Math.min(index, delays.length - 1)] ?? "delay-0";
 };
 
 /**
@@ -645,9 +644,9 @@ export const staggerDelay = (index) => {
  *   </a>
  * ))
  */
-export const staggerDelayDense = (index) => {
+export const staggerDelayDense = (index: number): string => {
     const delays = ["delay-0", "delay-50", "delay-75", "delay-100", "delay-150", "delay-200", "delay-300"];
-    return delays[Math.min(index, delays.length - 1)];
+    return delays[Math.min(index, delays.length - 1)] ?? "delay-0";
 };
 
 // ============================================================================

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * currencies.js — Frontend mirror of the backend ISO 4217 currency registry.
  *
@@ -36,6 +35,19 @@
  * anything but `code`. Must stay in sync with the backend registry.
  * @type {Readonly<Record<string, CurrencyEntry>>}
  */
+export interface CurrencyEntry {
+    /** ISO 4217 three-letter code (the only persisted value). */
+    code: string;
+    /** Decimal places shown to a human (0-3). Presentation only. */
+    displayScale: number;
+    /** Display glyph — presentation only, never persisted. */
+    symbol: string;
+    /** BCP-47 locale for grouping/decimal separators. */
+    locale: string;
+    /** Human-readable currency name. */
+    name: string;
+}
+
 export const CURRENCIES = Object.freeze({
     PHP: { code: "PHP", displayScale: 2, symbol: "₱", locale: "en-PH", name: "Philippine Peso" },
     USD: { code: "USD", displayScale: 2, symbol: "$", locale: "en-US", name: "US Dollar" },
@@ -54,17 +66,19 @@ export const CURRENCIES = Object.freeze({
     KWD: { code: "KWD", displayScale: 3, symbol: "د.ك", locale: "ar-KW", name: "Kuwaiti Dinar" },
     BHD: { code: "BHD", displayScale: 3, symbol: ".د.ب", locale: "ar-BH", name: "Bahraini Dinar" },
     OMR: { code: "OMR", displayScale: 3, symbol: "ر.ع.", locale: "ar-OM", name: "Omani Rial" },
-});
+} satisfies Record<string, CurrencyEntry>);
 
-/** @type {ReadonlyArray<string>} */
-export const CURRENCY_CODES = Object.freeze(Object.keys(CURRENCIES));
+/** A registered ISO 4217 code. */
+export type CurrencyCode = keyof typeof CURRENCIES;
+
+export const CURRENCY_CODES: ReadonlyArray<CurrencyCode> = Object.freeze(Object.keys(CURRENCIES) as CurrencyCode[]);
 
 /**
  * True when `code` is a registered ISO 4217 code. Case-sensitive.
  * @param {*} code
  * @returns {boolean}
  */
-export function isValidCurrency(code) {
+export function isValidCurrency(code: unknown): code is CurrencyCode {
     return typeof code === "string" && Object.prototype.hasOwnProperty.call(CURRENCIES, code);
 }
 
@@ -73,7 +87,7 @@ export function isValidCurrency(code) {
  * @param {string} code
  * @returns {CurrencyEntry}
  */
-export function getCurrency(code) {
+export function getCurrency(code: string): CurrencyEntry {
     if (!isValidCurrency(code)) {
         throw new Error(`Unknown currency "${code}". Registered: ${CURRENCY_CODES.join(", ")}.`);
     }
@@ -85,6 +99,6 @@ export function getCurrency(code) {
  * @param {string} code
  * @returns {number}
  */
-export function getDisplayScale(code) {
+export function getDisplayScale(code: string): number {
     return getCurrency(code).displayScale;
 }

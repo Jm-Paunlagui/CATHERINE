@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useDocumentTitle.js — Set document.title dynamically.
  *
@@ -34,7 +33,7 @@ import { useEffect, useRef } from "react";
  * // Keep title on unmount (no revert)
  * useDocumentTitle("Home", undefined, true);
  */
-export function useDocumentTitle(title, suffix, keepOnUnmount = false) {
+export function useDocumentTitle(title: string | null | undefined, suffix?: string | null, keepOnUnmount: boolean = false): void {
     const appName = suffix ?? process.env.NEXT_PUBLIC_APP_NAME ?? "App";
     const prevTitle = useRef(document.title);
 

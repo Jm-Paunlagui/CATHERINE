@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useLiveStream.js — Shared Server-Sent Events (SSE) connection lifecycle.
  *
@@ -51,10 +50,18 @@ import { SERVER_STATUS_KIND, onServerRecovered, reportServerStatus } from "@/uti
 /** `EventSource.readyState` value once the browser has given up reconnecting. */
 const ES_CLOSED = 2;
 
-export function useLiveStream({ url, enabled = true, onUpdate }) {
+/** Options for {@link useLiveStream}. */
+export interface UseLiveStreamOptions {
+    url: string | null | undefined;
+    enabled?: boolean;
+    /** Called with the parsed `update` event payload (undefined when the payload is malformed). */
+    onUpdate?: (data: unknown) => void;
+}
+
+export function useLiveStream({ url, enabled = true, onUpdate }: UseLiveStreamOptions): { isLive: boolean } {
     const [isLive, setIsLive] = useState(false);
     const [reconnectKey, setReconnectKey] = useState(0);
-    const esRef = useRef(null);
+    const esRef = useRef<EventSource | null>(null);
     const onUpdateRef = useRef(onUpdate);
 
     // Keep the ref current every render WITHOUT making onUpdate an effect
@@ -98,9 +105,9 @@ export function useLiveStream({ url, enabled = true, onUpdate }) {
 
         es.addEventListener("update", (e) => {
             if (cancelled) return;
-            let data;
+            let data: unknown;
             try {
-                data = JSON.parse(e.data);
+                data = JSON.parse((e as MessageEvent<string>).data);
             } catch {
                 // Malformed SSE payload — ignore silently, still notify.
                 data = undefined;

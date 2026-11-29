@@ -23,7 +23,7 @@ export const LAST_LOCATION_KEY = "app.lastLocation";
 export function currentUserId(): string | null {
     // Through the never-throwing wrapper: a browser that blocks storage must not crash an error page.
     if (storage.get("user_session") == null) return null;
-    const id = storage.get("user_display")?.userId;
+    const id = storage.get<{ userId?: string | number | null }>("user_display")?.userId;
     return id == null || id === "" ? null : String(id);
 }
 
@@ -39,7 +39,7 @@ export function recordLastLocation(path: string, userId: string | number | null 
 
 /** @returns {string|null} The current user's last safe location, or null. */
 export function readLastLocation(): string | null {
-    const entry = storage.session.get(LAST_LOCATION_KEY);
+    const entry = storage.session.get<{ path: string; userId: string | number }>(LAST_LOCATION_KEY);
     const owner = currentUserId();
     if (!entry || owner == null || String(entry.userId) !== owner) return null;
     return sanitizeReturnTo(entry.path);

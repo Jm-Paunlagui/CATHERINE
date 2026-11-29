@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * pagination.js — Shared page-size constants + adaptive option builder.
  *
@@ -27,7 +26,7 @@
 export const DEFAULT_PAGE_SIZE = 20;
 
 /** Fallback options used when the row total is unknown or zero. */
-export const DEFAULT_PAGE_SIZE_OPTIONS = [20, 50, 100];
+export const DEFAULT_PAGE_SIZE_OPTIONS: number[] = [20, 50, 100];
 
 /**
  * Hard client-side ceiling on a requested page size. Mirrors the server-side
@@ -39,7 +38,7 @@ export const MAX_PAGE_SIZE = 10_000;
 // ─── Divisor helper ───────────────────────────────────────────────────────────
 
 /** Module-level cache — bounded by the number of distinct totals seen in a session. */
-const _divisorCache = new Map();
+const _divisorCache = new Map<number, number[]>();
 
 /**
  * Integer divisors of `total` that are >= 20 and useful as page sizes, so a
@@ -49,9 +48,10 @@ const _divisorCache = new Map();
  * @param {number} total
  * @returns {number[]}
  */
-export function getPageSizeDivisors(total) {
-    if (_divisorCache.has(total)) return _divisorCache.get(total);
-    const result = [];
+export function getPageSizeDivisors(total: number): number[] {
+    const cached = _divisorCache.get(total);
+    if (cached) return cached;
+    const result: number[] = [];
     const sqrt = Math.sqrt(total);
     for (let i = 20; i <= sqrt; i++) {
         if (total % i === 0) {
@@ -87,11 +87,11 @@ const TIERS_1K = [20, 50, 100, 250, 500];
  * @param {number} total - total rows in scope (server `total` / `totalRows`)
  * @returns {number[]} ascending, de-duplicated page sizes
  */
-export function buildPageSizeOptions(total) {
+export function buildPageSizeOptions(total: unknown): number[] {
     const t = Number(total);
     if (!Number.isFinite(t) || t <= 0) return [...DEFAULT_PAGE_SIZE_OPTIONS];
 
-    const opts = new Set();
+    const opts = new Set<number>();
     if (t >= 100_000) {
         TIERS_100K.forEach((n) => n <= t && opts.add(n));
     } else if (t >= 10_000) {

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useExportAccess.js — resolves whether the signed-in user may bulk-export.
  *
@@ -18,6 +17,7 @@
 
 import { useEffect, useState } from "react";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import type { Role } from "@/types/auth";
 
 /**
  * @param {{ requireSuperAdmin?: boolean }} [options]
@@ -25,8 +25,16 @@ import AuthMiddleware from "@/lib/auth/AuthMiddleware";
  *   `resolved` flips true once the role lookup settles — use it to avoid
  *   flashing an export button before the role is known.
  */
-export function useExportAccess({ requireSuperAdmin = false } = {}) {
-    const [role, setRole] = useState(null);
+/** Return value of {@link useExportAccess}. */
+export interface UseExportAccessResult {
+    canExport: boolean;
+    role: Role | null;
+    /** True once the role lookup has settled (success or failure). */
+    resolved: boolean;
+}
+
+export function useExportAccess({ requireSuperAdmin = false }: { requireSuperAdmin?: boolean } = {}): UseExportAccessResult {
+    const [role, setRole] = useState<Role | null>(null);
     const [resolved, setResolved] = useState(false);
 
     useEffect(() => {
@@ -34,7 +42,7 @@ export function useExportAccess({ requireSuperAdmin = false } = {}) {
         AuthMiddleware.isAuth()
             .then((u) => {
                 if (cancelled) return;
-                setRole(u?.role ?? null);
+                setRole(u ? u.role : null);
             })
             .catch(() => {
                 if (!cancelled) setRole(null);

@@ -101,7 +101,14 @@ export function probeBackoffMs(attempt: number, retryAfterMs: number = 0, random
  * @param {() => Error} makeAbortError Builds the rejection (caller picks its error type).
  * @returns {Promise<void>}
  */
-export function sleepUnlessAborted(ms: number, signal: AbortSignal | null | undefined, makeAbortError: () => unknown): Promise<void> {
+/** Minimal abort-signal shape — satisfied by both `AbortSignal` and Axios' `GenericAbortSignal`. */
+export interface AbortLikeSignal {
+    readonly aborted: boolean;
+    addEventListener?: (type: "abort", listener: () => void, options?: { once?: boolean }) => void;
+    removeEventListener?: (type: "abort", listener: () => void) => void;
+}
+
+export function sleepUnlessAborted(ms: number, signal: AbortLikeSignal | null | undefined, makeAbortError: () => unknown): Promise<void> {
     return new Promise<void>((resolve, reject) => {
         if (signal?.aborted) return reject(makeAbortError());
         const onAbort = () => {

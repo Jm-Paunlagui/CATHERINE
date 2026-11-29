@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * CsrfContext — React context wrapper around CsrfMiddleware singleton.
  *
@@ -7,19 +6,42 @@
  * directly — you rarely need useCsrf() in feature code.
  */
 
-import { createContext, useContext, useEffect, useRef, useState } from "react";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import csrfMiddleware, { type CsrfErrorBody, type CsrfFetchError, type CsrfMiddleware } from "@/lib/security/CsrfMiddleware";
 
+/** Structured boot failure — lets the boot gate branch on status / Retry-After. */
+export interface CsrfErrorDetail {
+    status: number;
+    headers: Record<string, string>;
+    data: CsrfErrorBody | null;
+    requestId: string | null;
+}
 
-const CsrfContext = createContext(null);
+/** Value exposed by CsrfContext / `useCsrf()`. */
+export interface CsrfContextValue {
+    csrfToken: string | null;
+    loading: boolean;
+    error: string | null;
+    errorDetail: CsrfErrorDetail | null;
+    isInitialized: boolean;
+    refreshToken: () => Promise<void>;
+    clearToken: () => void;
+    manager: CsrfMiddleware;
+}
 
-export function CsrfProvider({ children }) {
-    const [csrfToken, setCsrfToken] = useState(null);
+const CsrfContext = createContext<CsrfContextValue | null>(null);
+
+function errorMessage(err: unknown): string {
+    return err instanceof Error ? err.message : String(err);
+}
+
+export function CsrfProvider({ children }: { children: ReactNode }) {
+    const [csrfToken, setCsrfToken] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
-    const [error, setError] = useState(null);
+    const [error, setError] = useState<string | null>(null);
     // Structured failure for consumers that must branch on status (main.jsx's
     // boot gate): { status, retryAfter-source headers/data, requestId }.
-    const [errorDetail, setErrorDetail] = useState(null);
+    const [errorDetail, setErrorDetail] = useState<CsrfErrorDetail | null>(null);
     const [isInitialized, setIsInitialized] = useState(false);
     const initialized = useRef(false);
 
@@ -35,9 +57,10 @@ export function CsrfProvider({ children }) {
                 const token = await csrfMiddleware.initialize();
                 setCsrfToken(token);
                 setIsInitialized(true);
-            } catch (err) {
-                setError(err.message);
-                setErrorDetail(err.response ? { status: err.response.status, headers: err.response.headers, data: err.response.data, requestId: err.requestId ?? null } : null);
+            } catch (err: unknown) {
+                const fetchErr = err as CsrfFetchError;
+                setError(errorMessage(err));
+                setErrorDetail(fetchErr.response ? { status: fetchErr.response.status, headers: fetchErr.response.headers, data: fetchErr.response.data, requestId: fetchErr.requestId ?? null } : null);
                 initialized.current = false;
             } finally {
                 setLoading(false);
@@ -49,7 +72,7 @@ export function CsrfProvider({ children }) {
 
     useEffect(() => {
         if (!isInitialized) return;
-        const unsubscribe = csrfMiddleware.addListener((token) => {
+        const unsubscribe = csrfMiddleware.addListener((token: string | null) => {
             setCsrfToken(token);
         });
         // Passive effects run after commit; a rotation that notified in the gap
@@ -64,8 +87,8 @@ export function CsrfProvider({ children }) {
             setLoading(true);
             const token = await csrfMiddleware.forceRefresh();
             setCsrfToken(token);
-        } catch (err) {
-            setError(err.message);
+        } catch (err: unknown) {
+            setError(errorMessage(err));
         } finally {
             setLoading(false);
         }
@@ -96,7 +119,7 @@ export function CsrfProvider({ children }) {
     );
 }
 
-export function useCsrf() {
+export function useCsrf(): CsrfContextValue {
     const ctx = useContext(CsrfContext);
     if (!ctx) throw new Error("useCsrf must be used within CsrfProvider");
     return ctx;

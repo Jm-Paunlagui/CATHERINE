@@ -8,16 +8,37 @@
  * mirrors the pre-set-styles.js / pre-set-styles.components.jsx split.
  * `.js` (no JSX) is deliberate, same reasoning as that precedent.
  */
-import { createContext, useContext } from "react";
+import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
 
-export const ThemeContext = createContext(null);
+/** User-selected theme mode. */
+export type ThemeMode = "light" | "dark" | "system";
+
+/** Resolved (applied) theme. */
+export type ResolvedTheme = "light" | "dark";
+
+/** Value exposed by ThemeContext / `useTheme()`. */
+export interface ThemeContextValue {
+    mode: ThemeMode;
+    /** Resolved theme after applying the OS preference when mode is "system". */
+    theme: ResolvedTheme;
+    isDark: boolean;
+    setMode: Dispatch<SetStateAction<ThemeMode>>;
+    toggle: () => void;
+    transparency: boolean;
+    setTransparency: Dispatch<SetStateAction<boolean>>;
+    /** Palette id ("aumovio-orange", "custom", or a named palette). */
+    palette: string;
+    setPalette: (id: string) => void;
+    customColor: string | null;
+    setCustomColor: (hex: string | null) => void;
+}
+
+export const ThemeContext = createContext<ThemeContextValue | null>(null);
 
 /**
- * @returns {{ mode, theme, isDark, setMode, toggle,
- *             transparency, setTransparency,
- *             palette, setPalette, customColor, setCustomColor }}
+ * @returns the theme context value; throws when used outside ThemeProvider.
  */
-export function useTheme() {
+export function useTheme(): ThemeContextValue {
     const ctx = useContext(ThemeContext);
     if (!ctx) throw new Error("useTheme must be used within ThemeProvider");
     return ctx;

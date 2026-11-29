@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serverStatus.js — Module-level pub/sub that turns transport signals into one
  * "is the API reachable?" state machine. No React, no DOM, no window events.
@@ -48,7 +47,6 @@
  * a server message, URL or request id. Complexity: O(subscribers) per change.
  */
 
-/** @enum {string} */
 export const SERVER_STATUS_KIND = Object.freeze({
     SHUTDOWN: "shutdown",
     NETWORK_FAILURE: "network-failure",
@@ -57,6 +55,40 @@ export const SERVER_STATUS_KIND = Object.freeze({
     OUTAGE: "outage",
 });
 
+/** One transport observation kind (a value of `SERVER_STATUS_KIND`). */
+export type ServerStatusKind = (typeof SERVER_STATUS_KIND)[keyof typeof SERVER_STATUS_KIND];
+
+/** State-machine phase. */
+export type ServerStatusPhase = "idle" | "pending" | "restarting" | "unavailable" | "recovered";
+
+/** Banner severity. */
+export type ServerStatusSeverity = "warning" | "danger" | "success";
+
+/** WHO is down (enum only, never a pool name — CWE-209). */
+export type ServerStatusCause = "server" | "database";
+
+/** Frozen snapshot read by `ServerStatusBanner` through `useSyncExternalStore`. */
+export type ServerStatusSnapshot = Readonly<{
+    phase: ServerStatusPhase;
+    severity: ServerStatusSeverity | null;
+    visible: boolean;
+    outage: boolean;
+    cause: ServerStatusCause | null;
+}>;
+
+/** Times of an outage episode (numbers only — CWE-209). */
+export type ServerEpisode = Readonly<{ id: number; firstAt: number; recoveredAt: number }>;
+
+/** Extra data accepted by {@link reportServerStatus}. */
+export interface ServerStatusMeta {
+    /** `Date.now()` when the request was sent (OK only). */
+    sentAt?: number;
+    /** The readiness probe answered HTTP 200 (OK only; required to end an outage). */
+    healthy?: boolean;
+    /** Who is down (OUTAGE only). */
+    cause?: ServerStatusCause;
+}
+
 /** Failure must persist this long before the banner appears. */
 export const SERVER_SHOW_AFTER_MS = 3000;
 /** Time since the first failure after which severity escalates to danger. */
@@ -64,45 +96,49 @@ export const SERVER_DANGER_AFTER_MS = 60000;
 /** How long "Back online." stays visible. */
 export const SERVER_RECOVERED_MS = 3000;
 
-const IDLE = Object.freeze({ phase: "idle", severity: null, visible: false, outage: false, cause: null });
-const NO_EPISODE = Object.freeze({ id: 0, firstAt: 0, recoveredAt: 0 });
+const IDLE: ServerStatusSnapshot = Object.freeze({ phase: "idle", severity: null, visible: false, outage: false, cause: null });
+const NO_EPISODE: ServerEpisode = Object.freeze({ id: 0, firstAt: 0, recoveredAt: 0 });
 
-/** @type {{phase:string, severity:string|null, visible:boolean, outage:boolean}} */
-let snapshot = IDLE;
-let phase = "idle";
+let snapshot: ServerStatusSnapshot = IDLE;
+let phase: ServerStatusPhase = "idle";
 let danger = false;
 let firstAt = 0;
 let lastShutdownAt = 0;
 let strict = false;
-/** @type {"server"|"database"|null} WHO is down while restarting/unavailable (null while restarting). */
-let cause = null;
+/** WHO is down while restarting/unavailable (null while restarting). */
+let cause: ServerStatusCause | null = null;
 /** Monotonic across resets so consumers can tell one episode from the next. */
 let episodeSeq = 0;
-/** @type {Readonly<{id:number, firstAt:number, recoveredAt:number}>} Last (or current) episode's times. */
-let episode = NO_EPISODE;
+/** Last (or current) episode's times. */
+let episode: ServerEpisode = NO_EPISODE;
 
-let showTimer = null;
-let dangerTimer = null;
-let recoveredTimer = null;
+type TimerHandle = ReturnType<typeof setTimeout>;
+let showTimer: TimerHandle | null = null;
+let dangerTimer: TimerHandle | null = null;
+let recoveredTimer: TimerHandle | null = null;
 
-const listeners = new Set();
-const recoveredListeners = new Set();
+const listeners = new Set<() => void>();
+const recoveredListeners = new Set<() => void>();
 
-function clearTimers() {
-    clearTimeout(showTimer);
-    clearTimeout(dangerTimer);
-    clearTimeout(recoveredTimer);
+function clearTimer(handle: TimerHandle | null): void {
+    if (handle !== null) clearTimeout(handle);
+}
+
+function clearTimers(): void {
+    clearTimer(showTimer);
+    clearTimer(dangerTimer);
+    clearTimer(recoveredTimer);
     showTimer = dangerTimer = recoveredTimer = null;
 }
 
-function computeSeverity() {
+function computeSeverity(): ServerStatusSeverity | null {
     if (phase === "restarting" || phase === "unavailable") return danger ? "danger" : "warning";
     if (phase === "recovered") return "success";
     return null;
 }
 
 /** Rebuilds the snapshot; replaces it (and notifies) only when something changed. */
-function commit() {
+function commit(): void {
     const severity = computeSeverity();
     const visible = phase === "restarting" || phase === "unavailable" || phase === "recovered";
     const outage = strict && (phase === "restarting" || phase === "unavailable");
@@ -112,8 +148,8 @@ function commit() {
     listeners.forEach((fn) => fn());
 }
 
-function armDangerTimer() {
-    clearTimeout(dangerTimer);
+function armDangerTimer(): void {
+    clearTimer(dangerTimer);
     const remaining = Math.max(0, firstAt + SERVER_DANGER_AFTER_MS - Date.now());
     dangerTimer = setTimeout(() => {
         dangerTimer = null;
@@ -124,12 +160,12 @@ function armDangerTimer() {
 }
 
 /** Starts a new episode record (firstAt is already set by the caller). */
-function beginEpisode() {
+function beginEpisode(): void {
     episodeSeq += 1;
     episode = Object.freeze({ id: episodeSeq, firstAt, recoveredAt: 0 });
 }
 
-function goIdle() {
+function goIdle(): void {
     clearTimers();
     phase = "idle";
     danger = false;
@@ -140,12 +176,12 @@ function goIdle() {
     commit();
 }
 
-function onShutdown() {
+function onShutdown(): void {
     lastShutdownAt = Date.now();
     if (phase === "restarting") return;
-    clearTimeout(showTimer);
+    clearTimer(showTimer);
     showTimer = null;
-    clearTimeout(recoveredTimer);
+    clearTimer(recoveredTimer);
     recoveredTimer = null;
     if (phase === "idle" || phase === "recovered") {
         firstAt = lastShutdownAt;
@@ -159,9 +195,9 @@ function onShutdown() {
     commit();
 }
 
-function onNetworkFailure() {
+function onNetworkFailure(): void {
     if (phase !== "idle" && phase !== "recovered") return;
-    clearTimeout(recoveredTimer);
+    clearTimer(recoveredTimer);
     recoveredTimer = null;
     phase = "pending";
     firstAt = Date.now();
@@ -182,7 +218,7 @@ function onNetworkFailure() {
  * @param {"server"|"database"} [wanted] Who is down. Omitted (the 523 page's seed): keep an already-known
  *        cause, else "server".
  */
-function onOutage(wanted) {
+function onOutage(wanted?: ServerStatusCause): void {
     if (phase === "unavailable" || phase === "restarting") {
         // Same episode: keep firstAt / danger / lastShutdownAt, just make it strict.
         const wasRestarting = phase === "restarting";
@@ -196,9 +232,9 @@ function onOutage(wanted) {
         return;
     }
     // idle | pending | recovered -> a fresh, strict, immediately visible outage
-    clearTimeout(showTimer);
+    clearTimer(showTimer);
     showTimer = null;
-    clearTimeout(recoveredTimer);
+    clearTimer(recoveredTimer);
     recoveredTimer = null;
     phase = "unavailable";
     firstAt = Date.now();
@@ -214,7 +250,7 @@ function onOutage(wanted) {
  * @param {number} [sentAt]   `Date.now()` when the request was sent.
  * @param {boolean} [healthy] The probe got HTTP 200. Required to leave a strict (outage) episode.
  */
-function onOk(sentAt, healthy) {
+function onOk(sentAt?: number, healthy?: boolean): void {
     if (phase === "idle" || phase === "recovered") return;
     if (typeof sentAt === "number" && sentAt < lastShutdownAt) return; // sent before the drain began
     if (strict && healthy !== true) return; // an outage recovers only on a real 200
@@ -245,7 +281,7 @@ function onOk(sentAt, healthy) {
  *        (OK only); `healthy` = the readiness probe answered HTTP 200 (OK only; required to end an outage).
  * @returns {void}
  */
-export function reportServerStatus(kind, { sentAt, healthy, cause: wantedCause } = {}) {
+export function reportServerStatus(kind: ServerStatusKind, { sentAt, healthy, cause: wantedCause }: ServerStatusMeta = {}): void {
     if (kind === SERVER_STATUS_KIND.SHUTDOWN) onShutdown();
     else if (kind === SERVER_STATUS_KIND.NETWORK_FAILURE) onNetworkFailure();
     else if (kind === SERVER_STATUS_KIND.OK) onOk(sentAt, healthy);
@@ -257,15 +293,17 @@ export function reportServerStatus(kind, { sentAt, healthy, cause: wantedCause }
  * @param {() => void} fn
  * @returns {() => void} Unsubscribe.
  */
-export function subscribeServerStatus(fn) {
+export function subscribeServerStatus(fn: () => void): () => void {
     listeners.add(fn);
-    return () => listeners.delete(fn);
+    return () => {
+        listeners.delete(fn);
+    };
 }
 
 /**
  * @returns {Readonly<{phase:"idle"|"pending"|"restarting"|"unavailable"|"recovered", severity:"warning"|"danger"|"success"|null, visible:boolean, outage:boolean, cause:"server"|"database"|null}>}
  */
-export function getServerStatusSnapshot() {
+export function getServerStatusSnapshot(): ServerStatusSnapshot {
     return snapshot;
 }
 
@@ -276,7 +314,7 @@ export function getServerStatusSnapshot() {
  *
  * @returns {Readonly<{id:number, firstAt:number, recoveredAt:number}>}
  */
-export function getServerEpisode() {
+export function getServerEpisode(): ServerEpisode {
     return episode;
 }
 
@@ -285,13 +323,15 @@ export function getServerEpisode() {
  * @param {() => void} fn
  * @returns {() => void} Unsubscribe.
  */
-export function onServerRecovered(fn) {
+export function onServerRecovered(fn: () => void): () => void {
     recoveredListeners.add(fn);
-    return () => recoveredListeners.delete(fn);
+    return () => {
+        recoveredListeners.delete(fn);
+    };
 }
 
 /** Test-only: restores the pristine idle state and drops every subscriber. */
-export function _resetServerStatusForTests() {
+export function _resetServerStatusForTests(): void {
     clearTimers();
     phase = "idle";
     danger = false;

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * HttpClient — Axios instance with automatic CSRF injection and request traceability.
  *
@@ -20,7 +19,7 @@
  */
 
 import { currentAppPath, hardReplace } from "@/lib/navigation/hard";
-import axios, { type AxiosRequestConfig, type AxiosResponse } from "axios";
+import axios, { type AxiosError, type AxiosInstance, type AxiosRequestConfig, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
 import { API_BASE_URL as BASE_URL } from "@/config/apiBase";
 import { returnToFor } from "@/utils/returnTo";
 import { SERVER_SHUTTING_DOWN_TYPE, resolveStatusHandling } from "@/constants/httpStatus";
@@ -28,7 +27,26 @@ import { SHED_RETRY_MAX, extractRetryAfter, isShedRetryable, shedRetryDelayMs, s
 import { SERVER_STATUS_KIND, reportServerStatus } from "@/utils/serverStatus";
 import { stashErrorPagePayload } from "@/utils/storage";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
-import CsrfMiddleware from "@/lib/security/CsrfMiddleware";
+import CsrfMiddleware, { type CsrfFetchError } from "@/lib/security/CsrfMiddleware";
+import type { ApiErrorEnvelope } from "@/types/api";
+import type { UserDisplay } from "@/types/auth";
+
+declare module "axios" {
+    /** Internal bookkeeping flags HttpClient (and the readiness probe) attach to a request. */
+    interface AxiosRequestConfig {
+        /** `Date.now()` when the request was sent — stops a stale OK clearing the "restarting" banner. */
+        _sentAt?: number;
+        /** Readiness probe: no report, no retry, no takeover. */
+        _serverStatusProbe?: boolean;
+        /** Number of load-shed retries already spent. */
+        _shedRetry?: number;
+        /** True once the single CSRF refresh-and-retry has been used. */
+        _retry?: boolean;
+    }
+}
+
+/** An Axios error after the response interceptor attached the server request id. */
+export type HttpClientError = AxiosError<Partial<ApiErrorEnvelope> & { code?: number | string; requiresRefresh?: boolean }> & { requestId?: string | null };
 
 // CSRF is not required for these endpoints (they ARE the CSRF endpoints)
 const CSRF_EXEMPT = ["csrf/token", "csrf/refresh", "csrf/status"];
@@ -61,6 +79,8 @@ const CHANGE_PASSWORD_ROUTE = "/auth/change-password";
 const SHED_RETRY_METHODS = ["get", "head", "options"];
 
 class HttpClient {
+    private readonly _client: AxiosInstance;
+
     constructor() {
         this._client = axios.create({
             baseURL: BASE_URL,
@@ -100,7 +120,7 @@ class HttpClient {
      * @param {string} url Destination path.
      * @returns {void}
      */
-    _navigate(url) {
+    _navigate(url: string): void {
         hardReplace(url);
     }
 
@@ -108,7 +128,7 @@ class HttpClient {
      * Path + search of the current page, or null when the user is already on an error route.
      * @returns {string|null}
      */
-    _currentReturnTo() {
+    _currentReturnTo(): string | null {
         return returnToFor(currentAppPath(), window.location.search);
     }
 
@@ -117,13 +137,13 @@ class HttpClient {
      * @param {string} route Root-relative takeover route.
      * @returns {boolean}
      */
-    _isOnRoute(route) {
+    _isOnRoute(route: string): boolean {
         const pathname = currentAppPath();
         return pathname === route || pathname.startsWith(`${route}/`);
     }
 
     /** @param {string|number|null|undefined} header Raw Retry-After. @returns {number} ms (see `shedRetryDelayMs`). */
-    _shedRetryDelayMs(header) {
+    _shedRetryDelayMs(header: string | number | null | undefined): number {
         return shedRetryDelayMs(header);
     }
 
@@ -135,13 +155,13 @@ class HttpClient {
      * @param {object} config Axios request config (reads `signal`).
      * @returns {Promise<void>}
      */
-    _waitUnlessAborted(ms, config) {
-        return sleepUnlessAborted(ms, config?.signal, () => new axios.CanceledError("canceled", config));
+    _waitUnlessAborted(ms: number, config: AxiosRequestConfig): Promise<void> {
+        return sleepUnlessAborted(ms, config?.signal, () => new axios.CanceledError("canceled", config as InternalAxiosRequestConfig));
     }
 
     // ─── Setup ────────────────────────────────────────────────────────────────
 
-    async _initCsrf() {
+    async _initCsrf(): Promise<void> {
         try {
             await CsrfMiddleware.initialize();
         } catch {
@@ -149,9 +169,9 @@ class HttpClient {
         }
     }
 
-    _setupRequestInterceptor() {
+    _setupRequestInterceptor(): void {
         this._client.interceptors.request.use(
-            async (config) => {
+            async (config: InternalAxiosRequestConfig): Promise<InternalAxiosRequestConfig> => {
                 // Send time, so an OK that left the server BEFORE a drain began
                 // cannot clear the "restarting" banner (see utils/serverStatus).
                 config._sentAt = Date.now();
@@ -163,13 +183,13 @@ class HttpClient {
 
                 const isExemptAuth = TRACEABILITY_EXEMPT.some((p) => config.url?.includes(p));
                 const isExemptCsrf = CSRF_EXEMPT.some((p) => config.url?.includes(p));
-                const isMutating = ["POST", "PUT", "DELETE", "PATCH"].includes(config.method?.toUpperCase());
+                const isMutating = ["POST", "PUT", "DELETE", "PATCH"].includes(config.method?.toUpperCase() ?? "");
 
                 // Client identity for server traceability
                 if (!isExemptAuth) {
-                    const userDisplay = AuthMiddleware.getLocalStorage("user_display");
+                    const userDisplay = AuthMiddleware.getLocalStorage<UserDisplay>("user_display");
                     const displayName = [userDisplay?.firstName, userDisplay?.lastName].filter(Boolean).join(" ") || userDisplay?.userId;
-                    config.headers["X-Client-Username"] = displayName ? `${displayName}@${userDisplay.userId}` : "anonymous@unknown";
+                    config.headers["X-Client-Username"] = displayName ? `${displayName}@${userDisplay?.userId}` : "anonymous@unknown";
                 }
 
                 // CSRF header
@@ -178,24 +198,24 @@ class HttpClient {
                         const csrfToken = await CsrfMiddleware.ensureTokenReady();
                         if (!csrfToken) throw new Error("No CSRF token available");
                         config.headers["x-csrf-token"] = csrfToken;
-                    } catch (csrfErr) {
+                    } catch (csrfErr: unknown) {
                         // The token fetch is the first thing a save touches: if the server is
                         // unreachable it fails here, before Axios sends anything, so the response
                         // interceptor never sees it. Same rule as below: network failure only.
-                        if (csrfErr?.networkFailure === true) reportServerStatus(SERVER_STATUS_KIND.NETWORK_FAILURE);
+                        if ((csrfErr as CsrfFetchError | null)?.networkFailure === true) reportServerStatus(SERVER_STATUS_KIND.NETWORK_FAILURE);
                         return Promise.reject(new Error("CSRF token required but unavailable"));
                     }
                 }
 
                 return config;
             },
-            (error) => Promise.reject(error),
+            (error: unknown) => Promise.reject(error),
         );
     }
 
-    _setupResponseInterceptor() {
+    _setupResponseInterceptor(): void {
         this._client.interceptors.response.use(
-            (response) => {
+            (response: AxiosResponse<Partial<ApiErrorEnvelope> | undefined>) => {
                 if (response.config?._serverStatusProbe) return response;
                 if (response.status === 503 && response.data?.error?.type === SERVER_SHUTTING_DOWN_TYPE) {
                     reportServerStatus(SERVER_STATUS_KIND.SHUTDOWN);
@@ -204,7 +224,7 @@ class HttpClient {
                 }
                 return response;
             },
-            async (error) => {
+            async (error: HttpClientError) => {
                 // The readiness probe owns its own outcome: no report, no retry,
                 // no takeover, no feedback loop into the banner it drives.
                 if (error.config?._serverStatusProbe) return Promise.reject(error);
@@ -230,7 +250,7 @@ class HttpClient {
                     reportServerStatus(SERVER_STATUS_KIND.NETWORK_FAILURE);
                 } else if (status === 503 && errType === SERVER_SHUTTING_DOWN_TYPE) {
                     reportServerStatus(SERVER_STATUS_KIND.SHUTDOWN);
-                } else if (status < 500) {
+                } else if (status !== undefined && status < 500) {
                     reportServerStatus(SERVER_STATUS_KIND.OK, { sentAt: originalRequest?._sentAt });
                 }
 
@@ -244,7 +264,7 @@ class HttpClient {
                 if (
                     isShedRetryable(status, errType) &&
                     originalRequest &&
-                    SHED_RETRY_METHODS.includes(originalRequest.method?.toLowerCase()) &&
+                    SHED_RETRY_METHODS.includes(originalRequest.method?.toLowerCase() ?? "") &&
                     (originalRequest._shedRetry ?? 0) < SHED_RETRY_MAX
                 ) {
                     originalRequest._shedRetry = (originalRequest._shedRetry ?? 0) + 1;
@@ -287,7 +307,7 @@ class HttpClient {
                     // 523 page with the database down every boot request (e.g. VersionProvider's uncached
                     // changelog read) answers 503 again — a reload loop that never lets the page's own
                     // probe loop run. Stay put, keep the page's hand-off payload, let the caller see it.
-                    if (this._isOnRoute(plan.route)) return Promise.reject(error);
+                    if (plan.route && this._isOnRoute(plan.route)) return Promise.reject(error);
                     // Carry the server's own words across the hard navigation.
                     // `window.location.replace` is a full document load, so
                     // router state does not survive it — without this hand-off
@@ -309,7 +329,7 @@ class HttpClient {
                         // point the way back at the error page). The reader re-validates (CWE-601).
                         returnTo: this._currentReturnTo(),
                     });
-                    this._navigate(plan.route);
+                    if (plan.route) this._navigate(plan.route);
                     return Promise.reject(error);
                 }
 
@@ -333,12 +353,12 @@ class HttpClient {
                     return Promise.reject(error);
                 }
 
-                const isCsrfError = status === 403 && errorCode && CSRF_ERROR_CODES.includes(errorCode);
+                const isCsrfError = status === 403 && errorCode && CSRF_ERROR_CODES.includes(String(errorCode));
 
-                const isMutating = ["post", "put", "delete", "patch"].includes(originalRequest?.method?.toLowerCase());
+                const isMutating = ["post", "put", "delete", "patch"].includes(originalRequest?.method?.toLowerCase() ?? "");
 
                 // Retry once on CSRF errors
-                if ((isCsrfError || requiresRefresh) && isMutating && !originalRequest._retry) {
+                if ((isCsrfError || requiresRefresh) && isMutating && originalRequest && !originalRequest._retry) {
                     originalRequest._retry = true;
                     try {
                         const newToken = await CsrfMiddleware.forceRefresh();
@@ -379,7 +399,7 @@ class HttpClient {
     }
 
     /** Direct access to the Axios instance for edge cases */
-    get axios() {
+    get axios(): AxiosInstance {
         return this._client;
     }
 }

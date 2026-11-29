@@ -44,7 +44,7 @@ legacy file that already passed strict unchanged.
 
 ### src/assets
 
-- [ ] `src/assets/styles/pre-set-styles.ts`
+- [x] `src/assets/styles/pre-set-styles.ts`
 
 ### src/components
 
@@ -170,19 +170,19 @@ legacy file that already passed strict unchanged.
 
 ### src/config
 
-- [ ] `src/config/appVersion.ts`
+- [x] `src/config/appVersion.ts`
 
 ### src/constants
 
-- [ ] `src/constants/currencies.ts`
-- [ ] `src/constants/httpStatus.ts`
+- [x] `src/constants/currencies.ts`
+- [x] `src/constants/httpStatus.ts`
 
 ### src/contexts
 
-- [ ] `src/contexts/layout/LayoutContext.tsx`
-- [ ] `src/contexts/security/CsrfContext.tsx`
-- [ ] `src/contexts/theme/ThemeContext.tsx`
-- [ ] `src/contexts/version/VersionContext.tsx`
+- [x] `src/contexts/layout/LayoutContext.tsx`
+- [x] `src/contexts/security/CsrfContext.tsx`
+- [x] `src/contexts/theme/ThemeContext.tsx`
+- [x] `src/contexts/version/VersionContext.tsx`
 
 ### src/features
 
@@ -299,35 +299,35 @@ legacy file that already passed strict unchanged.
 
 ### src/hooks
 
-- [ ] `src/hooks/useDebounce.ts`
-- [ ] `src/hooks/useDocumentTitle.ts`
-- [ ] `src/hooks/useExportAccess.ts`
-- [ ] `src/hooks/useLiveStream.ts`
-- [ ] `src/hooks/usePagination.ts`
-- [ ] `src/hooks/useRequest.ts`
-- [ ] `src/hooks/useScrollportHeightVar.ts`
-- [ ] `src/hooks/useSessionWarning.ts`
+- [x] `src/hooks/useDebounce.ts`
+- [x] `src/hooks/useDocumentTitle.ts`
+- [x] `src/hooks/useExportAccess.ts`
+- [x] `src/hooks/useLiveStream.ts`
+- [x] `src/hooks/usePagination.ts`
+- [x] `src/hooks/useRequest.ts`
+- [x] `src/hooks/useScrollportHeightVar.ts`
+- [x] `src/hooks/useSessionWarning.ts`
 
 ### src/lib
 
-- [ ] `src/lib/http/HttpClient.ts`
-- [ ] `src/lib/security/CsrfMiddleware.ts`
+- [x] `src/lib/http/HttpClient.ts`
+- [x] `src/lib/security/CsrfMiddleware.ts`
 
 ### src/utils
 
-- [ ] `src/utils/clientLogger.ts`
-- [ ] `src/utils/clipboard.ts`
-- [ ] `src/utils/emailDeliveryFailure.ts`
-- [ ] `src/utils/excelUtils.ts`
-- [ ] `src/utils/formatters.ts`
-- [ ] `src/utils/frontendMetrics.ts`
-- [ ] `src/utils/pagination.ts`
-- [ ] `src/utils/returnTo.ts`
-- [ ] `src/utils/serverStatus.ts`
-- [ ] `src/utils/smartHome.ts`
-- [ ] `src/utils/storage.ts`
-- [ ] `src/utils/validators.ts`
-- [ ] `src/utils/webVitals.ts`
+- [x] `src/utils/clientLogger.ts`
+- [x] `src/utils/clipboard.ts`
+- [x] `src/utils/emailDeliveryFailure.ts`
+- [x] `src/utils/excelUtils.ts`
+- [x] `src/utils/formatters.ts`
+- [x] `src/utils/frontendMetrics.ts`
+- [x] `src/utils/pagination.ts`
+- [x] `src/utils/returnTo.ts`
+- [x] `src/utils/serverStatus.ts`
+- [x] `src/utils/smartHome.ts`
+- [x] `src/utils/storage.ts`
+- [x] `src/utils/validators.ts`
+- [x] `src/utils/webVitals.ts`
 
 ### src/views
 

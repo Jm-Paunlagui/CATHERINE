@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Web Vitals collection using the browser's native PerformanceObserver API.
  * No npm packages — uses only platform APIs available in all modern browsers.
@@ -22,7 +21,39 @@
 
 // ─── Threshold maps ───────────────────────────────────────────────────────────
 
-const THRESHOLDS = {
+/** `[goodLimit, poorThreshold]` pair. */
+type Threshold = readonly [number, number];
+
+/** Rating bucket of a measured vital. */
+export type WebVitalRating = "good" | "needs-improvement" | "poor";
+
+/** One reported Core Web Vital. */
+export interface WebVitalMetric {
+  name: "LCP" | "CLS" | "FID" | "INP";
+  value: number;
+  rating: WebVitalRating;
+}
+
+/** Callback invoked once per finished metric. */
+export type WebVitalCallback = (metric: WebVitalMetric) => void;
+
+/** `layout-shift` entry (not in lib.dom). */
+interface LayoutShiftEntry extends PerformanceEntry {
+  value: number;
+  hadRecentInput: boolean;
+}
+
+/** `first-input` entry (not in lib.dom). */
+interface FirstInputEntry extends PerformanceEntry {
+  processingStart: number;
+}
+
+/** `event` timing entry with interaction id (not in lib.dom). */
+interface EventTimingEntry extends PerformanceEntry {
+  interactionId?: number;
+}
+
+const THRESHOLDS: Readonly<Record<"LCP" | "CLS" | "FID" | "INP", Threshold>> = {
   LCP: [2500, 4000],
   CLS: [0.1, 0.25],
   FID: [100, 300],
@@ -36,7 +67,7 @@ const THRESHOLDS = {
  * @param {[number, number]} thresholds - [good_limit, poor_threshold]
  * @returns {"good"|"needs-improvement"|"poor"}
  */
-function rate(value, [goodLimit, poorThreshold]) {
+function rate(value: number, [goodLimit, poorThreshold]: Threshold): WebVitalRating {
   if (value < goodLimit) return "good";
   if (value < poorThreshold) return "needs-improvement";
   return "poor";
@@ -61,7 +92,7 @@ function rate(value, [goodLimit, poorThreshold]) {
  *   console.log(name, value, rating);
  * });
  */
-export function initWebVitals(onMetric) {
+export function initWebVitals(onMetric: WebVitalCallback): void {
   if (typeof PerformanceObserver === "undefined") return;
 
   // ── LCP ────────────────────────────────────────────────────────────────────
@@ -103,12 +134,12 @@ export function initWebVitals(onMetric) {
   try {
     let clsScore = 0;
     let sessionValue = 0;
-    let sessionEntries = [];
+    let sessionEntries: LayoutShiftEntry[] = [];
     const GAP_MS = 1000;
     const MAX_SESSION_MS = 5000;
 
     const clsObs = new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
+      for (const entry of list.getEntries() as LayoutShiftEntry[]) {
         // Only count shifts without recent user input (hadRecentInput === false)
         if (entry.hadRecentInput) continue;
 
@@ -117,6 +148,8 @@ export function initWebVitals(onMetric) {
 
         if (
           sessionValue &&
+          firstEntry &&
+          lastEntry &&
           entry.startTime - lastEntry.startTime < GAP_MS &&
           entry.startTime - firstEntry.startTime < MAX_SESSION_MS
         ) {
@@ -150,7 +183,7 @@ export function initWebVitals(onMetric) {
   // Fires at most once per page.
   try {
     const fidObs = new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
+      for (const entry of list.getEntries() as FirstInputEntry[]) {
         const delay = entry.processingStart - entry.startTime;
         onMetric({ name: "FID", value: Math.round(delay), rating: rate(delay, THRESHOLDS.FID) });
         fidObs.disconnect();
@@ -170,13 +203,14 @@ export function initWebVitals(onMetric) {
     let worstDuration = 0;
 
     const inpObs = new PerformanceObserver((list) => {
-      for (const entry of list.getEntries()) {
+      for (const entry of list.getEntries() as EventTimingEntry[]) {
         if (!entry.interactionId) continue; // skip non-interaction events
         const dur = entry.duration;
         if (dur > worstDuration) worstDuration = dur;
       }
     });
-    inpObs.observe({ type: "event", buffered: true, durationThreshold: 16 });
+    // durationThreshold is valid for `event` timing but missing from lib.dom's PerformanceObserverInit.
+    inpObs.observe({ type: "event", buffered: true, durationThreshold: 16 } as PerformanceObserverInit);
 
     document.addEventListener("visibilitychange", () => {
       if (document.visibilityState === "hidden" && worstDuration > 0) {

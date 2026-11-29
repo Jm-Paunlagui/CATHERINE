@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview In-memory frontend metrics buffer with automatic flush to the backend.
  *
@@ -34,13 +33,40 @@ const RETRY_DELAY_MS = 5_000;
 // ─── Internal state ───────────────────────────────────────────────────────────
 
 /** @type {Array<object>} Buffered events pending flush */
-let _buffer = [];
+/** Rating attached to a web vital. */
+export type VitalRating = "good" | "needs-improvement" | "poor";
+
+/** A buffered web-vital event. */
+export interface VitalEvent {
+  type: "vital";
+  name: string;
+  value: number;
+  rating: VitalRating | string;
+  ts: string;
+}
+
+/** A buffered client-error event. */
+export interface ErrorEvent {
+  type: "error";
+  message: string;
+  stack: string;
+  context: Record<string, unknown>;
+  ts: string;
+}
+
+/** Any event shipped to `POST /metrics/frontend`. */
+export type MetricEvent = VitalEvent | ErrorEvent;
+
+/** Error-like input accepted by `recordError`. */
+export type RecordableError = Error | string | { message?: string; stack?: string } | null | undefined;
+
+let _buffer: MetricEvent[] = [];
 
 /** @type {string} Base API URL — set via init() */
 let _apiBase = "";
 
 /** @type {ReturnType<typeof setInterval>|null} Auto-flush timer handle */
-let _intervalHandle = null;
+let _intervalHandle: ReturnType<typeof setInterval> | null = null;
 
 /** @type {boolean} Whether a flush is currently in flight */
 let _flushing = false;
@@ -56,7 +82,7 @@ let _listenersRegistered = false;
 /**
  * Cap the buffer at MAX_BUFFER_SIZE by dropping the oldest entries.
  */
-function _capBuffer() {
+function _capBuffer(): void {
   if (_buffer.length > MAX_BUFFER_SIZE) {
     _buffer = _buffer.slice(_buffer.length - MAX_BUFFER_SIZE);
   }
@@ -70,7 +96,7 @@ function _capBuffer() {
  * @param {Array<object>} events - Events to POST
  * @returns {Promise<void>}
  */
-async function _send(events) {
+async function _send(events: MetricEvent[]): Promise<void> {
   if (events.length === 0) return;
 
   if (!_apiBase) {
@@ -113,7 +139,7 @@ async function _send(events) {
  *
  * @param {Array<object>} events
  */
-function _scheduleRetry(events) {
+function _scheduleRetry(events: MetricEvent[]): void {
   setTimeout(async () => {
     if (!_apiBase) return;
     try {
@@ -160,7 +186,7 @@ export const frontendMetrics = {
    *
    * @param {string} apiBase - Full base URL of the API (e.g. "https://api.example.com/api/v1")
    */
-  init(apiBase) {
+  init(apiBase?: string | null): void {
     _apiBase = (apiBase || "").replace(/\/$/, "");
 
     if (_intervalHandle) {
@@ -172,7 +198,8 @@ export const frontendMetrics = {
     }, AUTO_FLUSH_INTERVAL_MS);
 
     // Unref if in a Node.js-like environment (test runs)
-    if (_intervalHandle?.unref) _intervalHandle.unref();
+    // Node timers expose unref(); browser timers are numbers. Optional call keeps both safe.
+    (_intervalHandle as { unref?: () => void } | null)?.unref?.();
 
     // Flush on page unload (best-effort — keepalive helps here).
     // Registered ONCE across the lifetime of the module — unlike the
@@ -197,7 +224,7 @@ export const frontendMetrics = {
    * @param {number} value
    * @param {"good"|"needs-improvement"|"poor"} rating
    */
-  recordVital(name, value, rating) {
+  recordVital(name: string, value: number, rating: VitalRating | string): void {
     _capBuffer();
     _buffer.push({
       type: "vital",
@@ -222,7 +249,7 @@ export const frontendMetrics = {
    * @param {Error|string} error   - Error object or message string
    * @param {object} [context={}]  - Additional context (page, component, etc.)
    */
-  recordError(error, context = {}) {
+  recordError(error: RecordableError, context: Record<string, unknown> = {}): void {
     _capBuffer();
 
     const message =
@@ -264,7 +291,7 @@ export const frontendMetrics = {
    *
    * @returns {Promise<void>}
    */
-  async flush() {
+  async flush(): Promise<void> {
     if (_flushing || _buffer.length === 0) return;
 
     _flushing = true;

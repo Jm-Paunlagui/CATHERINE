@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * appVersion.js — Single source of truth for the application version & release stage.
  *
@@ -26,7 +25,21 @@
 // `variant` maps to a Badge colour; `dot` shows an animated pulse to signal an
 // in-progress (non-production) build; `short` is for tight/collapsed spaces.
 
-export const STAGE_META = {
+export type StageId = "dev" | "alpha" | "beta" | "rc" | "stable";
+
+/** Badge colour variant used for a stage. */
+export type StageVariant = "purple" | "red" | "amber" | "blue" | "green";
+
+export interface StageMeta {
+    id: StageId;
+    label: string;
+    short: string;
+    variant: StageVariant;
+    dot: boolean;
+    order: number;
+}
+
+export const STAGE_META: Readonly<Record<StageId, StageMeta>> = {
     dev: { id: "dev", label: "Developer Preview", short: "DEV", variant: "purple", dot: true, order: 0 },
     alpha: { id: "alpha", label: "Alpha", short: "α", variant: "red", dot: true, order: 1 },
     beta: { id: "beta", label: "Beta", short: "β", variant: "amber", dot: true, order: 2 },
@@ -34,10 +47,14 @@ export const STAGE_META = {
     stable: { id: "stable", label: "Stable", short: "", variant: "green", dot: false, order: 4 },
 };
 
-export const STAGE_IDS = Object.keys(STAGE_META);
+export const STAGE_IDS = Object.keys(STAGE_META) as StageId[];
 
-const PROD_FALLBACK_STAGE = "stable";
-const DEV_FALLBACK_STAGE = "dev";
+function isStageId(value: string): value is StageId {
+    return Object.prototype.hasOwnProperty.call(STAGE_META, value);
+}
+
+const PROD_FALLBACK_STAGE: StageId = "stable";
+const DEV_FALLBACK_STAGE: StageId = "dev";
 
 /**
  * Detects a release stage from a semver string's pre-release tag.
@@ -51,7 +68,7 @@ const DEV_FALLBACK_STAGE = "dev";
  * @param {string} version
  * @returns {("dev"|"alpha"|"beta"|"rc"|null)} the inferred stage, or null when none.
  */
-export function parseStageFromVersion(version) {
+export function parseStageFromVersion(version: string | null | undefined): Exclude<StageId, "stable"> | null {
     if (!version || typeof version !== "string") return null;
     const dash = version.indexOf("-");
     if (dash === -1) return null;
@@ -71,9 +88,9 @@ export function parseStageFromVersion(version) {
  * @param {boolean} [isProd]  - whether this is a production build
  * @returns {string} a valid key of STAGE_META
  */
-export function resolveStage(version, explicit, isProd) {
+export function resolveStage(version: string, explicit?: string, isProd?: boolean): StageId {
     const override = (explicit ?? "").trim().toLowerCase();
-    if (override && STAGE_META[override]) return override;
+    if (override && isStageId(override)) return override;
 
     const inferred = parseStageFromVersion(version);
     if (inferred) return inferred;

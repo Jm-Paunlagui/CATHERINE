@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useDebounce.js — Production-grade debounce hook.
  *
@@ -34,7 +33,29 @@ import { useCallback, useEffect, useRef, useState } from "react";
  * @returns {{ value, cancel, flush, isPending }}
  *          Also returns the debounced value directly when destructured as a primitive.
  */
-export function useDebounce(value, delay = 300, options = {}) {
+/** Options for {@link useDebounce}. */
+export interface UseDebounceOptions {
+    /** Apply the first change immediately. */
+    leading?: boolean;
+    /** Force-flush after this many ms even while changes keep arriving. */
+    maxWait?: number;
+}
+
+/** Return value of {@link useDebounce}. */
+export interface UseDebounceResult<T> {
+    value: T;
+    cancel: () => void;
+    flush: () => void;
+    isPending: boolean;
+}
+
+type TimerHandle = ReturnType<typeof setTimeout>;
+
+function clearTimer(handle: TimerHandle | null): void {
+    if (handle !== null) clearTimeout(handle);
+}
+
+export function useDebounce<T>(value: T, delay: number = 300, options: UseDebounceOptions = {}): UseDebounceResult<T> {
     const { leading = false, maxWait } = options;
 
     const [debounced, setDebounced] = useState(value);
@@ -42,8 +63,8 @@ export function useDebounce(value, delay = 300, options = {}) {
 
     // Refs keep the latest values accessible inside timeouts without stale closures
     const pendingValue = useRef(value);
-    const timer = useRef(null);
-    const maxWaitTimer = useRef(null);
+    const timer = useRef<TimerHandle | null>(null);
+    const maxWaitTimer = useRef<TimerHandle | null>(null);
     const leadingFired = useRef(false);
     const isMounted = useRef(true);
 
@@ -54,12 +75,12 @@ export function useDebounce(value, delay = 300, options = {}) {
             // True unmount only (deps: []) — the per-value effect below must NOT
             // clear maxWaitTimer on every keystroke (see its own cleanup comment),
             // so final teardown of both timers happens here instead.
-            clearTimeout(timer.current);
-            clearTimeout(maxWaitTimer.current);
+            clearTimer(timer.current);
+            clearTimer(maxWaitTimer.current);
         };
     }, []);
 
-    const applyValue = useCallback((v, resetLeading = false) => {
+    const applyValue = useCallback((v: T, resetLeading: boolean = false) => {
         if (!isMounted.current) return;
         setDebounced(v);
         setIsPending(false);
@@ -67,8 +88,8 @@ export function useDebounce(value, delay = 300, options = {}) {
     }, []);
 
     const cancel = useCallback(() => {
-        clearTimeout(timer.current);
-        clearTimeout(maxWaitTimer.current);
+        clearTimer(timer.current);
+        clearTimer(maxWaitTimer.current);
         timer.current = null;
         maxWaitTimer.current = null;
         if (isMounted.current) setIsPending(false);
@@ -77,8 +98,8 @@ export function useDebounce(value, delay = 300, options = {}) {
 
     const flush = useCallback(() => {
         if (timer.current) {
-            clearTimeout(timer.current);
-            clearTimeout(maxWaitTimer.current);
+            clearTimer(timer.current);
+            clearTimer(maxWaitTimer.current);
             timer.current = null;
             maxWaitTimer.current = null;
             applyValue(pendingValue.current, true);
@@ -97,11 +118,11 @@ export function useDebounce(value, delay = 300, options = {}) {
         }
 
         // Clear existing timer
-        clearTimeout(timer.current);
+        clearTimer(timer.current);
 
         // Set debounce timer
         timer.current = setTimeout(() => {
-            clearTimeout(maxWaitTimer.current);
+            clearTimer(maxWaitTimer.current);
             maxWaitTimer.current = null;
             timer.current = null;
             applyValue(pendingValue.current, true);
@@ -110,7 +131,7 @@ export function useDebounce(value, delay = 300, options = {}) {
         // Set maxWait timer (only once per idle period)
         if (maxWait && !maxWaitTimer.current) {
             maxWaitTimer.current = setTimeout(() => {
-                clearTimeout(timer.current);
+                clearTimer(timer.current);
                 timer.current = null;
                 maxWaitTimer.current = null;
                 applyValue(pendingValue.current, true);
@@ -131,7 +152,7 @@ export function useDebounce(value, delay = 300, options = {}) {
             // (so a future burst can arm a fresh one) only when it actually
             // fires, when the trailing timer fires naturally, via cancel()/
             // flush(), or on true unmount (see the isMounted effect above).
-            clearTimeout(timer.current);
+            clearTimer(timer.current);
         };
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [value, delay, leading, maxWait]);

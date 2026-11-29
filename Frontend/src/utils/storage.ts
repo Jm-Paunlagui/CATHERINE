@@ -1,10 +1,9 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * storage.js — localStorage + sessionStorage wrappers.
  * SSR-safe, JSON-serialised, never throws.
  */
 
-function safe(fn) {
+function safe<T>(fn: () => T): T | null {
     try {
         return fn();
     } catch {
@@ -12,18 +11,27 @@ function safe(fn) {
     }
 }
 
-const local = {
-    get: (k) =>
+/** JSON key/value store backed by a Web Storage area. */
+export interface JsonStore {
+    /** Parsed value, or null when absent / unparsable / unavailable. Caller narrows `T`. */
+    get: <T = unknown>(k: string) => T | null;
+    set: (k: string, v: unknown) => void;
+    remove: (k: string) => void;
+    clear: () => void;
+}
+
+const local: JsonStore = {
+    get: <T = unknown>(k: string): T | null =>
         typeof window !== "undefined"
             ? safe(() => {
                   const r = localStorage.getItem(k);
-                  return r ? JSON.parse(r) : null;
+                  return r ? (JSON.parse(r) as T) : null;
               })
             : null,
-    set: (k, v) => {
+    set: (k: string, v: unknown) => {
         if (typeof window !== "undefined") safe(() => localStorage.setItem(k, JSON.stringify(v)));
     },
-    remove: (k) => {
+    remove: (k: string) => {
         if (typeof window !== "undefined") safe(() => localStorage.removeItem(k));
     },
     clear: () => {
@@ -31,18 +39,18 @@ const local = {
     },
 };
 
-const session = {
-    get: (k) =>
+const session: JsonStore = {
+    get: <T = unknown>(k: string): T | null =>
         typeof window !== "undefined"
             ? safe(() => {
                   const r = sessionStorage.getItem(k);
-                  return r ? JSON.parse(r) : null;
+                  return r ? (JSON.parse(r) as T) : null;
               })
             : null,
-    set: (k, v) => {
+    set: (k: string, v: unknown) => {
         if (typeof window !== "undefined") safe(() => sessionStorage.setItem(k, JSON.stringify(v)));
     },
-    remove: (k) => {
+    remove: (k: string) => {
         if (typeof window !== "undefined") safe(() => sessionStorage.removeItem(k));
     },
     clear: () => {
@@ -50,7 +58,7 @@ const session = {
     },
 };
 
-export const storage = { ...local, session };
+export const storage: JsonStore & { session: JsonStore } = { ...local, session };
 export default storage;
 
 /**
@@ -71,15 +79,23 @@ export default storage;
 export const ERROR_PAGE_PAYLOAD_KEY = "app.errorPage.payload";
 
 /**
- * @typedef {object} ErrorPagePayload
- * @property {number|null}        code       HTTP status the page is rendering for.
- * @property {string|null}        title      Server's `title` from the error envelope.
- * @property {string|null}        message    Server's `message` from the error envelope.
- * @property {string|null}        requestId  Correlation id, rendered click-to-copy.
- * @property {string|number|null} [retryAfter] 429 only — seconds to wait.
- * @property {string|null}        [returnTo]   Path + search the user was on at takeover time. A HINT only:
- *                                              always run through `sanitizeReturnTo` before use (CWE-601).
+ * Payload behind a full-page error screen.
+ * `returnTo` is a HINT only: always run through `sanitizeReturnTo` before use (CWE-601).
  */
+export interface ErrorPagePayload {
+    /** HTTP status the page is rendering for. */
+    code: number | null;
+    /** Server's `title` from the error envelope. */
+    title: string | null;
+    /** Server's `message` from the error envelope. */
+    message: string | null;
+    /** Correlation id, rendered click-to-copy. */
+    requestId: string | null;
+    /** 429 only — seconds to wait. */
+    retryAfter?: string | number | null;
+    /** Path + search the user was on at takeover time. */
+    returnTo?: string | null;
+}
 
 /**
  * Stores the payload behind a full-page error for the error screen to pick up.
@@ -89,7 +105,7 @@ export const ERROR_PAGE_PAYLOAD_KEY = "app.errorPage.payload";
  * @param {ErrorPagePayload} payload
  * @returns {void}
  */
-export function stashErrorPagePayload(payload) {
+export function stashErrorPagePayload(payload: ErrorPagePayload): void {
     session.set(ERROR_PAGE_PAYLOAD_KEY, payload);
 }
 
@@ -116,10 +132,10 @@ export function stashErrorPagePayload(payload) {
  *
  * @returns {ErrorPagePayload|null}
  */
-let _consumedPayload;
-export function consumeErrorPagePayload() {
+let _consumedPayload: ErrorPagePayload | null | undefined;
+export function consumeErrorPagePayload(): ErrorPagePayload | null {
     if (_consumedPayload !== undefined) return _consumedPayload;
-    const payload = session.get(ERROR_PAGE_PAYLOAD_KEY);
+    const payload = session.get<ErrorPagePayload>(ERROR_PAGE_PAYLOAD_KEY);
     if (payload) session.remove(ERROR_PAGE_PAYLOAD_KEY);
     _consumedPayload = payload ?? null;
     return _consumedPayload;
@@ -133,7 +149,7 @@ export function consumeErrorPagePayload() {
  *
  * @returns {void}
  */
-export function resetErrorPagePayloadCache() {
+export function resetErrorPagePayloadCache(): void {
     _consumedPayload = undefined;
 }
 
@@ -146,7 +162,7 @@ export function resetErrorPagePayloadCache() {
  * @param {ErrorPagePayload} payload
  * @returns {void}
  */
-export function handOffErrorPagePayload(payload) {
+export function handOffErrorPagePayload(payload: ErrorPagePayload): void {
     resetErrorPagePayloadCache();
     stashErrorPagePayload(payload);
 }

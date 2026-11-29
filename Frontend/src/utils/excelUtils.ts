@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * excelUtils.js — Shared ExcelJS helpers for browser-side workbook generation.
  *
@@ -68,6 +67,78 @@
 
 import ExcelJS from "exceljs";
 
+/** A parsed worksheet row: header text -> cell value ("" for an empty cell). */
+export type ExcelRowObject = Record<string, ExcelJS.CellValue>;
+
+/** A row handed to the sheet builders: field key -> any displayable value. */
+export type SheetRow = Record<string, unknown>;
+
+/** One precision warning raised by {@link parseExcelBufferSafe}. */
+export interface ExcelPrecisionWarning {
+    rowNumber: number;
+    column: string;
+    issue: string;
+}
+
+/** Result of {@link parseExcelBufferSafe}. */
+export interface ParsedExcelSafe {
+    rows: ExcelRowObject[];
+    warnings: ExcelPrecisionWarning[];
+}
+
+/** Options for text-safe sheet / CSV builders. */
+export interface TextSafeOptions {
+    /** Columns kept as text (credential / long-digit columns). */
+    textColumns?: readonly string[];
+    /** Character widths per column. */
+    colWidths?: readonly number[];
+}
+
+/** Options for {@link buildSimpleSheetWithHeader}. */
+export interface HeaderSheetOptions {
+    /** Human headers printed instead of the raw keys. */
+    labels?: readonly string[];
+    /** Keys formatted as money (stay real numbers). */
+    moneyKeys?: readonly string[];
+}
+
+/** Arguments of {@link exportRowsToFile}. */
+export interface ExportRowsArgs {
+    format: "csv" | "xlsx" | string;
+    header: readonly string[];
+    rows: readonly SheetRow[];
+    filenameBase: string;
+    sheetName?: string;
+    textColumns?: readonly string[];
+    colWidths?: readonly number[];
+}
+
+/** True for an ExcelJS rich-text cell (`{ richText: [...] }`). */
+function isRichText(value: ExcelJS.CellValue): value is ExcelJS.CellRichTextValue {
+    return typeof value === "object" && value !== null && !(value instanceof Date) && Boolean((value as { richText?: unknown }).richText);
+}
+
+/** Joins a rich-text cell's runs into plain text. */
+function richTextToString(value: ExcelJS.CellRichTextValue): string {
+    return value.richText.map((r) => r.text).join("");
+}
+
+/** `row.values` as an array (ExcelJS types it as array | keyed object; for a real row it is an array). */
+function rowValues(row: ExcelJS.Row): ExcelJS.CellValue[] {
+    return row.values as ExcelJS.CellValue[];
+}
+
+/** Builds header names from row 1, synthesising `Column_N` for blank cells. */
+function headersFromRow(row: ExcelJS.Row): string[] {
+    const raw = rowValues(row);
+    const headers: string[] = [];
+    for (let i = 1; i < raw.length; i++) {
+        const cell = raw[i];
+        headers[i - 1] = cell != null ? String(cell).trim() : `Column_${i}`;
+    }
+    return headers;
+}
+
 // ── Parsing helpers ────────────────────────────────────────────────────────────
 
 /**
@@ -79,15 +150,15 @@ import ExcelJS from "exceljs";
  * @param {ArrayBuffer} buffer - Raw file bytes from FileReader.onload
  * @returns {Promise<Array<object>>} Parsed rows (first row used as headers)
  */
-export async function parseExcelBuffer(buffer) {
+export async function parseExcelBuffer(buffer: ExcelJS.Buffer | ArrayBuffer): Promise<ExcelRowObject[]> {
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer);
+    await wb.xlsx.load(buffer as ExcelJS.Buffer);
 
     const ws = wb.worksheets[0];
     if (!ws) return [];
 
-    const rows = [];
-    let headers = [];
+    const rows: ExcelRowObject[] = [];
+    let headers: string[] = [];
 
     ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
         if (rowNumber === 1) {
@@ -101,15 +172,12 @@ export async function parseExcelBuffer(buffer) {
             // a plain for-loop always visits every index, hole or not — fixes
             // this. A blank header cell now gets a synthesized
             // `Column_N` (1-based) key instead of silently disappearing.
-            const raw = row.values;
-            headers = [];
-            for (let i = 1; i < raw.length; i++) {
-                headers[i - 1] = raw[i] != null ? String(raw[i]).trim() : `Column_${i}`;
-            }
+            headers = headersFromRow(row);
         } else {
-            const obj = {};
+            const obj: ExcelRowObject = {};
             for (let i = 0; i < headers.length; i++) {
                 const h = headers[i];
+                if (h === undefined) continue;
                 const cell = row.getCell(i + 1);
                 // Prefer the formatted text for dates; fall back to raw value
                 const raw = cell.value;
@@ -117,9 +185,9 @@ export async function parseExcelBuffer(buffer) {
                     obj[h] = "";
                 } else if (raw instanceof Date) {
                     obj[h] = raw;
-                } else if (typeof raw === "object" && raw.richText) {
+                } else if (isRichText(raw)) {
                     // Rich-text cell
-                    obj[h] = raw.richText.map((r) => r.text).join("");
+                    obj[h] = richTextToString(raw);
                 } else {
                     obj[h] = raw;
                 }
@@ -138,16 +206,16 @@ export async function parseExcelBuffer(buffer) {
  * @param {ArrayBuffer} buffer
  * @returns {Promise<Array<Array<any>>>}
  */
-export async function parseExcelBufferRaw(buffer) {
+export async function parseExcelBufferRaw(buffer: ExcelJS.Buffer | ArrayBuffer): Promise<ExcelJS.CellValue[][]> {
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer);
+    await wb.xlsx.load(buffer as ExcelJS.Buffer);
 
     const ws = wb.worksheets[0];
     if (!ws) return [];
 
-    const result = [];
+    const result: ExcelJS.CellValue[][] = [];
     ws.eachRow({ includeEmpty: true }, (row) => {
-        result.push(row.values.slice(1)); // strip index-0 placeholder
+        result.push(rowValues(row).slice(1)); // strip index-0 placeholder
     });
     return result;
 }
@@ -194,30 +262,27 @@ const PRECISION_WARNING_ISSUE = "stored as a number in Excel and may have been r
  * });
  * if (warnings.length) showPrecisionBanner(warnings);
  */
-export async function parseExcelBufferSafe(buffer, { textColumns = [] } = {}) {
+export async function parseExcelBufferSafe(buffer: ExcelJS.Buffer | ArrayBuffer, { textColumns = [] }: { textColumns?: readonly string[] } = {}): Promise<ParsedExcelSafe> {
     const wb = new ExcelJS.Workbook();
-    await wb.xlsx.load(buffer);
+    await wb.xlsx.load(buffer as ExcelJS.Buffer);
 
     const ws = wb.worksheets[0];
     if (!ws) return { rows: [], warnings: [] };
 
     const textColumnSet = new Set(textColumns);
-    const rows = [];
-    const warnings = [];
-    let headers = [];
+    const rows: ExcelRowObject[] = [];
+    const warnings: ExcelPrecisionWarning[] = [];
+    let headers: string[] = [];
 
     ws.eachRow({ includeEmpty: false }, (row, rowNumber) => {
         if (rowNumber === 1) {
             // Same blank-header synthesis as parseExcelBuffer.
-            const raw = row.values;
-            headers = [];
-            for (let i = 1; i < raw.length; i++) {
-                headers[i - 1] = raw[i] != null ? String(raw[i]).trim() : `Column_${i}`;
-            }
+            headers = headersFromRow(row);
         } else {
-            const obj = {};
+            const obj: ExcelRowObject = {};
             for (let i = 0; i < headers.length; i++) {
                 const h = headers[i];
+                if (h === undefined) continue;
                 const cell = row.getCell(i + 1);
                 const raw = cell.value;
                 const isTextColumn = textColumnSet.has(h);
@@ -232,8 +297,8 @@ export async function parseExcelBufferSafe(buffer, { textColumns = [] } = {}) {
                     continue;
                 }
 
-                if (typeof raw === "object" && raw.richText) {
-                    const joined = raw.richText.map((r) => r.text).join("");
+                if (isRichText(raw)) {
+                    const joined = richTextToString(raw);
                     if (isTextColumn) {
                         const trimmed = joined.trim();
                         if (SCIENTIFIC_NOTATION_RE.test(trimmed)) {
@@ -285,7 +350,7 @@ export async function parseExcelBufferSafe(buffer, { textColumns = [] } = {}) {
  * @param {number[]} [colWidths=[]] - Column character-widths (same order as keys)
  * @returns {ExcelJS.Worksheet}
  */
-export function buildSimpleSheet(wb, sheetName, rows, colWidths = []) {
+export function buildSimpleSheet(wb: ExcelJS.Workbook, sheetName: string, rows: readonly SheetRow[] | null | undefined, colWidths: readonly number[] = []): ExcelJS.Worksheet {
     const ws = wb.addWorksheet(sheetName);
 
     if (!rows || rows.length === 0) {
@@ -293,7 +358,7 @@ export function buildSimpleSheet(wb, sheetName, rows, colWidths = []) {
         return ws;
     }
 
-    const keys = Object.keys(rows[0]);
+    const keys = Object.keys(rows[0] ?? {});
     ws.columns = keys.map((key, i) => ({
         header: key,
         key,
@@ -324,13 +389,13 @@ export function buildSimpleSheet(wb, sheetName, rows, colWidths = []) {
 export const MONEY_FMT = "#,##0.00;[Red]-#,##0.00";
 
 export function buildSimpleSheetWithHeader(
-    wb,
-    sheetName,
-    header,
-    rows,
-    colWidths = [],
-    opts = {},
-) {
+    wb: ExcelJS.Workbook,
+    sheetName: string,
+    header: readonly string[],
+    rows: readonly SheetRow[] | null | undefined,
+    colWidths: readonly number[] = [],
+    opts: HeaderSheetOptions = {},
+): ExcelJS.Worksheet {
     const ws = wb.addWorksheet(sheetName);
 
     if (!rows || rows.length === 0) {
@@ -387,7 +452,7 @@ export function buildSimpleSheetWithHeader(
  *   textColumns: ["ACCOUNT_NO", "USERNAME"],
  * });
  */
-export function buildTextSafeSheet(wb, sheetName, header, rows, { textColumns = [], colWidths = [] } = {}) {
+export function buildTextSafeSheet(wb: ExcelJS.Workbook, sheetName: string, header: readonly string[], rows: readonly SheetRow[] | null | undefined, { textColumns = [], colWidths = [] }: TextSafeOptions = {}): ExcelJS.Worksheet {
     const ws = wb.addWorksheet(sheetName);
 
     if (!rows || rows.length === 0) {
@@ -432,7 +497,7 @@ const PURE_DIGITS_RE = /^[0-9]+$/;
  * @returns {string}
  * @private
  */
-function _escapeCsvField(value) {
+function _escapeCsvField(value: unknown): string {
     let str = String(value ?? "");
 
     // CWE-1236: a field that opens with =, +, -, or @ can execute as a formula
@@ -481,7 +546,7 @@ function _escapeCsvField(value) {
  * const csv = buildCsvContent(["ACCOUNT_NO", "USERNAME"], rows, { textColumns: ["ACCOUNT_NO"] });
  * const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
  */
-export function buildCsvContent(header, rows, { textColumns = [] } = {}) {
+export function buildCsvContent(header: readonly string[], rows: readonly SheetRow[] | null | undefined, { textColumns = [] }: { textColumns?: readonly string[] } = {}): string {
     void textColumns; // intentionally unused — see JSDoc note above
 
     const lines = [header.map((h) => _escapeCsvField(h)).join(",")];
@@ -503,7 +568,7 @@ export function buildCsvContent(header, rows, { textColumns = [] } = {}) {
  * @param {string} filename - Target file name (e.g. "report_2025-06-10.xlsx")
  * @returns {Promise<void>}
  */
-export async function downloadWorkbook(wb, filename) {
+export async function downloadWorkbook(wb: ExcelJS.Workbook, filename: string): Promise<void> {
     const buffer = await wb.xlsx.writeBuffer();
     const blob = new Blob([buffer], {
         type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
@@ -525,7 +590,7 @@ export async function downloadWorkbook(wb, filename) {
  * @param {string} filename - Target file name (e.g. "pay_periods_2026-07-25.csv")
  * @returns {void}
  */
-export function downloadBlob(blob, filename) {
+export function downloadBlob(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
     link.href = url;
@@ -567,7 +632,7 @@ export function downloadBlob(blob, filename) {
  *   textColumns: ["USERNAME"],
  * });
  */
-export async function exportRowsToFile({ format, header, rows, filenameBase, sheetName, textColumns = [], colWidths = [] }) {
+export async function exportRowsToFile({ format, header, rows, filenameBase, sheetName, textColumns = [], colWidths = [] }: ExportRowsArgs): Promise<void> {
     const today = new Date().toISOString().slice(0, 10);
 
     if (format === "csv") {

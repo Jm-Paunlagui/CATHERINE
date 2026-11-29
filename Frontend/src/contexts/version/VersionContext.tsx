@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * VersionContext — app-wide "current version" resolved from Version History.
  *
@@ -19,15 +18,29 @@
  */
 
 
-import { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useLocation } from "@/lib/navigation";
 
-import { APP_STAGE, APP_VERSION, parseStageFromVersion } from "@/config/appVersion";
+import { APP_STAGE, APP_VERSION, parseStageFromVersion, type StageId } from "@/config/appVersion";
+import { httpStatusOf, type ApiSuccess } from "@/types/api";
 import { changelogApi } from "@/features/support/changelog/changelog.api";
 
-const VersionContext = createContext(null);
+/** Value exposed by VersionContext / `useVersion()`. */
+export interface VersionContextValue {
+    version: string;
+    stage: StageId;
+    resolved: boolean;
+    refresh: () => Promise<void>;
+}
 
-const FALLBACK = { version: APP_VERSION, stage: APP_STAGE, resolved: false, refresh: () => {} };
+/** Subset of a changelog entry this context reads. */
+interface ChangelogVersionEntry {
+    version?: string;
+}
+
+const VersionContext = createContext<VersionContextValue | null>(null);
+
+const FALLBACK: VersionContextValue = { version: APP_VERSION, stage: APP_STAGE, resolved: false, refresh: async () => {} };
 
 const STORAGE_KEY = "app_ver";
 
@@ -36,7 +49,7 @@ const STORAGE_KEY = "app_ver";
 // ("1.0.0" from package.json) until the API fetch completes.
 // sessionStorage is tab-scoped — cleared when the tab closes, so the next fresh
 // session always re-validates against the API.
-function readStoredVersion() {
+function readStoredVersion(): string | null {
     try {
         return sessionStorage.getItem(STORAGE_KEY) || null;
     } catch {
@@ -44,7 +57,7 @@ function readStoredVersion() {
     }
 }
 
-function writeStoredVersion(v) {
+function writeStoredVersion(v: string): void {
     try {
         sessionStorage.setItem(STORAGE_KEY, v);
     } catch {
@@ -63,13 +76,13 @@ function writeStoredVersion(v) {
  *
  * @returns {Promise<string|undefined>}
  */
-async function fetchLatestVersion() {
+async function fetchLatestVersion(): Promise<string | undefined> {
     try {
-        const res = await changelogApi.latestPublic();
+        const res = (await changelogApi.latestPublic()) as { data?: Partial<ApiSuccess<ChangelogVersionEntry | null>> };
         return res.data?.data?.version;
-    } catch (err) {
-        if (err?.response?.status !== 404) throw err;
-        const res = await changelogApi.listPublic();
+    } catch (err: unknown) {
+        if (httpStatusOf(err) !== 404) throw err;
+        const res = (await changelogApi.listPublic()) as { data?: Partial<ApiSuccess<ChangelogVersionEntry[]>> };
         return res.data?.data?.[0]?.version;
     }
 }
@@ -78,7 +91,7 @@ async function fetchLatestVersion() {
 // the real version immediately. Shared across navigations; cleared on tab close.
 let cachedVersion = readStoredVersion();
 
-export function VersionProvider({ children }) {
+export function VersionProvider({ children }: { children: ReactNode }) {
     const { pathname } = useLocation();
     const [version, setVersion] = useState(cachedVersion ?? APP_VERSION);
     const [resolved, setResolved] = useState(Boolean(cachedVersion));
@@ -131,14 +144,14 @@ export function VersionProvider({ children }) {
     // Stage source of truth = the shown version's pre-release tag. When still on
     // the config fallback, defer to the build-time stage so dev builds read
     // "Developer Preview" until the real version resolves.
-    const stage = resolved ? (parseStageFromVersion(version) ?? "stable") : APP_STAGE;
+    const stage: StageId = resolved ? (parseStageFromVersion(version) ?? "stable") : APP_STAGE;
 
     return <VersionContext.Provider value={{ version, stage, resolved, refresh }}>{children}</VersionContext.Provider>;
 }
 
 /**
- * @returns {{ version: string, stage: string, resolved: boolean, refresh: () => Promise<void> }}
+ * @returns the current version context value; falls back to build-time values outside the provider.
  */
-export function useVersion() {
+export function useVersion(): VersionContextValue {
     return useContext(VersionContext) ?? FALLBACK;
 }

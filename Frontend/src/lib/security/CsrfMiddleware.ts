@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * CsrfMiddleware — CSRF token lifecycle manager.
  *
@@ -17,30 +16,95 @@
 import { API_BASE_URL } from "@/config/apiBase";
 import { POOL_OVERLOADED_TYPE, SHED_RETRY_MAX, shedRetryDelayMs, sleepUnlessAborted } from "@/utils/retryAfter";
 
+/** Body of `GET /csrf/token`, `POST /csrf/refresh` and `GET /csrf/status`. */
+export interface CsrfTokenResponse {
+    success?: boolean;
+    token?: string;
+    message?: string;
+    expiresIn?: number;
+    expiresAt?: string;
+    refreshIn?: number;
+}
+
+/** Body of `GET /csrf/status`. */
+export interface CsrfStatusResponse {
+    success: boolean;
+    isValid: boolean;
+    expiresAt?: string;
+}
+
+/** Axios-shaped response attached to a failed CSRF fetch. */
+export interface CsrfErrorResponse {
+    status: number;
+    statusText: string;
+    headers: Record<string, string>;
+    data: CsrfErrorBody | null;
+}
+
+/** Error envelope subset the CSRF endpoints may return. */
+export interface CsrfErrorBody {
+    requestId?: string | null;
+    error?: { type?: string };
+    [key: string]: unknown;
+}
+
+/** Error thrown by the CSRF fetch helpers — Axios-shaped so callers read status / Retry-After uniformly. */
+export interface CsrfFetchError extends Error {
+    response?: CsrfErrorResponse;
+    requestId?: string | null;
+    /** True when fetch rejected with a bare TypeError (server unreachable). */
+    networkFailure?: boolean;
+}
+
+/** Listener invoked with the new token (or null after clear). */
+export type CsrfListener = (token: string | null) => void;
+
+/** Snapshot returned by `getDebugInfo()`. */
+export interface CsrfDebugInfo {
+    hasToken: boolean;
+    tokenPreview: string | null;
+    isInitialized: boolean;
+    tokenExpiresAt: string | null;
+    timeUntilExpirySeconds: number | null;
+    hasRefreshTimer: boolean;
+    retryCount: number;
+}
+
+/** Narrow an unknown thrown value to a CsrfFetchError (Error instance). */
+function asError(err: unknown): CsrfFetchError {
+    return err instanceof Error ? err : new Error(String(err));
+}
+
 class CsrfMiddleware {
+    private _token: string | null = null;
+    private _tokenExpiry: number | null = null;
+    private _tokenExpiresAt: string | null = null;
+    private _lastFetchTime: number | null = null;
+    private _isInitialized = false;
+
+    // Promise guards — prevent concurrent init/refresh
+    private _initPromise: Promise<string> | null = null;
+    private _refreshPromise: Promise<string> | null = null;
+    private _fetchPromise: Promise<string> | null = null;
+    private _refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+    // Retry config
+    private _maxRetries = 3;
+    private _retryDelay = 1000;
+    private _retryCount = 0;
+
+    // Refresh buffer — refresh 10s before expiry
+    private _refreshBeforeExpiry = 10 * 1000;
+
+    // Token TTL — 5 minutes, matching the backend CSRF token lifetime
+    private _tokenMaxAge = 300000;
+
+    private _requestTimeout: number;
+
+    // Event listeners
+    private _listeners: Set<CsrfListener>;
+
     constructor() {
-        this._token = null;
-        this._tokenExpiry = null;
-        this._tokenExpiresAt = null;
-        this._lastFetchTime = null;
-        this._isInitialized = false;
-
-        // Promise guards — prevent concurrent init/refresh
-        this._initPromise = null;
-        this._refreshPromise = null;
-        this._fetchPromise = null;
-        this._refreshTimer = null;
-
-        // Retry config
-        this._maxRetries = 3;
-        this._retryDelay = 1000;
-        this._retryCount = 0;
-
-        // Refresh buffer — refresh 10s before expiry
-        this._refreshBeforeExpiry = 10 * 1000;
-
-        // Token TTL — 5 minutes, matching the backend CSRF token lifetime
-        this._tokenMaxAge = 300000;
 
         // Per-request timeout for the three CSRF endpoints. `fetch()` has NO
         // default timeout: a backend that accepts the TCP connection but never
@@ -54,7 +118,6 @@ class CsrfMiddleware {
         // staring at a spinner with nothing else on screen.
         this._requestTimeout = 10000;
 
-        // Event listeners
         this._listeners = new Set();
     }
 
@@ -68,7 +131,7 @@ class CsrfMiddleware {
      * @returns {Promise<Response>}
      * @throws {Error} `CSRF request timed out after Nms` on abort.
      */
-    async _fetchWithTimeout(url, options = {}) {
+    async _fetchWithTimeout(url: string, options: RequestInit = {}): Promise<Response> {
         // `AbortSignal.timeout` in preference to AbortController + setTimeout:
         // it self-cleans (no timer to clear, so a fast response cannot leak a
         // pending handle) and, unlike setTimeout, it is NOT replaced by
@@ -79,18 +142,20 @@ class CsrfMiddleware {
         // without the static (pre-Chrome 103 / Safari 16).
         const signal = typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function" ? AbortSignal.timeout(this._requestTimeout) : undefined;
 
-        let controller = null;
-        let timer = null;
+        let controller: AbortController | null = null;
+        let timer: ReturnType<typeof setTimeout> | null = null;
         if (!signal) {
             controller = new AbortController();
-            timer = setTimeout(() => controller.abort(), this._requestTimeout);
+            const c = controller;
+            timer = setTimeout(() => c.abort(), this._requestTimeout);
         }
 
         try {
-            return await fetch(url, { ...options, signal: signal ?? controller.signal });
-        } catch (err) {
+            return await fetch(url, { ...options, signal: signal ?? controller?.signal });
+        } catch (err: unknown) {
             // AbortSignal.timeout rejects with TimeoutError; controller.abort() with AbortError.
-            if (err?.name === "TimeoutError" || err?.name === "AbortError") {
+            const name = err instanceof Error ? err.name : undefined;
+            if (name === "TimeoutError" || name === "AbortError") {
                 throw new Error(`CSRF request timed out after ${this._requestTimeout}ms: ${url}`);
             }
             throw err;
@@ -118,16 +183,16 @@ class CsrfMiddleware {
      * @returns {Promise<Response>}
      * @throws {Error & { response: { status: number, headers: object, data: object|null }, requestId: string|null }}
      */
-    async _fetchShedAware(url, options) {
+    async _fetchShedAware(url: string, options: RequestInit): Promise<Response> {
         for (let shed = 0; ; shed++) {
             const response = await this._fetchWithTimeout(url, options);
             if (response.ok) return response;
 
-            const data = await response.json().catch(() => null);
-            const headers = {};
+            const data = (await response.json().catch(() => null)) as CsrfErrorBody | null;
+            const headers: Record<string, string> = {};
             const retryAfter = response.headers?.get?.("retry-after");
             if (retryAfter != null) headers["retry-after"] = retryAfter;
-            const err = new Error(`HTTP ${response.status}: ${response.statusText}`);
+            const err: CsrfFetchError = new Error(`HTTP ${response.status}: ${response.statusText}`);
             err.response = { status: response.status, statusText: response.statusText, headers, data };
             err.requestId = data?.requestId ?? response.headers?.get?.("x-request-id") ?? null;
 
@@ -145,13 +210,14 @@ class CsrfMiddleware {
      * Initialize CSRF token — called once on app startup by CsrfContext.
      * Idempotent: multiple calls return the same promise.
      */
-    async initialize() {
+    async initialize(): Promise<string> {
         if (this._isInitialized && this._token) return this._token;
         if (this._initPromise) return this._initPromise;
 
-        this._initPromise = this._initInternal();
+        const pending = this._initInternal();
+        this._initPromise = pending;
         try {
-            return await this._initPromise;
+            return await pending;
         } finally {
             this._initPromise = null;
         }
@@ -160,7 +226,7 @@ class CsrfMiddleware {
     /**
      * Get current token from memory. Returns null if expired or not set.
      */
-    getToken() {
+    getToken(): string | null {
         if (!this._token) return null;
         if (this._tokenExpiry && Date.now() > this._tokenExpiry) {
             this._token = null;
@@ -173,7 +239,7 @@ class CsrfMiddleware {
      * Ensure a valid token is available. Used by HttpClient before every
      * state-changing request. Initializes or refreshes as needed.
      */
-    async ensureTokenReady() {
+    async ensureTokenReady(): Promise<string> {
         // Handle page refresh scenario
         if (!this._isInitialized) {
             const token = await this._fetchToken();
@@ -195,7 +261,7 @@ class CsrfMiddleware {
      * Force a token refresh via the dedicated /csrf/refresh endpoint.
      * Use after login or when the server rejects a token.
      */
-    async forceRefresh() {
+    async forceRefresh(): Promise<string> {
         if (this._refreshTimer) {
             clearTimeout(this._refreshTimer);
             this._refreshTimer = null;
@@ -212,20 +278,20 @@ class CsrfMiddleware {
      * Query the backend /csrf/status endpoint.
      * Returns { success, isValid, expiresAt } or throws.
      */
-    async getStatus() {
+    async getStatus(): Promise<CsrfStatusResponse> {
         const response = await this._fetchShedAware(`${API_BASE_URL}csrf/status`, {
             method: "GET",
             credentials: "include",
             headers: { "Content-Type": "application/json" },
         });
-        return response.json();
+        return (await response.json()) as CsrfStatusResponse;
     }
 
     /**
      * Clear token from memory (e.g., on logout).
      * Does NOT clear the backend's HTTP-only secret cookie.
      */
-    clearToken() {
+    clearToken(): void {
         if (this._refreshTimer) {
             clearTimeout(this._refreshTimer);
             this._refreshTimer = null;
@@ -244,7 +310,7 @@ class CsrfMiddleware {
      * Register a listener for token changes.
      * Returns an unsubscribe function.
      */
-    addListener(callback) {
+    addListener(callback: CsrfListener): () => void {
         this._listeners.add(callback);
         return () => this._listeners.delete(callback);
     }
@@ -252,7 +318,7 @@ class CsrfMiddleware {
     /**
      * Debug snapshot — useful for CsrfContext and debug UIs.
      */
-    getDebugInfo() {
+    getDebugInfo(): CsrfDebugInfo {
         const timeUntilExpiry = this._tokenExpiresAt ? new Date(this._tokenExpiresAt).getTime() - Date.now() : null;
         return {
             hasToken: !!this._token,
@@ -265,13 +331,13 @@ class CsrfMiddleware {
         };
     }
 
-    get isInitialized() {
+    get isInitialized(): boolean {
         return this._isInitialized;
     }
 
     // ─── Private methods ──────────────────────────────────────────────────────
 
-    async _initInternal() {
+    async _initInternal(): Promise<string> {
         try {
             const token = await this._fetchToken();
             this._token = token;
@@ -284,18 +350,19 @@ class CsrfMiddleware {
         }
     }
 
-    async _fetchToken() {
+    async _fetchToken(): Promise<string> {
         if (this._fetchPromise) return this._fetchPromise;
 
-        this._fetchPromise = this._fetchWithRetry();
+        const pending = this._fetchWithRetry();
+        this._fetchPromise = pending;
         try {
-            return await this._fetchPromise;
+            return await pending;
         } finally {
             this._fetchPromise = null;
         }
     }
 
-    async _fetchWithRetry() {
+    async _fetchWithRetry(): Promise<string> {
         for (let attempt = 0; attempt <= this._maxRetries; attempt++) {
             try {
                 const response = await this._fetchShedAware(`${API_BASE_URL}csrf/token`, {
@@ -304,7 +371,7 @@ class CsrfMiddleware {
                     headers: { "Content-Type": "application/json" },
                 });
 
-                const data = await response.json();
+                const data = (await response.json()) as CsrfTokenResponse;
                 if (!data.success || !data.token) {
                     throw new Error(data.message || "No token in response");
                 }
@@ -323,16 +390,17 @@ class CsrfMiddleware {
                 }
 
                 return data.token;
-            } catch (err) {
+            } catch (rawErr: unknown) {
+                const err = asError(rawErr);
                 this._retryCount = attempt + 1;
                 // A 429 is a healthy server refusing us (any shed retry was
                 // already spent in `_fetchShedAware`). The backoff ladder below
                 // would only re-hit the limiter and extend the block, and
                 // wrapping the error would lose the status / Retry-After the
                 // boot gate needs for the throttle page — rethrow untouched.
-                if (err?.response?.status === 429) throw err;
+                if (err.response?.status === 429) throw err;
                 if (attempt === this._maxRetries) {
-                    const wrapped = new Error(`CSRF fetch failed after ${this._maxRetries + 1} attempts: ${err.message}`, { cause: err });
+                    const wrapped: CsrfFetchError = new Error(`CSRF fetch failed after ${this._maxRetries + 1} attempts: ${err.message}`, { cause: err });
                     // fetch() rejects with a bare TypeError ONLY when the server is unreachable
                     // (no HTTP response, not a timeout/abort). Flag it so HttpClient can report
                     // NETWORK_FAILURE even though no Axios request ever went out.
@@ -342,25 +410,27 @@ class CsrfMiddleware {
                 await this._sleep(this._retryDelay * Math.pow(2, attempt));
             }
         }
+        // Unreachable: the final attempt always returns or throws. Satisfies the return type.
+        throw new Error("CSRF fetch loop exited without a result");
     }
 
-    _getTraceabilityHeader() {
+    _getTraceabilityHeader(): string {
         try {
             const raw = localStorage.getItem("user_display");
             if (!raw) return "anonymous@unknown";
-            const u = JSON.parse(raw);
+            const u = JSON.parse(raw) as { firstName?: string; lastName?: string; userId?: string } | null;
             const name = [u?.firstName, u?.lastName].filter(Boolean).join(" ") || u?.userId;
-            return name ? `${name}@${u.userId}` : "anonymous@unknown";
+            return name ? `${name}@${u?.userId}` : "anonymous@unknown";
         } catch {
             return "anonymous@unknown";
         }
     }
 
-    async _refreshToken() {
+    async _refreshToken(): Promise<string> {
         if (this._refreshPromise) return this._refreshPromise;
 
-        this._refreshPromise = (async () => {
-            const headers = { "Content-Type": "application/json" };
+        const pending = (async (): Promise<string> => {
+            const headers: Record<string, string> = { "Content-Type": "application/json" };
             if (this._token) headers["x-csrf-token"] = this._token;
             headers["X-Client-Username"] = this._getTraceabilityHeader();
 
@@ -374,7 +444,7 @@ class CsrfMiddleware {
                 throw new Error(`HTTP ${response.status}: ${response.statusText}`);
             }
 
-            const data = await response.json();
+            const data = (await response.json()) as CsrfTokenResponse;
             if (!data.success || !data.token) {
                 throw new Error(data.message || "Refresh returned no token");
             }
@@ -392,17 +462,18 @@ class CsrfMiddleware {
             }
 
             this._notifyListeners();
-            return this._token;
+            return data.token;
         })();
+        this._refreshPromise = pending;
 
         try {
-            return await this._refreshPromise;
+            return await pending;
         } finally {
             this._refreshPromise = null;
         }
     }
 
-    _scheduleRefresh(delayMs) {
+    _scheduleRefresh(delayMs: number): void {
         if (this._refreshTimer) {
             clearTimeout(this._refreshTimer);
             this._refreshTimer = null;
@@ -418,7 +489,7 @@ class CsrfMiddleware {
         }, safeDelay);
     }
 
-    _notifyListeners() {
+    _notifyListeners(): void {
         this._listeners.forEach((cb) => {
             try {
                 cb(this._token);
@@ -428,7 +499,7 @@ class CsrfMiddleware {
         });
     }
 
-    _sleep(ms) {
+    _sleep(ms: number): Promise<void> {
         return new Promise((resolve) => setTimeout(resolve, ms));
     }
 }

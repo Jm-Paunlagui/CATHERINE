@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * clientLogger.js
  * ───────────────
@@ -33,7 +32,7 @@ const clientLogger = {
      * @param {{ componentStack?: string }} [info] - React ErrorInfo (componentStack).
      * @returns {Promise<string|null>} The server-assigned Request ID, or null on failure.
      */
-    async error(message, info) {
+    async error(message: Error | string, info?: { componentStack?: string | null }): Promise<string | null> {
         const payload = {
             message: message instanceof Error ? message.message : String(message),
             stack: message instanceof Error ? message.stack : undefined,
@@ -43,10 +42,10 @@ const clientLogger = {
             timestamp: new Date().toISOString(),
         };
 
-        let requestId = null;
+        let requestId: string | null = null;
         try {
             const res = await httpClient.post("client/errors", payload);
-            requestId = res.data?.requestId ?? null;
+            requestId = (res.data as { requestId?: string | null } | undefined)?.requestId ?? null;
         } catch {
             // Silently swallow — clientLogger must never throw
         }

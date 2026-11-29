@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * returnTo.js — Pure validator for the "where was the user" hint carried across a takeover.
  *
@@ -30,13 +29,13 @@ const BLOCKED_PREFIXES = Object.freeze([...Object.values(ERROR_PAGE_ROUTES), "/a
  * @param {unknown} value Raw stashed value.
  * @returns {string|null} The same string when safe, else null.
  */
-export function sanitizeReturnTo(value) {
+export function sanitizeReturnTo(value: unknown): string | null {
     if (typeof value !== "string" || value.length === 0 || value.length > RETURN_TO_MAX_LENGTH) return null;
     if (!/^\/(?!\/)/.test(value)) return null; // exactly one leading slash (CWE-601)
     // eslint-disable-next-line no-control-regex
     if (/[\\\u0000-\u001f\u007f]/.test(value)) return null; // backslash host tricks + control characters
 
-    let pathname;
+    let pathname: string;
     try {
         const url = new URL(value, PROBE_ORIGIN);
         if (url.origin !== PROBE_ORIGIN) return null;
@@ -55,7 +54,7 @@ export function sanitizeReturnTo(value) {
  * @param {unknown} value Raw or validated returnTo.
  * @returns {string|null} Pathname, or null when `value` does not pass `sanitizeReturnTo`.
  */
-export function returnToPathname(value) {
+export function returnToPathname(value: unknown): string | null {
     const safe = sanitizeReturnTo(value);
     if (safe === null) return null;
     try {
@@ -74,7 +73,7 @@ export function returnToPathname(value) {
  * @param {string} [search] `location.search`.
  * @returns {string|null}
  */
-export function returnToFor(pathname, search = "") {
+export function returnToFor(pathname: string, search: string = ""): string | null {
     const onErrorRoute = Object.values(ERROR_PAGE_ROUTES).some((r) => pathname === r || pathname.startsWith(`${r}/`));
     return onErrorRoute ? null : `${pathname}${search}`;
 }

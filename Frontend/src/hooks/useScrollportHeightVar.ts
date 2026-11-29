@@ -1,5 +1,4 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
-import { useEffect } from "react";
+import { useEffect, type RefObject } from "react";
 
 /** Quiet period after the last resize before `--app-scroll-h` is rewritten. */
 export const SETTLE_MS = 120;
@@ -29,13 +28,13 @@ export const SETTLE_MS = 120;
  *
  * @param {import('react').RefObject<HTMLElement>} ref - the #app-main-scroll node
  */
-export function useScrollportHeightVar(ref) {
+export function useScrollportHeightVar(ref: RefObject<HTMLElement | null>): void {
     useEffect(() => {
         const node = ref.current;
         if (!node) return undefined;
 
         let last = 0;
-        let timer = null;
+        let timer: ReturnType<typeof setTimeout> | null = null;
         const publish = () => {
             timer = null;
             // A zero height means the node is not laid out yet (or is in a
@@ -55,7 +54,7 @@ export function useScrollportHeightVar(ref) {
         // Publish once the size has settled instead; the rails read a value at
         // most SETTLE_MS old, and an unchanged height writes nothing.
         const schedule = () => {
-            clearTimeout(timer);
+            if (timer !== null) clearTimeout(timer);
             timer = setTimeout(publish, SETTLE_MS);
         };
         publish();
@@ -66,14 +65,14 @@ export function useScrollportHeightVar(ref) {
         if (typeof ResizeObserver === "undefined") {
             window.addEventListener("resize", schedule);
             return () => {
-                clearTimeout(timer);
+                if (timer !== null) clearTimeout(timer);
                 window.removeEventListener("resize", schedule);
             };
         }
         const ro = new ResizeObserver(schedule);
         ro.observe(node);
         return () => {
-            clearTimeout(timer);
+            if (timer !== null) clearTimeout(timer);
             ro.disconnect();
         };
     }, [ref]);

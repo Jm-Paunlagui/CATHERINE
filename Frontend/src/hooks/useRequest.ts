@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useRequest.js — Request deduplication + cache hook.
  *
@@ -62,11 +61,17 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 // ─── Module-level singletons ──────────────────────────────────────────────────
 
-/** @type {Map<string, Promise<any>>} Currently in-flight requests keyed by cache key */
-const IN_FLIGHT = new Map();
+/** One resolved cache entry. The data type is erased here; `useRequest<T>` re-narrows on read. */
+interface CacheEntry {
+    data: unknown;
+    timestamp: number;
+}
 
-/** @type {Map<string, { data: any, timestamp: number }>} Resolved cache */
-const CACHE = new Map();
+/** Currently in-flight requests keyed by cache key. */
+const IN_FLIGHT = new Map<string, Promise<unknown>>();
+
+/** Resolved cache. */
+const CACHE = new Map<string, CacheEntry>();
 
 /** Maximum number of cache entries before the oldest is evicted (L-01). */
 const MAX_CACHE_SIZE = 200;
@@ -76,11 +81,11 @@ const MAX_CACHE_SIZE = 200;
  * @param {string} key
  * @param {{ data: any, timestamp: number }} value
  */
-function _cacheSet(key, value) {
+function _cacheSet(key: string, value: CacheEntry): void {
     if (CACHE.size >= MAX_CACHE_SIZE && !CACHE.has(key)) {
         // Evict the oldest entry (Map iteration order = insertion order)
         const oldestKey = CACHE.keys().next().value;
-        CACHE.delete(oldestKey);
+        if (oldestKey !== undefined) CACHE.delete(oldestKey);
     }
     CACHE.set(key, value);
 }
@@ -97,13 +102,13 @@ function _cacheSet(key, value) {
  * way to know they also need to force a refetch, and nothing fails loudly when
  * they don't.
  */
-const SUBSCRIBERS = new Map();
+const SUBSCRIBERS = new Map<string, Set<() => void>>();
 
 /**
  * Tell mounted consumers of `key` to refetch.
  * @param {string} [key] omit to notify all subscribers
  */
-function _notifySubscribers(key) {
+function _notifySubscribers(key?: string): void {
     // KEYED INVALIDATION ONLY — a bare invalidateCache() deliberately does NOT
     // notify. "Forget everything" and "refetch everything" are different
     // intents, and only the first has callers. As a test-harness reset
@@ -136,7 +141,7 @@ function _notifySubscribers(key) {
  *
  * @param {string} [key]
  */
-export function invalidateCache(key) {
+export function invalidateCache(key?: string): void {
     if (key === undefined) {
         CACHE.clear();
         IN_FLIGHT.clear();
@@ -156,12 +161,43 @@ export function invalidateCache(key) {
  * @param {string} key
  * @param {any}    data
  */
-export function seedCache(key, data) {
+export function seedCache(key: string, data: unknown): void {
     _cacheSet(key, { data, timestamp: Date.now() });
     _notifySubscribers(key);
 }
 
 // ─── Hook ─────────────────────────────────────────────────────────────────────
+
+/** Options for {@link useRequest}. */
+export interface UseRequestOptions<T> {
+    /** Cache TTL in ms (default 30_000). */
+    staleTime?: number;
+    /** Re-fetch on window focus (default false). */
+    refetchOnFocus?: boolean;
+    /** Set false to pause (default true). */
+    enabled?: boolean;
+    /** Error side-effect. */
+    onError?: (err: Error) => void;
+    /** Success side-effect. */
+    onSuccess?: (data: T) => void;
+}
+
+/** Return value of {@link useRequest}. */
+export interface UseRequestResult<T> {
+    data: T | null;
+    loading: boolean;
+    error: Error | null;
+    /** Forces a network refetch (shares the in-flight promise per key). */
+    refetch: () => Promise<void>;
+    isStale: boolean;
+}
+
+interface RequestState<T> {
+    data: T | null;
+    loading: boolean;
+    error: Error | null;
+    isStale: boolean;
+}
 
 /**
  * @template T
@@ -181,15 +217,15 @@ export function seedCache(key, data) {
  *   isStale: boolean,
  * }}
  */
-export function useRequest(key, fetcher, options = {}) {
+export function useRequest<T = unknown>(key: string | null | undefined, fetcher: () => Promise<T>, options: UseRequestOptions<T> = {}): UseRequestResult<T> {
     const { staleTime = 30_000, refetchOnFocus = false, enabled = true, onError, onSuccess } = options;
 
-    const [state, setState] = useState(() => {
+    const [state, setState] = useState<RequestState<T>>(() => {
         // Hydrate from cache synchronously on first render
-        if (key && CACHE.has(key)) {
-            const cached = CACHE.get(key);
+        const cached = key ? CACHE.get(key) : undefined;
+        if (cached) {
             const isStale = Date.now() - cached.timestamp > staleTime;
-            return { data: cached.data, loading: isStale, error: null, isStale };
+            return { data: cached.data as T, loading: isStale, error: null, isStale };
         }
         return { data: null, loading: !!key && enabled, error: null, isStale: false };
     });
@@ -220,10 +256,10 @@ export function useRequest(key, fetcher, options = {}) {
     // detect that a newer call has superseded this one (e.g. the hook's `key`
     // changed and the key-change effect re-ran execute() before this call's
     // promise settled).
-    const latestCallRef = useRef(null);
+    const latestCallRef = useRef<object | null>(null);
 
     const execute = useCallback(
-        async (force = false) => {
+        async (force: boolean = false): Promise<void> => {
             if (!key || !enabled) return;
 
             const token = {};
@@ -231,18 +267,18 @@ export function useRequest(key, fetcher, options = {}) {
             const isCurrent = () => isMounted.current && latestCallRef.current === token;
 
             // Check cache (unless forced)
-            if (!force && CACHE.has(key)) {
-                const cached = CACHE.get(key);
+            const cached = force ? undefined : CACHE.get(key);
+            if (cached) {
                 if (Date.now() - cached.timestamp <= staleTime) {
                     if (isCurrent()) {
-                        setState({ data: cached.data, loading: false, error: null, isStale: false });
+                        setState({ data: cached.data as T, loading: false, error: null, isStale: false });
                     }
                     return;
                 }
             }
 
             // Deduplicate: reuse the existing in-flight promise for this key
-            let promise = IN_FLIGHT.get(key);
+            let promise = IN_FLIGHT.get(key) as Promise<T> | undefined;
             if (!promise) {
                 promise = fetcherRef.current();
                 IN_FLIGHT.set(key, promise);
@@ -263,12 +299,12 @@ export function useRequest(key, fetcher, options = {}) {
             }
 
             try {
-                const data = await promise;
+                const data: T = await promise;
                 if (isCurrent()) {
                     setState({ data, loading: false, error: null, isStale: false });
                     onSuccessRef.current?.(data);
                 }
-            } catch (err) {
+            } catch (err: unknown) {
                 if (isCurrent()) {
                     const error = err instanceof Error ? err : new Error(String(err));
                     setState((s) => ({ ...s, loading: false, error }));
@@ -320,11 +356,8 @@ export function useRequest(key, fetcher, options = {}) {
         // still produce ONE request.
         const handler = () => executeRef.current?.(true);
 
-        let handlers = SUBSCRIBERS.get(key);
-        if (!handlers) {
-            handlers = new Set();
-            SUBSCRIBERS.set(key, handlers);
-        }
+        const handlers = SUBSCRIBERS.get(key) ?? new Set<() => void>();
+        SUBSCRIBERS.set(key, handlers);
         handlers.add(handler);
 
         return () => {

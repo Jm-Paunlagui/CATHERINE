@@ -1,11 +1,10 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * formatters.js — Pure transformation utilities.
  * No React, no HTTP, no side effects.
  */
 
 /** Format a date/string to a readable locale string */
-export function formatDate(value, options = {}) {
+export function formatDate(value: Date | string | number | null | undefined, options: Intl.DateTimeFormatOptions = {}): string {
     if (!value) return "N/A";
     const d = value instanceof Date ? value : new Date(value);
     if (isNaN(d.getTime())) return "Invalid date";
@@ -18,7 +17,7 @@ export function formatDate(value, options = {}) {
 }
 
 /** Format date with time included */
-export function formatDateTime(value) {
+export function formatDateTime(value: Date | string | number | null | undefined): string {
     return formatDate(value, {
         year: "numeric",
         month: "short",
@@ -29,7 +28,7 @@ export function formatDateTime(value) {
 }
 
 /** Format a number with thousand separators */
-export function formatNumber(value) {
+export function formatNumber(value: unknown): string {
     const n = Number(value);
     return isNaN(n) ? "0" : new Intl.NumberFormat("en-US").format(n);
 }
@@ -51,7 +50,7 @@ export function formatNumber(value) {
  * @param {number|string} value
  * @returns {string}
  */
-export function formatCompactNumber(value) {
+export function formatCompactNumber(value: unknown): string {
     const n = Number(value);
     if (!Number.isFinite(n)) return "0";
     if (Math.abs(n) < 1000) return new Intl.NumberFormat("en-US").format(n);
@@ -63,7 +62,7 @@ export function formatCompactNumber(value) {
 }
 
 /** Format as currency (default: PHP) */
-export function formatCurrency(value, currency = "PHP", locale = "en-PH") {
+export function formatCurrency(value: unknown, currency: string = "PHP", locale: string = "en-PH"): string {
     const n = Number(value);
     if (isNaN(n)) return "—";
     return new Intl.NumberFormat(locale, {
@@ -74,13 +73,13 @@ export function formatCurrency(value, currency = "PHP", locale = "en-PH") {
 }
 
 /** Truncate string with ellipsis */
-export function truncate(str, max = 50) {
+export function truncate(str: string | null | undefined, max: number = 50): string {
     if (!str) return "";
     return str.length > max ? `${str.slice(0, max)}…` : str;
 }
 
 /** "SNAKE_CASE" or "snake_case" → "Snake Case" */
-export function toReadableName(str) {
+export function toReadableName(str: string | null | undefined): string {
     if (!str) return "";
     return str
         .split(/[_\s-]/)
@@ -89,9 +88,9 @@ export function toReadableName(str) {
 }
 
 /** Mask email: "jo**e@example.com" */
-export function maskEmail(email) {
+export function maskEmail(email: string | null | undefined): string {
     if (!email || email.includes("*")) return email ?? "";
-    const [local, domain] = email.split("@");
+    const [local = "", domain] = email.split("@");
     return `${local.slice(0, 2)}**${local.slice(-1)}@${domain}`;
 }
 
@@ -105,7 +104,7 @@ export function maskEmail(email) {
  * @param {string|Date|null} value
  * @returns {string} e.g. "06/15 08:00" or "—" if falsy/invalid
  */
-export function formatCutoffMonthDay(value, referenceYear = null) {
+export function formatCutoffMonthDay(value: Date | string | number | null | undefined, referenceYear: number | null = null): string {
     if (!value) return "—";
     const d = value instanceof Date ? value : new Date(value);
     if (isNaN(d.getTime())) return "—";

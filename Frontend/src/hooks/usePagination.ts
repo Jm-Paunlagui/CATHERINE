@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * usePagination.js — Client-side pagination state.
  *
@@ -11,7 +10,31 @@
 
 import { useCallback, useMemo, useState } from "react";
 
-export function usePagination({ items = [], defaultPage = 1, defaultPageSize = 25 } = {}) {
+/** Options for {@link usePagination}. */
+export interface UsePaginationOptions<T> {
+    items?: readonly T[];
+    defaultPage?: number;
+    defaultPageSize?: number;
+}
+
+/** Return value of {@link usePagination}. */
+export interface UsePaginationResult<T> {
+    page: number;
+    pageSize: number;
+    totalItems: number;
+    totalPages: number;
+    paginatedItems: T[];
+    goToPage: (n: number) => void;
+    goNext: () => void;
+    goPrev: () => void;
+    setPageSize: (size: number) => void;
+    isFirstPage: boolean;
+    isLastPage: boolean;
+    startIndex: number;
+    endIndex: number;
+}
+
+export function usePagination<T = unknown>({ items = [], defaultPage = 1, defaultPageSize = 25 }: UsePaginationOptions<T> = {}): UsePaginationResult<T> {
     const [page, setPage] = useState(defaultPage);
     const [pageSize, setPageSizeState] = useState(defaultPageSize);
 
@@ -24,12 +47,12 @@ export function usePagination({ items = [], defaultPage = 1, defaultPageSize = 2
         return items.slice(start, start + pageSize);
     }, [items, safePage, pageSize]);
 
-    const goToPage = useCallback((n) => setPage(Math.min(Math.max(1, n), totalPages)), [totalPages]);
+    const goToPage = useCallback((n: number) => setPage(Math.min(Math.max(1, n), totalPages)), [totalPages]);
 
     const goNext = useCallback(() => goToPage(safePage + 1), [goToPage, safePage]);
     const goPrev = useCallback(() => goToPage(safePage - 1), [goToPage, safePage]);
 
-    const setPageSize = useCallback((size) => {
+    const setPageSize = useCallback((size: number) => {
         setPageSizeState(size);
         setPage(1);
     }, []);

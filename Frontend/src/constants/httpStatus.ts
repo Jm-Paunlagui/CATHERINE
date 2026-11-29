@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * httpStatus.js — The frontend's single source of truth for HTTP status handling.
  *
@@ -46,7 +45,7 @@
  * Axios timeout) and the assertion target for the contract test.
  * @type {Readonly<Record<number, string>>}
  */
-export const HTTP_STATUS_TITLES = Object.freeze({
+export const HTTP_STATUS_TITLES: Readonly<Record<number, string>> = Object.freeze({
     // 2xx Success
     207: "Multi-Status",
     // 4xx Client Errors
@@ -84,8 +83,10 @@ export const HTTP_STATUS_TITLES = Object.freeze({
  * @example getStatusTitle(409) // "Conflict Detected"
  * @example getStatusTitle(451) // "Client Error"
  */
-export function getStatusTitle(code) {
-    if (HTTP_STATUS_TITLES[code]) return HTTP_STATUS_TITLES[code];
+export function getStatusTitle(code: number | null | undefined): string {
+    if (code == null) return "Error";
+    const known = HTTP_STATUS_TITLES[code];
+    if (known) return known;
     if (code >= 500) return "Server Error";
     if (code >= 400) return "Client Error";
     if (code >= 300) return "Redirect";
@@ -133,7 +134,7 @@ export const ERROR_PAGE_ROUTES = Object.freeze({
  * those must stay inline. Only the infrastructure variants take over.
  * @type {Readonly<Record<number, string>>}
  */
-export const TAKEOVER_ROUTE_BY_STATUS = Object.freeze({
+export const TAKEOVER_ROUTE_BY_STATUS: Readonly<Record<number, string>> = Object.freeze({
     429: ERROR_PAGE_ROUTES[429],
     440: ERROR_PAGE_ROUTES[440],
     498: ERROR_PAGE_ROUTES[498],
@@ -217,7 +218,9 @@ export const SERVER_SHUTTING_DOWN_TYPE = "ServerShuttingDown";
  * ignore red — the states that actually need attention lose their signal.
  * @type {Readonly<Record<number, "info"|"success"|"warning"|"danger">>}
  */
-export const STATUS_SEVERITY = Object.freeze({
+export type StatusSeverity = "info" | "warning" | "danger";
+
+export const STATUS_SEVERITY: Readonly<Record<number, StatusSeverity>> = Object.freeze({
     400: "danger",
     401: "danger",
     403: "danger",
@@ -248,8 +251,10 @@ export const STATUS_SEVERITY = Object.freeze({
  * @param {number|null|undefined} code
  * @returns {"info"|"warning"|"danger"}
  */
-export function getStatusSeverity(code) {
-    if (STATUS_SEVERITY[code]) return STATUS_SEVERITY[code];
+export function getStatusSeverity(code: number | null | undefined): StatusSeverity {
+    if (code == null) return "info";
+    const known = STATUS_SEVERITY[code];
+    if (known) return known;
     if (code >= 500) return "danger";
     if (code >= 400) return "warning";
     return "info";
@@ -284,12 +289,37 @@ export const SELF_HANDLED_ENDPOINTS = Object.freeze(["auth/login", "auth/refresh
  * @param {string|undefined|null} url
  * @returns {boolean}
  */
-export function isSelfHandledEndpoint(url) {
+export function isSelfHandledEndpoint(url: string | null | undefined): boolean {
     if (!url) return false;
     return SELF_HANDLED_ENDPOINTS.some((p) => url.includes(p));
 }
 
 /* ─── Resolution ─────────────────────────────────────────────────────────────── */
+
+export interface StatusHandlingPlan {
+    /** How the UI should react. */
+    mode: "takeover" | "inline";
+    /** Destination path when mode is "takeover". */
+    route: string | null;
+    /** Whether local session state must be cleared first. */
+    endsSession: boolean;
+    /** `<Alert variant>` for inline display. */
+    severity: StatusSeverity;
+    title: string;
+    /** Whether the endpoint owns its error UI. */
+    selfHandled: boolean;
+    /** Set on a genuine infrastructure outage. "database" = backend-labelled DB failure; "server" = no envelope. */
+    outageCause: "server" | "database" | null;
+}
+
+export interface StatusHandlingContext {
+    /** Request URL, for the self-handled check. */
+    url?: string;
+    /** `response.data.error.type` from the envelope. */
+    errorType?: string | null;
+    /** Whether the body is our `sendError` shape. Defaults to `errorType != null`. */
+    hasEnvelope?: boolean;
+}
 
 /**
  * @typedef {object} StatusHandlingPlan
@@ -335,25 +365,26 @@ export function isSelfHandledEndpoint(url) {
  * // Business 502 — stays inline so the feature can open its own modal.
  * resolveStatusHandling(502, { url: "admin-management", errorType: "EmailError" }).mode; // "inline"
  */
-export function resolveStatusHandling(status, context = {}) {
-    const ctx = typeof context === "string" ? { url: context } : (context ?? {});
+export function resolveStatusHandling(status: number | null | undefined, context: StatusHandlingContext | string = {}): StatusHandlingPlan {
+    const ctx: StatusHandlingContext = typeof context === "string" ? { url: context } : (context ?? {});
     const { url = "", errorType = null } = ctx;
     const hasEnvelope = ctx.hasEnvelope ?? errorType != null;
 
     const selfHandled = isSelfHandledEndpoint(url);
-    const endsSession = SESSION_ENDING_STATUSES.has(status);
-    const mappedRoute = TAKEOVER_ROUTE_BY_STATUS[status] ?? null;
+    const endsSession = status != null && SESSION_ENDING_STATUSES.has(status);
+    const mappedRoute = (status != null ? TAKEOVER_ROUTE_BY_STATUS[status] : undefined) ?? null;
+    const isConditional = status != null && CONDITIONAL_TAKEOVER_STATUSES.has(status);
 
     // A conditional 5xx takes over only when it is genuinely infrastructural:
     // either the backend labelled it so, or nothing recognisable came back at
     // all (edge proxy / dead origin — no envelope to label it with).
-    const conditionOk = !CONDITIONAL_TAKEOVER_STATUSES.has(status) || !hasEnvelope || OUTAGE_ERROR_TYPES.has(errorType);
+    const conditionOk = !isConditional || !hasEnvelope || (errorType != null && OUTAGE_ERROR_TYPES.has(errorType));
 
     // A self-handled endpoint suppresses the navigation but NEVER the session
     // teardown — a 440 on auth/refresh still means the cookie is dead.
     const takes = Boolean(mappedRoute) && conditionOk && (!selfHandled || endsSession);
 
-    const isOutage = CONDITIONAL_TAKEOVER_STATUSES.has(status) && conditionOk;
+    const isOutage = isConditional && conditionOk;
     const outageCause = isOutage ? (hasEnvelope ? "database" : "server") : null;
 
     return {

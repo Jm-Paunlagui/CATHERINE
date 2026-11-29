@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useSessionWarning — Proactive session-expiry modal controller.
  *
@@ -28,20 +27,29 @@ import CsrfMiddleware from "@/lib/security/CsrfMiddleware";
 const SESSION_TIMEOUT_MS = parseInt(process.env.NEXT_PUBLIC_SESSION_TIMEOUT_MS ?? String(30 * 60 * 1000), 10);
 const WARNING_SECS = parseInt(process.env.NEXT_PUBLIC_SESSION_WARNING_SECS ?? "30", 10);
 
-export function useSessionWarning() {
+/** Return value of {@link useSessionWarning}. */
+export interface UseSessionWarningResult {
+    visible: boolean;
+    countdown: number;
+    extending: boolean;
+    extendSession: () => Promise<void>;
+    signOut: () => void;
+}
+
+export function useSessionWarning(): UseSessionWarningResult {
     const navigate = useNavigate();
     const [visible, setVisible] = useState(false);
     const [countdown, setCountdown] = useState(WARNING_SECS);
     const [extending, setExtending] = useState(false);
 
-    const warningTimerRef = useRef(null);
-    const countdownTimerRef = useRef(null);
+    const warningTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+    const countdownTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
     // ── helpers ────────────────────────────────────────────────────────────────
 
     const clearTimers = useCallback(() => {
-        clearTimeout(warningTimerRef.current);
-        clearInterval(countdownTimerRef.current);
+        if (warningTimerRef.current !== null) clearTimeout(warningTimerRef.current);
+        if (countdownTimerRef.current !== null) clearInterval(countdownTimerRef.current);
     }, []);
 
     // Guards against the expiry path running more than once. React 19 StrictMode
@@ -95,7 +103,7 @@ export function useSessionWarning() {
             const remaining = Number.isFinite(expiresAt) ? Math.ceil((expiresAt - Date.now()) / 1000) : 0;
 
             if (remaining <= 0) {
-                clearInterval(countdownTimerRef.current);
+                if (countdownTimerRef.current !== null) clearInterval(countdownTimerRef.current);
                 setCountdown(0);
                 expireSession();
                 return;
@@ -169,7 +177,7 @@ export function useSessionWarning() {
         // localStorage changes (never in the tab that made the change).
         //   • session_exp cleared/removed  → that session ended → expire here too.
         //   • session_exp rewritten         → extended elsewhere → reschedule here.
-        const onStorage = (event) => {
+        const onStorage = (event: StorageEvent) => {
             if (event.key !== "session_exp") return;
             if (event.newValue === null) {
                 expireSession();

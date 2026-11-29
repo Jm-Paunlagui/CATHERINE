@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * smartHome.js — where "home" / "Try again" / "continue" should take the user.
  *
@@ -23,8 +22,8 @@ export const PUBLIC_RETURN_PATHS = Object.freeze(["/", "/home", "/about"]);
 /** Where a signed-in user lands with no better hint — every role's landing (features/auth/roleRedirect.js). */
 export const SIGNED_IN_HOME = "/dashboard";
 
-function isPublicPath(value) {
-    const pathname = value.split(/[?#]/, 1)[0].replace(/\/+$/, "") || "/";
+function isPublicPath(value: string): boolean {
+    const pathname = (value.split(/[?#]/, 1)[0] ?? "").replace(/\/+$/, "") || "/";
     return PUBLIC_RETURN_PATHS.some((p) => pathname === p || (p !== "/" && pathname.startsWith(`${p}/`)));
 }
 
@@ -32,14 +31,14 @@ function isPublicPath(value) {
  * @param {unknown} returnTo Raw "where was the user" hint (e.g. a stashed error-page payload field).
  * @returns {string} A safe root-relative destination (path + search).
  */
-export function resolveHomeHref(returnTo) {
+export function resolveHomeHref(returnTo: unknown): string {
     const safe = sanitizeReturnTo(returnTo);
     if (currentUserId() != null) return safe ?? readLastLocation() ?? SIGNED_IN_HOME;
     return safe && isPublicPath(safe) ? safe : "/";
 }
 
 /** The PATH part only — what may be written into a DOM href (queries can carry ids/tokens; CWE-598). */
-export function hrefPath(value) {
+export function hrefPath(value: string): string {
     return value.split(/[?#]/, 1)[0] || "/";
 }
 
@@ -49,7 +48,7 @@ export function hrefPath(value) {
  */
 export const homeNavigation = {
     /** @param {string} url Already-resolved root-relative path. */
-    go(url) {
+    go(url: string): void {
         hardReplace(url);
     },
 };

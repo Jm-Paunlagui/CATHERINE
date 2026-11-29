@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Robust copy-to-clipboard helper.
  *
@@ -18,7 +17,7 @@
  * @param {string} text - The text to place on the clipboard.
  * @returns {Promise<boolean>} `true` if the copy succeeded, `false` otherwise.
  */
-export async function copyToClipboard(text) {
+export async function copyToClipboard(text: unknown): Promise<boolean> {
     const value = String(text ?? "");
     if (!value) return false;
 
@@ -34,7 +33,7 @@ export async function copyToClipboard(text) {
 
     // Legacy fallback — works over HTTP and in older browsers.
     if (typeof document === "undefined") return false;
-    let textarea;
+    let textarea: HTMLTextAreaElement | undefined;
     try {
         textarea = document.createElement("textarea");
         textarea.value = value;
