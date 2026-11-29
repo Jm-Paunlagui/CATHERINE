@@ -49,6 +49,15 @@ export interface ApiErrorEnvelope {
     };
 }
 
+/**
+ * Backend CSRF 403 body. Same envelope as `ApiErrorEnvelope` but its `code` is a
+ * STRING enum (e.g. "CSRF_TOKEN_INVALID"), not the numeric HTTP-style code the
+ * AppError envelope carries — so it cannot be modelled by `ApiErrorEnvelope` directly.
+ */
+export interface CsrfErrorEnvelope extends Omit<ApiErrorEnvelope, "code"> {
+    code: string;
+}
+
 /** Either envelope — what a response body can be before `status` is checked. */
 export type ApiEnvelope<T> = ApiSuccess<T> | ApiErrorEnvelope;
 

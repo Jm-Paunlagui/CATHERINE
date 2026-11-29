@@ -15,7 +15,7 @@ import path from "node:path";
 import js from "@eslint/js";
 import nextPlugin from "@next/eslint-plugin-next";
 import reactHooks from "eslint-plugin-react-hooks";
-import type { ESLint } from "eslint";
+import type { ESLint, Linter } from "eslint";
 import { defineConfig, globalIgnores } from "eslint/config";
 import globals from "globals";
 import tseslint from "typescript-eslint";
@@ -64,13 +64,18 @@ export default defineConfig([
             "@next/next/no-img-element": "off",
         },
     },
-    {
-        files: TS_MIGRATION_LEGACY,
-        rules: {
-            "@typescript-eslint/ban-ts-comment": "off",
-            "@typescript-eslint/no-explicit-any": "off",
-        },
-    },
+    // ESLint rejects `files: []`, so the relaxation block only exists while legacy files remain.
+    ...((TS_MIGRATION_LEGACY.length > 0
+        ? [
+              {
+                  files: TS_MIGRATION_LEGACY,
+                  rules: {
+                      "@typescript-eslint/ban-ts-comment": "off",
+                      "@typescript-eslint/no-explicit-any": "off",
+                  },
+              },
+          ]
+        : []) satisfies Linter.Config[]),
     {
         files: ["*.config.ts", "build/**/*.ts", "e2e/**/*.ts"],
         languageOptions: { globals: { ...globals.node } },

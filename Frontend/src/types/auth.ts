@@ -35,3 +35,23 @@ export interface UserDisplay {
     lastName?: string | null;
     userId?: string | number | null;
 }
+
+const DISPLAY_KEYS = ["firstName", "lastName", "userId"] as const;
+
+/** True for a string/number/null field value with no CR/LF (header-injection safe). */
+function isSafeDisplayField(v: unknown): boolean {
+    if (v === null) return true;
+    if (typeof v === "number") return Number.isFinite(v);
+    return typeof v === "string" && !/[\r\n]/.test(v);
+}
+
+/**
+ * Runtime guard for the `user_display` storage value (CWE-20). Fields are
+ * string | number | null only, strings carry no CR/LF, and no unknown keys sneak in
+ * as non-primitive values. Invalid input must be treated as absent by callers.
+ */
+export function isUserDisplay(value: unknown): value is UserDisplay {
+    if (typeof value !== "object" || value === null || Array.isArray(value)) return false;
+    const rec = value as Record<string, unknown>;
+    return DISPLAY_KEYS.every((k) => rec[k] === undefined || isSafeDisplayField(rec[k]));
+}

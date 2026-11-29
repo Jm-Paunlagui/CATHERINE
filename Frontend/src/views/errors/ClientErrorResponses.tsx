@@ -3156,7 +3156,7 @@ export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp }: Error
     const { title, subtitle, requestId } = useErrorOverrides("Time stole your session.", "You were gone a little too long. Your session slipped away while you were distracted.", titleProp, subtitleProp, 440);
 
     useEffect(() => {
-        if (process.env.NEXT_PUBLIC_ENV !== "development") AuthMiddleware.signout();
+        if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENV !== "development") AuthMiddleware.signout();
         CsrfMiddleware.clearToken();
     }, []);
 
@@ -3248,7 +3248,7 @@ export function InvalidToken({ title: titleProp, subtitle: subtitleProp }: Error
     const { title, subtitle, requestId } = useErrorOverrides("Token corrupted.", "Your access token arrived in pieces. Someone's been tampering — or time ate it.", titleProp, subtitleProp, 498);
 
     useEffect(() => {
-        if (process.env.NEXT_PUBLIC_ENV !== "development") AuthMiddleware.signout();
+        if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENV !== "development") AuthMiddleware.signout();
         CsrfMiddleware.clearToken();
     }, []);
 

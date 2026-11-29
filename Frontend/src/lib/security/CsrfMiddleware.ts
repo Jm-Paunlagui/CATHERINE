@@ -14,6 +14,7 @@
  */
 
 import { API_BASE_URL } from "@/config/apiBase";
+import { isUserDisplay } from "@/types/auth";
 import { POOL_OVERLOADED_TYPE, SHED_RETRY_MAX, shedRetryDelayMs, sleepUnlessAborted } from "@/utils/retryAfter";
 
 /** Body of `GET /csrf/token`, `POST /csrf/refresh` and `GET /csrf/status`. */
@@ -418,7 +419,9 @@ class CsrfMiddleware {
         try {
             const raw = localStorage.getItem("user_display");
             if (!raw) return "anonymous@unknown";
-            const u = JSON.parse(raw) as { firstName?: string; lastName?: string; userId?: string } | null;
+            const parsed: unknown = JSON.parse(raw);
+            // Same guard as HttpClient: never put an unvalidated storage value in a header (CWE-20/113).
+            const u = isUserDisplay(parsed) ? parsed : null;
             const name = [u?.firstName, u?.lastName].filter(Boolean).join(" ") || u?.userId;
             return name ? `${name}@${u?.userId}` : "anonymous@unknown";
         } catch {

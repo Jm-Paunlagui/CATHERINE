@@ -28,8 +28,8 @@ import { SERVER_STATUS_KIND, reportServerStatus } from "@/utils/serverStatus";
 import { stashErrorPagePayload } from "@/utils/storage";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
 import CsrfMiddleware, { type CsrfFetchError } from "@/lib/security/CsrfMiddleware";
-import type { ApiErrorEnvelope } from "@/types/api";
-import type { UserDisplay } from "@/types/auth";
+import type { ApiErrorEnvelope, CsrfErrorEnvelope } from "@/types/api";
+import { isUserDisplay } from "@/types/auth";
 
 declare module "axios" {
     /** Internal bookkeeping flags HttpClient (and the readiness probe) attach to a request. */
@@ -46,7 +46,7 @@ declare module "axios" {
 }
 
 /** An Axios error after the response interceptor attached the server request id. */
-export type HttpClientError = AxiosError<Partial<ApiErrorEnvelope> & { code?: number | string; requiresRefresh?: boolean }> & { requestId?: string | null };
+export type HttpClientError = AxiosError<(Partial<ApiErrorEnvelope> | Partial<CsrfErrorEnvelope>) & { requiresRefresh?: boolean }> & { requestId?: string | null };
 
 // CSRF is not required for these endpoints (they ARE the CSRF endpoints)
 const CSRF_EXEMPT = ["csrf/token", "csrf/refresh", "csrf/status"];
@@ -98,7 +98,9 @@ class HttpClient {
 
         this._setupRequestInterceptor();
         this._setupResponseInterceptor();
-        this._initCsrf();
+        // CSRF is acquired lazily: CsrfProvider initialises it at app boot and the request
+        // interceptor fetches it before the first mutating request. Nothing here touches the
+        // network, so merely importing this module (prerender, 404 page) makes no request.
     }
 
     // ─── Navigation seam ──────────────────────────────────────────────────────
@@ -161,14 +163,6 @@ class HttpClient {
 
     // ─── Setup ────────────────────────────────────────────────────────────────
 
-    async _initCsrf(): Promise<void> {
-        try {
-            await CsrfMiddleware.initialize();
-        } catch {
-            // CSRF init failure is handled per-request in the interceptor
-        }
-    }
-
     _setupRequestInterceptor(): void {
         this._client.interceptors.request.use(
             async (config: InternalAxiosRequestConfig): Promise<InternalAxiosRequestConfig> => {
@@ -187,7 +181,9 @@ class HttpClient {
 
                 // Client identity for server traceability
                 if (!isExemptAuth) {
-                    const userDisplay = AuthMiddleware.getLocalStorage<UserDisplay>("user_display");
+                    // Validate the storage read: a tampered value must never reach a header (CWE-20/113).
+                    const stored = AuthMiddleware.getLocalStorage("user_display");
+                    const userDisplay = isUserDisplay(stored) ? stored : null;
                     const displayName = [userDisplay?.firstName, userDisplay?.lastName].filter(Boolean).join(" ") || userDisplay?.userId;
                     config.headers["X-Client-Username"] = displayName ? `${displayName}@${userDisplay?.userId}` : "anonymous@unknown";
                 }

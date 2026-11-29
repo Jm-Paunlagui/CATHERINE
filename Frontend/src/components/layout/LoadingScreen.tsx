@@ -90,6 +90,10 @@ function shuffle(length: number): number[] {
     return arr;
 }
 
+function identity(length: number): number[] {
+    return Array.from({ length }, (_, i) => i);
+}
+
 function useShuffleIndices(titleLen: number, subtitleLen: number): { titleIdx: number; subtitleIdx: number; visible: boolean } {
     // `useState`'s lazy initializer computes each shuffle exactly once per
     // mount (its setter is never called — this is a "compute once" idiom,
@@ -100,8 +104,10 @@ function useShuffleIndices(titleLen: number, subtitleLen: number): { titleIdx: n
     // the useState initializers further down (the original shape here) trips
     // react-hooks/refs: refs aren't guaranteed consistent across a
     // discarded/replayed render under concurrent React.
-    const [initialTQueue] = useState(() => shuffle(titleLen));
-    const [initialSQueue] = useState(() => shuffle(subtitleLen));
+    // Deterministic first render (identity order) so the prerendered phrase equals the
+    // client's first paint; the real shuffle happens after mount in the effect below.
+    const [initialTQueue] = useState(() => identity(titleLen));
+    const [initialSQueue] = useState(() => identity(subtitleLen));
 
     const tQueue = useRef(initialTQueue);
     const tPos = useRef(0);
@@ -111,6 +117,16 @@ function useShuffleIndices(titleLen: number, subtitleLen: number): { titleIdx: n
     const [titleIdx, setTitleIdx] = useState(() => initialTQueue[0] ?? 0);
     const [subtitleIdx, setSubtitleIdx] = useState(() => initialSQueue[0] ?? 0);
     const [visible, setVisible] = useState(true);
+
+    // Post-mount reseed (never during render — keeps SSR/hydration deterministic).
+    // Only the refs change here: the first phrase stays index 0, and the shuffled
+    // order takes over from the first interval tick (no setState in an effect).
+    useEffect(() => {
+        tQueue.current = shuffle(titleLen);
+        tPos.current = -1;
+        sQueue.current = shuffle(subtitleLen);
+        sPos.current = -1;
+    }, [titleLen, subtitleLen]);
 
     useEffect(() => {
         const timer = setInterval(() => {
