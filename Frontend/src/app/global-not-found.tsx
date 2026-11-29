@@ -1,0 +1,38 @@
+/**
+ * global-not-found — the branded 404 for the whole static export.
+ *
+ * With `experimental.globalNotFound` (next.config.ts) Next renders this file as its
+ * own root (it supplies <html>/<body>, independent of the [lang] and (root)
+ * layouts) and the export writes it to out/404.html + out/404/index.html. IIS
+ * (ExecuteURL, see public/Web.config) serves that file, with status 404, at any
+ * missing path. The locale cannot be known at build time, so it is resolved on the
+ * client from the URL (see NotFoundScreen); the prerender is en-US. No inline
+ * <script> here: the CSP stays script-src 'self' + export hashes.
+ */
+import type { Metadata } from "next";
+import type { ReactElement } from "react";
+
+import "@/assets/styles/index.css";
+
+import GlobalNotFoundApp from "@/app/providers/GlobalNotFoundApp";
+import { DEFAULT_LOCALE } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
+import { formatPageTitle, SITE_ICONS } from "@/i18n/metadata";
+
+const dict = getDictionary(DEFAULT_LOCALE);
+
+export const metadata: Metadata = {
+    title: formatPageTitle(dict, "/page-not-found"),
+    description: dict.meta.description,
+    icons: SITE_ICONS,
+};
+
+export default function GlobalNotFound(): ReactElement {
+    return (
+        <html lang={DEFAULT_LOCALE} suppressHydrationWarning>
+            <body>
+                <GlobalNotFoundApp />
+            </body>
+        </html>
+    );
+}

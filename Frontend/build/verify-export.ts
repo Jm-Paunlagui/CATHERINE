@@ -10,7 +10,10 @@
  *    <location> block in out/Web.config. Per page, not site-wide: ~90 pages ×
  *    ~7 scripts would blow past safe response-header sizes in one header.
  *    The root page and 404.html hashes go into the site-wide header, because
- *    404.html is served (ExecuteURL) at arbitrary paths.
+ *    404.html is served (ExecuteURL) at arbitrary paths. They are ALSO merged
+ *    into every per-page <location> policy: a <location path="de"> is inherited
+ *    by /de/<missing>/, where IIS serves 404.html, and that location's `remove`
+ *    drops the site-wide CSP, so the 404 page's own scripts would be blocked.
  *
  * 2. __CSP_CONNECT_SRC__ → the API origin from NEXT_PUBLIC_API_BASE_URL.
  *
@@ -92,19 +95,21 @@ const basePolicy = baseMatch[1].replaceAll("__CSP_CONNECT_SRC__", apiOrigin());
 const withHashes = (policy: string, hashes: string[]): string => (hashes.length ? policy.replace(/script-src 'self'/, `script-src 'self' ${hashes.join(" ")}`) : policy);
 
 const pages = walk(OUT).filter((f) => f.endsWith(".html"));
-const siteWide: string[] = [];
+const isSiteWidePage = (rel: string): boolean => rel === "index.html" || rel === "404.html" || rel.startsWith("_not-found/") || rel.startsWith("404/");
+
+// Pass 1: hash every page. Pass 2 needs the site-wide set to build each location.
+const scanned = pages.map((file) => {
+    const rel = path.relative(OUT, file).split(path.sep).join("/");
+    return { rel, hashes: inlineScriptHashes(readFileSync(file, "utf8")), siteWide: isSiteWidePage(rel) };
+});
+const siteWide = [...new Set(scanned.filter((p) => p.siteWide).flatMap((p) => p.hashes))];
 const locations: string[] = [];
 let largest = 0;
 
-for (const file of pages) {
-    const rel = path.relative(OUT, file).split(path.sep).join("/");
-    const hashes = inlineScriptHashes(readFileSync(file, "utf8"));
-    if (rel === "index.html" || rel === "404.html" || rel.startsWith("_not-found/") || rel.startsWith("404/")) {
-        siteWide.push(...hashes);
-        continue;
-    }
+for (const { rel, hashes, siteWide: isSiteWide } of scanned) {
+    if (isSiteWide) continue;
     const locationPath = rel.replace(/\/?index\.html$/, "");
-    const policy = withHashes(basePolicy, hashes);
+    const policy = withHashes(basePolicy, [...new Set([...hashes, ...siteWide])]);
     largest = Math.max(largest, policy.length);
     locations.push(
         `  <location path="${xmlAttr(locationPath)}">\n` +
@@ -114,7 +119,7 @@ for (const file of pages) {
     );
 }
 
-const sitePolicy = withHashes(basePolicy, [...new Set(siteWide)]);
+const sitePolicy = withHashes(basePolicy, siteWide);
 largest = Math.max(largest, sitePolicy.length);
 
 xml = xml.replace(baseMatch[0], `<add name="${CSP_HEADER}" value="${xmlAttr(sitePolicy)}" />`).replace(MARKER, locations.join("\n"));

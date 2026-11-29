@@ -21,6 +21,8 @@ export interface NavigationAdapter {
     push(href: string): void;
     replace(href: string): void;
     back(): void;
+    /** Best-effort route prefetch of a LOCALIZED href ("/de/dashboard/"). Next only; tests may pass onPrefetch. */
+    prefetch?(href: string): void;
     /** Last history action. Set by the memory adapter only (tests); Next does not expose it. */
     action?: "POP" | "PUSH" | "REPLACE";
 }
@@ -47,6 +49,7 @@ export function NextNavigationProvider({ children }: { children: ReactNode }) {
             push: (href) => router.push(href),
             replace: (href) => router.replace(href),
             back: () => router.back(),
+            prefetch: (href) => router.prefetch(href),
         }),
         [router, pathname, search],
     );
@@ -63,7 +66,16 @@ function entryHref(entry: MemoryEntry): string {
     return `${entry.pathname}${search}`;
 }
 
-export function MemoryNavigationProvider({ initialEntries = ["/"], children }: { initialEntries?: MemoryEntry[]; children: ReactNode }) {
+export function MemoryNavigationProvider({
+    initialEntries = ["/"],
+    onPrefetch,
+    children,
+}: {
+    initialEntries?: MemoryEntry[];
+    /** Test hook: called with the localized href when a Link requests a prefetch. */
+    onPrefetch?: (href: string) => void;
+    children: ReactNode;
+}) {
     const [action, setAction] = useState<"POP" | "PUSH" | "REPLACE">("POP");
     const [stack, setStack] = useState<string[]>(() => {
         const hrefs = initialEntries.length ? initialEntries.map(entryHref) : ["/"];
@@ -88,7 +100,7 @@ export function MemoryNavigationProvider({ initialEntries = ["/"], children }: {
         setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
     }, []);
 
-    const value = useMemo<NavigationAdapter>(() => ({ pathname, search, push, replace, back, action }), [pathname, search, push, replace, back, action]);
+    const value = useMemo<NavigationAdapter>(() => ({ pathname, search, push, replace, back, action, prefetch: onPrefetch }), [pathname, search, push, replace, back, action, onPrefetch]);
     return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>;
 }
 

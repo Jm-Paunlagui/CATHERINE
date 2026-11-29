@@ -4,11 +4,43 @@
  *
  * `nav.items` is keyed by the locale-free route href (nav.config.tsx), so the nav
  * config stays the single source of routes and this file only owns wording.
+ *
+ * `meta.pages` is keyed by locale-free route, one per page.tsx under src/app/[lang]
+ * (except the / redirect); enforced by test/unit/app/pageMetadataCoverage.test.ts.
  */
 const enUS = {
     meta: {
         title: "CATHERINE",
         description: "CATHERINE — Next.js + Express + Oracle application template.",
+        pages: {
+            "/home": "Home",
+            "/dashboard": "Dashboard",
+            "/auth": "Sign in",
+            "/auth/change-password": "Change password",
+            "/user/logout": "Signing out",
+            "/about/getting-started": "Getting Started",
+            "/about/help": "Help Center",
+            "/about/database-connection": "Database Connection",
+            "/about/mira-orm": "Mira ORM",
+            "/about/money": "Money and Currency",
+            "/about/cors-setup": "CORS Setup",
+            "/about/changelog": "Version History",
+            "/system/admin-management": "Admin Management",
+            "/system/logging-and-observability": "Logging and Observability",
+            "/system/data-integrity": "Data Integrity",
+            "/system/data-purge": "Data Management",
+            "/support/dev-docs": "Dev Docs",
+            "/support/architecture": "Architecture",
+            "/support/runtime": "Runtime",
+            "/bad-request": "Bad request",
+            "/unauthorized": "Unauthorized",
+            "/page-not-found": "Page not found",
+            "/login-timeout": "Session timed out",
+            "/invalid-token": "Invalid token",
+            "/too-many-requests": "Too many requests",
+            "/service-is-currently-unavailable": "Service unavailable",
+            "/signature-mismatch": "Signature mismatch",
+        },
     },
     common: {
         loading: "Loading…",

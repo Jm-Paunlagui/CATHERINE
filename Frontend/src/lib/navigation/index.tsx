@@ -10,15 +10,28 @@
  *   - writes take a locale-free path and prefix the active locale.
  * BARE_ROUTES, breadcrumbs, returnTo and role redirects therefore keep working
  * on plain "/dashboard"-style paths.
+ *
+ * Prefetch: Link prefetches its route on INTENT only (pointer enter, focus, touch
+ * start) via the adapter's optional `prefetch`. No viewport prefetch: IIS serves
+ * static files with caching disabled, so every prefetch costs several requests.
+ * Best effort, internal links only; opt out with `prefetch={false}`.
  */
 import { useCallback, useEffect, useMemo, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
-import { localizePath, splitLocalePath } from "@/i18n/config";
+import { localizePath, splitLocalePath, type Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useNavigationAdapter } from "./adapter";
 import { readNavigationState, setNavigationState } from "./state";
 
 export { MemoryNavigationProvider, NextNavigationProvider, useInRouterContext, type MemoryEntry } from "./adapter";
+
+/**
+ * Locale segment of the CURRENT URL ("/de/x/" → "de"), or null when the URL has none.
+ * Unlike useLocale(), reads the URL, not the provider.
+ */
+export function useUrlLocale(): Locale | null {
+    return splitLocalePath(useNavigationAdapter().pathname).locale;
+}
 
 export interface AppLocation {
     /** Locale-free path, no trailing slash: "/dashboard". */
@@ -100,15 +113,18 @@ export interface LinkProps extends AnchorProps {
     state?: unknown;
     className?: string;
     children?: ReactNode;
+    /** Prefetch the route's RSC payload on hover/focus/touch (production adapter only). Default true. */
+    prefetch?: boolean;
 }
 
 function isPlainLeftClick(e: MouseEvent<HTMLAnchorElement>): boolean {
     return e.button === 0 && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey;
 }
 
-function useLinkHandlers(to: string, replace: boolean, state: unknown, target: string | undefined, onClick: AnchorProps["onClick"]) {
+function useLinkHandlers(to: string, replace: boolean, state: unknown, target: string | undefined, onClick: AnchorProps["onClick"], prefetch: boolean) {
     const locale = useLocale();
     const navigate = useNavigate();
+    const nav = useNavigationAdapter();
     const href = localizePath(to, locale);
     const internal = to.startsWith("/") && !to.startsWith("//");
     const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
@@ -117,14 +133,39 @@ function useLinkHandlers(to: string, replace: boolean, state: unknown, target: s
         e.preventDefault();
         navigate(to, { replace, state });
     };
-    return { href, handleClick };
+    const handlePrefetch = () => {
+        if (!prefetch || !internal || (target && target !== "_self") || !nav.prefetch) return;
+        try {
+            nav.prefetch(href);
+        } catch {
+            /* best-effort */
+        }
+    };
+    return { href, handleClick, handlePrefetch };
 }
 
 /** Locale-aware anchor. Modifier / middle clicks keep native new-tab behaviour. */
-export function Link({ to, replace = false, state, target, onClick, children, ...rest }: LinkProps) {
-    const { href, handleClick } = useLinkHandlers(to, replace, state, target, onClick);
+export function Link({ to, replace = false, state, target, onClick, prefetch = true, onPointerEnter, onFocus, onTouchStart, children, ...rest }: LinkProps) {
+    const { href, handleClick, handlePrefetch } = useLinkHandlers(to, replace, state, target, onClick, prefetch);
     return (
-        <a {...rest} href={href} target={target} onClick={handleClick}>
+        <a
+            {...rest}
+            href={href}
+            target={target}
+            onClick={handleClick}
+            onPointerEnter={(e) => {
+                onPointerEnter?.(e);
+                handlePrefetch();
+            }}
+            onFocus={(e) => {
+                onFocus?.(e);
+                handlePrefetch();
+            }}
+            onTouchStart={(e) => {
+                onTouchStart?.(e);
+                handlePrefetch();
+            }}
+        >
             {children}
         </a>
     );

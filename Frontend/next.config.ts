@@ -5,6 +5,8 @@
  *   old Vite `dist/` was. No Node process in production.
  * - `trailingSlash: true` → every route is `/<lang>/<path>/index.html`, which IIS serves
  *   as a default document without a rewrite.
+ * - `experimental.globalNotFound` turns app/global-not-found.tsx into out/404.html
+ *   (and out/404/index.html): one branded, locale-resolving 404 for every missing path.
  * - The Vite-only build guards moved here (API base assertion) and to
  *   `build/verify-export.ts` (CSP hashing into Web.config, exceljs eval check).
  */
@@ -47,6 +49,8 @@ const nextConfig: NextConfig = {
     trailingSlash: true,
     reactStrictMode: true,
     reactCompiler: true,
+    // app/global-not-found.tsx → out/404.html (two root layouts; see docs not-found.md). Experimental in 16.4 — re-verify on upgrade.
+    experimental: { globalNotFound: true },
     poweredByHeader: false,
     images: { unoptimized: true }, // no image server in a static export
     env: {
