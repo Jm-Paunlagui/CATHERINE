@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * pagination.test.jsx — Unit tests for the load-bearing shared `Pagination`
  * component (src/components/ui/Pagination.jsx): boundary pages, onChange
@@ -143,14 +142,14 @@ describe("Pagination — onChange payloads", () => {
 describe("Pagination — per-page selector", () => {
     it("hands the chosen size to onPageSizeChange as a number, not a string", async () => {
         const user = userEvent.setup();
-        const onPageSizeChange = vi.fn();
+        const onPageSizeChange = vi.fn<(size: number) => void>();
         renderWithProviders(<Pagination page={1} totalPages={5} onChange={() => {}} pageSize={25} pageSizeOptions={[25, 50, 100]} onPageSizeChange={onPageSizeChange} />);
 
         await user.click(screen.getByRole("button", { name: "25" }));
         await user.click(screen.getByText("100"));
 
         expect(onPageSizeChange).toHaveBeenCalledWith(100);
-        expect(typeof onPageSizeChange.mock.calls[0][0]).toBe("number");
+        expect(typeof onPageSizeChange.mock.calls[0]?.[0]).toBe("number");
     });
 
     it("closes the size list after a choice", async () => {

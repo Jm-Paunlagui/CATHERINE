@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * error-disclosure-invariants.test.jsx — Security: internal diagnostics never
  * reach the DOM, and a gone-session status always tears the local credential
@@ -36,7 +35,8 @@
 
 import { screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ReactElement } from "react";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import { SESSION_ENDING_STATUSES, TAKEOVER_ROUTE_BY_STATUS } from "@/constants/httpStatus";
@@ -54,7 +54,7 @@ const GENERIC_TITLE = "Something went wrong";
  * internal markers — a file path, a stack frame, a line:column marker — none of
  * which may reach the DOM.
  */
-function StackyBomb({ file = "SecretInternalModule.jsx", line = 42, col = 17 } = {}) {
+function StackyBomb({ file = "SecretInternalModule.jsx", line = 42, col = 17 }: { file?: string; line?: number; col?: number } = {}): ReactElement {
     const err = new Error("Cannot read properties of undefined (reading 'secret')");
     err.stack = [`Error: Cannot read properties of undefined (reading 'secret')`, `    at StackyBomb (/src/features/internal/${file}:${line}:${col})`, `    at renderWithHooks (react-dom.development.js:1234:18)`].join("\n");
     throw err;
@@ -136,7 +136,7 @@ describe("error disclosure invariant — no internal diagnostics reach the DOM (
 });
 
 describe("session repudiation invariant — 440/498 tear down the local credential", () => {
-    let navigate;
+    let navigate: MockInstance<(url: string) => void>;
 
     beforeEach(async () => {
         navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});

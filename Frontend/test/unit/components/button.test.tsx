@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * button.test.jsx — Button's icon and variant contract.
  *
@@ -18,9 +17,10 @@
  */
 
 import { render, screen } from "@testing-library/react";
+import type { SVGProps } from "react";
 import { describe, expect, it } from "vitest";
 
-import Button from "@/components/ui/Button";
+import Button, { type ButtonProps } from "@/components/ui/Button";
 
 /** Stand-in with FontAwesome's shape: already an element, already sized. */
 function FakeFaIcon() {
@@ -43,14 +43,14 @@ describe("Button — icon contract", () => {
     });
 
     it("renders a component passed as `leftIcon` and sizes it", () => {
-        const HeroIcon = (props) => <svg data-testid="hero-icon" {...props} />;
+        const HeroIcon = (props: SVGProps<SVGSVGElement>) => <svg data-testid="hero-icon" {...props} />;
         render(<Button leftIcon={HeroIcon}>Download</Button>);
 
         expect(screen.getByTestId("hero-icon")).toHaveClass("w-4", "h-4");
     });
 
     it("prefers `leftIcon` when both are given, and never renders two icons", () => {
-        const HeroIcon = (props) => <svg data-testid="hero-icon" {...props} />;
+        const HeroIcon = (props: SVGProps<SVGSVGElement>) => <svg data-testid="hero-icon" {...props} />;
         render(
             <Button leftIcon={HeroIcon} icon={<FakeFaIcon />}>
                 Both
@@ -94,7 +94,9 @@ describe("Button — variant contract", () => {
     });
 
     it("still falls back to primary for a genuinely unknown variant", () => {
-        render(<Button variant="not-a-variant">X</Button>);
+        // Deliberately out-of-contract: proves the runtime fallback for an untyped / data-driven caller.
+        const unknownVariant: string = "not-a-variant";
+        render(<Button variant={unknownVariant as ButtonProps["variant"]}>X</Button>);
 
         expect(screen.getByRole("button", { name: "X" }).className).toContain("bg-(--btn-primary-tint)");
     });
@@ -116,7 +118,8 @@ describe("Button — data-variant (server-lock hook)", () => {
         ["secondary", "ghost"],
         ["not-a-variant", "primary"],
     ])("variant %s emits data-variant=%s", (variant, expected) => {
-        render(<Button variant={variant}>X</Button>);
+        // "not-a-variant" is deliberately out-of-contract (runtime fallback row); the rest are valid keys.
+        render(<Button variant={variant as ButtonProps["variant"]}>X</Button>);
         expect(screen.getByRole("button", { name: "X" })).toHaveAttribute("data-variant", expected);
     });
 

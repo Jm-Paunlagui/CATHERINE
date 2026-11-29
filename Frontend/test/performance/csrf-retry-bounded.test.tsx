@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * csrf-retry-bounded.test.jsx — Performance: the CSRF machinery does BOUNDED
  * work under repeated failure. Never a storm, never an unbounded loop.
@@ -35,7 +34,7 @@
  */
 
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
 import csrfMiddleware from "@/lib/security/CsrfMiddleware";
@@ -49,11 +48,11 @@ function csrfReject(code = "CSRF_TOKEN_INVALID") {
 }
 
 /** A fresh, distinct refresh token so a replayed request is provably carrying the new one. */
-function refreshToken(token) {
+function refreshToken(token: string) {
     return HttpResponse.json({ success: true, token, expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 });
 }
 
-let navigate;
+let navigate: MockInstance<(url: string) => void>;
 
 beforeEach(() => {
     navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});

@@ -35,7 +35,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { MemoryNavigationProvider } from "@/lib/navigation";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { SESSION_ENDING_STATUSES, TAKEOVER_ROUTE_BY_STATUS } from "@/constants/httpStatus";
 import httpClient from "@/lib/http/HttpClient";
@@ -65,7 +65,7 @@ async function seedCsrfToken() {
 /* ─── A. HttpClient takeover path (440 / 498) ──────────────────────────────── */
 
 describe("HttpClient session-ending statuses — takeover, resolved from the real constants", () => {
-    let navigate;
+    let navigate: MockInstance<(url: string) => void>;
 
     beforeEach(() => {
         navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});

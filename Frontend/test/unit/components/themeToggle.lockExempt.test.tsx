@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * themeToggle.lockExempt.test.jsx — the theme toggle stays usable under the server lock,
  * in both variants, and is mounted in the Navbar and the SidebarHeader.
@@ -14,7 +13,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 const THEME_LABEL = /^(System|Light|Dark) theme$/;
-let release;
+let release: (() => void) | undefined;
 afterEach(() => {
     release?.();
     release = undefined;

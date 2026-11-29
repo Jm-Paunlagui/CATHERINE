@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * smartHome.perf.test.jsx — Performance: the smart error pages and signed-in redirect cost
  * almost nothing and never storm.
@@ -8,7 +7,7 @@
  *   P3  ProtectedRoute writes the last location once per navigation, not once per render
  *   P4  a signed-in visit to /auth costs exactly one auth/me; a signed-out one costs none
  */
-import { Profiler } from "react";
+import { Profiler, type ReactElement } from "react";
 import { act, screen, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
 import { useNavigate } from "@/lib/navigation";
@@ -29,6 +28,7 @@ import { loginAs } from "@test/helpers/auth";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
+import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 const USER_ID = "100001";
@@ -81,7 +81,7 @@ describe("P2 — 429 page render budget", () => {
     it("a 5 s countdown commits ~one render per second, and Try again resolves home without re-rendering", () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         signIn();
-        stashErrorPagePayload({ code: 429, retryAfter: 5, returnTo: "/dashboard" });
+        stashErrorPagePayload({ code: 429, title: null, message: null, requestId: null, retryAfter: 5, returnTo: "/dashboard" });
         const go = vi.spyOn(smartHome.homeNavigation, "go").mockImplementation(() => {});
         let commits = 0;
 
@@ -89,7 +89,7 @@ describe("P2 — 429 page render budget", () => {
             <Profiler id="429" onRender={() => (commits += 1)}>
                 <TooManyRequests />
             </Profiler>,
-            { initialEntries: [ERROR_PAGE_ROUTES[429]], strict: false, withVersion: false }, // strict off: counting commits exactly
+            { initialEntries: [ERROR_PAGE_ROUTES[429]], withVersion: false }, // no StrictMode wrapper in renderWithProviders: commits are counted exactly
         );
         const afterMount = commits;
         // 100 ms per act so a faster-than-1 Hz ticker cannot hide behind React batching
@@ -123,7 +123,8 @@ describe("P3 — last-location writes", () => {
         loginAs("ADMIN");
         renderWithProviders(
             <Routes>
-                <Route element={<ProtectedRoute />}>
+                {/* children are injected by memoryRoutes' cloneElement for the matched child */}
+                <Route element={<ProtectedRoute>{null}</ProtectedRoute>}>
                     <Route
                         path="/dashboard"
                         element={
@@ -135,12 +136,12 @@ describe("P3 — last-location writes", () => {
                     />
                 </Route>
             </Routes>,
-            { initialEntries: ["/dashboard"], strict: false, withVersion: false }, // strict off: counting effect runs exactly
+            { initialEntries: ["/dashboard"], withVersion: false }, // no StrictMode wrapper in renderWithProviders: effect runs are counted exactly
         );
         expect(await screen.findByText("Dashboard Page")).toBeInTheDocument();
         const setItem = vi.spyOn(Storage.prototype, "setItem");
         for (let i = 0; i < 20; i += 1) act(() => screen.getByText(`go${i}`).click());
-        await waitFor(() => expect(JSON.parse(sessionStorage.getItem(LAST_LOCATION_KEY)).path).toBe("/dashboard?page=19"));
+        await waitFor(() => expect(JSON.parse(sessionStorage.getItem(LAST_LOCATION_KEY) ?? "null").path).toBe("/dashboard?page=19"));
         const writes = setItem.mock.calls.filter(([k]) => k === LAST_LOCATION_KEY).length;
         expect(writes).toBeGreaterThanOrEqual(20);
         expect(writes).toBeLessThanOrEqual(21);
@@ -148,9 +149,10 @@ describe("P3 — last-location writes", () => {
 
     it("30 re-renders of the guard on the same page → zero extra writes", async () => {
         loginAs("ADMIN");
-        const tree = (n) => (
+        const tree = (n: number): ReactElement => (
             <Routes>
-                <Route element={<ProtectedRoute />}>
+                {/* children are injected by memoryRoutes' cloneElement for the matched child */}
+                <Route element={<ProtectedRoute>{null}</ProtectedRoute>}>
                     <Route path="/dashboard" element={<div>Dashboard Page {n}</div>} />
                 </Route>
             </Routes>
@@ -161,10 +163,10 @@ describe("P3 — last-location writes", () => {
         // write and read it as a re-render write.
         const setItem = vi.spyOn(Storage.prototype, "setItem");
         const writes = () => setItem.mock.calls.filter(([k]) => k === LAST_LOCATION_KEY);
-        const { rerender } = renderWithProviders(tree(0), { initialEntries: ["/dashboard"], strict: false, withVersion: false });
+        const { rerender } = renderWithProviders(tree(0), { initialEntries: ["/dashboard"], withVersion: false });
         expect(await screen.findByText("Dashboard Page 0")).toBeInTheDocument();
         await waitFor(() => expect(writes()).toHaveLength(1)); // control: the mount write happened, exactly once
-        expect(JSON.parse(writes()[0][1]).path).toBe("/dashboard");
+        expect(JSON.parse(present(writes()[0], "mount write")[1]).path).toBe("/dashboard");
         for (let i = 1; i <= 30; i += 1) rerender(tree(i));
         expect(screen.getByText("Dashboard Page 30")).toBeInTheDocument();
         await act(async () => {}); // flush any passive effects the re-renders scheduled

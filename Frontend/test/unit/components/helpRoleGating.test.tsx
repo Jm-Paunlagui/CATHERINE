@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * helpRoleGating.test.jsx — the Help Center's article visibility must exactly
  * track the platform's role model, and the global launcher must render for
@@ -34,22 +33,24 @@ import { MemoryNavigationProvider } from "@/lib/navigation";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import HelpAssistant from "@/components/shared/HelpAssistant/HelpAssistant";
-import { HELP_CATEGORIES, ROLE_TIERS } from "@/features/support/help/help.data";
+import { HELP_CATEGORIES, ROLE_TIERS, type HelpCategory } from "@/features/support/help/help.data";
+import type { Role } from "@/types/auth";
 import { loginAs } from "@test/helpers/auth";
 import { invalidateCache } from "@/hooks/useRequest";
 
 /** Every role in CATHERINE, lowest to highest. */
-const TEMPLATE_ROLES = ["USER", "ADMIN", "SUPER_ADMIN"];
+const TEMPLATE_ROLES: Role[] = ["USER", "ADMIN", "SUPER_ADMIN"];
 
 /**
  * Faithful re-implementation of help.hook.js's `visibleCategories` predicate
  * (help.hook.js:69-73). A `roles` allow-list is authoritative when present;
  * otherwise the `minRole` tier ladder applies. `role` may be null (unauth).
  */
-function canSee(cat, role) {
+function canSee(cat: HelpCategory, role: Role | null): boolean {
     if (Array.isArray(cat.roles)) return role != null && cat.roles.includes(role);
-    const catTier = ROLE_TIERS[cat.minRole] ?? 0;
-    const userTier = ROLE_TIERS[role] ?? 0;
+    // String(): null/undefined index the "null"/"undefined" tier keys, as the hook does.
+    const catTier = ROLE_TIERS[String(cat.minRole)] ?? 0;
+    const userTier = ROLE_TIERS[String(role)] ?? 0;
     return userTier >= catTier;
 }
 

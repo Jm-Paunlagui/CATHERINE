@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * client-logger-no-fanout.test.jsx — Performance: reporting one error costs one
  * network call. The logger does not fan a single error out into a burst.
@@ -28,14 +27,14 @@
  */
 
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import clientLogger from "@/utils/clientLogger";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 
-let errSpy;
+let errSpy: MockInstance<typeof console.error>;
 
 beforeEach(() => {
     // clientLogger's DEV echo (console.error("[ClientLogger]", …)) is understood

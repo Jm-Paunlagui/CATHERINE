@@ -1,12 +1,12 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serverLockDom.test.js — inert per control, exemptions, observer, click guard, release.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { applyServerLock } from "@/components/shared/serverStatus/serverLockDom";
+import { present } from "@test/helpers/present";
 
-let release;
+let release: (() => void) | undefined;
 beforeEach(() => {
     document.body.innerHTML = `
         <div id="root">
@@ -25,7 +25,7 @@ afterEach(() => {
     document.body.innerHTML = "";
 });
 
-const $ = (id) => document.getElementById(id);
+const $ = (id: string): HTMLElement => present(document.getElementById(id), `#${id}`);
 
 describe("applyServerLock", () => {
     it("sets the html switch and inerts controls in #root and in body portals", () => {

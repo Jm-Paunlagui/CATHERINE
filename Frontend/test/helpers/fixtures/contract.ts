@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * contract.js — builders for the backend's two response envelopes.
  *
@@ -24,6 +23,7 @@
 // to catch — duplicating it in the fixtures would let both copies drift
 // together and make the contract test vacuous.
 import { getStatusTitle } from "@/constants/httpStatus";
+import type { ApiErrorEnvelope, ApiSuccess } from "@/types/api";
 
 let _reqSeq = 0;
 
@@ -31,7 +31,7 @@ let _reqSeq = 0;
  * Deterministic-but-unique request id, standing in for the backend's nanoid.
  * @returns {string} e.g. `"test-req-000001"`
  */
-export function nextRequestId() {
+export function nextRequestId(): string {
     _reqSeq += 1;
     return `test-req-${String(_reqSeq).padStart(6, "0")}`;
 }
@@ -45,7 +45,9 @@ export function nextRequestId() {
  * @returns {{ status: "success", code: number, message: string, requestId: string, data: * }}
  * @example HttpResponse.json(ok("Data fetched successfully.", []))
  */
-export function ok(message, data = null, code = 200) {
+export function ok(message: string): ApiSuccess<null>;
+export function ok<T>(message: string, data: T, code?: number): ApiSuccess<T>;
+export function ok<T>(message: string, data: T | null = null, code = 200): ApiSuccess<T | null> {
     return { status: "success", code, message, requestId: nextRequestId(), data };
 }
 
@@ -61,7 +63,7 @@ export function ok(message, data = null, code = 200) {
  * @returns {{ status: "error", code: number, title: string, message: string, requestId: string, error: object }}
  * @example HttpResponse.json(fail("Invalid input.", 400, { type: "ValidationError" }), { status: 400 })
  */
-export function fail(message, code = 500, opts = {}) {
+export function fail(message: string, code = 500, opts: Partial<ApiErrorEnvelope["error"]> = {}): ApiErrorEnvelope {
     return {
         status: "error",
         code,

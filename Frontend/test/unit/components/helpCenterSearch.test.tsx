@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * helpCenterSearch.test.jsx — the full Help Center page shares the SAME search
  * intelligence as the launcher: synonym expansion, typo tolerance, and the
@@ -31,13 +30,14 @@
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { MemoryNavigationProvider } from "@/lib/navigation";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
-import { useHelp } from "@/features/support/help/help.hook";
+import { useHelp, type UseHelpResult } from "@/features/support/help/help.hook";
 import { loginAs } from "@test/helpers/auth";
 import { invalidateCache } from "@/hooks/useRequest";
 
-function wrapper({ children }) {
+function wrapper({ children }: { children: ReactNode }) {
     return <MemoryNavigationProvider initialEntries={["/about/help"]}>{children}</MemoryNavigationProvider>;
 }
 
@@ -50,7 +50,7 @@ async function renderReady() {
 }
 
 /** Flatten the filtered category tree to a list of article questions (lowercased). */
-function questionsOf(result) {
+function questionsOf(result: { current: UseHelpResult }): string[] {
     return result.current.filteredCategories.flatMap((c) => c.articles.map((a) => a.question.toLowerCase()));
 }
 

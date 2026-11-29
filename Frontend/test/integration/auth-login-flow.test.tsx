@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * auth-login-flow.test.jsx — Integration: does a sign-in drive the WHOLE real
  * stack — hook → api → HttpClient → CsrfMiddleware → CsrfContext — end to end,
@@ -43,8 +42,8 @@
  * here would be a real regression, not noise to mute.
  */
 
-import { renderHook, waitFor } from "@testing-library/react";
-import { act } from "react";
+import { renderHook, waitFor, type RenderHookResult } from "@testing-library/react";
+import { act, type ReactElement, type ReactNode } from "react";
 import { http, HttpResponse } from "msw";
 import { MemoryNavigationProvider } from "@/lib/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -52,7 +51,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LayoutProvider } from "@/contexts/layout/LayoutContext";
 import { CsrfProvider } from "@/contexts/security/CsrfContext";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
-import { useAuth } from "@/features/auth/auth.hook";
+import { useAuth, type UseAuthResult } from "@/features/auth/auth.hook";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
 import csrfMiddleware from "@/lib/security/CsrfMiddleware";
 import { fail, ok } from "@test/helpers/fixtures/contract";
@@ -111,7 +110,7 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
  * `renderWithProviders` assembles, minus that one provider — reused here as a
  * `renderHook` wrapper rather than a full render.
  */
-function AuthWrapper({ children }) {
+function AuthWrapper({ children }: { children: ReactNode }): ReactElement {
     return (
         <MemoryNavigationProvider initialEntries={["/auth"]}>
             <ThemeProvider>
@@ -131,11 +130,12 @@ function AuthWrapper({ children }) {
  * "update not wrapped in act(...)" warning. The token is already primed by the
  * caller's `ensureTokenReady()`, so this is a settle, not a fetch.
  */
-async function renderUseAuth() {
-    let rendered;
+async function renderUseAuth(): Promise<RenderHookResult<UseAuthResult, unknown>> {
+    let rendered: RenderHookResult<UseAuthResult, unknown> | undefined;
     await act(async () => {
         rendered = renderHook(() => useAuth(), { wrapper: AuthWrapper });
     });
+    if (!rendered) throw new Error("renderHook did not run inside act()");
     return rendered;
 }
 
@@ -184,8 +184,8 @@ describe("auth login flow — a successful sign-in drives the full stack", () =>
         await csrfMiddleware.ensureTokenReady();
         expect(csrfMiddleware.getToken()).toBe("test-csrf-token");
 
-        let seenCsrf = "unset";
-        let seenClientUser = "unset";
+        let seenCsrf: string | null = "unset";
+        let seenClientUser: string | null = "unset";
         server.use(
             http.post(apiUrl("auth/login"), async ({ request }) => {
                 seenCsrf = request.headers.get("x-csrf-token");

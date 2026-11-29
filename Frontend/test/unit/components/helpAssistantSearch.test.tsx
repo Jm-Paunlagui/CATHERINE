@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * helpAssistantSearch.test.jsx — the Help Assistant's "feels like a chatbot"
  * search intelligence: synonym expansion, typo tolerance, and the "did you
@@ -30,13 +29,14 @@
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { MemoryNavigationProvider } from "@/lib/navigation";
+import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useHelpAssistant } from "@/components/shared/HelpAssistant/useHelpAssistant";
 import { loginAs } from "@test/helpers/auth";
 import { invalidateCache } from "@/hooks/useRequest";
 
-function wrapper({ children }) {
+function wrapper({ children }: { children: ReactNode }) {
     return <MemoryNavigationProvider>{children}</MemoryNavigationProvider>;
 }
 

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * changelog-httpclient.test.jsx — Integration: does a feature's api module reach
  * the network through the REAL HttpClient, inheriting CSRF injection and the
@@ -79,7 +78,7 @@ afterEach(() => {
 
 describe("changelog api over HttpClient — a rejected mutation still injected its token (unhappy path)", () => {
     it("rejects create() on a 500 but proves the CSRF token WAS sent — a server failure is not an injection failure", async () => {
-        let seenToken = "unset";
+        let seenToken: string | null = "unset";
         server.use(
             http.post(apiUrl("changelog"), ({ request }) => {
                 seenToken = request.headers.get("x-csrf-token");
@@ -96,7 +95,7 @@ describe("changelog api over HttpClient — a rejected mutation still injected i
 
 describe("changelog api over HttpClient — the injection contract per verb", () => {
     it("list() (GET) reaches the real endpoint carrying NO x-csrf-token and unwraps the success envelope", async () => {
-        let seenToken = "unset";
+        let seenToken: string | null = "unset";
         server.use(
             http.get(apiUrl("changelog"), ({ request }) => {
                 seenToken = request.headers.get("x-csrf-token");
@@ -114,13 +113,13 @@ describe("changelog api over HttpClient — the injection contract per verb", ()
         expect(res.data).toHaveProperty("requestId");
     });
 
-    it.each([
+    it.each<[string, () => Promise<unknown>, "post" | "put" | "delete", string]>([
         ["create", () => changelogApi.create(sampleEntry()), "post", "changelog"],
         ["update", () => changelogApi.update("42", sampleEntry()), "put", "changelog/42"],
         ["delete", () => changelogApi.delete("42"), "delete", "changelog/42"],
     ])("%s() (mutation) carries the bootstrapped x-csrf-token and a well-formed X-Client-Username", async (_name, call, verb, path) => {
-        let seenToken = "unset";
-        let seenClientUser = "unset";
+        let seenToken: string | null = "unset";
+        let seenClientUser: string | null = "unset";
         const register = { post: http.post, put: http.put, delete: http.delete }[verb];
         server.use(
             register(apiUrl(path), ({ request }) => {

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * input.test.jsx — Unit tests for the load-bearing shared `Input` component
  * (src/components/forms/Input.jsx): error rendering, the required marker, the
@@ -18,13 +17,14 @@
 
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { useState } from "react";
+import { useState, type ChangeEvent } from "react";
 import { describe, expect, it, vi } from "vitest";
 
-import { Input } from "@/components/forms/Input";
+import { Input, type InputProps } from "@/components/forms/Input";
+import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
-function ControlledInput({ onChangeSpy, ...props }) {
+function ControlledInput({ onChangeSpy, ...props }: InputProps & { onChangeSpy: (e: ChangeEvent<HTMLInputElement>) => void }) {
     const [value, setValue] = useState(props.value ?? "");
     return (
         <Input
@@ -103,20 +103,20 @@ describe("Input — label wiring", () => {
 describe("Input — onChange payload shape", () => {
     it("fires onChange with the native ChangeEvent; event.target.value accumulates typed characters", async () => {
         const user = userEvent.setup();
-        const onChangeSpy = vi.fn();
+        const onChangeSpy = vi.fn<(e: ChangeEvent<HTMLInputElement>) => void>();
         renderWithProviders(<ControlledInput label="Username" name="username" onChangeSpy={onChangeSpy} />);
 
         await user.type(screen.getByLabelText("Username"), "abc");
 
         expect(onChangeSpy).toHaveBeenCalledTimes(3);
-        const lastEvent = onChangeSpy.mock.calls.at(-1)[0];
+        const lastEvent = present(onChangeSpy.mock.calls.at(-1), "last onChange call")[0];
         expect(lastEvent.target.value).toBe("abc");
         expect(screen.getByLabelText("Username")).toHaveValue("abc");
     });
 
     it("fires no onChange at all while disabled", async () => {
         const user = userEvent.setup();
-        const onChangeSpy = vi.fn();
+        const onChangeSpy = vi.fn<(e: ChangeEvent<HTMLInputElement>) => void>();
         renderWithProviders(<ControlledInput label="Username" name="username" onChangeSpy={onChangeSpy} disabled />);
 
         await user.type(screen.getByLabelText("Username"), "abc");

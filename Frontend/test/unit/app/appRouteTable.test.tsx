@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * appRouteTable.test.jsx — src/App.jsx's route table, rendered.
  *
@@ -31,11 +30,13 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import type { Role } from "@/types/auth";
 import { loginAs } from "@test/helpers/auth";
 import { _resetServerStatusForTests } from "@/utils/serverStatus";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
+import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 // ── The lazy view modules, each replaced by a text marker ───────────────────
@@ -62,9 +63,10 @@ vi.mock("@/features/support/runtime/Runtime.view", async () => ({ default: (awai
 // Imported AFTER the mocks.
 const { default: App } = await import("@test/helpers/AppRouter");
 
-// Mirrors App.jsx ROLES verbatim (ROLES is not exported).
-const ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" };
-const ALL_ROLES = [ROLES.USER, ROLES.ADMIN, ROLES.SADMIN];
+// Pinned literal copy of the role strings (independent of @/types/auth ROLES, so a
+// renamed role value fails here); `satisfies` keeps each one a valid `Role`.
+const ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" } as const satisfies Record<string, Role>;
+const ALL_ROLES: Role[] = [ROLES.USER, ROLES.ADMIN, ROLES.SADMIN];
 
 beforeEach(() => {
     // A previous test's loginAs() leaves the session hint behind; signed-out tests must start signed out.
@@ -195,11 +197,11 @@ describe("App route table — navigating inside one mounted app", () => {
         // Several "Home" links may be on screen (navbar, breadcrumb root). Pick by destination.
         const navbarHome = screen.getAllByRole("link", { name: "Home" }).find((a) => a.getAttribute("href") === "/en-US/home/"); // locale-prefixed by @/lib/navigation
         expect(navbarHome, "navbar Home link").toBeDefined();
-        await user.click(navbarHome);
+        await user.click(present(navbarHome, "navbar Home link"));
         expect(await screen.findByText("view:home/Home")).toBeInTheDocument();
 
         // Chrome -> bare. All chrome goes.
-        await user.click(screen.getAllByRole("link", { name: "Sign In" })[0]);
+        await user.click(present(screen.getAllByRole("link", { name: "Sign In" })[0], "Sign In link"));
         expect(await screen.findByText("view:auth/Login")).toBeInTheDocument();
         expect(screen.queryByRole("link", { name: "Sign In" })).not.toBeInTheDocument();
     });

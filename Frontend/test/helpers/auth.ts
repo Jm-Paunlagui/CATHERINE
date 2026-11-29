@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * auth.js — put a signed-in user in front of the component under test.
  *
@@ -29,12 +28,13 @@
 import { http, HttpResponse } from "msw";
 
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import type { AuthUser, Role } from "@/types/auth";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 
 /** Role → userLevel, mirroring `AuthService._roleToUserLevel()`. */
-function userLevelFor(role) {
+function userLevelFor(role: Role): 1 | 2 | 3 {
     if (role === "SUPER_ADMIN") return 3;
     if (role === "ADMIN") return 2;
     return 1;
@@ -49,7 +49,23 @@ function userLevelFor(role) {
  * @param {object} [overrides] Extra or replacement fields.
  * @returns {object} The user payload.
  */
-export function buildUser(role = "USER", overrides = {}) {
+/** Profile payload `GET auth/me` returns — the real JWT claim set, plus `AuthUser`'s open index. */
+export interface TestUser extends AuthUser {
+    sub: string;
+    userId: string;
+    id: number;
+    username: string;
+    userLevel: number;
+    firstName: string;
+    lastName: string;
+    email: string;
+    role: Role;
+    loginSource: "admin" | "user";
+    isDefaultPassword: boolean;
+    requiresPasswordChange: boolean;
+}
+
+export function buildUser(role: Role = "USER", overrides: Partial<TestUser> = {}): TestUser {
     const isAdminAccount = role !== "USER";
     return {
         sub: "testuser",
@@ -78,7 +94,7 @@ export function buildUser(role = "USER", overrides = {}) {
  * loginAs("SUPER_ADMIN");
  * renderWithProviders(<AdminManagementView />, { route: "/system/admin-management" });
  */
-export function loginAs(role = "USER", overrides = {}) {
+export function loginAs(role: Role = "USER", overrides: Partial<TestUser> = {}): TestUser {
     const user = buildUser(role, overrides);
 
     AuthMiddleware.clearAuthCache();
@@ -98,6 +114,6 @@ export function loginAs(role = "USER", overrides = {}) {
  * Clear all client-side auth state — the same path the app's signout takes.
  * @returns {void}
  */
-export function logoutUser() {
+export function logoutUser(): void {
     AuthMiddleware.signout();
 }

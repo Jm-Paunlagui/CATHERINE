@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * modal.focus.test.jsx — Focus management added to the shared `Modal`:
  * initial focus, Tab trap, focus return, and the lock-exempt / focus-ring ×.
@@ -11,11 +10,12 @@ import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Modal } from "@/components/ui/Modal";
+import { rectList } from "@test/helpers/domRects";
 
 // jsdom has no layout: every element reports zero client rects, which the Tab trap (F9)
 // reads as "not rendered". Give every element one box so the trap sees them.
 beforeEach(() => {
-    vi.spyOn(Element.prototype, "getClientRects").mockImplementation(() => [{}]);
+    vi.spyOn(Element.prototype, "getClientRects").mockImplementation(() => rectList(1));
 });
 afterEach(() => vi.restoreAllMocks());
 

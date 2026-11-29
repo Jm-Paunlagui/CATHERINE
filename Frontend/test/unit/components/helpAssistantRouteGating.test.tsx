@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * helpAssistantRouteGating.test.jsx — the global Help Assistant launcher must
  * NOT appear on the Help Center itself (/about/help). Showing a "need help?"
@@ -38,7 +37,7 @@ import { invalidateCache } from "@/hooks/useRequest";
 const FAB_LABEL = "Open Help Assistant (Ctrl+K)";
 
 /** Render the launcher at a given route, logged in as a non-suppressed USER. */
-function renderAt(entry) {
+function renderAt(entry: string) {
     loginAs("USER");
     return render(
         <MemoryNavigationProvider initialEntries={[entry]}>

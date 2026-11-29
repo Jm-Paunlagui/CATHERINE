@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * avatar.test.jsx — Unit tests for src/components/ui/Avatar.jsx.
  *
@@ -21,7 +20,8 @@
 import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it } from "vitest";
 
-import { Avatar } from "@/components/ui/Avatar";
+import { Avatar, type AvatarIndicator, type AvatarProps } from "@/components/ui/Avatar";
+import { present } from "@test/helpers/present";
 
 describe("Avatar — indicator badge", () => {
     it("renders nothing extra when no indicator is passed", () => {
@@ -43,7 +43,9 @@ describe("Avatar — indicator badge", () => {
     // Guards against a badge that is drawn but silent — the failure mode where
     // an indicator is added with an icon and no label.
     it("renders NO badge when the label is missing, even if a tone and icon are given", () => {
-        render(<Avatar name="Juan Dela Cruz" indicator={{ tone: "danger", icon: <svg data-testid="glyph" /> }} />);
+        // Deliberately out-of-contract (`label` is required): proves an unlabelled badge is never drawn.
+        const unlabelled: Omit<AvatarIndicator, "label"> = { tone: "danger", icon: <svg data-testid="glyph" /> };
+        render(<Avatar name="Juan Dela Cruz" indicator={unlabelled as AvatarIndicator} />);
         expect(screen.queryByRole("img")).not.toBeInTheDocument();
         expect(screen.queryByTestId("glyph")).not.toBeInTheDocument();
     });
@@ -62,7 +64,7 @@ describe("Avatar — indicator badge", () => {
     // get the centring wrong and none needs to know the badge diameter.
     it("centres the icon in a definite-size flex box and sizes the glyph itself", () => {
         render(<Avatar name="Juan Dela Cruz" indicator={{ label: "Account locked", icon: <svg data-testid="glyph" /> }} />);
-        const wrapper = screen.getByRole("img", { name: "Account locked" }).querySelector("[aria-hidden='true']");
+        const wrapper = present(screen.getByRole("img", { name: "Account locked" }).querySelector("[aria-hidden='true']"), "icon wrapper");
 
         // A definite box, so a percentage-sized child has something to resolve against.
         expect(wrapper.className).toContain("w-full");
@@ -91,7 +93,9 @@ describe("Avatar — indicator badge", () => {
     });
 
     it("falls back to bottom-left for an unrecognised corner rather than dropping the badge", () => {
-        render(<Avatar name="Juan Dela Cruz" indicator={{ label: "Password expiring" }} indicatorPosition="middle-nowhere" />);
+        // Deliberately out-of-contract: proves the runtime fallback for an untyped / data-driven caller.
+        const bogusCorner: string = "middle-nowhere";
+        render(<Avatar name="Juan Dela Cruz" indicator={{ label: "Password expiring" }} indicatorPosition={bogusCorner as AvatarProps["indicatorPosition"]} />);
         const badge = screen.getByRole("img", { name: "Password expiring" });
         expect(badge.className).toContain("-bottom-0.5");
     });
@@ -122,7 +126,9 @@ describe("Avatar — indicator badge", () => {
     });
 
     it("falls back to the neutral tone for an unknown tone", () => {
-        render(<Avatar name="Juan Dela Cruz" indicator={{ label: "Unknown state", tone: "chartreuse" }} />);
+        // Deliberately out-of-contract: proves the runtime fallback for an untyped / data-driven caller.
+        const bogusTone: string = "chartreuse";
+        render(<Avatar name="Juan Dela Cruz" indicator={{ label: "Unknown state", tone: bogusTone as AvatarIndicator["tone"] }} />);
         expect(screen.getByRole("img", { name: "Unknown state" }).className).toContain("bg-[var(--status-neutral-base)]");
     });
 

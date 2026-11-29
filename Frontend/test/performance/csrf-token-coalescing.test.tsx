@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * csrf-token-coalescing.test.jsx — Performance: concurrent demand for the CSRF
  * token collapses into ONE network fetch, not N.
@@ -37,7 +36,7 @@ import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 
 /** A token-endpoint body in the real GET /csrf/token shape. */
-function tokenBody(token) {
+function tokenBody(token: string) {
     return HttpResponse.json({ success: true, token, expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 });
 }
 

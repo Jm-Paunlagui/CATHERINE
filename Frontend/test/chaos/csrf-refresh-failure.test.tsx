@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * csrf-refresh-failure.test.jsx — Chaos: the CSRF refresh machinery itself
  * failing does not hang the client or spin. The original request surfaces its
@@ -38,7 +37,7 @@
  */
 
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
 import csrfMiddleware from "@/lib/security/CsrfMiddleware";
@@ -51,7 +50,7 @@ function csrfReject(code = "CSRF_TOKEN_INVALID") {
     return HttpResponse.json({ ...fail("Invalid CSRF token.", 403, { type: "CsrfError" }), code }, { status: 403 });
 }
 
-let navigate;
+let navigate: MockInstance<(url: string) => void>;
 
 beforeEach(() => {
     navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});

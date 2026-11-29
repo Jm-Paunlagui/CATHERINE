@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * csrf-injection-invariants.test.jsx — Security: the CSRF header is injected on
  * exactly the requests that need it, and never leaks onto the ones that must
@@ -45,7 +44,7 @@
  */
 
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
 import csrfMiddleware from "@/lib/security/CsrfMiddleware";
@@ -61,7 +60,7 @@ import { server } from "@test/helpers/msw/server";
  */
 const CSRF_EXEMPT = ["csrf/token", "csrf/refresh", "csrf/status"];
 
-let navigate;
+let navigate: MockInstance<(url: string) => void>;
 
 beforeEach(() => {
     navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});
@@ -78,7 +77,7 @@ afterEach(() => {
 
 describe("CSRF injection invariant — safe verbs never carry the token (CWE-352)", () => {
     it("sends NO x-csrf-token on a GET", async () => {
-        let seenToken = "unset";
+        let seenToken: string | null = "unset";
         server.use(
             http.get(apiUrl("resource/list"), ({ request }) => {
                 seenToken = request.headers.get("x-csrf-token");
@@ -98,7 +97,7 @@ describe("CSRF injection invariant — safe verbs never carry the token (CWE-352
         await csrfMiddleware.ensureTokenReady();
         expect(csrfMiddleware.getToken()).toBe("test-csrf-token");
 
-        let seenToken = "unset";
+        let seenToken: string | null = "unset";
         server.use(
             http.get(apiUrl("resource/detail"), ({ request }) => {
                 seenToken = request.headers.get("x-csrf-token");
@@ -118,7 +117,7 @@ describe("CSRF injection invariant — the exempt bootstrap endpoints never rece
         // work, not simply an empty token store.
         await csrfMiddleware.ensureTokenReady();
 
-        let seenToken = "unset";
+        let seenToken: string | null = "unset";
         // csrf/refresh is the only mutating exempt endpoint; the other two are GETs.
         const isRefresh = path === "csrf/refresh";
         const register = isRefresh ? http.post : http.get;
@@ -143,7 +142,7 @@ describe("CSRF injection invariant — the exemption is not over-broad", () => {
     it("STILL injects a token on a mutating endpoint whose path is not on the exempt list, even though it contains 'csrf'-adjacent words", async () => {
         await csrfMiddleware.ensureTokenReady();
 
-        let seenToken = "unset";
+        let seenToken: string | null = "unset";
         // A real, non-exempt mutating endpoint. If the exempt check had been
         // loosened to a bare word, this could wrongly be treated as exempt.
         server.use(

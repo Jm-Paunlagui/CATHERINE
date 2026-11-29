@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * errorPageServerStatus.matrix.test.jsx — 6-matrix gap fill (integration column), through the real
  * App shell, store, HttpClient and probe loop. MSW is the only fake.
@@ -28,12 +27,13 @@ import { fail } from "@test/helpers/fixtures/contract";
 import { POOL_SECRETS, dbDownBody } from "@test/helpers/fixtures/healthBodies";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
+import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 const { default: App } = await import("@test/helpers/AppRouter");
 
 const ROUTE = "/service-is-currently-unavailable";
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const down = (retryAfter = 1) => new HttpResponse("<html>Bad gateway</html>", { status: 503, headers: { "content-type": "text/html", "retry-after": String(retryAfter) } });
 const banner = () => screen.queryByTestId("server-status-banner");
 const panel = () => screen.queryByTestId("service-status-panel");
@@ -120,15 +120,15 @@ describe("523 page in App — matrix gap fill", () => {
         server.use(http.get(apiUrl("health/ready"), () => down(30)));
         renderWithProviders(<App />, { initialEntries: [ROUTE] });
         await waitFor(() => expect(panel()).toHaveAttribute("data-service-status", "unavailable"));
-        const b = banner();
+        const b = present(banner(), "server-status banner");
         expect(b).toHaveAttribute("aria-live", "off");
         expect(b).not.toHaveAttribute("role");
         for (const c of ["bg-warn-400", "dark:bg-(--status-warning-bg)", "after:h-0.5", "after:from-(--color-gradient-from)"]) expect(b.innerHTML).toContain(c);
         expect(b.innerHTML).not.toContain("after:animate-gradient"); // only while restarting
-        const speaking = [...document.querySelectorAll('[aria-live="polite"], [aria-live="assertive"]')].filter((r) => r.textContent.trim() !== "");
+        const speaking = [...document.querySelectorAll('[aria-live="polite"], [aria-live="assertive"]')].filter((r) => (r.textContent ?? "").trim() !== "");
         expect(speaking).toHaveLength(1);
         expect(speaking[0]).toHaveTextContent("Service unavailable. Retrying automatically.");
-        expect(b.contains(speaking[0])).toBe(false);
+        expect(b.contains(present(speaking[0], "speaking region"))).toBe(false);
     });
 
     it("on the 523 route there is no countdown, no lock, and still exactly one speaking region", async () => {

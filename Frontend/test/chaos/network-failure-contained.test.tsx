@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * network-failure-contained.test.jsx — Chaos: a network failure on a
  * non-critical fetch degrades gracefully. No white screen, no uncaught
@@ -33,6 +32,7 @@
  */
 
 import { screen, waitFor } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -46,7 +46,7 @@ import { renderWithProviders } from "@test/helpers/renderWithProviders";
 const GENERIC_TITLE = "Something went wrong";
 
 /** Unconditionally throws during render — the injected render-phase fault. */
-function Bomb({ message = "Boom" }) {
+function Bomb({ message = "Boom" }: { message?: string }): ReactElement {
     throw new Error(message);
 }
 
@@ -117,7 +117,7 @@ describe("Chaos — a network failure on a non-critical fetch is contained", () 
 
         // A rejection the caller can await is the graceful outcome; an
         // unhandled rejection would surface as a process-level warning/failure.
-        let caught = null;
+        let caught: unknown = null;
         try {
             await httpClient.get("widgets");
         } catch (err) {
@@ -127,6 +127,8 @@ describe("Chaos — a network failure on a non-critical fetch is contained", () 
         expect(caught).not.toBeNull();
         // A transport failure has no HTTP response — the caller sees a network
         // error object, not a phantom status.
-        expect(caught.response).toBeUndefined();
+        // `response` read off the unknown rejection without asserting it is an AxiosError first —
+        // any rejection lacking a response satisfies the original invariant.
+        expect((caught as { response?: unknown }).response).toBeUndefined();
     });
 });

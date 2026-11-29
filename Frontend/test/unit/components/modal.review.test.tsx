@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * modal.review.test.jsx — review findings F8 (return-focus fallback) and F9 (Tab trap
  * skips layout-less elements). jsdom has no layout, so getClientRects is stubbed per test.
@@ -8,10 +7,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Modal } from "@/components/ui/Modal";
+import { rectList } from "@test/helpers/domRects";
+import { present } from "@test/helpers/present";
 
 beforeEach(() => {
-    vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function () {
-        return this.hasAttribute("data-collapsed") ? [] : [{}];
+    vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function (this: Element) {
+        return this.hasAttribute("data-collapsed") ? rectList(0) : rectList(1);
     });
 });
 afterEach(() => {
@@ -49,7 +50,7 @@ describe("F9 — Tab trap ignores elements with no layout box", () => {
 describe("F8 — return focus never lands on an inert/disconnected target", () => {
     it("falls back to the nearest focusable non-inert ancestor when the opener became inert", () => {
         document.body.innerHTML = `<div id="anc" tabindex="0"><button id="op">op</button></div>`;
-        const op = document.getElementById("op");
+        const op = present(document.getElementById("op"), "#op");
         op.focus();
         const { rerender } = render(
             <Modal open onClose={() => {}} title="T">
@@ -69,7 +70,7 @@ describe("F8 — return focus never lands on an inert/disconnected target", () =
 
     it("falls back to body (no throw) when no usable ancestor exists", () => {
         document.body.innerHTML = `<button id="op">op</button>`;
-        const op = document.getElementById("op");
+        const op = present(document.getElementById("op"), "#op");
         op.focus();
         const { rerender } = render(
             <Modal open onClose={() => {}} title="T">

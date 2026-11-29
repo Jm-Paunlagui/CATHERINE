@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * help-center.test.jsx — end-to-end integration of the real Help Center page
  * (HelpView) rendered through the app's providers, at the real /about/help route.

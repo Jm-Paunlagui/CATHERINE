@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * routeViewStub.jsx — Marker component factory for App.jsx route-table tests.
  *
@@ -23,12 +22,14 @@
  * did (or did not) render, not an anonymous "stub".
  */
 
+import type { ReactElement } from "react";
+
 /**
  * @param {string} name module path fragment, e.g. "dashboard/Dashboard"
  * @returns {() => import('react').ReactElement} a component rendering `view:<name>`
  */
-export function makeStubView(name) {
-    function StubView() {
+export function makeStubView(name: string): (() => ReactElement) & { displayName: string } {
+    function StubView(): ReactElement {
         return <div data-testid="route-view">{`view:${name}`}</div>;
     }
     StubView.displayName = `StubView(${name})`;

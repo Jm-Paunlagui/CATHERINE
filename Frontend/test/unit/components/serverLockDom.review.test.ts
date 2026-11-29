@@ -1,19 +1,19 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serverLockDom.review.test.js — server-lock review findings F1, F7, F11 (proof-before-fix).
  */
 import { afterEach, describe, expect, it } from "vitest";
 
 import { LOCK_TARGET_SELECTOR, applyServerLock } from "@/components/shared/serverStatus/serverLockDom";
+import { present } from "@test/helpers/present";
 
-let release;
+let release: (() => void) | undefined;
 afterEach(() => {
     release?.();
     release = undefined;
     document.body.innerHTML = "";
 });
-const flush = () => new Promise((r) => setTimeout(r, 0));
-const $ = (id) => document.getElementById(id);
+const flush = (): Promise<void> => new Promise((r) => setTimeout(r, 0));
+const $ = (id: string): HTMLElement => present(document.getElementById(id), `#${id}`);
 
 describe("F1 — focus inside an open dialog stays inside it", () => {
     const dialog = `

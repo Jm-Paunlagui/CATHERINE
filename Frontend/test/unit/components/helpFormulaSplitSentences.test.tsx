@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * helpFormulaSplitSentences.test.jsx — regression guard for the "so many 00"
  * decimal-rendering bug in the Help answer chunker.

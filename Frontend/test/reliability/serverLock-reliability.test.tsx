@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serverLock-reliability.test.jsx — rapid lock/unlock flips never leak inert/attributes; the clock dies with its consumers.
  */
@@ -9,7 +8,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ServerLockGuard } from "@/components/shared/serverStatus";
 import { _resetOutageRedirectForTests } from "@/components/shared/serverStatus/useOutageRedirect";
 import { _resetServerLockForTests } from "@/components/shared/serverStatus/useServerLock";
-import { SERVER_STATUS_KIND as K, _resetServerStatusForTests, reportServerStatus } from "@/utils/serverStatus";
+import { SERVER_STATUS_KIND as K, _resetServerStatusForTests, reportServerStatus, type ServerStatusKind } from "@/utils/serverStatus";
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -22,7 +21,7 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-const emit = (kind) => act(() => reportServerStatus(kind));
+const emit = (kind: ServerStatusKind) => act(() => reportServerStatus(kind));
 
 describe("server lock reliability", () => {
     it("50 rapid lock/unlock flips leave zero [inert] and no data-server-locked", () => {

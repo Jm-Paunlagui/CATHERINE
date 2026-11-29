@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * modal.extra.test.jsx — Modal branches not exercised by modal.test.jsx:
  * the #root blur side-effect (modal.test.jsx never creates a #root element,

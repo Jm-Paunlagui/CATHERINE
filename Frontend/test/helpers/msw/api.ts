@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * api.js — the one place a handler learns where the API lives.
  *
@@ -26,6 +25,6 @@ export const API = "http://localhost:3000/api/v1";
  * @returns {string} Absolute URL, e.g. `"http://localhost:3000/api/v1/auth/login"`.
  * @example http.get(apiUrl("changelog"), () => HttpResponse.json(ok("...", [])));
  */
-export function apiUrl(path) {
+export function apiUrl(path: string): string {
     return `${API}/${String(path).replace(/^\/+/, "")}`;
 }

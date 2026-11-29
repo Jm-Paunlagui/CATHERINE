@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * select.test.jsx — Unit tests for the load-bearing shared `Select` component
  * (src/components/forms/Select.jsx): error rendering, the onChange payload
@@ -79,7 +78,7 @@ describe("Select — onChange payload shape", () => {
         expect(onChange).toHaveBeenCalledTimes(1);
         expect(onChange).toHaveBeenCalledWith("a");
         // Explicitly document the "not an event" contract callers must code to:
-        expect(typeof onChange.mock.calls[0][0]).toBe("string");
+        expect(typeof onChange.mock.calls[0]?.[0]).toBe("string");
     });
 
     it("selecting the placeholder/clear row calls onChange with an empty string", async () => {

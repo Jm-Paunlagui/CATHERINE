@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * malformed-response-body.test.jsx — Chaos: a malformed or empty response body
  * from the server is handled without an uncaught throw. The client neither
@@ -34,14 +33,15 @@
  */
 
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
 import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import { httpStatusOf } from "@/types/api";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 
-let navigate;
+let navigate: MockInstance<(url: string) => void>;
 
 beforeEach(() => {
     navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});
@@ -95,7 +95,7 @@ describe("Chaos — a malformed or empty response body does not crash the client
             ),
         );
 
-        let caught = null;
+        let caught: unknown = null;
         try {
             await httpClient.get("widgets");
         } catch (err) {
@@ -105,7 +105,7 @@ describe("Chaos — a malformed or empty response body does not crash the client
         // A clean rejection carrying the response — not a synchronous throw out
         // of the interceptor, and not a pending promise.
         expect(caught).not.toBeNull();
-        expect(caught.response?.status).toBe(500);
+        expect(httpStatusOf(caught)).toBe(500);
     });
 
     it("treats a 503 with an empty body as an unreachable origin (takeover) driven by the MISSING envelope — no parse crash", async () => {
