@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useErrorOverrides.test.jsx — The error screens' copy resolver.
  *
@@ -22,15 +21,23 @@
  *                 a consumed payload never reappears.
  */
 import { cleanup, screen } from "@testing-library/react";
+import type { ComponentType } from "react";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { _resetServerStatusForTests } from "@/utils/serverStatus";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { ERROR_PAGE_PAYLOAD_KEY, consumeErrorPagePayload, handOffErrorPagePayload, resetErrorPagePayloadCache, stashErrorPagePayload } from "@/utils/storage";
-import { BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
+import { type ErrorPageProps, BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
+
+interface ErrorPageEntry {
+    name: string;
+    code: number;
+    Component: ComponentType<ErrorPageProps>;
+    fallbackTitle: string;
+}
 
 /** Every screen, with the status it renders for and its own fallback headline. */
-const PAGES = [
+const PAGES: ErrorPageEntry[] = [
     { name: "BadRequest", code: 400, Component: BadRequest, fallbackTitle: "You said what now?" },
     { name: "Unauthorized", code: 401, Component: Unauthorized, fallbackTitle: "Access denied." },
     { name: "PageNotFound", code: 404, Component: PageNotFound, fallbackTitle: "Lost in the void." },
@@ -42,7 +49,7 @@ const PAGES = [
 ];
 
 /** Renders a screen with optional router state, mimicking a soft navigation. */
-function renderPage(Component, props = {}, state) {
+function renderPage(Component: ComponentType<ErrorPageProps>, props: ErrorPageProps = {}, state?: unknown) {
     return renderWithProviders(<Component {...props} />, {
         initialEntries: [{ pathname: "/err", state }],
     });
@@ -134,7 +141,9 @@ describe("useErrorOverrides — DYNAMIC: the server's words reach every screen",
 });
 
 describe("useErrorOverrides — RELIABLE: bad input degrades, never crashes", () => {
-    const HOSTILE = [
+    // Deliberately NOT ErrorPagePayload-shaped: storage is untrusted, so each
+    // value is `unknown` and is cast into the payload below to prove the guards.
+    const HOSTILE: [label: string, value: unknown][] = [
         ["an empty string", ""],
         ["a whitespace-only string", "   "],
         ["null", null],
@@ -147,7 +156,9 @@ describe("useErrorOverrides — RELIABLE: bad input degrades, never crashes", ()
     ];
 
     it.each(HOSTILE)("ignores %s in the stashed title and renders the fallback", (_label, value) => {
-        stashErrorPagePayload({ code: 401, title: value, message: value, requestId: null });
+        // Hostile value cast past the `string | null` field type on purpose (see HOSTILE).
+        const hostile = value as string | null;
+        stashErrorPagePayload({ code: 401, title: hostile, message: hostile, requestId: null });
 
         renderPage(Unauthorized);
 
@@ -261,7 +272,9 @@ describe("useErrorOverrides — ACCURATE: the right message, once", () => {
     });
 
     it("matches the code whether it was stashed as a number or a string", () => {
-        stashErrorPagePayload({ code: "440", title: "Stringy code", message: "Still mine.", requestId: null });
+        // `code` is typed number; a string code is what an older stash could hold, so cast it in.
+        const stringCode: unknown = "440";
+        stashErrorPagePayload({ code: stringCode as number, title: "Stringy code", message: "Still mine.", requestId: null });
 
         renderPage(LoginTimeOut);
 

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * httpClientStatusHandling.test.js — status routing through the REAL Axios
  * singleton, over MSW.
@@ -24,7 +23,9 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
+import type { ApiSuccess } from "@/types/api";
 import { fail, ok } from "@test/helpers/fixtures/contract";
+import { present } from "@test/helpers/present";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 import httpClient from "@/lib/http/HttpClient";
@@ -32,7 +33,13 @@ import csrfMiddleware from "@/lib/security/CsrfMiddleware";
 import { consumeErrorPagePayload, resetErrorPagePayloadCache } from "@/utils/storage";
 
 /** Registers a GET handler answering with one status, with or without our envelope. */
-function respondWith(path, status, { type = "AppError", envelope = true, headers } = {}) {
+interface RespondOptions {
+    type?: string;
+    envelope?: boolean;
+    headers?: Record<string, string>;
+}
+
+function respondWith(path: string, status: number, { type = "AppError", envelope = true, headers }: RespondOptions = {}): void {
     server.use(
         http.get(apiUrl(path), () => {
             if (!envelope) {
@@ -173,7 +180,7 @@ describe("HttpClient — statuses that take over the screen", () => {
         // The body's own detail wins over the header: the limiter that knows
         // the window wrote it, the header is the generic fallback.
         expect(stashed).toMatchObject({ code: 429, retryAfter: "42", title: "Too Many Requests", message: "Slow down." });
-        expect(stashed.requestId).toEqual(expect.stringMatching(/^test-req-\d{6}$/));
+        expect(present(stashed, "stashed error-page payload").requestId).toEqual(expect.stringMatching(/^test-req-\d{6}$/));
     });
 
     it("falls back to the Retry-After header when the body has no detail", async () => {
@@ -328,7 +335,7 @@ describe("HttpClient — everything else is left alone", () => {
     it("does not navigate on a 2xx", async () => {
         server.use(http.get(apiUrl("status-probe/fine"), () => HttpResponse.json(ok("fine", { a: 1 }))));
 
-        const res = await httpClient.get("status-probe/fine");
+        const res = await httpClient.get<ApiSuccess<{ a: number }>>("status-probe/fine");
 
         expect(res.data.status).toBe("success");
         expect(res.data.requestId).toEqual(expect.stringMatching(/^test-req-\d{6}$/));

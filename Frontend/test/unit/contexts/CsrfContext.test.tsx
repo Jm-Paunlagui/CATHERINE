@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * CsrfContext.test.jsx — CsrfProvider's loading / error / initialized states.
  *
@@ -32,7 +31,28 @@ import { server } from "@test/helpers/msw/server";
 
 const HOUR_MS = 60 * 60 * 1000;
 
-function tokenBody(token, overrides = {}) {
+/**
+ * Test-only view of CsrfMiddleware's private state. The fields are `private` in
+ * src (correctly — nothing in the app may touch them); these tests seed them to
+ * replay races and shorten retry back-off deterministically.
+ */
+interface CsrfInternals {
+    _retryDelay: number;
+    _token: string | null;
+    _isInitialized: boolean;
+}
+const csrfInternals = csrfMiddleware as unknown as CsrfInternals;
+
+/** Body shape `GET csrf/token` returns (see csrf.handlers). */
+interface CsrfTokenBody {
+    success: boolean;
+    token: string | null;
+    expiresIn: number;
+    expiresAt: string;
+    refreshIn: number;
+}
+
+function tokenBody(token: string | null, overrides: Partial<CsrfTokenBody> = {}): CsrfTokenBody {
     return {
         success: true,
         token,
@@ -85,7 +105,7 @@ beforeEach(() => {
     // The shared HttpClient singleton fires a csrf/token fetch at import time;
     // clear so every test starts from a genuinely uninitialized provider.
     csrfMiddleware.clearToken();
-    csrfMiddleware._retryDelay = 1;
+    csrfInternals._retryDelay = 1;
 });
 
 describe("CsrfProvider — bootstrap failure (unhappy path first)", () => {
@@ -170,8 +190,8 @@ describe("CsrfProvider — bootstrap success", () => {
         // token A, but by the time the subscription effect runs the middleware
         // already holds B — its notify fired while no listener existed.
         const spy = vi.spyOn(csrfMiddleware, "initialize").mockImplementation(async () => {
-            csrfMiddleware._token = "rotated-in-the-gap";
-            csrfMiddleware._isInitialized = true;
+            csrfInternals._token = "rotated-in-the-gap";
+            csrfInternals._isInitialized = true;
             return "stale-init-token";
         });
         try {

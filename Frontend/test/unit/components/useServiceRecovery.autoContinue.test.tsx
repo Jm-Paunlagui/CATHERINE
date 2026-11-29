@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useServiceRecovery.autoContinue.test.jsx — unattended public screens registered in
  * AUTO_CONTINUE_PATHS auto-continue on recovery; every other route keeps the manual Continue.
@@ -11,7 +10,7 @@
  */
 import { act, renderHook } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { serviceRecoveryNavigation, useServiceRecovery } from "@/components/shared/serverStatus";
 import { AUTO_CONTINUE_PATHS } from "@/components/shared/serverStatus/useServiceRecovery";
@@ -22,7 +21,7 @@ import { server } from "@test/helpers/msw/server";
 /** Sample unattended route a project might register. */
 const BOARD = "/wall/board";
 
-let go;
+let go: MockInstance<(url: string) => void>;
 beforeEach(() => {
     _resetServerStatusForTests();
     vi.spyOn(Math, "random").mockReturnValue(0);
@@ -37,9 +36,9 @@ afterEach(() => {
 const recover = () => act(() => reportServerStatus(K.OK, { sentAt: Date.now(), healthy: true }));
 
 /** Make the hook see `paths` as the registered AUTO_CONTINUE_PATHS for this test only. */
-function registerAutoContinue(paths) {
+function registerAutoContinue(paths: readonly string[]): void {
     const realIncludes = Array.prototype.includes;
-    vi.spyOn(Array.prototype, "includes").mockImplementation(function includes(...args) {
+    vi.spyOn(Array.prototype, "includes").mockImplementation(function includes(this: readonly unknown[], ...args: [searchElement: unknown, fromIndex?: number]) {
         return this === AUTO_CONTINUE_PATHS ? realIncludes.apply(paths, args) : realIncludes.apply(this, args);
     });
 }

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serverLockGuard.test.jsx — ServerLockGuard: lock lifecycle + once-per-episode SPA redirect to the 523 route.
  *
@@ -15,6 +14,7 @@ import { ServerLockGuard } from "@/components/shared/serverStatus";
 import { _resetOutageRedirectForTests } from "@/components/shared/serverStatus/useOutageRedirect";
 import { _resetServerLockForTests } from "@/components/shared/serverStatus/useServerLock";
 import { SERVER_DANGER_AFTER_MS, SERVER_SHOW_AFTER_MS, SERVER_STATUS_KIND as K, _resetServerStatusForTests, reportServerStatus } from "@/utils/serverStatus";
+import type { ServerStatusKind, ServerStatusMeta } from "@/utils/serverStatus";
 import { consumeErrorPagePayload, resetErrorPagePayloadCache } from "@/utils/storage";
 
 const OUTAGE = "/service-is-currently-unavailable";
@@ -46,8 +46,11 @@ function Tree({ start = "/system/data-purge?page=3", strict = false }) {
     return strict ? <StrictMode>{ui}</StrictMode> : ui;
 }
 
-const emit = (kind, meta) => act(() => reportServerStatus(kind, meta));
-const advance = (ms) => act(() => vi.advanceTimersByTime(ms));
+const emit = (kind: ServerStatusKind, meta?: ServerStatusMeta): void => act(() => reportServerStatus(kind, meta));
+const advance = (ms: number): void =>
+    act(() => {
+        vi.advanceTimersByTime(ms);
+    });
 const where = () => screen.getByTestId("where").textContent;
 const locked = () => document.documentElement.hasAttribute("data-server-locked");
 

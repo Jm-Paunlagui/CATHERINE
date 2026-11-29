@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * button-contrast.spec.js — PROVES, in a real Chromium, whether buttons (and
  * the shared icon tiles) are legible and their states
@@ -61,8 +60,92 @@ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "nod
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { PALETTES as ALL_PALETTES } from "../src/features/personalize/personalize.palettes";
+import { present } from "../test/helpers/present";
+
+// ─── Types ────────────────────────────────────────────────────────────────
+// Erased at compile time, so the in-page functions below (serialised by
+// page.evaluate) carry annotations only — never a runtime reference.
+
+/** Opaque sRGB triple, 0..255. */
+type Rgb = [number, number, number];
+/** sRGB + alpha (0..1). */
+type Rgba = [number, number, number, number];
+interface Rect {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+interface Shadow {
+    color: Rgba;
+    x: number;
+    y: number;
+    blur: number;
+    spread: number;
+    inset: boolean;
+}
+interface ProbeError {
+    error: string;
+}
+/** Computed-style snapshot `probe()` returns for a found element. */
+interface Probe {
+    error?: undefined;
+    tag: string;
+    label: string;
+    className: string;
+    disabled: boolean;
+    disabledAttr: boolean;
+    rect: Rect;
+    textRect: Rect | null;
+    color: Rgba;
+    iconColor: Rgba | null;
+    iconRect: Rect | null;
+    bg: Rgba;
+    bgImage: string;
+    borderWidth: number;
+    borderStyle: string;
+    borderColor: Rgba;
+    underline: boolean;
+    underlineColor: Rgba;
+    opacity: number;
+    filter: string;
+    cursor: string;
+    shadows: Shadow[];
+    outline: { style: string; width: number; color: Rgba; offset: number };
+    focused: boolean;
+    focusVisible: boolean;
+    dataTheme: string | null;
+}
+/** Probe plus rendered-pixel samples. */
+interface Snapshot extends Probe {
+    surface: Rgb | null;
+    fills: Rgb[];
+    fillL: Rgb | null;
+    labelCore: Rgb | null;
+    iconCore: Rgb | null;
+}
+interface CoreRequest {
+    rect: Rect | null;
+    ref: Rgb | null;
+}
+interface FocusRing {
+    ring: Rgb | null;
+    offset: Rgb | null;
+    ringC: number;
+    offsetC: number;
+    width: number;
+    kind?: string;
+}
+/** One report row written to ROWS_DIR (the rest of the keys vary by group). */
+interface ReportRow {
+    group: string;
+    subject: string;
+    theme: string;
+    palette: string;
+    [key: string]: unknown;
+}
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ARTIFACTS = path.join(HERE, "artifacts");
@@ -78,7 +161,8 @@ const SOFT_BORDER_LIGHT_MIN = 1.4;
 const SOFT_BORDER_KINDS = new Set(["ghost", "detail"]);
 const D1_DIFF_MIN = 1.5;
 
-const THEMES = ["light", "dark"];
+const THEMES = ["light", "dark"] as const;
+type Theme = (typeof THEMES)[number];
 const PALETTES = process.env.PALETTES ? process.env.PALETTES.split(",") : ALL_PALETTES.filter((p) => p.colors).map((p) => p.id);
 
 // Variants from src/components/ui/Button.jsx VARIANTS (`warn` is an alias of
@@ -88,44 +172,46 @@ const BOUNDARY_VARIANTS = new Set(["ghost", "outline", "link", "detail"]);
 
 // ─── WCAG colour math ─────────────────────────────────────────────────────
 
-function channel(c) {
+function channel(c: number): number {
     const s = c / 255;
     return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }
-function luminance([r, g, b]) {
+function luminance([r, g, b]: Rgb): number {
     return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
-function contrast(a, b) {
+function contrast(a: Rgb, b: Rgb): number {
     const la = luminance(a);
     const lb = luminance(b);
     return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
-function over([r, g, b, a = 1], [br, bg, bb]) {
+function over([r, g, b, a = 1]: [number, number, number, number?], [br, bg, bb]: Rgb): Rgb {
     return [Math.round(r * a + br * (1 - a)), Math.round(g * a + bg * (1 - a)), Math.round(b * a + bb * (1 - a))];
 }
-const hex = (c) => (c ? "#" + c.slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("") : null);
-const sameRgb = (a, b) => a.slice(0, 3).every((v, i) => Math.abs(v - b[i]) <= 2);
-const r2 = (n) => (n === null || n === undefined || !Number.isFinite(n) ? null : Math.round(n * 100) / 100);
-const dirOk = (theme, color, surface) => (theme === "dark" ? luminance(color) > luminance(surface) : luminance(color) < luminance(surface));
+const hex = (c: readonly number[] | null): string | null => (c ? "#" + c.slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("") : null);
+// `b[i] ?? NaN` keeps the original semantics: a missing channel compares false.
+const sameRgb = (a: readonly number[], b: readonly number[]): boolean => a.slice(0, 3).every((v, i) => Math.abs(v - (b[i] ?? NaN)) <= 2);
+const r2 = (n: number | null | undefined): number | null => (n === null || n === undefined || !Number.isFinite(n) ? null : Math.round(n * 100) / 100);
+const dirOk = (theme: Theme, color: Rgb, surface: Rgb): boolean => (theme === "dark" ? luminance(color) > luminance(surface) : luminance(color) < luminance(surface));
 
 // ─── In-page probe ────────────────────────────────────────────────────────
 
 /** Runs in the page: computed style snapshot of `sel` (colours resolved to sRGB rgba). */
-function probe(sel) {
+function probe(sel: string): Probe | ProbeError {
     const cv = document.createElement("canvas");
     cv.width = cv.height = 1;
     const ctx = cv.getContext("2d", { willReadFrequently: true });
-    const toRgba = (str) => {
+    if (!ctx) throw new Error("2d canvas context unavailable");
+    const toRgba = (str: string): Rgba => {
         if (!str || str === "transparent") return [0, 0, 0, 0];
         ctx.clearRect(0, 0, 1, 1);
         ctx.fillStyle = "rgba(0,0,0,0)";
         ctx.fillStyle = str;
         ctx.fillRect(0, 0, 1, 1);
         const d = ctx.getImageData(0, 0, 1, 1).data;
-        return [d[0], d[1], d[2], Math.round((d[3] / 255) * 1000) / 1000];
+        return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0, Math.round(((d[3] ?? 0) / 255) * 1000) / 1000];
     };
-    const splitTop = (s) => {
-        const out = [];
+    const splitTop = (s: string): string[] => {
+        const out: string[] = [];
         let depth = 0;
         let cur = "";
         for (const ch of s) {
@@ -139,7 +225,7 @@ function probe(sel) {
         if (cur.trim()) out.push(cur.trim());
         return out;
     };
-    const parseShadows = (s) => {
+    const parseShadows = (s: string): Shadow[] => {
         if (!s || s === "none") return [];
         return splitTop(s).map((part) => {
             const m = part.match(/(rgba?|oklab|oklch|lab|lch|color|hsla?|hwb)\([^)]*\)|#[0-9a-f]{3,8}\b|\btransparent\b/i);
@@ -156,11 +242,12 @@ function probe(sel) {
 
     // Union rect of the visible text nodes (labels), ignoring icons/spinners.
     const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-    let tr = null;
+    let tr: { x: number; y: number; r: number; b: number } | null = null;
     let label = "";
     for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-        if (!n.textContent.trim()) continue;
-        label += n.textContent.trim() + " ";
+        const text = (n.textContent ?? "").trim();
+        if (!text) continue;
+        label += text + " ";
         const range = document.createRange();
         range.selectNodeContents(n);
         const r = range.getBoundingClientRect();
@@ -168,11 +255,12 @@ function probe(sel) {
         tr = tr ? { x: Math.min(tr.x, r.left), y: Math.min(tr.y, r.top), r: Math.max(tr.r, r.right), b: Math.max(tr.b, r.bottom) } : { x: r.left, y: r.top, r: r.right, b: r.bottom };
     }
     // Label colour comes from the element that actually holds the text.
-    let textEl = el;
+    let textEl: Element = el;
     const tw = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
     for (let n = tw.nextNode(); n; n = tw.nextNode()) {
-        if (n.textContent.trim()) {
-            textEl = n.parentElement;
+        if ((n.textContent ?? "").trim()) {
+            // A text node under `el` always has a parent element; `?? el` only satisfies the type.
+            textEl = n.parentElement ?? el;
             break;
         }
     }
@@ -181,7 +269,8 @@ function probe(sel) {
         tag: el.tagName.toLowerCase(),
         label: label.trim(),
         className: el.className?.toString?.() ?? "",
-        disabled: el.disabled === true,
+        // `disabled` exists only on form controls; read it reflectively off the generic Element.
+        disabled: Reflect.get(el, "disabled") === true,
         disabledAttr: el.hasAttribute("disabled"),
         rect: { x: rect.left, y: rect.top, w: rect.width, h: rect.height },
         textRect: tr ? { x: tr.x, y: tr.y, w: tr.r - tr.x, h: tr.b - tr.y } : null,
@@ -210,9 +299,9 @@ function probe(sel) {
  * Decode a PNG in-page. `points` -> rgb at each point. `cores` -> for each
  * {rect, ref}, the pixel inside rect with max contrast vs ref (label core).
  */
-async function samplePng(page, png, points, cores = []) {
+async function samplePng(page: Page, png: Buffer, points: [number, number][], cores: CoreRequest[] = []): Promise<{ points: (Rgb | null)[]; cores: (Rgb | null)[] }> {
     return page.evaluate(
-        async ({ b64, pts, cores }) => {
+        async ({ b64, pts, cores }: { b64: string; pts: [number, number][]; cores: CoreRequest[] }) => {
             const img = new Image();
             img.src = "data:image/png;base64," + b64;
             await img.decode();
@@ -220,20 +309,21 @@ async function samplePng(page, png, points, cores = []) {
             c.width = img.width;
             c.height = img.height;
             const ctx = c.getContext("2d", { willReadFrequently: true });
+            if (!ctx) throw new Error("2d canvas context unavailable");
             ctx.drawImage(img, 0, 0);
-            const at = (x, y) => {
+            const at = (x: number, y: number): Rgb | null => {
                 const xi = Math.round(x);
                 const yi = Math.round(y);
                 if (xi < 0 || yi < 0 || xi >= c.width || yi >= c.height) return null;
                 const d = ctx.getImageData(xi, yi, 1, 1).data;
-                return [d[0], d[1], d[2]];
+                return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0];
             };
-            const ch = (v) => {
+            const ch = (v: number): number => {
                 const s = v / 255;
                 return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
             };
-            const L = ([r, g, b]) => 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
-            const C = (a, b) => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05);
+            const L = ([r, g, b]: Rgb): number => 0.2126 * ch(r) + 0.7152 * ch(g) + 0.0722 * ch(b);
+            const C = (a: Rgb, b: Rgb): number => (Math.max(L(a), L(b)) + 0.05) / (Math.min(L(a), L(b)) + 0.05);
             const coreOut = cores.map(({ rect, ref }) => {
                 if (!rect || !ref) return null;
                 const x0 = Math.max(0, Math.floor(rect.x));
@@ -241,10 +331,10 @@ async function samplePng(page, png, points, cores = []) {
                 const w = Math.max(1, Math.min(c.width - x0, Math.ceil(rect.w)));
                 const h = Math.max(1, Math.min(c.height - y0, Math.ceil(rect.h)));
                 const d = ctx.getImageData(x0, y0, w, h).data;
-                let best = null;
+                let best: Rgb | null = null;
                 let bestC = 0;
                 for (let i = 0; i < d.length; i += 4) {
-                    const p = [d[i], d[i + 1], d[i + 2]];
+                    const p: Rgb = [d[i] ?? 0, d[i + 1] ?? 0, d[i + 2] ?? 0];
                     const k = C(p, ref);
                     if (k > bestC) {
                         bestC = k;
@@ -261,10 +351,10 @@ async function samplePng(page, png, points, cores = []) {
 
 // ─── Page setup ───────────────────────────────────────────────────────────
 
-async function primeTheme(page, theme, palette, extra = {}) {
+async function primeTheme(page: Page, theme: Theme, palette: string, extra: Record<string, string> = {}): Promise<void> {
     await page.emulateMedia({ colorScheme: theme });
     await page.addInitScript(
-        ({ mode, pal, extra }) => {
+        ({ mode, pal, extra }: { mode: Theme; pal: string; extra: Record<string, string> }) => {
             localStorage.setItem("aumovio-personalize", JSON.stringify({ mode, transparency: true, palette: pal, customColor: null }));
             localStorage.setItem("aumovio-theme", mode);
             for (const [k, v] of Object.entries(extra)) localStorage.setItem(k, v);
@@ -273,23 +363,24 @@ async function primeTheme(page, theme, palette, extra = {}) {
     );
 }
 
-async function freezeTransitions(page) {
+async function freezeTransitions(page: Page): Promise<void> {
     await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
 }
 
 /** Keyboard-only focus: put focus on the target, step away and back with real keys. */
-async function keyboardFocus(page, sel) {
+async function keyboardFocus(page: Page, sel: string): Promise<boolean> {
     await page.mouse.move(1, 1);
-    await page.evaluate((s) => document.querySelector(s)?.focus(), sel);
+    await page.evaluate((s: string) => document.querySelector<HTMLElement>(s)?.focus(), sel);
     await page.keyboard.press("Shift+Tab");
     await page.keyboard.press("Tab");
-    let ok = await page.evaluate((s) => document.activeElement === document.querySelector(s), sel);
+    let ok = await page.evaluate((s: string) => document.activeElement === document.querySelector(s), sel);
     if (!ok) {
         // Fallback: Tab forward until reached.
-        await page.evaluate(() => document.activeElement?.blur?.());
+        // activeElement is typed Element; blur() lives on the HTML/SVG element mixin.
+        await page.evaluate(() => (document.activeElement as HTMLOrSVGElement | null)?.blur?.());
         for (let i = 0; i < 80 && !ok; i++) {
             await page.keyboard.press("Tab");
-            ok = await page.evaluate((s) => document.activeElement === document.querySelector(s), sel);
+            ok = await page.evaluate((s: string) => document.activeElement === document.querySelector(s), sel);
         }
     }
     await page.waitForTimeout(80);
@@ -299,16 +390,17 @@ async function keyboardFocus(page, sel) {
 // ─── Measurement ──────────────────────────────────────────────────────────
 
 /** Rest snapshot: computed + rendered surface, fill, border, label core. */
-async function snapshot(page, sel) {
+async function snapshot(page: Page, sel: string): Promise<Snapshot | ProbeError> {
     // Late web-font swap reflows the harness row (buttons shift/wrap) between probe and screenshot.
     await page.evaluate(() => document.fonts.ready.then(() => true));
-    let m;
-    let png;
-    let points;
+    let m: Probe | undefined;
+    let png: Buffer | undefined;
+    let points: (Rgb | null)[] = [];
     // Re-probe each attempt: if every fill sample equals the surface, the rect was stale (layout moved).
     for (let attempt = 0; attempt < 10; attempt++) {
-        m = await page.evaluate(probe, sel);
-        if (m.error) return m;
+        const probed = await page.evaluate(probe, sel);
+        if (probed.error !== undefined) return probed;
+        m = probed;
         const { x, y, w, h } = m.rect;
         const bw = m.borderWidth;
         const cy = y + h / 2;
@@ -325,26 +417,36 @@ async function snapshot(page, sel) {
         if (!painted || !s || f.some((p) => p && !sameRgb(p, s))) break;
         await page.waitForTimeout(100);
     }
-    const [surface, fillL, fillR, fillTop] = points;
-    const fills = [fillL, fillR, fillTop].filter(Boolean);
-    const { cores } = await samplePng(page, png, [], [
-        { rect: m.textRect, ref: fillL },
-        { rect: m.iconRect, ref: fillL },
+    // The loop runs at least once, so both are set; `present` only narrows the type.
+    const measured = present(m, "probe result");
+    const shot = present(png, "screenshot");
+    const [surface = null, fillL = null, fillR = null, fillTop = null] = points;
+    const fills = [fillL, fillR, fillTop].filter((p): p is Rgb => Boolean(p));
+    const { cores } = await samplePng(page, shot, [], [
+        { rect: measured.textRect, ref: fillL },
+        { rect: measured.iconRect, ref: fillL },
     ]);
-    return { ...m, surface, fills, fillL, labelCore: cores[0], iconCore: cores[1] };
+    return { ...measured, surface, fills, fillL, labelCore: cores[0] ?? null, iconCore: cores[1] ?? null };
 }
 
-function labelContrast(s) {
+/** `snapshot` for callers that cannot continue without a found element (the original code crashed on an error object). */
+async function snapshotOk(page: Page, sel: string): Promise<Snapshot> {
+    const s = await snapshot(page, sel);
+    if (s.error !== undefined) throw new Error(s.error);
+    return s;
+}
+
+function labelContrast(s: Snapshot): number {
     // Worst case across fill samples; label = computed colour over that fill.
     return Math.min(...s.fills.map((f) => contrast(over(s.color, f), f)));
 }
 
-function borderRgb(s) {
+function borderRgb(s: Snapshot): Rgb | null {
     if (!(s.borderWidth > 0 && s.borderStyle !== "none" && s.borderColor[3] > 0)) return null;
-    return over(s.borderColor, over(s.bg, s.surface));
+    return over(s.borderColor, over(s.bg, present(s.surface, "surface pixel")));
 }
 
-function focusRing(f, surface) {
+function focusRing(f: Probe, surface: Rgb): FocusRing {
     const rings = f.shadows.filter((s) => !s.inset && s.x === 0 && s.y === 0 && s.blur === 0 && s.spread > 0 && s.color[3] > 0).sort((a, b) => b.spread - a.spread);
     const ring = rings[0] ?? null;
     const offset = rings[1] ?? null;
@@ -361,50 +463,89 @@ function focusRing(f, surface) {
 }
 
 /** Full T1/B1/F1 measurement of one enabled button. */
-async function measureButton(page, sel, { theme, kind, focusShot = null }) {
+/** Full measurement of one button (keys mirror the report row). */
+interface ButtonMeasure {
+    error?: undefined;
+    selector: string;
+    label: string;
+    disabled: boolean;
+    className: string;
+    surface: string | null;
+    fill: string | null;
+    labelColor: string | null;
+    labelColorRaw: Rgba;
+    labelCore: string | null;
+    border: string | null;
+    borderRaw: Rgba;
+    borderWidth: number;
+    t1Rest: number | null;
+    t1Hover: number | null;
+    hoverFill: string | null;
+    hoverLabel: string | null;
+    fillVsSurface: number | null;
+    borderVsSurface: number | null;
+    borderDirection: string;
+    b1: boolean;
+    b1Via: string;
+    focusReached: boolean;
+    focusVisible: boolean;
+    ring: string | null;
+    ringOffset: string | null;
+    f1RingC: number | null;
+    f1Dir: boolean;
+    f1: boolean;
+    _rest: Snapshot;
+}
+
+/** `null >= min` was false in the untyped code; keep that for rounded-away (null) ratios. */
+const atLeast = (v: number | null, min: number): boolean => v !== null && v >= min;
+
+async function measureButton(page: Page, sel: string, { theme, kind, focusShot = null }: { theme: Theme; kind: string; focusShot?: string | null }): Promise<ButtonMeasure | ProbeError> {
     await page.mouse.move(1, 1);
     await page.waitForTimeout(60);
     // Under parallel load a fixed wait can sample mid-transition (pixel lands off the button); wait until settled + painted.
-    await page.waitForFunction((s) => {
+    await page.waitForFunction((s: string) => {
         const el = document.querySelector(s);
         return !!el && el.getAnimations({ subtree: true }).every((a) => a.effect?.getTiming().iterations === Infinity);
     }, sel);
     await page.evaluate(() => new Promise((r) => requestAnimationFrame(() => requestAnimationFrame(r))));
     const rest = await snapshot(page, sel);
-    if (rest.error) return { error: rest.error };
-    const surface = rest.surface;
-    const fill = rest.fillL;
+    if (rest.error !== undefined) return { error: rest.error };
+    const surface = present(rest.surface, "surface pixel");
+    const fill = present(rest.fillL, "fill pixel");
 
     // Hover
-    let hover = null;
+    let hover: Snapshot | null = null;
     if (!rest.disabled) {
         await page.hover(sel);
         await page.waitForTimeout(120);
-        hover = await snapshot(page, sel);
+        hover = await snapshotOk(page, sel);
         hover.surface = surface; // hover shadows tint the outside; surface itself is unchanged
     }
 
     // Focus (keyboard)
     const reached = rest.disabled ? false : await keyboardFocus(page, sel);
-    const focus = reached ? await page.evaluate(probe, sel) : null;
-    let fr = focus ? focusRing(focus, surface) : null;
+    const focusProbe = reached ? await page.evaluate(probe, sel) : null;
+    if (focusProbe?.error !== undefined) throw new Error(focusProbe.error);
+    const focus: Probe | null = focusProbe;
+    let fr: FocusRing | null = focus ? focusRing(focus, surface) : null;
     if (focus && focusShot) {
         const { x, y, w, h } = focus.rect;
         await page.screenshot({ path: focusShot, clip: { x: Math.max(0, x - 12), y: Math.max(0, y - 12), width: w + 24, height: h + 24 } });
     }
     // No ring: fall back to the outline (UA `auto` outline is two-tone, so it
     // is measured from rendered pixels in a band just outside the element).
-    if (focus && !fr.ring && focus.outline.style !== "none" && focus.outline.width > 0) {
+    if (focus && fr && !fr.ring && focus.outline.style !== "none" && focus.outline.width > 0) {
         if (focus.outline.style === "auto") {
             const png = await page.screenshot();
             const { x, y, w, h } = focus.rect;
-            const pts = [];
+            const pts: [number, number][] = [];
             // Chromium paints the auto ring straddling the border edge, so sample 4px out to 3px in.
             for (let d = -3; d <= 4; d++) pts.push([x - d, y + h / 2], [x + w + d - 1, y + h / 2], [x + w / 2, y - d], [x + w / 2, y + h + d - 1]);
             const { points } = await samplePng(page, png, pts);
-            let best = null;
+            let best: Rgb | null = null;
             let bestC = 0;
-            for (const p of points.filter(Boolean)) {
+            for (const p of points.filter((q): q is Rgb => Boolean(q))) {
                 const c = contrast(p, surface);
                 if (c > bestC) {
                     bestC = c;
@@ -425,8 +566,8 @@ async function measureButton(page, sel, { theme, kind, focusShot = null }) {
     const borderVsSurface = border ? contrast(border, surface) : 0;
     const borderDir = border ? dirOk(theme, border, surface) : false;
 
-    let b1Via;
-    let b1;
+    let b1Via: string;
+    let b1: boolean;
     const underlineVsSurface = rest.underline && rest.underlineColor ? contrast(over(rest.underlineColor, surface), surface) : 0;
     if (kind === "link") {
         // Link buttons read as text links app-wide: the underline is the boundary, no border.
@@ -466,7 +607,7 @@ async function measureButton(page, sel, { theme, kind, focusShot = null }) {
         t1Rest: r2(t1Rest),
         t1Hover: r2(t1Hover),
         hoverFill: hover ? hex(hover.fillL) : null,
-        hoverLabel: hover ? hex(over(hover.color, hover.fillL)) : null,
+        hoverLabel: hover ? hex(over(hover.color, present(hover.fillL, "hover fill pixel"))) : null,
         fillVsSurface: r2(fillVsSurface),
         borderVsSurface: r2(borderVsSurface),
         borderDirection: border ? (borderDir ? "ok" : "WRONG") : "n/a",
@@ -483,12 +624,12 @@ async function measureButton(page, sel, { theme, kind, focusShot = null }) {
     };
 }
 
-function writeRow(row) {
+function writeRow(row: ReportRow): void {
     const key = `${row.group}__${row.subject}__${row.theme}__${row.palette}`.replace(/[^\w.-]+/g, "_");
     writeFileSync(path.join(ROWS_DIR, `${key}.json`), JSON.stringify(row, null, 2));
 }
 
-const strip = ({ _rest, ...o }) => o;
+const strip = <T extends { _rest: unknown }>({ _rest, ...o }: T): Omit<T, "_rest"> => o;
 
 test.beforeAll(() => {
     // Fresh rows each run so the report never mixes runs.
@@ -500,7 +641,7 @@ test.beforeAll(() => {
 test.afterAll(() => {
     const rows = readdirSync(ROWS_DIR)
         .filter((f) => f.endsWith(".json"))
-        .map((f) => JSON.parse(readFileSync(path.join(ROWS_DIR, f), "utf8")))
+        .map((f) => JSON.parse(readFileSync(path.join(ROWS_DIR, f), "utf8")) as ReportRow)
         .sort((a, b) => `${a.group}${a.subject}${a.theme}${a.palette}`.localeCompare(`${b.group}${b.subject}${b.theme}${b.palette}`));
     writeFileSync(
         REPORT,
@@ -538,21 +679,23 @@ test.describe("buttons", () => {
                     await page.waitForTimeout(150);
                     expect(await page.evaluate(() => document.documentElement.getAttribute("data-theme"))).toBe(theme);
 
-                    const md = await measureButton(page, '[data-testid="btn-md"]', { theme, kind: variant });
-                    expect(md.error, md.error).toBeUndefined();
+                    const measured = await measureButton(page, '[data-testid="btn-md"]', { theme, kind: variant });
+                    expect(measured.error, measured.error).toBeUndefined();
+                    if (measured.error !== undefined) throw new Error(measured.error); // unreachable after the expect; narrows the type
+                    const md = measured;
 
                     // Other sizes: rest label contrast only (colours are size-independent; verified, not assumed).
                     await page.mouse.move(1, 1);
-                    const sizes = {};
+                    const sizes: Record<string, number | null> = {};
                     for (const s of ["xs", "sm", "lg", "xl"]) {
-                        const snap = await snapshot(page, `[data-testid="btn-${s}"]`);
+                        const snap = await snapshotOk(page, `[data-testid="btn-${s}"]`);
                         sizes[s] = r2(labelContrast(snap));
                     }
 
                     // Disabled + loading
                     await page.mouse.move(1, 1);
-                    const dis = await snapshot(page, '[data-testid="btn-disabled"]');
-                    const load = await snapshot(page, '[data-testid="btn-loading"]');
+                    const dis = await snapshotOk(page, '[data-testid="btn-disabled"]');
+                    const load = await snapshotOk(page, '[data-testid="btn-loading"]');
                     const enabledLabel = md._rest.labelCore;
                     const disabledLabel = dis.labelCore;
                     const d1Diff = enabledLabel && disabledLabel ? contrast(enabledLabel, disabledLabel) : 0;
@@ -562,14 +705,14 @@ test.describe("buttons", () => {
                         JSON.stringify(dis.borderColor) === JSON.stringify(md._rest.borderColor) &&
                         dis.opacity !== md._rest.opacity;
                     const disabledMechanism = `${sameExceptOpacity ? "opacity-only" : "opacity+colour"} (opacity ${dis.opacity}${dis.filter && dis.filter !== "none" ? `, filter ${dis.filter}` : ""}, cursor ${dis.cursor})`;
-                    const d1 = md.t1Rest >= TEXT_MIN && d1Diff >= D1_DIFF_MIN;
+                    const d1 = atLeast(md.t1Rest, TEXT_MIN) && d1Diff >= D1_DIFF_MIN;
 
                     await page.mouse.move(1, 1);
-                    await page.evaluate(() => document.activeElement?.blur?.());
+                    await page.evaluate(() => (document.activeElement as HTMLOrSVGElement | null)?.blur?.());
                     const shot = path.join(ARTIFACTS, `button-${variant}-${theme}-${palette}.png`);
                     await page.locator('[data-testid="mount"]').screenshot({ path: shot });
 
-                    const pass = md.t1Rest >= TEXT_MIN && md.t1Hover >= TEXT_MIN && md.b1 && md.f1 && d1;
+                    const pass = atLeast(md.t1Rest, TEXT_MIN) && atLeast(md.t1Hover, TEXT_MIN) && md.b1 && md.f1 && d1;
                     writeRow({
                         group: "button",
                         subject: variant,
@@ -613,16 +756,34 @@ test.describe("buttons", () => {
 const TILE_KEYS = ["header", "orange", "blue", "green", "purple", "red", "amber", "grey"];
 const SEMANTIC_TILES = new Set(["green", "red", "amber"]);
 
-async function measureTile(page, sel, theme) {
+interface TileMeasure {
+    error?: undefined;
+    className: string;
+    surface: string | null;
+    fill: string | null;
+    border: string | null;
+    borderRaw: Rgba;
+    glyph: string | null;
+    fillVsSurface: number | null;
+    borderVsSurface: number | null;
+    i1: boolean;
+    i1Via: string;
+    i2: boolean;
+    i2c: number | null;
+    i3: boolean;
+    i3Note: string;
+}
+
+async function measureTile(page: Page, sel: string, theme: Theme): Promise<TileMeasure | ProbeError> {
     const s = await snapshot(page, sel);
-    if (s.error) return { error: s.error };
-    const surface = s.surface;
+    if (s.error !== undefined) return { error: s.error };
+    const surface = present(s.surface, "surface pixel");
     // Tile fill: pixel just inside the left border (glyph is centred).
-    const fill = s.fillL;
+    const fill = present(s.fillL, "tile fill pixel");
     const fillVsSurface = contrast(fill, surface);
     const border = borderRgb(s);
     const borderVsSurface = border ? contrast(border, surface) : 0;
-    let via = null;
+    let via: "fill" | "border" | null = null;
     const borderMin = theme === "light" && s.className.includes("--tile-border") ? SOFT_BORDER_LIGHT_MIN : NONTEXT_MIN;
     if (fillVsSurface >= NONTEXT_MIN) via = "fill";
     else if (borderVsSurface >= borderMin) via = "border";
@@ -663,8 +824,10 @@ test.describe("icon tiles", () => {
                 await page.locator('[data-testid="mount"]').screenshot({ path: shot });
 
                 for (const key of TILE_KEYS) {
-                    const t = await measureTile(page, `[data-testid="tile-${key}"]`, theme);
-                    expect(t.error, t.error).toBeUndefined();
+                    const tile = await measureTile(page, `[data-testid="tile-${key}"]`, theme);
+                    expect(tile.error, tile.error).toBeUndefined();
+                    if (tile.error !== undefined) throw new Error(tile.error); // unreachable after the expect; narrows the type
+                    const t = tile;
                     const semantic = SEMANTIC_TILES.has(key);
                     const pass = t.i1 && t.i2 && (semantic || t.i3);
                     writeRow({ group: "icontile", subject: key, theme, palette, semantic, ...t, screenshot: path.relative(path.join(HERE, ".."), shot).replaceAll("\\", "/"), result: pass ? "PASS" : "FAIL" });

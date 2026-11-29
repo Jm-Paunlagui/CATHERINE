@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * error-boundary.test.jsx — Reliability: does a render-phase crash stay
  * contained?
@@ -36,19 +35,28 @@
 import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
+import type { ReactNode } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
+import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
+
+/** Fields of the POST client/errors body this file asserts on (wire JSON; read loosely). */
+interface ClientErrorBody {
+    message?: unknown;
+    stack?: unknown;
+    componentStack?: unknown;
+}
 
 const GENERIC_TITLE = "Something went wrong";
 const GENERIC_BODY = /An unexpected error occurred\. Refresh the page or contact support if it persists\./i;
 
 /** Unconditionally throws during render. */
-function Bomb({ message = "Boom" }) {
+function Bomb({ message = "Boom" }: { message?: string }): ReactNode {
     throw new Error(message);
 }
 
@@ -58,13 +66,13 @@ function Bomb({ message = "Boom" }) {
  * state) is the whole mechanism: the boundary re-renders children from its own
  * setState, and a state update owned by the test would not be visible to it.
  */
-function FlakyBomb({ switchBox, message = "Boom" }) {
+function FlakyBomb({ switchBox, message = "Boom" }: { switchBox: { armed: boolean }; message?: string }): ReactNode {
     if (switchBox.armed) throw new Error(message);
     return <div>Recovered content</div>;
 }
 
 /** Throws an error whose `.stack` carries deterministic, easy-to-recognise markers. */
-function StackyBomb() {
+function StackyBomb(): ReactNode {
     const err = new Error("Cannot read properties of undefined (reading 'foo')");
     err.stack = ["Error: Cannot read properties of undefined (reading 'foo')", "    at StackyBomb (/src/features/secret/SecretInternalModule.jsx:42:17)", "    at renderWithHooks (react-dom.development.js:1234:18)"].join("\n");
     throw err;
@@ -165,10 +173,10 @@ describe("ErrorBoundary — a render-phase crash is caught (unhappy path)", () =
     // The stack must still reach the SERVER — suppressing it in the DOM is only
     // half the contract; an audit trail with no diagnostics is useless.
     it("still ships the message, stack and componentStack to the backend even though none of it renders", async () => {
-        let body = null;
+        let body: ClientErrorBody | null = null;
         server.use(
             http.post(apiUrl("client/errors"), async ({ request }) => {
-                body = await request.json();
+                body = (await request.json()) as ClientErrorBody;
                 return HttpResponse.json(ok("Error logged.", { received: true }));
             }),
         );
@@ -183,9 +191,10 @@ describe("ErrorBoundary — a render-phase crash is caught (unhappy path)", () =
         expect(await screen.findByText(GENERIC_TITLE)).toBeInTheDocument();
         await waitFor(() => expect(body).not.toBeNull());
 
-        expect(body.message).toBe("Cannot read properties of undefined (reading 'foo')");
-        expect(body.stack).toContain("SecretInternalModule.jsx");
-        expect(typeof body.componentStack).toBe("string");
+        const sent = present<ClientErrorBody>(body, "client/errors body");
+        expect(sent.message).toBe("Cannot read properties of undefined (reading 'foo')");
+        expect(sent.stack).toContain("SecretInternalModule.jsx");
+        expect(typeof sent.componentStack).toBe("string");
 
         errSpy.mockRestore();
     });
@@ -218,8 +227,9 @@ describe("ErrorBoundary — Request ID surfacing", () => {
         const getHits = installClientErrorsHandler();
         const errSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
-        function BombWithRequestId() {
-            const err = new Error("Save failed");
+        function BombWithRequestId(): ReactNode {
+            // HttpClient stamps `requestId` onto the thrown error; model that shape here.
+            const err: Error & { requestId?: string } = new Error("Save failed");
             err.requestId = "existing-req-999";
             throw err;
         }

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * money.test.js — presentation-seam guarantees for the frontend money helpers.
  *
@@ -21,13 +20,13 @@ import { CURRENCY_CODES, CURRENCIES, getDisplayScale, isValidCurrency } from "@/
 import { formatMoney, formatPeso } from "@/components/shared/money";
 
 // Strip whitespace so "₱1,500.50" and "1,500.50 ₱" compare on digits alone.
-const digits = (s) => s.replace(/[\s\u00a0\u202f]/g, "");
+const digits = (s: string): string => s.replace(/[\s\u00a0\u202f]/g, "");
 
 // Count fraction digits in a LOCALE-AGNOSTIC way. Some currencies format with
 // non-Latin digits (ar-KW → Arabic-Indic ١٢٣) and a non-ASCII decimal
 // separator (٫), so we cannot split on "." or match /[0-9]/. Instead we ask
 // Intl itself, via resolvedOptions, how many fraction digits it will render.
-const fractionDigitsFor = (code) => {
+const fractionDigitsFor = (code: string): number | undefined => {
     const opts = new Intl.NumberFormat(undefined, { style: "currency", currency: code }).resolvedOptions();
     return opts.maximumFractionDigits;
 };

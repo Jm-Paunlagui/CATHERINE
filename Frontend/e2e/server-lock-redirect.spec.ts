@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * server-lock-redirect.spec.js — real-browser check of the server lock: when the API goes away the app locks
  * every control (theme toggle excepted), the banner counts down to the automatic redirect, the app
@@ -17,7 +16,7 @@
  * CsrfGate (main.jsx) still hard-navigates to the 523 page for a boot-time outage, so the mock lets CSRF
  * init succeed before the outage starts.
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page, type Route } from "@playwright/test";
 import { L, urlEnds } from "./locale";
 
 const APP_ORIGIN = "http://localhost:5173";
@@ -25,7 +24,8 @@ const OUTAGE_PATH = "/service-is-currently-unavailable";
 const PAGE_PATH = "/dashboard?tab=2";
 const USER_ID = "100001";
 
-const ok = (data = null) => ({ status: "success", code: 200, message: "OK", requestId: "e2e-req", data });
+/** Success envelope (mirrors `ApiSuccess<T>`; e2e does not import src runtime). */
+const ok = <T,>(data: T) => ({ status: "success", code: 200, message: "OK", requestId: "e2e-req", data });
 
 const buildUser = () => ({
     sub: USER_ID,
@@ -41,8 +41,13 @@ const buildUser = () => ({
 });
 
 /** Mocks the API. `state.down` aborts everything; `state.readyUp` lets only health/ready answer 200 while down. */
-async function mockApi(page, state) {
-    await page.route("**/api/**", async (route) => {
+interface ApiMockState {
+    down: boolean;
+    readyUp: boolean;
+}
+
+async function mockApi(page: Page, state: ApiMockState): Promise<void> {
+    await page.route("**/api/**", async (route: Route) => {
         const req = route.request();
         const url = new URL(req.url());
         if (url.origin === APP_ORIGIN) return route.continue(); // never a Vite module
@@ -54,7 +59,7 @@ async function mockApi(page, state) {
             "access-control-expose-headers": "retry-after, x-request-id",
         };
         const endpoint = url.pathname.replace(/^.*\/api\/v1\//, "");
-        const reply = (status, body) => route.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
+        const reply = (status: number, body: unknown): Promise<void> => route.fulfill({ status, headers: cors, contentType: "application/json", body: JSON.stringify(body) });
 
         if (state.down) {
             if (endpoint === "health/ready" && state.readyUp) return reply(200, { status: "ready" });
@@ -69,11 +74,11 @@ async function mockApi(page, state) {
     });
 }
 
-const secondsOf = async (page) => Number(await page.getByTestId("server-status-countdown").getAttribute("data-seconds"));
+const secondsOf = async (page: Page): Promise<number> => Number(await page.getByTestId("server-status-countdown").getAttribute("data-seconds"));
 
 test("outage: lock + countdown → SPA redirect to 523 → Continue returns to the page", async ({ page }) => {
     test.setTimeout(90_000); // cold Vite dev server: first paint + lazy chunks alone can take ~20 s
-    const state = { down: false, readyUp: false };
+    const state: ApiMockState = { down: false, readyUp: false };
     await mockApi(page, state);
     await page.addInitScript(
         ({ userId }) => {

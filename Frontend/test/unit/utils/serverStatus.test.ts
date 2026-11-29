@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serverStatus.test.js — every row of the state machine, stale-OK rule, no-op silence.
  */
@@ -16,6 +15,7 @@ import {
     reportServerStatus as report,
     subscribeServerStatus,
 } from "@/utils/serverStatus";
+import type { ServerStatusKind } from "@/utils/serverStatus";
 import { checkNow } from "@/components/shared/serverStatus/useServerStatus";
 
 const phase = () => getServerStatusSnapshot().phase;
@@ -65,7 +65,7 @@ describe("serverStatus state machine", () => {
     });
 
     it("pending + OK -> idle, never shown", () => {
-        const seen = [];
+        const seen: boolean[] = [];
         subscribeServerStatus(() => seen.push(getServerStatusSnapshot().visible));
         report(K.NETWORK_FAILURE);
         report(K.OK);
@@ -196,7 +196,9 @@ describe("serverStatus state machine", () => {
         const off = subscribeServerStatus(fn);
         off();
         report(K.SHUTDOWN);
-        report("bogus");
+        // Deliberately outside ServerStatusKind: proves the runtime ignores an unknown kind.
+        const bogus: string = "bogus";
+        report(bogus as ServerStatusKind);
         expect(fn).not.toHaveBeenCalled();
     });
 

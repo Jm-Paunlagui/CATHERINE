@@ -28,19 +28,19 @@ legacy file that already passed strict unchanged.
 
 ### e2e/button-contrast.spec.ts
 
-- [ ] `e2e/button-contrast.spec.ts`
+- [x] `e2e/button-contrast.spec.ts`
 
 ### e2e/focus-contrast.spec.ts
 
-- [ ] `e2e/focus-contrast.spec.ts`
+- [x] `e2e/focus-contrast.spec.ts`
 
 ### e2e/server-lock-redirect.spec.ts
 
-- [ ] `e2e/server-lock-redirect.spec.ts`
+- [x] `e2e/server-lock-redirect.spec.ts`
 
 ### e2e/smart-home.spec.ts
 
-- [ ] `e2e/smart-home.spec.ts`
+- [x] `e2e/smart-home.spec.ts`
 
 ### src/assets
 
@@ -338,81 +338,81 @@ legacy file that already passed strict unchanged.
 
 ### test/chaos
 
-- [ ] `test/chaos/csrf-refresh-failure.test.tsx`
-- [ ] `test/chaos/malformed-response-body.test.tsx`
-- [ ] `test/chaos/network-failure-contained.test.tsx`
+- [x] `test/chaos/csrf-refresh-failure.test.tsx`
+- [x] `test/chaos/malformed-response-body.test.tsx`
+- [x] `test/chaos/network-failure-contained.test.tsx`
 
 ### test/helpers
 
-- [ ] `test/helpers/auth.ts`
-- [ ] `test/helpers/fixtures/contract.ts`
-- [ ] `test/helpers/msw/api.ts`
-- [ ] `test/helpers/msw/handlers/changelog.handlers.ts`
-- [ ] `test/helpers/routeViewStub.tsx`
+- [x] `test/helpers/auth.ts`
+- [x] `test/helpers/fixtures/contract.ts`
+- [x] `test/helpers/msw/api.ts`
+- [x] `test/helpers/msw/handlers/changelog.handlers.ts`
+- [x] `test/helpers/routeViewStub.tsx`
 
 ### test/integration
 
-- [ ] `test/integration/auth-login-flow.test.tsx`
-- [ ] `test/integration/changelog-httpclient.test.tsx`
-- [ ] `test/integration/shared/errorPageServerStatus.matrix.test.tsx`
-- [ ] `test/integration/shared/serverLockGuard.test.tsx`
-- [ ] `test/integration/support-help/help-center.test.tsx`
+- [x] `test/integration/auth-login-flow.test.tsx`
+- [x] `test/integration/changelog-httpclient.test.tsx`
+- [x] `test/integration/shared/errorPageServerStatus.matrix.test.tsx`
+- [x] `test/integration/shared/serverLockGuard.test.tsx`
+- [x] `test/integration/support-help/help-center.test.tsx`
 
 ### test/performance
 
-- [ ] `test/performance/client-logger-no-fanout.test.tsx`
-- [ ] `test/performance/csrf-retry-bounded.test.tsx`
-- [ ] `test/performance/csrf-token-coalescing.test.tsx`
-- [ ] `test/performance/smartHome.perf.test.tsx`
+- [x] `test/performance/client-logger-no-fanout.test.tsx`
+- [x] `test/performance/csrf-retry-bounded.test.tsx`
+- [x] `test/performance/csrf-token-coalescing.test.tsx`
+- [x] `test/performance/smartHome.perf.test.tsx`
 
 ### test/reliability
 
-- [ ] `test/reliability/csrf-retry.test.tsx`
-- [ ] `test/reliability/error-boundary.test.tsx`
-- [ ] `test/reliability/serverLock-reliability.test.tsx`
-- [ ] `test/reliability/session-expiry.test.tsx`
+- [x] `test/reliability/csrf-retry.test.tsx`
+- [x] `test/reliability/error-boundary.test.tsx`
+- [x] `test/reliability/serverLock-reliability.test.tsx`
+- [x] `test/reliability/session-expiry.test.tsx`
 
 ### test/security
 
-- [ ] `test/security/csrf-injection-invariants.test.tsx`
-- [ ] `test/security/error-disclosure-invariants.test.tsx`
+- [x] `test/security/csrf-injection-invariants.test.tsx`
+- [x] `test/security/error-disclosure-invariants.test.tsx`
 
 ### test/unit
 
-- [ ] `test/unit/app/appRouteTable.test.tsx`
-- [ ] `test/unit/components/avatar.test.tsx`
-- [ ] `test/unit/components/button.test.tsx`
-- [ ] `test/unit/components/helpAssistantRouteGating.test.tsx`
-- [ ] `test/unit/components/helpAssistantSearch.test.tsx`
-- [ ] `test/unit/components/helpCenterSearch.test.tsx`
-- [ ] `test/unit/components/helpFormulaSplitSentences.test.tsx`
-- [ ] `test/unit/components/helpRoleGating.test.tsx`
-- [ ] `test/unit/components/helpSearch.test.ts`
-- [ ] `test/unit/components/helpTelemetry.test.ts`
-- [ ] `test/unit/components/input.test.tsx`
-- [ ] `test/unit/components/lockExemptClose.test.tsx`
-- [ ] `test/unit/components/modal.extra.test.tsx`
-- [ ] `test/unit/components/modal.focus.test.tsx`
-- [ ] `test/unit/components/modal.review.test.tsx`
-- [ ] `test/unit/components/modal.test.tsx`
-- [ ] `test/unit/components/pagination.test.tsx`
-- [ ] `test/unit/components/select.test.tsx`
-- [ ] `test/unit/components/serverLockDom.review.test.ts`
-- [ ] `test/unit/components/serverLockDom.test.ts`
-- [ ] `test/unit/components/serverStatusBanner.test.tsx`
-- [ ] `test/unit/components/themeToggle.lockExempt.test.tsx`
-- [ ] `test/unit/components/useServerLock.test.tsx`
-- [ ] `test/unit/components/useServiceRecovery.autoContinue.test.tsx`
-- [ ] `test/unit/components/useServiceRecovery.test.tsx`
-- [ ] `test/unit/constants/httpStatus.test.ts`
-- [ ] `test/unit/contexts/CsrfContext.test.tsx`
-- [ ] `test/unit/feedback/apiErrorMapping.test.tsx`
-- [ ] `test/unit/middleware/httpClientStatusHandling.test.ts`
-- [ ] `test/unit/money.test.ts`
-- [ ] `test/unit/utils/serverStatus.test.ts`
-- [ ] `test/unit/views/clientErrorResponses.test.tsx`
-- [ ] `test/unit/views/serviceUnavailable.recovery.test.tsx`
-- [ ] `test/unit/views/useErrorOverrides.test.tsx`
+- [x] `test/unit/app/appRouteTable.test.tsx`
+- [x] `test/unit/components/avatar.test.tsx`
+- [x] `test/unit/components/button.test.tsx`
+- [x] `test/unit/components/helpAssistantRouteGating.test.tsx`
+- [x] `test/unit/components/helpAssistantSearch.test.tsx`
+- [x] `test/unit/components/helpCenterSearch.test.tsx`
+- [x] `test/unit/components/helpFormulaSplitSentences.test.tsx`
+- [x] `test/unit/components/helpRoleGating.test.tsx`
+- [x] `test/unit/components/helpSearch.test.ts`
+- [x] `test/unit/components/helpTelemetry.test.ts`
+- [x] `test/unit/components/input.test.tsx`
+- [x] `test/unit/components/lockExemptClose.test.tsx`
+- [x] `test/unit/components/modal.extra.test.tsx`
+- [x] `test/unit/components/modal.focus.test.tsx`
+- [x] `test/unit/components/modal.review.test.tsx`
+- [x] `test/unit/components/modal.test.tsx`
+- [x] `test/unit/components/pagination.test.tsx`
+- [x] `test/unit/components/select.test.tsx`
+- [x] `test/unit/components/serverLockDom.review.test.ts`
+- [x] `test/unit/components/serverLockDom.test.ts`
+- [x] `test/unit/components/serverStatusBanner.test.tsx`
+- [x] `test/unit/components/themeToggle.lockExempt.test.tsx`
+- [x] `test/unit/components/useServerLock.test.tsx`
+- [x] `test/unit/components/useServiceRecovery.autoContinue.test.tsx`
+- [x] `test/unit/components/useServiceRecovery.test.tsx`
+- [x] `test/unit/constants/httpStatus.test.ts`
+- [x] `test/unit/contexts/CsrfContext.test.tsx`
+- [x] `test/unit/feedback/apiErrorMapping.test.tsx`
+- [x] `test/unit/middleware/httpClientStatusHandling.test.ts`
+- [x] `test/unit/money.test.ts`
+- [x] `test/unit/utils/serverStatus.test.ts`
+- [x] `test/unit/views/clientErrorResponses.test.tsx`
+- [x] `test/unit/views/serviceUnavailable.recovery.test.tsx`
+- [x] `test/unit/views/useErrorOverrides.test.tsx`
 
 ---
 

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * helpSearch.test.js — pure-function contract for the shared help search engine.
  *
@@ -45,15 +44,18 @@ import {
     suggestionToleranceFor,
     tokenize,
 } from "@/features/support/help/helpSearch";
+import type { SearchableArticle, SearchableCategory } from "@/features/support/help/helpSearch";
+import { present } from "@test/helpers/present";
 
 // ── Fixed micro-corpus (independent of help.data, CATHERINE vocabulary) ───────
-const CORPUS = [
+/** Engine shape plus the `id` the real corpus carries (the engine ignores it). */
+type FixtureArticle = SearchableArticle & { id: string };
+const METRICS_ARTICLE: FixtureArticle = { id: "a1", question: "How does the app measure its own performance?", answer: "It records metrics for every route.", tags: ["metrics", "observability"] };
+const LOGS_ARTICLE: FixtureArticle = { id: "a2", question: "How do I browse the audit logs?", answer: "Open the logging page.", tags: ["logging", "audit"] };
+const CORPUS: (SearchableCategory & { id: string })[] = [
     {
         id: "cat-a",
-        articles: [
-            { id: "a1", question: "How does the app measure its own performance?", answer: "It records metrics for every route.", tags: ["metrics", "observability"] },
-            { id: "a2", question: "How do I browse the audit logs?", answer: "Open the logging page.", tags: ["logging", "audit"] },
-        ],
+        articles: [METRICS_ARTICLE, LOGS_ARTICLE],
     },
 ];
 
@@ -129,7 +131,7 @@ describe("expandSynonyms", function () {
         const out = expandSynonyms(["logs"]);
         expect(out).toContain("logs"); // original kept
         expect(out).toContain("logging"); // alias added
-        for (const alias of SYNONYMS.logs) expect(out).toContain(alias);
+        for (const alias of present(SYNONYMS["logs"], "SYNONYMS.logs")) expect(out).toContain(alias);
     });
 
     it("dedupes when two tokens expand to the same alias", function () {
@@ -171,8 +173,8 @@ describe("scoreTokens", function () {
 });
 
 describe("articleMatches", function () {
-    const metricsArticle = CORPUS[0].articles[0];
-    const logsArticle = CORPUS[0].articles[1];
+    const metricsArticle = METRICS_ARTICLE;
+    const logsArticle = LOGS_ARTICLE;
 
     it("matches on an exact term", function () {
         expect(articleMatches(metricsArticle, ["metrics"])).toBe(true);
@@ -269,7 +271,7 @@ describe("expandSynonyms — stem + synonym awareness", function () {
     it("reaches synonyms when the raw token IS a synonym key ('logging')", function () {
         // 'logging' is a SYNONYMS key. Its aliases surface directly.
         const out = expandSynonyms(["logging"]);
-        for (const alias of SYNONYMS.logging) expect(out).toContain(alias);
+        for (const alias of present(SYNONYMS["logging"], "SYNONYMS.logging")) expect(out).toContain(alias);
     });
 
     it("expands a CATHERINE domain alias to its long form ('oracle' → 'database')", function () {
@@ -289,8 +291,8 @@ describe("expandSynonyms — stem + synonym awareness", function () {
 });
 
 describe("scoreArticle — field weighting + phrase proximity", function () {
-    const metricsArticle = CORPUS[0].articles[0]; // tags: metrics, observability
-    const logsArticle = CORPUS[0].articles[1]; // question: browse the audit logs; tags: logging, audit
+    const metricsArticle = METRICS_ARTICLE; // tags: metrics, observability
+    const logsArticle = LOGS_ARTICLE; // question: browse the audit logs; tags: logging, audit
 
     it("weights a TAG hit (3) above a QUESTION hit (2) above an ANSWER hit (1)", function () {
         // 'observability' is ONLY in a1's tags; 'records' is ONLY in a1's answer.
@@ -321,7 +323,7 @@ describe("scoreArticle — field weighting + phrase proximity", function () {
 
 describe("articleMatches — stem-aware", function () {
     it("matches an article on a synonym-expanded query ('audit' via logs alias)", function () {
-        const logsArticle = CORPUS[0].articles[1];
+        const logsArticle = LOGS_ARTICLE;
         expect(articleMatches(logsArticle, expandSynonyms(["logs"]))).toBe(true);
     });
 });

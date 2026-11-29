@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serviceUnavailable.recovery.test.jsx — the 523 page as a live status screen:
  * per-state copy and classes, the available swap, the persistent primary
@@ -9,29 +8,30 @@
  */
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
+import { http, HttpResponse, type HttpResponseResolver } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { serviceRecoveryNavigation } from "@/components/shared/serverStatus";
 import { SERVER_DANGER_AFTER_MS, SERVER_STATUS_KIND as K, _resetServerStatusForTests, reportServerStatus } from "@/utils/serverStatus";
 import { consumeErrorPagePayload, handOffErrorPagePayload, resetErrorPagePayloadCache, stashErrorPagePayload } from "@/utils/storage";
 import { SERVICE_STATUS_COPY, SERVICE_STATUS_TEST_IDS } from "@/views/errors/serviceStatus.copy";
-import { BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
+import { type ErrorPageProps, BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
 import { fail } from "@test/helpers/fixtures/contract";
 import { POOL_SECRETS, dbDownBody } from "@test/helpers/fixtures/healthBodies";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
+import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 const T = SERVICE_STATUS_TEST_IDS;
 const down = (retryAfter = 30) => new HttpResponse("<html>x</html>", { status: 503, headers: { "content-type": "text/html", "retry-after": String(retryAfter) } });
 const draining = () => HttpResponse.json(fail("d", 503, { type: "ServerShuttingDown" }), { status: 503, headers: { "retry-after": "30" } });
-const never = () => new Promise(() => {});
-const probe = (resolver) => server.use(http.get(apiUrl("health/ready"), resolver));
-const setOnline = (v) => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => v });
+const never = (): Promise<never> => new Promise(() => {});
+const probe = (resolver: HttpResponseResolver): void => server.use(http.get(apiUrl("health/ready"), resolver));
+const setOnline = (v: boolean): Navigator => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => v });
 const panel = () => screen.getByTestId(T.panel);
 const liveRegion = () => document.querySelector('[role="status"][aria-live="polite"]');
-const renderPage = (props) => renderWithProviders(<ServiceUnavailable {...props} />, { initialEntries: ["/service-is-currently-unavailable"] });
+const renderPage = (props: ErrorPageProps = {}) => renderWithProviders(<ServiceUnavailable {...props} />, { initialEntries: ["/service-is-currently-unavailable"] });
 
 beforeEach(() => {
     _resetServerStatusForTests();
@@ -300,7 +300,7 @@ describe("ServiceUnavailable — structure and hygiene", () => {
         const { container } = renderPage();
         const illus = container.querySelector("[data-service-illustration]");
         expect(illus).not.toBeNull();
-        expect(illus.querySelector('[class*="motion-reduce:hidden"], [class*="motion-reduce:animate-none"]')).not.toBeNull();
+        expect(present(illus, "[data-service-illustration]").querySelector('[class*="motion-reduce:hidden"], [class*="motion-reduce:animate-none"]')).not.toBeNull();
     });
 });
 

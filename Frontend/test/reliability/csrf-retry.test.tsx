@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * csrf-retry.test.jsx — Reliability: does a state-changing request survive a
  * single stale CSRF token, and does it refuse to loop on a genuinely broken one?
@@ -41,6 +40,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 
 import httpClient from "@/lib/http/HttpClient";
 import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import type { ApiSuccess, CsrfErrorEnvelope } from "@/types/api";
 import { fail, ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
@@ -55,7 +55,8 @@ const CSRF_ERROR_CODES = ["CSRF_SECRET_MISSING", "CSRF_TOKEN_MISSING", "CSRF_TOK
 
 /** A CSRF-rejection envelope: a 403 whose `code` is one the retry allow-list matches. */
 function csrfReject(code = "CSRF_TOKEN_INVALID") {
-    return HttpResponse.json({ ...fail("Invalid CSRF token.", 403, { type: "CsrfError" }), code }, { status: 403 });
+    const body: CsrfErrorEnvelope = { ...fail("Invalid CSRF token.", 403, { type: "CsrfError" }), code };
+    return HttpResponse.json(body, { status: 403 });
 }
 
 let navigate: MockInstance<(url: string) => void>;
@@ -80,7 +81,7 @@ afterEach(() => {
 
 describe("HttpClient CSRF retry — a stale token is refreshed and the request replayed once (unhappy path)", () => {
     it("retries a POST exactly once after a CSRF 403, sending the refreshed token, and succeeds", async () => {
-        const seenTokens = [];
+        const seenTokens: (string | null)[] = [];
         let attempts = 0;
 
         // /csrf/refresh hands back a DISTINCT token so the retry is provably
@@ -98,7 +99,7 @@ describe("HttpClient CSRF retry — a stale token is refreshed and the request r
             }),
         );
 
-        const res = await httpClient.post("widgets", { label: "one" });
+        const res = await httpClient.post<ApiSuccess<{ id: number }>>("widgets", { label: "one" });
 
         expect(res.status).toBe(201);
         expect(res.data.data).toEqual({ id: 1 });
@@ -112,7 +113,7 @@ describe("HttpClient CSRF retry — a stale token is refreshed and the request r
     });
 
     it("replays the SAME verb and body on the retry — the mutation is not lost or altered", async () => {
-        const bodies = [];
+        const bodies: unknown[] = [];
         let attempts = 0;
 
         server.use(
@@ -224,7 +225,7 @@ describe("HttpClient CSRF retry — verbs and exemptions", () => {
     });
 
     it.each(["csrf/token", "csrf/refresh", "csrf/status"])("never injects an x-csrf-token header into the exempt endpoint %s", async (path) => {
-        let seenToken = "unset";
+        let seenToken: string | null = "unset";
         const method = path === "csrf/refresh" ? http.post : http.get;
         server.use(
             method(apiUrl(path), ({ request }) => {
@@ -270,14 +271,17 @@ describe("HttpClient CSRF retry — verbs and exemptions", () => {
 });
 
 describe("HttpClient CSRF injection — the header contract per verb", () => {
-    it.each([
+    const MUTATING: [method: "post" | "put" | "patch" | "delete", verb: "POST" | "PUT" | "PATCH" | "DELETE"][] = [
         ["post", "POST"],
         ["put", "PUT"],
         ["patch", "PATCH"],
         ["delete", "DELETE"],
-    ])("injects x-csrf-token on a %s", async (method, verb) => {
-        let seenToken = null;
-        const register = { POST: http.post, PUT: http.put, PATCH: http.patch, DELETE: http.delete }[verb];
+    ];
+    const REGISTER = { POST: http.post, PUT: http.put, PATCH: http.patch, DELETE: http.delete } as const;
+
+    it.each(MUTATING)("injects x-csrf-token on a %s", async (method, verb) => {
+        let seenToken: string | null = null;
+        const register = REGISTER[verb];
         server.use(
             register(apiUrl("widgets/contract"), ({ request }) => {
                 seenToken = request.headers.get("x-csrf-token");
@@ -292,7 +296,7 @@ describe("HttpClient CSRF injection — the header contract per verb", () => {
     });
 
     it("sends NO x-csrf-token on a GET", async () => {
-        let seenToken = "unset";
+        let seenToken: string | null = "unset";
         server.use(
             http.get(apiUrl("widgets/contract"), ({ request }) => {
                 seenToken = request.headers.get("x-csrf-token");

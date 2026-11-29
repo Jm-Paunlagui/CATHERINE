@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * clientErrorResponses.test.jsx — every full-page error screen, end to end.
  *
@@ -26,14 +25,16 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
+import type { ComponentType } from "react";
 import { cleanup, screen } from "@testing-library/react";
 import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 
+import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { ERROR_PAGE_ROUTES, TAKEOVER_ROUTE_BY_STATUS } from "@/constants/httpStatus";
 import csrfMiddleware from "@/lib/security/CsrfMiddleware";
 import { resetErrorPagePayloadCache, stashErrorPagePayload } from "@/utils/storage";
-import ClientErrorResponses, { BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
+import ClientErrorResponses, { type ErrorPageProps, BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(HERE, "../../../src/app/[lang]");
@@ -43,8 +44,17 @@ const TEST_ROUTER = path.resolve(HERE, "../../helpers/AppRouter.tsx");
 const pageSources = () => Object.fromEntries(fs.readdirSync(APP_DIR, { recursive: true }).filter((f) => String(f).endsWith("page.tsx")).map((f) => [String(f).replace(/\/?page\.tsx$/, "").replace(/\(.+?\)\//g, ""), fs.readFileSync(path.join(APP_DIR, String(f)), "utf8")]));
 const PROTECTED_ROUTE_JSX = path.resolve(HERE, "../../../src/components/routing/ProtectedRoute.tsx");
 
+/** Status code (as the string the `<h1>` renders) that has an ERROR_PAGE_ROUTES entry. */
+type ErrorRouteCode = `${keyof typeof ERROR_PAGE_ROUTES}`;
+
+interface ErrorPageEntry {
+    name: string;
+    code: ErrorRouteCode;
+    Component: ComponentType<ErrorPageProps>;
+}
+
 /** The eight exported screens, paired with the code each is named for. */
-const PAGES = [
+const PAGES: ErrorPageEntry[] = [
     { name: "BadRequest", code: "400", Component: BadRequest },
     { name: "Unauthorized", code: "401", Component: Unauthorized },
     { name: "PageNotFound", code: "404", Component: PageNotFound },
@@ -55,9 +65,9 @@ const PAGES = [
     { name: "ServiceUnavailable", code: "523", Component: ServiceUnavailable },
 ];
 
-let appSource;
-let shellSource;
-let pages;
+let appSource: string;
+let shellSource: string;
+let pages: Record<string, string>;
 beforeAll(() => {
     pages = pageSources();
     appSource = Object.values(pages).join("\n");
@@ -189,11 +199,12 @@ describe("ClientErrorResponses — routing (read from the src/app/[lang] page tr
 });
 
 describe("ClientErrorResponses — chrome (BARE_ROUTES)", () => {
-    let bareRoutes;
+    let bareRoutes: string[];
     beforeAll(() => {
         const match = shellSource.match(/export const BARE_ROUTES: readonly string\[\] = \[([\s\S]*?)\];/);
         expect(match, "BARE_ROUTES not found in AppShell.tsx").not.toBeNull();
-        bareRoutes = [...match[1].matchAll(/"([^"]+)"/g)].map((m) => m[1]);
+        const list = present(match?.[1], "BARE_ROUTES array body");
+        bareRoutes = [...list.matchAll(/"([^"]+)"/g)].map((m) => present(m[1], "BARE_ROUTES entry"));
         expect(bareRoutes.length).toBeGreaterThan(5);
     });
 

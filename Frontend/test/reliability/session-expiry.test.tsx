@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * session-expiry.test.jsx — Reliability: when a session dies, is the user
  * ALWAYS moved off the app shell, and never on a status that merely means the
@@ -34,8 +33,9 @@
 
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { http, HttpResponse } from "msw";
+import type { ReactNode } from "react";
 import { MemoryNavigationProvider } from "@/lib/navigation";
-import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockInstance } from "vitest";
 
 import { SESSION_ENDING_STATUSES, TAKEOVER_ROUTE_BY_STATUS } from "@/constants/httpStatus";
 import httpClient from "@/lib/http/HttpClient";
@@ -47,12 +47,12 @@ import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 
 /** Registers a GET handler that answers `path` with `status` in the real error envelope. */
-function respondWith(path, status, { type = "AppError" } = {}) {
+function respondWith(path: string, status: number, { type = "AppError" }: { type?: string } = {}): void {
     server.use(http.get(apiUrl(path), () => HttpResponse.json(fail(`synthetic ${status}`, status, { type }), { status })));
 }
 
 /** Wrapper giving the hook the router context its `useNavigate()` needs. */
-function routerWrapper({ children }) {
+function routerWrapper({ children }: { children: ReactNode }) {
     return <MemoryNavigationProvider initialEntries={["/dashboard"]}>{children}</MemoryNavigationProvider>;
 }
 
@@ -148,9 +148,9 @@ describe("HttpClient session-ending statuses — takeover, resolved from the rea
 /* ─── B. useSessionWarning proactive expiry ────────────────────────────────── */
 
 describe("useSessionWarning — the proactive path ends the session the same way", () => {
-    let signoutSpy;
-    let clearTokenSpy;
-    let replaceSpy;
+    let signoutSpy: MockInstance<() => void>;
+    let clearTokenSpy: MockInstance<() => void>;
+    let replaceSpy: Mock<(url: string) => void>;
 
     beforeEach(() => {
         vi.useFakeTimers({ shouldAdvanceTime: true });

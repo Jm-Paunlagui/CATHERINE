@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * smart-home.spec.js — real-browser simulation of the "return users to where they left off" flow.
  *
@@ -19,7 +18,8 @@
  *   sessionStorage app.errorPage.payload = { code, retryAfter, returnTo } → error-page hand-off
  * The session itself is verified by GET auth/me (mocked per test).
  */
-import { expect, test } from "@playwright/test";
+import { expect, test, type Locator, type Page, type Request, type Route } from "@playwright/test";
+import type { Role } from "../src/types/auth";
 import { L, urlEnds } from "./locale";
 
 const APP_ORIGIN = "http://localhost:5173";
@@ -34,7 +34,7 @@ const SAFE_RETURN = "/system/logging-and-observability?tab=metrics";
 const UNSAFE_RETURN = "//evil.example/phish";
 const PUBLIC_RETURN = "/about/help?topic=sessions";
 
-function buildUser(role = "ADMIN") {
+function buildUser(role: Role = "ADMIN") {
     return {
         id: 1,
         userId: USER_ID,
@@ -50,16 +50,32 @@ function buildUser(role = "ADMIN") {
     };
 }
 
-const ok = (data = null) => ({ status: "success", code: 200, message: "OK", requestId: "e2e-req", data });
-const fail = (code, title, message, type = "AppError") => ({ status: "error", code, title, message, requestId: `e2e-${code}`, error: { type } });
+type E2EUser = ReturnType<typeof buildUser>;
+
+/** Success / error envelopes (mirror `ApiSuccess<T>` / `ApiErrorEnvelope`; e2e does not import src runtime). */
+const ok = <T,>(data: T) => ({ status: "success", code: 200, message: "OK", requestId: "e2e-req", data });
+const fail = (code: number, title: string, message: string, type = "AppError") => ({ status: "error", code, title, message, requestId: `e2e-${code}`, error: { type } });
 
 /**
  * Installs the API mock. `api.user` (null = signed out) drives auth/me; `api.handlers[endpoint]`
  * overrides any endpoint (endpoint = path after /api/v1/, no query). Returns the mutable mock state.
  */
-async function mockApi(page, { user = null } = {}) {
-    const api = { user, handlers: {}, calls: [] };
-    await page.route("**/api/**", async (route) => {
+/** What a per-endpoint override answers; `null` falls through to the default mock. */
+interface MockReply {
+    status: number;
+    body: unknown;
+    headers?: Record<string, string>;
+}
+
+interface ApiMock {
+    user: E2EUser | null;
+    handlers: Record<string, (req: Request) => MockReply | null>;
+    calls: string[];
+}
+
+async function mockApi(page: Page, { user = null }: { user?: E2EUser | null } = {}): Promise<ApiMock> {
+    const api: ApiMock = { user, handlers: {}, calls: [] };
+    await page.route("**/api/**", async (route: Route) => {
         const req = route.request();
         const url = new URL(req.url());
         if (url.origin === APP_ORIGIN) return route.continue(); // never a Vite module
@@ -73,7 +89,7 @@ async function mockApi(page, { user = null } = {}) {
         if (req.method() === "OPTIONS") return route.fulfill({ status: 204, headers: cors });
         const endpoint = url.pathname.replace(/^.*\/api\/v1\//, "");
         api.calls.push(`${req.method()} ${endpoint}`);
-        const reply = (status, body, headers = {}) => route.fulfill({ status, headers: { ...cors, ...headers }, contentType: "application/json", body: JSON.stringify(body) });
+        const reply = (status: number, body: unknown, headers: Record<string, string> = {}): Promise<void> => route.fulfill({ status, headers: { ...cors, ...headers }, contentType: "application/json", body: JSON.stringify(body) });
 
         const custom = api.handlers[endpoint];
         if (custom) {
@@ -93,9 +109,25 @@ async function mockApi(page, { user = null } = {}) {
  * Seeds storage ONCE per tab (guarded), before any app script runs. Re-runs on later navigations are
  * no-ops, so whatever the app writes afterwards (lastLocation, signout) is what the next page sees.
  */
-async function seedStorage(page, { signedIn = false, lastLocation = null, payload = null } = {}) {
+interface SeedOptions {
+    signedIn?: boolean;
+    lastLocation?: string | null;
+    payload?: Record<string, unknown> | null;
+}
+
+/** Serialisable argument handed into the init script (runs in the page, not in Node). */
+interface SeedArgs {
+    signedIn: boolean;
+    lastLocation: string | null;
+    payload: Record<string, unknown> | null;
+    userId: string;
+    LAST_LOCATION_KEY: string;
+    ERROR_PAYLOAD_KEY: string;
+}
+
+async function seedStorage(page: Page, { signedIn = false, lastLocation = null, payload = null }: SeedOptions = {}): Promise<void> {
     await page.addInitScript(
-        ({ signedIn, lastLocation, payload, userId, LAST_LOCATION_KEY, ERROR_PAYLOAD_KEY }) => {
+        ({ signedIn, lastLocation, payload, userId, LAST_LOCATION_KEY, ERROR_PAYLOAD_KEY }: SeedArgs) => {
             if (sessionStorage.getItem("e2e.seeded")) return;
             sessionStorage.setItem("e2e.seeded", "1");
             if (signedIn) {
@@ -110,15 +142,16 @@ async function seedStorage(page, { signedIn = false, lastLocation = null, payloa
 }
 
 /** Opens the protected page as a signed-in user so ProtectedRoute genuinely records it. */
-async function visitProtectedPage(page) {
+async function visitProtectedPage(page: Page): Promise<void> {
     await page.goto(L(PROTECTED_PAGE));
     await expect(page).toHaveURL(`${APP_ORIGIN}${L(PROTECTED_PAGE)}`);
-    await expect.poll(() => page.evaluate((k) => sessionStorage.getItem(k), LAST_LOCATION_KEY), { message: "ProtectedRoute should record the last location" }).toContain(PROTECTED_PAGE);
+    await expect.poll(() => page.evaluate((k: string) => sessionStorage.getItem(k), LAST_LOCATION_KEY), { message: "ProtectedRoute should record the last location" }).toContain(PROTECTED_PAGE);
 }
 
-const stashPayload = (page, payload) => page.evaluate(([k, v]) => sessionStorage.setItem(k, JSON.stringify(v)), [ERROR_PAYLOAD_KEY, payload]);
-const pathOf = (page) => new URL(page.url()).pathname;
-const homeLink = (page, name) => page.getByRole("link", { name });
+const stashPayload = (page: Page, payload: Record<string, unknown>): Promise<void> =>
+    page.evaluate(([k, v]: [string, Record<string, unknown>]) => sessionStorage.setItem(k, JSON.stringify(v)), [ERROR_PAYLOAD_KEY, payload] as [string, Record<string, unknown>]);
+const pathOf = (page: Page): string => new URL(page.url()).pathname;
+const homeLink = (page: Page, name: RegExp): Locator => page.getByRole("link", { name });
 
 /* ─── 1. 429 loop ──────────────────────────────────────────────────────────────────────────────── */
 test.describe("1. 429 'Try again' returns to the original page (no reload loop)", () => {
@@ -286,7 +319,7 @@ test.describe("4. 440 / 498 end the session and lead to /auth", () => {
             const link = homeLink(page, label);
             await expect(link).toHaveAttribute("href", L("/auth"));
             expect(await page.evaluate(() => localStorage.getItem("user_session"))).toBeNull();
-            expect(await page.evaluate((k) => sessionStorage.getItem(k), LAST_LOCATION_KEY)).toBeNull();
+            expect(await page.evaluate((k: string) => sessionStorage.getItem(k), LAST_LOCATION_KEY)).toBeNull();
 
             await link.click();
             await expect(page).toHaveURL(/\/auth$/);

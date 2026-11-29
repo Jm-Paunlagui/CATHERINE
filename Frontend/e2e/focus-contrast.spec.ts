@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * focus-contrast.spec.js — PROVES, in a real Chromium, whether the keyboard
  * focus state of every form control in src/components/forms/ (plus the real
@@ -77,9 +76,10 @@ import { mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
-import { expect, test } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 import { L } from "./locale";
 import { PALETTES as ALL_PALETTES } from "../src/features/personalize/personalize.palettes";
+import { present } from "../test/helpers/present";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const ARTIFACTS = path.join(HERE, "artifacts");
@@ -92,7 +92,90 @@ const MIN_CONTRAST = 3;
 // Design decision: light resting border is the soft grey-300 shared by every control.
 const MIN_REST_LIGHT = 1.4;
 
-const THEMES = ["light", "dark"];
+// ─── Types ────────────────────────────────────────────────────────────────
+// Erased at compile time, so the in-page functions below (serialised by
+// page.evaluate) carry annotations only — never a runtime reference.
+
+/** Opaque sRGB triple, 0..255. */
+type Rgb = [number, number, number];
+/** sRGB + alpha (0..1). */
+type Rgba = [number, number, number, number];
+interface Rect {
+    x: number;
+    y: number;
+    w: number;
+    h: number;
+}
+interface Shadow {
+    raw: string;
+    color: Rgba;
+    x: number;
+    y: number;
+    blur: number;
+    spread: number;
+    inset: boolean;
+}
+type MeasureMode = "self" | "parent" | "next";
+interface ProbeArgs {
+    scope: string;
+    target: string;
+    measure: MeasureMode;
+}
+interface ProbeError {
+    error: string;
+}
+/** What `probe()` returns for a found target. */
+interface Probe {
+    error?: undefined;
+    tag: string;
+    targetTag: string;
+    isFocused: boolean;
+    focusVisible: boolean;
+    insideAiRingFocus: boolean;
+    rect: Rect;
+    targetRect: Rect;
+    borderWidth: number;
+    borderStyle: string;
+    borderColor: Rgba;
+    borderColorRaw: string;
+    bgColor: Rgba;
+    shadows: Shadow[];
+    boxShadowRaw: string;
+    outline: { style: string; width: number; color: Rgba; raw: string; offset: number };
+    outerComputed: number[] | null;
+    outerUnresolved: string | null;
+    outerStack: string[];
+    dataTheme: string | null;
+}
+interface Indicator {
+    kind: string;
+    color: Rgb | null;
+    c311: number;
+    vsOuter: number;
+    vsInner?: number;
+    change: number;
+    width?: number;
+}
+/** One report row written to ROWS_DIR (read back in afterAll). */
+interface FocusRow {
+    component: string;
+    theme: string;
+    palette: string;
+    focusMethod: string;
+    unfocusedBorder: string | null;
+    focusedBorder: string | null;
+    ring: string | null;
+    outerBg: string | null;
+    innerBg: string | null;
+    r0Ratio: number | null;
+    contrast: { best311: number | null; bestChange: number | null; renderedChange: number | null };
+    r3: boolean;
+    result: string;
+    [key: string]: unknown;
+}
+
+const THEMES = ["light", "dark"] as const;
+type Theme = (typeof THEMES)[number];
 // Every named Personalize palette; PALETTES=id1,id2 narrows a local run.
 const PALETTES = process.env.PALETTES ? process.env.PALETTES.split(",") : ALL_PALETTES.filter((p) => p.colors).map((p) => p.id);
 
@@ -101,7 +184,7 @@ const PALETTES = process.env.PALETTES ? process.env.PALETTES.split(",") : ALL_PA
  * measure — which element carries the visual indicator:
  *           self | parent | next (nextElementSibling)
  */
-const COMPONENTS = [
+const COMPONENTS: { id: string; file: string; target: string; measure: MeasureMode }[] = [
     { id: "input", file: "Input.jsx", target: "input", measure: "self" },
     { id: "floating-label", file: "FloatingLabel.jsx", target: "input", measure: "self" },
     { id: "textarea", file: "Textarea.jsx", target: "textarea", measure: "self" },
@@ -119,26 +202,27 @@ const COMPONENTS = [
 
 // ─── WCAG colour math (node side) ─────────────────────────────────────────
 
-function channel(c) {
+function channel(c: number): number {
     const s = c / 255;
     return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
 }
-function luminance([r, g, b]) {
+function luminance([r, g, b]: Rgb): number {
     return 0.2126 * channel(r) + 0.7152 * channel(g) + 0.0722 * channel(b);
 }
-function contrast(a, b) {
+function contrast(a: Rgb, b: Rgb): number {
     const la = luminance(a);
     const lb = luminance(b);
     return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
 }
 /** Composite rgba [r,g,b,a(0..1)] over opaque rgb. */
-function over([r, g, b, a], [br, bg, bb]) {
+function over([r, g, b, a]: Rgba, [br, bg, bb]: Rgb): Rgb {
     return [Math.round(r * a + br * (1 - a)), Math.round(g * a + bg * (1 - a)), Math.round(b * a + bb * (1 - a))];
 }
-const hex = (c) => (c ? "#" + c.slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("") : null);
-const hexa = (c) => (c ? `${hex(c)}${c[3] !== undefined && c[3] < 1 ? `@${c[3].toFixed(2)}` : ""}` : null);
-const r2 = (n) => (n === null || n === undefined ? null : Math.round(n * 100) / 100);
-const sameColor = (a, b) => !!a && !!b && a.every((v, i) => Math.abs(v - b[i]) < (i === 3 ? 0.02 : 2));
+const hex = (c: readonly number[] | null): string | null => (c ? "#" + c.slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("") : null);
+const hexa = (c: readonly number[] | null): string | null => (c ? `${hex(c)}${c[3] !== undefined && c[3] < 1 ? `@${c[3].toFixed(2)}` : ""}` : null);
+const r2 = (n: number | null | undefined): number | null => (n === null || n === undefined ? null : Math.round(n * 100) / 100);
+// `b[i] ?? NaN` keeps the original semantics: a missing channel compares false.
+const sameColor = (a: readonly number[] | null, b: readonly number[] | null): boolean => !!a && !!b && a.every((v, i) => Math.abs(v - (b[i] ?? NaN)) < (i === 3 ? 0.02 : 2));
 
 // ─── In-page probes ───────────────────────────────────────────────────────
 
@@ -147,21 +231,22 @@ const sameColor = (a, b) => !!a && !!b && a.every((v, i) => Math.abs(v - b[i]) <
  * computed indicator styles (colours resolved to sRGB rgba via canvas) and a
  * computed composite of the background stack just outside the control.
  */
-function probe({ scope, target, measure }) {
+function probe({ scope, target, measure }: ProbeArgs): Probe | ProbeError {
     const cv = document.createElement("canvas");
     cv.width = cv.height = 1;
     const ctx = cv.getContext("2d", { willReadFrequently: true });
-    const toRgba = (str) => {
+    if (!ctx) throw new Error("2d canvas context unavailable");
+    const toRgba = (str: string): Rgba => {
         if (!str || str === "transparent") return [0, 0, 0, 0];
         ctx.clearRect(0, 0, 1, 1);
         ctx.fillStyle = "rgba(0,0,0,0)";
         ctx.fillStyle = str;
         ctx.fillRect(0, 0, 1, 1);
         const d = ctx.getImageData(0, 0, 1, 1).data;
-        return [d[0], d[1], d[2], Math.round((d[3] / 255) * 1000) / 1000];
+        return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0, Math.round(((d[3] ?? 0) / 255) * 1000) / 1000];
     };
-    const splitTop = (s) => {
-        const out = [];
+    const splitTop = (s: string): string[] => {
+        const out: string[] = [];
         let depth = 0;
         let cur = "";
         for (const ch of s) {
@@ -175,7 +260,7 @@ function probe({ scope, target, measure }) {
         if (cur.trim()) out.push(cur.trim());
         return out;
     };
-    const parseShadows = (s) => {
+    const parseShadows = (s: string): Shadow[] => {
         if (!s || s === "none") return [];
         return splitTop(s).map((part) => {
             const colorMatch = part.match(/(rgba?|oklab|oklch|lab|lch|color|hsla?|hwb)\([^)]*\)|#[0-9a-f]{3,8}\b|\btransparent\b/i);
@@ -190,7 +275,10 @@ function probe({ scope, target, measure }) {
     const root = document.querySelector(scope);
     const tgt = root?.querySelector(target);
     if (!tgt) return { error: `target not found: ${scope} ${target}` };
-    const el = measure === "parent" ? tgt.parentElement : measure === "next" ? tgt.nextElementSibling : tgt;
+    const measured = measure === "parent" ? tgt.parentElement : measure === "next" ? tgt.nextElementSibling : tgt;
+    // Same failure the untyped code hit (getComputedStyle(null) throws), with a readable message.
+    if (!measured) throw new Error(`measure element not found: ${measure} of ${scope} ${target}`);
+    const el: Element = measured;
     const cs = getComputedStyle(el);
     const ts = getComputedStyle(tgt);
     const rect = el.getBoundingClientRect();
@@ -200,8 +288,8 @@ function probe({ scope, target, measure }) {
     const ox = rect.left - 6;
     const oy = rect.top + rect.height / 2;
     const stack = document.elementsFromPoint(ox, oy).filter((n) => n !== el && !el.contains(n));
-    const layers = [];
-    let unresolved = null;
+    const layers: { c: Rgba; tag: string; cls: string }[] = [];
+    let unresolved: string | null = null;
     for (const n of stack) {
         const ns = getComputedStyle(n);
         if (n.tagName === "IMG" || n.tagName === "VIDEO" || n.tagName === "CANVAS") {
@@ -217,15 +305,20 @@ function probe({ scope, target, measure }) {
         if (c[3] > 0) layers.push({ c, tag: n.tagName.toLowerCase(), cls: (n.className?.toString?.() ?? "").slice(0, 80) });
         if (c[3] >= 1) break;
     }
-    let outerComputed = null;
-    if (!unresolved && !(layers.length && layers[layers.length - 1].c[3] >= 1)) unresolved = "no opaque layer in stack";
+    let outerComputed: number[] | null = null;
+    const top = layers[layers.length - 1];
+    if (!unresolved && !(top && top.c[3] >= 1)) unresolved = "no opaque layer in stack";
     if (!unresolved) {
         const work = layers.map((l) => l.c);
-        outerComputed = work.pop().slice(0, 3);
+        // `unresolved` is null only when an opaque top layer exists, so pop() is defined.
+        let acc: number[] = (work.pop() ?? [0, 0, 0, 1]).slice(0, 3);
         for (let i = work.length - 1; i >= 0; i--) {
-            const [r, g, b, a] = work[i];
-            outerComputed = [r * a + outerComputed[0] * (1 - a), g * a + outerComputed[1] * (1 - a), b * a + outerComputed[2] * (1 - a)].map(Math.round);
+            const layer = work[i];
+            if (!layer) continue;
+            const [r, g, b, a] = layer;
+            acc = [r * a + (acc[0] ?? 0) * (1 - a), g * a + (acc[1] ?? 0) * (1 - a), b * a + (acc[2] ?? 0) * (1 - a)].map(Math.round);
         }
+        outerComputed = acc;
     }
 
     return {
@@ -253,9 +346,9 @@ function probe({ scope, target, measure }) {
 }
 
 /** Decode a PNG screenshot in-page and read rgb at the given viewport points. */
-async function samplePixels(page, png, points) {
+async function samplePixels(page: Page, png: Buffer, points: [number, number][]): Promise<(Rgb | null)[]> {
     return page.evaluate(
-        async ({ b64, pts }) => {
+        async ({ b64, pts }: { b64: string; pts: [number, number][] }) => {
             const img = new Image();
             img.src = "data:image/png;base64," + b64;
             await img.decode();
@@ -263,13 +356,14 @@ async function samplePixels(page, png, points) {
             c.width = img.width;
             c.height = img.height;
             const ctx = c.getContext("2d", { willReadFrequently: true });
+            if (!ctx) throw new Error("2d canvas context unavailable");
             ctx.drawImage(img, 0, 0);
-            return pts.map(([x, y]) => {
+            return pts.map(([x, y]): Rgb | null => {
                 const xi = Math.round(x);
                 const yi = Math.round(y);
                 if (xi < 0 || yi < 0 || xi >= c.width || yi >= c.height) return null;
                 const d = ctx.getImageData(xi, yi, 1, 1).data;
-                return [d[0], d[1], d[2]];
+                return [d[0] ?? 0, d[1] ?? 0, d[2] ?? 0];
             });
         },
         { b64: png.toString("base64"), pts: points },
@@ -277,10 +371,10 @@ async function samplePixels(page, png, points) {
 }
 
 /** Perimeter sample points (border line + 4px band outside it) for rendered-change measurement. */
-function perimeterPoints({ x, y, w, h }) {
+function perimeterPoints({ x, y, w, h }: Rect): [number, number][] {
     const cx = x + w / 2;
     const cy = y + h / 2;
-    const pts = [];
+    const pts: [number, number][] = [];
     for (let d = -4; d <= 0; d++) {
         pts.push([x + d + 0.5, cy], [x + w - 0.5 - d, cy], [cx, y + d + 0.5], [cx, y + h - 0.5 - d]);
     }
@@ -289,10 +383,10 @@ function perimeterPoints({ x, y, w, h }) {
 
 // ─── Page setup ───────────────────────────────────────────────────────────
 
-async function primeTheme(page, theme, palette) {
+async function primeTheme(page: Page, theme: Theme, palette: string): Promise<void> {
     await page.emulateMedia({ colorScheme: theme });
     await page.addInitScript(
-        ({ mode, pal }) => {
+        ({ mode, pal }: { mode: Theme; pal: string }) => {
             localStorage.setItem("aumovio-personalize", JSON.stringify({ mode, transparency: true, palette: pal, customColor: null }));
             localStorage.setItem("aumovio-theme", mode);
         },
@@ -300,18 +394,19 @@ async function primeTheme(page, theme, palette) {
     );
 }
 
-async function freezeTransitions(page) {
+async function freezeTransitions(page: Page): Promise<void> {
     // Colour transitions (transition-colors-fast / transition-all) would let us
     // sample mid-tween. Kill transitions only; final colours are identical.
     await page.addStyleTag({ content: "*,*::before,*::after{transition:none!important}" });
 }
 
 /** Press Tab until the target is document.activeElement. Returns press count or -1. */
-async function tabTo(page, scope, target, maxPresses = 25) {
-    await page.evaluate(() => document.activeElement?.blur?.());
+async function tabTo(page: Page, scope: string, target: string, maxPresses = 25): Promise<number> {
+    // activeElement is typed Element; blur() lives on the HTML/SVG element mixin.
+    await page.evaluate(() => (document.activeElement as HTMLOrSVGElement | null)?.blur?.());
     for (let i = 1; i <= maxPresses; i++) {
         await page.keyboard.press("Tab");
-        const hit = await page.evaluate(({ s, t }) => {
+        const hit = await page.evaluate(({ s, t }: { s: string; t: string }) => {
             const el = document.querySelector(s)?.querySelector(t);
             return !!el && document.activeElement === el;
         }, { s: scope, t: target });
@@ -322,12 +417,22 @@ async function tabTo(page, scope, target, maxPresses = 25) {
 
 // ─── Evaluation ───────────────────────────────────────────────────────────
 
-function evaluateCase({ theme, rest, focus, outerBg, innerBg, pxRest, pxFocus }) {
-    const notes = [];
-    const indicators = [];
+interface CaseInput {
+    theme: Theme;
+    rest: Probe;
+    focus: Probe;
+    outerBg: Rgb;
+    innerBg: Rgb;
+    pxRest: (Rgb | null)[];
+    pxFocus: (Rgb | null)[];
+}
+
+function evaluateCase({ theme, rest, focus, outerBg, innerBg, pxRest, pxFocus }: CaseInput) {
+    const notes: string[] = [];
+    const indicators: Indicator[] = [];
 
     // Border
-    const borderOf = (m) => (m.borderWidth > 0 && m.borderStyle !== "none" && m.borderColor[3] > 0 ? over(m.borderColor, innerBg) : null);
+    const borderOf = (m: Probe): Rgb | null => (m.borderWidth > 0 && m.borderStyle !== "none" && m.borderColor[3] > 0 ? over(m.borderColor, innerBg) : null);
     const bRest = borderOf(rest);
     const bFocus = borderOf(focus);
     const borderChanged = !!bFocus && (!bRest || contrast(bFocus, bRest) > 1.05 || !sameColor(rest.borderColor, focus.borderColor));
@@ -338,13 +443,13 @@ function evaluateCase({ theme, rest, focus, outerBg, innerBg, pxRest, pxFocus })
     }
 
     // Ring (Tailwind ring-* = 0 0 0 Npx box-shadow)
-    const rings = (m) => m.shadows.filter((s) => !s.inset && s.x === 0 && s.y === 0 && s.blur === 0 && s.spread > 0 && s.color[3] > 0).sort((a, b) => b.spread - a.spread);
+    const rings = (m: Probe): Shadow[] => m.shadows.filter((s) => !s.inset && s.x === 0 && s.y === 0 && s.blur === 0 && s.spread > 0 && s.color[3] > 0).sort((a, b) => b.spread - a.spread);
     const rf = rings(focus);
     const rr = rings(rest);
     const ring = rf[0] ?? null;
     const ringOffset = rf[1] ?? null;
     const ringAdded = !!ring && !rr.some((r) => r.spread === ring.spread && sameColor(r.color, ring.color));
-    let ringRgb = null;
+    let ringRgb: Rgb | null = null;
     if (ring) {
         ringRgb = over(ring.color, outerBg);
         const visibleWidth = ring.spread - (ringOffset?.spread ?? 0);
@@ -366,13 +471,13 @@ function evaluateCase({ theme, rest, focus, outerBg, innerBg, pxRest, pxFocus })
     // Outline (on the focused element; invisible if that element is sr-only)
     const tVisible = focus.targetRect.w > 2 && focus.targetRect.h > 2;
     if (!tVisible) notes.push(`keyboard focus lands on a visually hidden (sr-only, ${focus.targetRect.w}x${focus.targetRect.h}px) element`);
-    const outlineOn = (m) => m.outline.style !== "none" && m.outline.width > 0;
+    const outlineOn = (m: Probe): boolean => m.outline.style !== "none" && m.outline.width > 0;
     if (outlineOn(focus) && !outlineOn(rest)) {
         if (!tVisible) notes.push("outline on sr-only element (invisible)");
         else if (focus.outline.style === "auto") {
             // Chromium draws a two-tone ring; measure what was actually painted.
-            const best = Math.max(...pxFocus.filter(Boolean).map((p) => contrast(p, outerBg)));
-            const chg = Math.max(...pxFocus.map((p, i) => (p && pxRest[i] ? contrast(p, pxRest[i]) : 1)));
+            const best = Math.max(...pxFocus.filter((p): p is Rgb => Boolean(p)).map((p) => contrast(p, outerBg)));
+            const chg = Math.max(...pxFocus.map((p, i) => changeAt(p, pxRest[i])));
             indicators.push({ kind: "outline(auto,px)", color: null, c311: best, vsOuter: best, change: chg });
         } else {
             const oc = over(focus.outline.color, outerBg);
@@ -381,7 +486,7 @@ function evaluateCase({ theme, rest, focus, outerBg, innerBg, pxRest, pxFocus })
         }
     }
 
-    const pxChange = Math.max(1, ...pxFocus.map((p, i) => (p && pxRest[i] ? contrast(p, pxRest[i]) : 1)));
+    const pxChange = Math.max(1, ...pxFocus.map((p, i) => changeAt(p, pxRest[i])));
 
     const best311 = indicators.length ? Math.max(...indicators.map((i) => i.c311)) : 0;
     const bestChange = indicators.length ? Math.max(...indicators.map((i) => i.change)) : 0;
@@ -418,7 +523,12 @@ function evaluateCase({ theme, rest, focus, outerBg, innerBg, pxRest, pxFocus })
     };
 }
 
-function writeRow(row) {
+/** Rendered contrast between a focused and a resting pixel; 1 (no change) when either is missing. */
+function changeAt(p: Rgb | null, q: Rgb | null | undefined): number {
+    return p && q ? contrast(p, q) : 1;
+}
+
+function writeRow(row: FocusRow): void {
     const key = `${row.component}__${row.theme}__${row.palette}`.replace(/[^\w.-]+/g, "_");
     writeFileSync(path.join(ROWS_DIR, `${key}.json`), JSON.stringify(row, null, 2));
 }
@@ -426,7 +536,7 @@ function writeRow(row) {
 test.afterAll(() => {
     const rows = readdirSync(ROWS_DIR)
         .filter((f) => f.endsWith(".json"))
-        .map((f) => JSON.parse(readFileSync(path.join(ROWS_DIR, f), "utf8")))
+        .map((f) => JSON.parse(readFileSync(path.join(ROWS_DIR, f), "utf8")) as FocusRow)
         .sort((a, b) => `${a.component}${a.theme}${a.palette}`.localeCompare(`${b.component}${b.theme}${b.palette}`));
     writeFileSync(
         REPORT,
@@ -468,9 +578,23 @@ test.afterAll(() => {
 
 // ─── Core runner ──────────────────────────────────────────────────────────
 
-async function runCase(page, { component, file, theme, palette, scope, target, measure, screenshotName, exempt }) {
-    const rest = await page.evaluate(probe, { scope, target, measure });
-    expect(rest.error, rest.error).toBeUndefined();
+interface CaseOptions {
+    component: string;
+    file: string;
+    theme: Theme;
+    palette: string;
+    scope: string;
+    target: string;
+    measure: MeasureMode;
+    screenshotName: string;
+    exempt?: boolean;
+}
+
+async function runCase(page: Page, { component, file, theme, palette, scope, target, measure, screenshotName, exempt }: CaseOptions): Promise<void> {
+    const restProbe = await page.evaluate(probe, { scope, target, measure });
+    expect(restProbe.error, restProbe.error).toBeUndefined();
+    if (restProbe.error !== undefined) throw new Error(restProbe.error); // unreachable after the expect; narrows the type
+    const rest = restProbe;
     expect(rest.dataTheme, "ThemeProvider did not apply requested theme").toBe(theme);
 
     const restPng = await page.screenshot();
@@ -486,14 +610,18 @@ async function runCase(page, { component, file, theme, palette, scope, target, m
     const reachable = presses > 0;
     await page.waitForTimeout(120);
 
-    const focus = await page.evaluate(probe, { scope, target, measure });
+    const focusProbe = await page.evaluate(probe, { scope, target, measure });
+    // The untyped code read fields straight off this; an error object crashed it the same way.
+    if (focusProbe.error !== undefined) throw new Error(focusProbe.error);
+    const focus = focusProbe;
     const focusPng = await page.screenshot();
     const pxFocus = await samplePixels(page, focusPng, perim);
 
     const shotPath = path.join(ARTIFACTS, screenshotName);
     await page.screenshot({ path: shotPath, clip: { x: Math.max(0, x - 24), y: Math.max(0, y - 24), width: w + 48, height: h + 48 } });
 
-    const outerBg = rest.outerComputed ?? outerPx;
+    // outerComputed is built from three channels; the pixel fallback is an Rgb already.
+    const outerBg = present((rest.outerComputed as Rgb | null) ?? outerPx, "outer surface colour");
     const outerSource = rest.outerComputed ? "computed" : `pixel (${rest.outerUnresolved})`;
     const innerBg = innerPx ?? outerBg;
     const ev = evaluateCase({ theme, rest, focus, outerBg, innerBg, pxRest, pxFocus });
@@ -504,7 +632,7 @@ async function runCase(page, { component, file, theme, palette, scope, target, m
     const r0Min = theme === "light" ? MIN_REST_LIGHT : MIN_CONTRAST;
     const r0 = r0Ratio === null ? true : r0Ratio >= r0Min;
     const pass = reachable && r0 && ev.r1 && ev.r2 && ev.r3;
-    const row = {
+    const row: FocusRow = {
         component,
         file,
         theme,
@@ -519,7 +647,7 @@ async function runCase(page, { component, file, theme, palette, scope, target, m
         outline: focus.outline.style !== "none" && focus.outline.width > 0 ? `${focus.outline.style} ${focus.outline.width}px ${focus.outline.raw}` : null,
         outerBg: hex(outerBg),
         outerBgSource: outerSource,
-        outerBgPixel: hex(outerPx),
+        outerBgPixel: hex(outerPx ?? null),
         innerBg: hex(innerBg),
         indicators: ev.indicators.map((i) => ({ kind: i.kind, color: hex(i.color), c311: r2(i.c311), vsOuter: r2(i.vsOuter), vsInner: r2(i.vsInner), change: r2(i.change) })),
         contrast: { best311: r2(ev.best311), bestChange: r2(ev.bestChange), renderedChange: r2(ev.pxChange) },
@@ -583,7 +711,7 @@ const LOGIN_FIELDS = [
     { id: "login-username", target: 'input[name="username"]' },
 ];
 
-async function stubBackend(page) {
+async function stubBackend(page: Page): Promise<void> {
     // CsrfGate blocks render until GET csrf/token succeeds. No backend is
     // needed for a styling assertion, so stub every API call.
     await page.route(/\/csrf\/(token|refresh)/, (route) =>

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * helpTelemetry.test.js — Unit tests for
  * src/features/support/help/helpTelemetry.js.
@@ -30,15 +29,21 @@ import { reportHelpMiss, __resetHelpTelemetry } from "@/features/support/help/he
 import csrfMiddleware from "@/lib/security/CsrfMiddleware";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
+import { present } from "@test/helpers/present";
 
 /** Capture every help-miss body MSW sees; default handler returns 200. */
-let received;
+/** Wire body of POST client/help-miss. Asserted whole via `toEqual`, so the cast below cannot hide a drift. */
+interface HelpMissBody {
+    query: string;
+    surface: string;
+}
+let received: HelpMissBody[] = [];
 
 /** Install the capturing 200 handler for client/help-miss. */
 function captureOk() {
     server.use(
         http.post(apiUrl("client/help-miss"), async ({ request }) => {
-            received.push(await request.json());
+            received.push((await request.json()) as HelpMissBody);
             return HttpResponse.json({ status: "success", code: 200, message: "Recorded.", data: null });
         }),
     );
@@ -60,7 +65,7 @@ afterEach(() => {
 });
 
 /** Let any erroneous extra / late sends arrive so a negative assertion is real. */
-const settle = () => new Promise((r) => setTimeout(r, 40));
+const settle = (): Promise<void> => new Promise((r) => setTimeout(r, 40));
 
 describe("reportHelpMiss — fire-and-forget zero-result reporter", () => {
     it("sends { query, surface } to POST client/help-miss", async () => {
@@ -98,14 +103,14 @@ describe("reportHelpMiss — fire-and-forget zero-result reporter", () => {
         reportHelpMiss("   metrics   ", "center");
 
         await waitFor(() => expect(received).toHaveLength(1));
-        expect(received[0].query).toBe("metrics");
+        expect(present(received[0], "first help-miss body").query).toBe("metrics");
     });
 
     it("bounds an over-long query to 120 chars before sending", async () => {
         reportHelpMiss("a".repeat(500), "center");
 
         await waitFor(() => expect(received).toHaveLength(1));
-        expect(received[0].query).toHaveLength(120);
+        expect(present(received[0], "first help-miss body").query).toHaveLength(120);
     });
 
     it("drops an empty query — no request is made", async () => {
@@ -142,6 +147,6 @@ describe("reportHelpMiss — fire-and-forget zero-result reporter", () => {
         reportHelpMiss("retry-me", "center");
 
         await waitFor(() => expect(received).toHaveLength(1));
-        expect(received[0].query).toBe("retry-me");
+        expect(present(received[0], "first help-miss body").query).toBe("retry-me");
     });
 });

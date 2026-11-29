@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useServerLock.test.jsx — derivation table, countdown clock, StrictMode.
  */
@@ -8,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { deriveServerLock, useServerLock, _resetServerLockForTests } from "@/components/shared/serverStatus/useServerLock";
 import { SERVER_DANGER_AFTER_MS, SERVER_SHOW_AFTER_MS, SERVER_STATUS_KIND as K, _resetServerStatusForTests, getServerStatusSnapshot, reportServerStatus } from "@/utils/serverStatus";
+import type { ServerStatusKind, ServerStatusMeta, ServerStatusSnapshot } from "@/utils/serverStatus";
+import { present } from "@test/helpers/present";
 
 beforeEach(() => {
     vi.useFakeTimers();
@@ -20,8 +21,10 @@ afterEach(() => {
     vi.useRealTimers();
 });
 
-const emit = (kind, meta) => act(() => reportServerStatus(kind, meta));
-const snap = (over) => ({ phase: "idle", severity: null, visible: false, outage: false, cause: null, ...over });
+const emit = (kind: ServerStatusKind, meta?: ServerStatusMeta): void => act(() => reportServerStatus(kind, meta));
+const snap = (over: Partial<ServerStatusSnapshot> = {}): ServerStatusSnapshot => ({ phase: "idle", severity: null, visible: false, outage: false, cause: null, ...over });
+/** Countdown in whole seconds; fails loudly if the hook is not counting. */
+const secondsLeft = (ms: number | null): number => Math.ceil(present(ms, "redirectInMs") / 1000);
 
 describe("deriveServerLock (pure)", () => {
     const FIRST = 1_000_000;
@@ -58,11 +61,11 @@ describe("useServerLock", () => {
         expect(result.current.locked).toBe(false);
         act(() => vi.advanceTimersByTime(SERVER_SHOW_AFTER_MS));
         expect(result.current.locked).toBe(true);
-        expect(Math.ceil(result.current.redirectInMs / 1000)).toBe(57);
+        expect(secondsLeft(result.current.redirectInMs)).toBe(57);
         act(() => vi.advanceTimersByTime(1010));
-        expect(Math.ceil(result.current.redirectInMs / 1000)).toBe(56);
+        expect(secondsLeft(result.current.redirectInMs)).toBe(56);
         act(() => vi.advanceTimersByTime(5050));
-        expect(Math.ceil(result.current.redirectInMs / 1000)).toBe(51);
+        expect(secondsLeft(result.current.redirectInMs)).toBe(51);
     });
 
     it("re-renders about once per second while counting, not more", () => {

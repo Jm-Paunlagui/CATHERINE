@@ -1,26 +1,25 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * useServiceRecovery.test.jsx — the state machine behind the 523 page:
  * checking -> unavailable|restarting|danger|offline -> available (latched).
  */
 import { StrictMode } from "react";
 import { act, renderHook } from "@testing-library/react";
-import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { http, HttpResponse, type HttpResponseResolver } from "msw";
+import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import { serviceRecoveryNavigation, useServiceRecovery } from "@/components/shared/serverStatus";
-import { serverStatusApi } from "@/components/shared/serverStatus/serverStatus.api";
+import { serverStatusApi, type ProbeResult } from "@/components/shared/serverStatus/serverStatus.api";
 import { CHECK_COOLDOWN_MS } from "@/components/shared/serverStatus/useServiceRecovery";
 import { SERVER_DANGER_AFTER_MS, SERVER_RECOVERED_MS, SERVER_STATUS_KIND as K, _resetServerStatusForTests, getServerEpisode, getServerStatusSnapshot, reportServerStatus, subscribeServerStatus } from "@/utils/serverStatus";
 import { fail } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 
-const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const sleep = (ms: number): Promise<void> => new Promise((r) => setTimeout(r, ms));
 const down = (retryAfter = 1) => new HttpResponse("<html>x</html>", { status: 503, headers: { "content-type": "text/html", "retry-after": String(retryAfter) } });
 const draining = () => HttpResponse.json(fail("d", 503, { type: "ServerShuttingDown" }), { status: 503, headers: { "retry-after": "1" } });
-const probe = (resolver) => server.use(http.get(apiUrl("health/ready"), resolver));
-const setOnline = (v) => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => v });
+const probe = (resolver: HttpResponseResolver): void => server.use(http.get(apiUrl("health/ready"), resolver));
+const setOnline = (v: boolean): Navigator => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => v });
 
 beforeEach(() => {
     _resetServerStatusForTests();
@@ -126,7 +125,7 @@ describe("useServiceRecovery", () => {
     });
 
     describe("continueToApp", () => {
-        let go;
+        let go: MockInstance<(url: string) => void>;
         beforeEach(() => {
             go = vi.spyOn(serviceRecoveryNavigation, "go").mockImplementation(() => {});
         });
@@ -193,7 +192,7 @@ describe("useServiceRecovery", () => {
     });
 
     describe("Check again cooldown (6-matrix gap: B5 expiry + offline)", () => {
-        const UNREACHABLE = { ready: false, healthy: false, draining: false, reachable: false, retryAfterMs: 30_000, cause: "server" };
+        const UNREACHABLE: ProbeResult = { ready: false, healthy: false, draining: false, reachable: false, retryAfterMs: 30_000, cause: "server" };
         afterEach(() => vi.useRealTimers());
 
         it("the cooldown ends after exactly CHECK_COOLDOWN_MS and a second press then probes again", async () => {

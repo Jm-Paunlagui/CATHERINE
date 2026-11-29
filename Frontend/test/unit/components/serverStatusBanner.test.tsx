@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * serverStatusBanner.test.jsx — copy, variants, live-region semantics, non-dismissable.
  */
@@ -9,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ServerStatusBanner, SERVER_STATUS_MESSAGES, SERVER_BANNER_EXIT_MS } from "@/components/shared/serverStatus";
 import { _resetServerLockForTests } from "@/components/shared/serverStatus/useServerLock";
 import { SERVER_DANGER_AFTER_MS, SERVER_RECOVERED_MS, SERVER_SHOW_AFTER_MS, SERVER_STATUS_KIND as K, _resetServerStatusForTests, reportServerStatus } from "@/utils/serverStatus";
+import type { ServerStatusKind, ServerStatusMeta } from "@/utils/serverStatus";
+import { present } from "@test/helpers/present";
 import { server } from "@test/helpers/msw/server";
 import { http, HttpResponse } from "msw";
 import { apiUrl } from "@test/helpers/msw/api";
@@ -25,7 +26,7 @@ afterEach(() => {
     _resetServerStatusForTests();
 });
 
-const emit = (kind, meta) => act(() => reportServerStatus(kind, meta));
+const emit = (kind: ServerStatusKind, meta?: ServerStatusMeta): void => act(() => reportServerStatus(kind, meta));
 
 describe("<ServerStatusBanner>", () => {
     it("always mounts an empty polite, atomic live region when idle", () => {
@@ -98,8 +99,9 @@ describe("<ServerStatusBanner> placement", () => {
         render(<ServerStatusBanner />);
         emit(K.SHUTDOWN);
         const text = screen.getByText(SERVER_STATUS_MESSAGES.restarting);
-        const inner = text.closest("div.flex")?.parentElement;
-        expect(inner).toBeTruthy();
+        const maybeInner = text.closest("div.flex")?.parentElement;
+        expect(maybeInner).toBeTruthy();
+        const inner = present(maybeInner, "banner inner row");
         expect(inner.className).not.toMatch(/\bmax-w-7xl\b/);
         expect(inner.className).not.toMatch(/\bmx-auto\b/);
         expect(inner.className).toMatch(/\bpx-4\b/);
@@ -108,8 +110,8 @@ describe("<ServerStatusBanner> placement", () => {
 });
 
 describe("<ServerStatusBanner> motion", () => {
-    const part = (n) => document.querySelector(`[data-part="${n}"]`);
-    const svg = () => screen.getByRole("status").querySelector("svg");
+    const part = (n: string): Element => present(document.querySelector(`[data-part="${n}"]`), `[data-part="${n}"]`);
+    const svg = (): SVGSVGElement => present(screen.getByRole("status").querySelector("svg"), "banner icon svg");
 
     it("enter: collapse grows (grid rows + @starting-style), clip fades in, colours transition", () => {
         render(<ServerStatusBanner />);
@@ -193,7 +195,7 @@ describe("<ServerStatusBanner> motion QA", () => {
         render(<ServerStatusBanner />);
         emit(K.NETWORK_FAILURE);
         act(() => vi.advanceTimersByTime(SERVER_SHOW_AFTER_MS));
-        const cls = screen.getByRole("status").querySelector("svg").getAttribute("class");
+        const cls = present(screen.getByRole("status").querySelector("svg"), "banner icon svg").getAttribute("class");
         expect(cls).toContain("animate-pulse");
         expect(cls).toContain("[animation-iteration-count:3]!");
     });
@@ -226,7 +228,7 @@ describe("<ServerStatusBanner> motion QA", () => {
     it("no empty actions box (it wrapped to a blank second line on narrow screens)", () => {
         render(<ServerStatusBanner />);
         emit(K.SHUTDOWN);
-        const row = screen.getByText(SERVER_STATUS_MESSAGES.restarting).closest("div.flex").parentElement;
+        const row = present(present(screen.getByText(SERVER_STATUS_MESSAGES.restarting).closest("div.flex"), "banner flex row").parentElement, "banner row parent");
         expect(row.children).toHaveLength(1);
     });
 });
@@ -347,7 +349,7 @@ describe("<ServerStatusBanner> outage countdown", () => {
     const countdown = () => screen.queryByTestId("server-status-countdown");
     const region = () => screen.getByTestId("server-status-banner");
     const srNotice = () => region().querySelector(".sr-only")?.textContent;
-    const at = (path) => (
+    const at = (path: string) => (
         <MemoryNavigationProvider initialEntries={[path]}>
             <ServerStatusBanner />
         </MemoryNavigationProvider>

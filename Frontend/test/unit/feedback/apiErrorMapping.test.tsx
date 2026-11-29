@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * apiErrorMapping.test.jsx — the INLINE half of the status mapping.
  *
@@ -32,10 +31,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { extractApiError } from "@/components/ui/toast.utils";
 import { HTTP_STATUS_TITLES, getStatusSeverity } from "@/constants/httpStatus";
+import type { ApiErrorDetail } from "@/types/api";
 import { fail } from "@test/helpers/fixtures/contract";
 
 /** Builds the Axios-shaped error a feature hook's catch block actually receives. */
-function axiosError(status, body, requestId = "req-abc") {
+function axiosError(status: number, body: unknown, requestId = "req-abc") {
     return { response: { status, data: body, headers: {} }, requestId };
 }
 
@@ -74,7 +74,10 @@ describe("extractApiError — envelope present", () => {
         // string here would otherwise crash the alert that exists to report the
         // failure — the worst possible place to throw.
         const body = { ...fail("boom", 400) };
-        body.error.details = "not-an-array";
+        // `details` is typed `ApiErrorDetail[]`; the wire can still carry anything,
+        // so route the hostile value through `unknown` to prove the runtime guard.
+        const notAnArray: unknown = "not-an-array";
+        body.error.details = notAnArray as ApiErrorDetail[];
 
         expect(extractApiError(axiosError(400, body)).details).toBeNull();
     });
@@ -93,7 +96,9 @@ describe("extractApiError — envelope present", () => {
 
         const out = extractApiError(axiosError(500, body));
 
-        expect(out.stack).toBeUndefined();
+        // `stack` is (correctly) not on ExtractedApiError; read it reflectively so the
+        // test still proves no such key leaked through at runtime.
+        expect(Reflect.get(out, "stack")).toBeUndefined();
         expect(JSON.stringify(out)).not.toContain("SECRET TRACE");
     });
 });
@@ -224,7 +229,10 @@ describe("ApiErrorAlert — content", () => {
     });
 
     it("never renders a stack trace even when one is handed to it (CWE-209)", () => {
-        const { container } = render(<ApiErrorAlert error={{ code: 500, message: "boom", stack: "Error: SECRET TRACE" }} />);
+        // `stack` is not on ApiErrorView; a non-literal object skips the excess-property
+        // check, modelling a caller that forwards a raw error object at runtime.
+        const leaky = { code: 500, message: "boom", stack: "Error: SECRET TRACE" };
+        const { container } = render(<ApiErrorAlert error={leaky} />);
         expect(container.textContent).not.toContain("SECRET TRACE");
     });
 

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * httpStatus.test.js — the frontend half of the status-code contract.
  *
@@ -42,21 +41,24 @@ import {
     isSelfHandledEndpoint,
     resolveStatusHandling,
 } from "@/constants/httpStatus";
+import type { StatusHandlingContext } from "@/constants/httpStatus";
+import { present } from "@test/helpers/present";
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const BACKEND_RESPONSES = path.resolve(HERE, "../../../../Backend/src/constants/responses/index.ts");
 const BACKEND_STATUS = path.resolve(HERE, "../../../../Backend/src/constants/index.ts");
 
 /** Parse a `const NAME = { KEY: 123, ... };` block out of a CommonJS constants file. */
-function readNumericMap(file, constName, keyPattern) {
+function readNumericMap(file: string, constName: string, keyPattern: RegExp): Record<string, string> {
     const source = fs.readFileSync(file, "utf8");
     const block = source.match(new RegExp(`const ${constName} = \\{([\\s\\S]*?)\\n\\};`));
     expect(block, `${constName} block not found in ${path.basename(file)}`).not.toBeNull();
 
-    const out = {};
-    for (const line of block[1].split(/\r?\n/)) {
+    const body = present(block?.[1], `${constName} block body`);
+    const out: Record<string, string> = {};
+    for (const line of body.split(/\r?\n/)) {
         const entry = line.match(keyPattern);
-        if (entry) out[entry[1]] = entry[2];
+        if (entry?.[1] !== undefined && entry[2] !== undefined) out[entry[1]] = entry[2];
     }
     return out;
 }
@@ -228,7 +230,10 @@ describe("httpStatus — error page routes", () => {
         for (const map of [HTTP_STATUS_TITLES, ERROR_PAGE_ROUTES, TAKEOVER_ROUTE_BY_STATUS, STATUS_SEVERITY, SELF_HANDLED_ENDPOINTS]) {
             expect(Object.isFrozen(map)).toBe(true);
         }
-        expect(() => SELF_HANDLED_ENDPOINTS.push("auth/anything")).toThrow();
+        // The type is `readonly string[]`, so `.push` is a compile error; widen to a
+        // mutable view to prove the RUNTIME freeze rejects it too.
+        const mutable = SELF_HANDLED_ENDPOINTS as unknown as string[];
+        expect(() => mutable.push("auth/anything")).toThrow();
     });
 });
 
@@ -300,8 +305,11 @@ describe("resolveStatusHandling — truth table", () => {
         // unhandled rejection inside the interceptor.
         expect(() => resolveStatusHandling(undefined)).not.toThrow();
         expect(resolveStatusHandling(undefined).mode).toBe("inline");
-        expect(resolveStatusHandling(null, null).mode).toBe("inline");
-        expect(resolveStatusHandling(null, null).selfHandled).toBe(false);
+        // `null` context is outside the declared type; the interceptor can still hand
+        // one over at runtime, so route it through `unknown` to prove the `?? {}` guard.
+        const nullContext: unknown = null;
+        expect(resolveStatusHandling(null, nullContext as StatusHandlingContext).mode).toBe("inline");
+        expect(resolveStatusHandling(null, nullContext as StatusHandlingContext).selfHandled).toBe(false);
     });
 
     it("carries the title and severity through onto the plan", () => {
