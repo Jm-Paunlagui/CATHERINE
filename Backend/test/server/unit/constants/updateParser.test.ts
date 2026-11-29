@@ -1,9 +1,6 @@
 "use strict";
 
-const {
-    parseUpdate,
-    resetUpdateCounter,
-} = require("../../../../src/utils/oracle-mongo-wrapper/parsers/updateParser");
+const { parseUpdate } = require("@paunlagui/mira");
 
 describe("updateParser — parseUpdate", function () {
     describe("validation", function () {
@@ -172,12 +169,6 @@ describe("updateParser — parseUpdate", function () {
             const k2 = Object.keys(r2.binds)[0];
             expect(k1).toMatch(/_0$/);
             expect(k2).toMatch(/_0$/);
-        });
-    });
-
-    describe("resetUpdateCounter", function () {
-        it("is a no-op and does not throw", function () {
-            expect(() => resetUpdateCounter()).not.toThrow();
         });
     });
 });

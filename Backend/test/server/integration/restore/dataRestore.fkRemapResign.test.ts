@@ -74,7 +74,7 @@ let DataPurgeModel: typeof import("../../../../src/models/data-purge.model").def
 let AuditLogModel: typeof import("../../../../src/models/audit.log.model").default;
 let TamperDetectionService: typeof import("../../../../src/services/TamperDetectionService").default;
 let CryptoVault: typeof import("../../../../src/utils/encryption/CryptoVault").CryptoVault;
-let Transaction: typeof import("../../../../src/utils/oracle-mongo-wrapper").Transaction;
+let Transaction: typeof import("../../../../src/config/db").Transaction;
 
 async function loadModules() {
     DataRestoreService = (await import("../../../../src/services/DataRestoreService")).default;
@@ -84,7 +84,7 @@ async function loadModules() {
     AuditLogModel = (await import("../../../../src/models/audit.log.model")).default;
     TamperDetectionService = (await import("../../../../src/services/TamperDetectionService")).default;
     ({ CryptoVault } = await import("../../../../src/utils/encryption/CryptoVault"));
-    ({ Transaction } = await import("../../../../src/utils/oracle-mongo-wrapper"));
+    ({ Transaction } = await import("../../../../src/config/db"));
 }
 
 const PARENT = "T_PARENT_TEST";

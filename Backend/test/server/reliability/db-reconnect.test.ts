@@ -1,24 +1,18 @@
 "use strict";
 
 const config = require("../../../src/config").default;
-const { connections } = require("../../../src/config/database");
+const { loadFreshAdapter } = require("../helpers/freshOracleAdapter");
 
 /**
  * DB reconnection & resilience tests.
  *
- * Each test registers a unique temporary connection name so it gets an
- * uncached pool. oracledb.createPool is stubbed to control pool behaviour.
+ * Each test gets a fresh adapter state (a new Mira instance) whose pools come
+ * from a stubbed oracledb.createPool, so every test opens an uncached appDb pool.
  *
- * _createPool validates new pools via getConnection → ping → close before
- * returning, so stubs must account for this validation call (call index 0).
+ * Mira validates a new pool via getConnection → ping → close before handing it
+ * out, so stubs must account for this validation call (call index 0).
  */
 describe("DB Reconnection & Resilience", function () {
-    let poolCounter = 0;
-
-    function testPoolName() {
-        return `reconn_test_${++poolCounter}_${Date.now()}`;
-    }
-
     function fakeConn() {
         return {
             execute: vi.fn().mockResolvedValue({ rows: [{ RESULT: 1 }] }),
@@ -49,20 +43,16 @@ describe("DB Reconnection & Resilience", function () {
     }
 
     let createPoolStub;
-    let currentPoolName;
+    let fresh;
+    const currentPoolName = "appDb";
 
-    beforeEach(function () {
-        createPoolStub = vi.spyOn(config.oracledb, "createPool");
-        currentPoolName = testPoolName();
-        connections[currentPoolName] = {
-            user: "test_user",
-            password: "test_pass",
-            connectString: "localhost:1521/testdb",
-        };
+    beforeEach(async function () {
+        createPoolStub = vi.fn();
+        fresh = await loadFreshAdapter({ createPool: (...args) => createPoolStub(...args) });
     });
 
     afterEach(function () {
-        if (currentPoolName) delete connections[currentPoolName];
+        fresh?.restore();
         vi.restoreAllMocks();
     });
 
@@ -215,7 +205,7 @@ describe("DB Reconnection & Resilience", function () {
     // ── oracle-mongo-wrapper integration ──────────────────────────────────
 
     it("createDb produces a db interface bound to the correct pool", function () {
-        const { createDb } = require("../../../src/utils/oracle-mongo-wrapper");
+        const { createDb } = require("../../../src/config/db");
         const db = createDb(currentPoolName);
 
         expect(db).toHaveProperty("connectionName", currentPoolName);
@@ -229,7 +219,7 @@ describe("DB Reconnection & Resilience", function () {
     });
 
     it("createDb withConnection delegates to the adapter correctly", async function () {
-        const { createDb } = require("../../../src/utils/oracle-mongo-wrapper");
+        const { createDb } = require("../../../src/config/db");
         const pool = fakePool();
         createPoolStub.mockResolvedValue(pool);
 
@@ -242,7 +232,7 @@ describe("DB Reconnection & Resilience", function () {
     });
 
     it("createDb throws TypeError for invalid connection name", function () {
-        const { createDb } = require("../../../src/utils/oracle-mongo-wrapper");
+        const { createDb } = require("../../../src/config/db");
         expect(() => createDb("")).toThrow(TypeError);
         expect(() => createDb(null)).toThrow(TypeError);
     });

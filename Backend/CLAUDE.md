@@ -24,10 +24,10 @@ Production-grade Node.js Express API template. Class-based OOP architecture, cle
 - Request traceability (unique `X-Request-Id` per request via `nanoid`)
 - Response time tracking with slow-response detection
 - Graceful shutdown with pool cleanup
-- OracleDB dual-pool pattern with PoolHealthMonitor and exponential backoff retry
+- OracleDB dual-pool pattern on Mira (`@paunlagui/mira`): health monitor, circuit breaker, bounded calls and retry
 - Console manager (ASCII art, daily clearing, process title for the compiled exe)
 - Clustering support (master/worker, configurable via env)
-- OracleDB wrapper library that mimics MongoDB's API (`src/utils/oracle-mongo-wrapper/`)
+- Mira, the MongoDB-style Oracle query library (`@paunlagui/mira`, imported through `src/config/db.ts`)
 - Runs on Bun; compiles into a standalone `.exe` with `bun build --compile`
 
 ---
@@ -55,8 +55,10 @@ Backend/
     │   ├── database.js                # Connection registry: appDb + appDbBulk, POOL_NAMES, READINESS_GATING_POOLS
     │   ├── bootGuard.js               # validateSecrets (weak secrets refused at boot)
     │   ├── demoMode.js                # DEMO_MODE (no Oracle)
+    │   ├── mira.ts                    # The Mira instance (pools from database.ts, driver, logger), created on first use
+    │   ├── db.ts                      # Query library for models: Mira's API + createDb
     │   └── adapters/
-    │       └── oracle.js              # OracleDB adapter (pools, health monitor, retry, Thick mode)
+    │       └── oracle.js              # CATHERINE's db API on Mira (watchdog, probe, metrics feed)
     │
     ├── constants/
     │   ├── index.js                   # Re-exports HTTP_STATUS + all sub-modules
@@ -93,8 +95,7 @@ Backend/
         ├── consoleManager.js          # Class: ASCII art, process title, daily clear
         ├── runtimePaths.js            # IS_COMPILED / APP_ROOT / appPath — every on-disk path
         ├── formatUtcStamp.js          # Engine-neutral "Nov 3, 2026, 2:32 PM" email stamps
-        ├── nanoidLoader.js            # Nanoid with fallback chain
-        └── oracle-mongo-wrapper/      # MongoDB-style Oracle query library
+        └── nanoidLoader.js            # Nanoid with fallback chain
 ```
 
 ---
@@ -576,10 +577,12 @@ SECURITY_FILTER_REJECT_GET_BODY   # default true; only "false" disables the GET/
 DB_TYPE, DB_HOST, DB_PORT, DB_APP_SERVICE_NAME   # used as the SID in the TNS string
 APP_DB_USERNAME, APP_DB_PASSWORD                 # shared by appDb and appDbBulk
 APP_POOL_MIN, APP_POOL_MAX, APP_QUEUE_MAX, APP_POOL_TIMEOUT     # appDb (code defaults 5/20/40/30; .env.example 2/10/40/30)
+APP_CALL_TIMEOUT                                # appDb per-call limit, ms (default 1800000; 0 = none)
 APP_BULK_POOL_MIN, APP_BULK_POOL_MAX, APP_BULK_QUEUE_MAX,
 APP_BULK_QUEUE_TIMEOUT, APP_BULK_CONNECT_TIMEOUT                # appDbBulk (defaults 1/6/24/30000/20000)
+APP_BULK_CALL_TIMEOUT                           # appDbBulk per-call limit, ms (default 0 = none)
 UV_THREADPOOL_SIZE
-ORACLE_INSTANT_CLIENT                           # set = Thick mode; blank = Thin mode
+ORACLE_INSTANT_CLIENT                           # Thick mode from this dir; blank = system path, else Thin
 
 # ── Logging ─────────────────────────────────────────────────────────
 LOG_LEVEL, ENABLE_CONSOLE_LOGS, LOG_EXCLUDE_HEALTH, LOG_EXCLUDE_URLS
@@ -873,9 +876,10 @@ An ADMIN may create and reset only `USER` accounts (`AdminManagementService._ass
 - **Dual-pool pattern**: `appDb` (interactive; the only entry in `READINESS_GATING_POOLS`) and `appDbBulk` (bulk/long-running work). Same credentials (`APP_DB_USERNAME`/`APP_DB_PASSWORD`) and connect string (`DB_HOST`, `DB_PORT`, `DB_APP_SERVICE_NAME` as SID); separate sizing (`APP_POOL_*`, `APP_BULK_*`). Names are exported as `POOL_NAMES`.
 - `DEMO_MODE=true` skips Oracle entirely (`src/config/demoMode.ts`)
 - New connection requires only new entry in `src/config/database.ts` — no other file changes
-- `PoolHealthMonitor` runs every 30 seconds, marks unhealthy pools after 3 consecutive failures
-- Exponential backoff on pool init: 3 retries, delay `min(1000 * 2^n, 10000)ms`
-- **Never** use raw `oracledb` outside `src/config/adapters/oracle.ts`
+- **Mira (`@paunlagui/mira`) owns the pools.** `src/config/mira.ts` builds the one Mira instance from the registry, on first use (never at import: Mira validates credentials, and DEMO_MODE has none). Mira does pool creation and retry, the health monitor and circuit breaker (checks every 30 s, every 5 s while failing or watched; 3 failed checks open it; half-open recovery), per-call limits (`callTimeout`), the money-safe fetch handler, and the driver (Thick from `ORACLE_INSTANT_CLIENT`, else the system path, else Thin; `binaryDir` beside a compiled exe).
+- `src/config/adapters/oracle.ts` is CATHERINE's API on top of Mira (`withConnection`, `withTransaction`, `initializePools`, `closeAll`, health hooks). It adds the request watchdog (a call in a request's scope counts as progress; a cut request `conn.break()`s its call), keeps readiness-probe failures off the critical-email tap, and feeds pool saturation to the metrics store after each health check.
+- Errors from a DB call are `MiraDbError` (`kind`: connectivity / timeout / saturation / statement …, `outcomeUnknown`, `originalError`); the message still embeds the driver's text, so the NJS/ORA classifiers in `ErrorHandlerMiddleware` work unchanged.
+- **Never** use raw `oracledb` outside `src/config/adapters/oracle.ts` and `src/config/mira.ts`, and never call Mira's `createMira()` anywhere else (one instance per process)
 
 ```js
 // Usage everywhere else in the app
@@ -890,18 +894,23 @@ await db.withConnection("appDb", async (conn) => {
 
 ## OracleDB Wrapper Library
 
-`oracle-mongo-wrapper` in `src/utils/oracle-mongo-wrapper/` is **unique feature** of template. MongoDB-style API backed by Oracle SQL:
+The MongoDB-style API backed by Oracle SQL is **Mira**, the `@paunlagui/mira` package (it replaced the copy that lived in `src/utils/oracle-mongo-wrapper/`). Import it from `src/config/db.ts`, which re-exports Mira and adds CATHERINE's `createDb`:
 
-```js
-const { createDb, OracleCollection } = require("../utils/oracle-mongo-wrapper");
-const db = createDb("appDb");
+```ts
+import { createDb, OracleCollection } from "../config/db";
+const db = createDb("appDb"); // a hardcoded registered pool name, never request-derived
 const users = new OracleCollection("T_USERS_DEV", db);
 
 const row = await users.findOne({ USERNAME: "jdoe" });
 await users.updateOne({ ID: row.ID }, { $set: { IS_ACTIVE: "Y" } });
 ```
 
-Full API documented in `src/utils/oracle-mongo-wrapper/README.md`.
+- `createDb(name)` routes every call through the adapter (watchdog). Never build a handle from `createMira()` yourself.
+- A filter built from request input goes through `sanitizeFilter(input)` (equality only; `$` operators and nested objects refused); add operators in code.
+- `$inSelect` takes a query, an array, or a ``sql`…` `` statement; a plain SQL string is refused.
+- Tests fake the query layer with `vi.mock("<path>/src/config/db", …)` (see `test/server/helpers/modelsWrapperFake.ts`) or spy on `config.withConnection`; `test/server/helpers/freshOracleAdapter.ts` gives a test a fresh Mira instance over a stubbed `createPool`.
+
+Full API: the package README (`node_modules/@paunlagui/mira/README.md`).
 
 ---
 
@@ -993,10 +1002,10 @@ the enforced contract for backend code.
   wherever a total decomposes into parts.
 - **Bind money as its fixed-scale string** through `parseUpdate`, so the value
   never round-trips through a JS double on the way to a `NUMBER(19,4)` column.
-- `src/config/adapters/oracle.ts` installs a `fetchTypeHandler` that returns any
+- Mira installs a driver-wide `fetchTypeHandler` that returns any
   `NUMBER` with **scale > 0 as a string** (rule 3b). Scale-0 columns (IDs,
   counts) stay numbers. Blast radius is zero until a scaled column exists.
-- The `oracle-mongo-wrapper` `convertTypes` is **FENCED**: it converts only
+- Mira's `convertTypes` is **FENCED**: it converts only
   pure-integer strings (and only when `Number.isSafeInteger`). Any decimal or
   exponent is left as a string. **Do not apply it to money or rate values.**
 
@@ -1298,8 +1307,7 @@ The runner is configured by `vitest.config.mts` at the Backend root:
 - `setupFiles: ["./test/server/setup.ts"]` — sets `process.env.*` and stubs
   `AuditLogService.insertAsync` before any module loads (see Test Setup below).
 - `include: ["test/**/*.test.js"]`; excludes `test/encryption/cryptosuite.test.ts`
-  (custom async runner) and `test/oracle-mongo-wrapper/**` (standalone real-DB scripts
-  with their own `package.json`).
+  (custom async runner).
 - Coverage thresholds: branches 85, lines 80, functions 85, statements 80.
 
 ---

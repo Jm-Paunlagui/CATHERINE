@@ -13,9 +13,9 @@
  * The same statements are verified against Oracle 19c separately.
  */
 
-const { OracleCollection } = require("../../../../src/utils/oracle-mongo-wrapper/core/OracleCollection");
-const { Transaction } = require("../../../../src/utils/oracle-mongo-wrapper/Transaction");
-const { parseFilter } = require("../../../../src/utils/oracle-mongo-wrapper/parsers/filterParser");
+const { OracleCollection } = require("@paunlagui/mira");
+const { Transaction } = require("@paunlagui/mira");
+const { parseFilter } = require("@paunlagui/mira");
 
 const ORACLEDB = { OUT_FORMAT_OBJECT: 4002, BIND_OUT: 3003, NUMBER: 2010, DATE: 2014, STRING: 2001 };
 

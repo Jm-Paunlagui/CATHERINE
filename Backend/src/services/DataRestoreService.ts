@@ -105,7 +105,7 @@ import BackupArchiveService from "./BackupArchiveService";
 import AuditLogModel from "../models/audit.log.model";
 import { CryptoVault } from "../utils/encryption/CryptoVault";
 import TamperDetectionService from "./TamperDetectionService";
-import { createDb, Transaction } from "../utils/oracle-mongo-wrapper";
+import { createDb, Transaction } from "../config/db";
 import { registry } from "../middleware/cache";
 
 // Explicit PURGE_POOL — NEVER a bare createDb() or a pool name derived from a
@@ -561,7 +561,7 @@ class DataRestoreService {
         return newPk;
     }
 
-    static async _verifyThenSign(entry: import('../constants/purgeTables').PurgeTableEntry, items: Array<{ row: Record<string, unknown>; original: Record<string, unknown>; newPk: number | string; }>, session: import("../utils/oracle-mongo-wrapper/Transaction").Session): Promise<{ signRows: Array<Record<string, unknown>>; tampered: number; }> {
+    static async _verifyThenSign(entry: import('../constants/purgeTables').PurgeTableEntry, items: Array<{ row: Record<string, unknown>; original: Record<string, unknown>; newPk: number | string; }>, session: import("../config/db").Session): Promise<{ signRows: Array<Record<string, unknown>>; tampered: number; }> {
         const domain = entry.rowHashDomain;
         // Callers only route tables with a ROW_HASH domain here.
         if (!domain) throw new Error(`_verifyThenSign: ${entry.table} has no rowHashDomain.`);

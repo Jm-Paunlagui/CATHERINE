@@ -545,7 +545,7 @@ class AdminManagementService {
             AdminModel.buildSignedFields({ ...existing, ROLE: role }),
         );
 
-        const apply = async (session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null) => {
+        const apply = async (session: import("../config/db").Session | null) => {
             if (existing.ROLE !== role) {
                 await AdminManagementService._endSessions(username, SESSION_END_CAUSES.ROLE_CHANGED);
             }
@@ -816,7 +816,7 @@ class AdminManagementService {
             )
             : null;
 
-        const applyActive = async (session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null) => {
+        const applyActive = async (session: import("../config/db").Session | null) => {
             if (deactivating) {
                 await AdminManagementService._endSessions(username, SESSION_END_CAUSES.DEACTIVATED);
             }
@@ -927,7 +927,7 @@ class AdminManagementService {
      * @throws {AppError} 409 LAST_ACTIVE_SUPER_ADMIN
      * @private
      */
-    static async _withSuperAdminGuard<T>(existing: import("../models/admin.model").AdminRow, fn: (session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null) => Promise<T>): Promise<T> {
+    static async _withSuperAdminGuard<T>(existing: import("../models/admin.model").AdminRow, fn: (session: import("../config/db").Session | null) => Promise<T>): Promise<T> {
         if (existing.ROLE !== "SUPER_ADMIN" || String(existing.IS_ACTIVE ?? "Y") !== "Y") {
             return fn(null);
         }

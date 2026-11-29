@@ -12,7 +12,7 @@ import db from "../../../../src/config";
 import { logger } from "../../../../src/utils/logger";
 import { fake } from "../../helpers/modelsWrapperFake";
 
-vi.mock("../../../../src/utils/oracle-mongo-wrapper", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
+vi.mock("../../../../src/config/db", async () => (await import("../../helpers/modelsWrapperFake")).wrapperMock);
 vi.mock("../../../../src/config", () => ({ default: { withConnection: vi.fn() } }));
 vi.mock("../../../../src/constants/purgeTables", async (importActual) => {
     const actual = await importActual<typeof import("../../../../src/constants/purgeTables")>();

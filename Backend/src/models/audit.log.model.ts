@@ -24,7 +24,7 @@
  * connection is opened. In normal mode the model uses the `appDb` connection.
  */
 
-import { createDb, OracleCollection } from "../utils/oracle-mongo-wrapper";
+import { createDb, OracleCollection } from "../config/db";
 import { isDemoMode } from "../config/demoMode";
 import demo from "./demo/demoStore";
 import AuditLogFileModel from "./audit.log.file.model";

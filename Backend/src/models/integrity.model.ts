@@ -26,7 +26,7 @@
  * filter KEYS are mapped through each table's fixed `filters` dict (allow-list).
  */
 
-import { createDb, OracleCollection } from "../utils/oracle-mongo-wrapper";
+import { createDb, OracleCollection } from "../config/db";
 
 const _db = createDb("appDb");
 

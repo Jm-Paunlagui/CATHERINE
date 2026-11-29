@@ -14,12 +14,19 @@
  *   • the regression guard — a scale-0 NUMBER (status code, id, count) is LEFT
  *     ALONE, so the handler did not stringify the whole application.
  *
- * This is the fast Vitest twin of the live-DB round-trip in
- * test/oracle-mongo-wrapper/test.js §32 (which needs a real Oracle). Here we feed
- * the handler metaData-shaped objects directly — pure, no connection.
+ * Mira (@paunlagui/mira) installs the handler driver-wide when the driver
+ * initialises, so every query (collection methods and raw conn.execute alike)
+ * gets it. Here we initialise the driver in Thin mode (no client, no
+ * connection) and feed the installed handler metaData-shaped objects directly.
  */
 
-const { oracledb, moneySafeFetchTypeHandler, EXECUTE_OPTIONS } = require("../../src/config/adapters/oracle");
+const oracledb = require("oracledb");
+const { configureDriver, initDriver } = require("@paunlagui/mira");
+
+// One driver per process (each test file runs in its own): Thin, so nothing loads a client.
+configureDriver({ mode: "thin" });
+initDriver();
+const moneySafeFetchTypeHandler = oracledb.fetchTypeHandler;
 
 /** Build a metaData-shaped object the way the driver passes it to the handler. */
 function meta({ dbType = oracledb.DB_TYPE_NUMBER, scale = 0 }: Record<string, any> = {}) {
@@ -70,12 +77,8 @@ describe("moneySafeFetchTypeHandler — non-NUMBER types are untouched", functio
     });
 });
 
-describe("EXECUTE_OPTIONS wires the handler", function () {
-    it("uses moneySafeFetchTypeHandler as its fetchTypeHandler", function () {
-        expect(EXECUTE_OPTIONS.fetchTypeHandler).toBe(moneySafeFetchTypeHandler);
-    });
-
-    it("is frozen so the read fence cannot be silently swapped out", function () {
-        expect(Object.isFrozen(EXECUTE_OPTIONS)).toBe(true);
+describe("the handler is installed driver-wide", function () {
+    it("initDriver() sets oracledb.fetchTypeHandler", function () {
+        expect(typeof moneySafeFetchTypeHandler).toBe("function");
     });
 });

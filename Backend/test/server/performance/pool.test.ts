@@ -1,26 +1,19 @@
 "use strict";
 
 const config = require("../../../src/config").default;
-const { connections } = require("../../../src/config/database");
+const { loadFreshAdapter } = require("../helpers/freshOracleAdapter");
 
 /**
  * Pool performance tests.
  *
- * Each test registers a unique temporary connection name in database.js
- * so it gets a fresh, uncached pool from the module-level poolRegistry
- * inside oracle.js. oracledb.createPool is stubbed to return fake pools.
+ * Each test gets a fresh adapter state (a new Mira instance) whose pools come
+ * from a stubbed oracledb.createPool, so every test opens an uncached appDb pool.
  *
- * _createPool validates every new pool by calling pool.getConnection() →
- * conn.ping() → conn.close() before returning. This "validation conn"
+ * Mira validates every new pool by calling pool.getConnection() →
+ * conn.ping() → conn.close() before handing it out. This "validation conn"
  * is _allConns[0]; the conn used by the actual test is _allConns[1+].
  */
 describe("DB Pool Performance", function () {
-    let poolCounter = 0;
-
-    function testPoolName() {
-        return `perf_test_${++poolCounter}_${Date.now()}`;
-    }
-
     function fakeConn(delayMs = 0) {
         return {
             execute: vi.fn().mockImplementation(async () => {
@@ -61,20 +54,16 @@ describe("DB Pool Performance", function () {
     }
 
     let createPoolStub;
-    let currentPoolName;
+    let fresh;
+    const currentPoolName = "appDb";
 
-    beforeEach(function () {
-        createPoolStub = vi.spyOn(config.oracledb, "createPool");
-        currentPoolName = testPoolName();
-        connections[currentPoolName] = {
-            user: "test_user",
-            password: "test_pass",
-            connectString: "localhost:1521/testdb",
-        };
+    beforeEach(async function () {
+        createPoolStub = vi.fn();
+        fresh = await loadFreshAdapter({ createPool: (...args) => createPoolStub(...args) });
     });
 
     afterEach(function () {
-        if (currentPoolName) delete connections[currentPoolName];
+        fresh?.restore();
         vi.restoreAllMocks();
     });
 

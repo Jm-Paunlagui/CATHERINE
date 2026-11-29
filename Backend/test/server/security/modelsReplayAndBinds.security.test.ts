@@ -13,7 +13,7 @@ import DataPurgeModel from "../../../src/models/data-purge.model";
 import AdminModel from "../../../src/models/admin.model";
 import { fake } from "../helpers/modelsWrapperFake";
 
-vi.mock("../../../src/utils/oracle-mongo-wrapper", async () => (await import("../helpers/modelsWrapperFake")).wrapperMock);
+vi.mock("../../../src/config/db", async () => (await import("../helpers/modelsWrapperFake")).wrapperMock);
 
 describe("models security (Oracle mode, faked driver)", function () {
     beforeEach(function () {

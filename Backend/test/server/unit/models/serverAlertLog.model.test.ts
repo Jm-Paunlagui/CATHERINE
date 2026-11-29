@@ -14,7 +14,7 @@ const fake = vi.hoisted(() => ({
     tables: [] as string[],
 }));
 
-vi.mock("../../../../src/utils/oracle-mongo-wrapper", () => ({
+vi.mock("../../../../src/config/db", () => ({
     createDb: vi.fn(() => ({
         oracledb: { CLOB: "CLOB", STRING: "STRING", OUT_FORMAT_OBJECT: 4002 },
         withConnection: async (cb: (c: unknown) => unknown) => cb({ execute: fake.execute }),

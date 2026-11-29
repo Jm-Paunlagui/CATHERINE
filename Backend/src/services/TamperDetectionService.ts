@@ -14,7 +14,7 @@
  * appear in the Integrity Center).
  */
 
-import { createDb, OracleCollection } from "../utils/oracle-mongo-wrapper";
+import { createDb, OracleCollection } from "../config/db";
 import { CryptoVault } from "../utils/encryption/CryptoVault";
 import { logger } from "../utils/logger";
 

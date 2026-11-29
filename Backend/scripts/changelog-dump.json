@@ -2131,5 +2131,50 @@
     ],
     "createdAt": "2026-11-25T21:06:29.221Z",
     "updatedAt": "2026-11-25T21:06:29.221Z"
+  },
+  {
+    "id": "3d370db5-16b7-4aa5-8dc3-6754cdaee1b1",
+    "displayDate": "2026-11-29",
+    "version": "1.0.0-dev.56",
+    "title": "Database Layer Now Runs on the Mira 3.1 Package",
+    "message": "The database helper copied into this app is replaced by the published Mira package (@paunlagui/mira 3.1.1). Queries, models and the app's database API work as before; Mira now owns the pools, the driver, the health checks and the per-call limits, and brings 3.1's security, performance, chaos and reliability work.",
+    "whatChanged": [
+      {
+        "text": "Changed: the copied query library (src/utils/oracle-mongo-wrapper, about 12,000 lines) is gone; models import Mira through src/config/db.ts, and every query still goes through the app's adapter, so the request watchdog sees it and can cut it"
+      },
+      {
+        "text": "Changed: pools, retries, the health monitor and circuit breaker (now with a half-open recovery), the money-safe number reading and the Thick/Thin driver come from Mira; the app's adapter keeps the watchdog, the readiness probe and the pool metrics"
+      },
+      {
+        "text": "New: a per-call time limit. appDb calls are cut after 30 minutes (the watchdog's own ceiling for a database call; APP_CALL_TIMEOUT), so a background job on a dead connection no longer hangs forever; appDbBulk has no limit unless APP_BULK_CALL_TIMEOUT is set"
+      },
+      {
+        "text": "New (Mira 3.1): a database that stops answering can no longer hang a call, a pool open or a shutdown; errors say whether a write may have happened"
+      },
+      {
+        "text": "Security (Mira 3.1): five ways for text to reach SQL unescaped are fixed (views, $inSelect, grants, bind renaming) and the bind scanner can no longer be slowed by hostile input; this app passes no request input into filters unchecked"
+      },
+      {
+        "text": "Changed: node-oracledb 6.10 → 7.0.1 (one driver copy, staged beside the executable)"
+      },
+      {
+        "text": "Changed (development, Thin mode only): database sessions open in the computer's time zone instead of UTC, so JavaScript dates keep their time; production (Thick mode) is unchanged"
+      },
+      {
+        "text": "Tests: backend suite 4874 of 4874; tests that read the old copy's internals now check the package's behaviour; live check against Oracle (both pools, a model query, shutdown) succeeded; compiled build OK"
+      },
+      {
+        "text": "No database update"
+      }
+    ],
+    "type": "feat",
+    "authors": [
+      "John Moises Paunlagui"
+    ],
+    "coAuthors": [
+      "Claude Opus 5"
+    ],
+    "createdAt": "2026-11-29T09:58:50.537Z",
+    "updatedAt": "2026-11-29T09:58:50.537Z"
   }
 ]

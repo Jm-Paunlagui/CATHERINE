@@ -13,7 +13,7 @@
  * connection is opened.
  */
 
-import { createDb, OracleCollection, Transaction } from "../utils/oracle-mongo-wrapper";
+import { createDb, OracleCollection, Transaction } from "../config/db";
 import { isDemoMode } from "../config/demoMode";
 import { AppError, ADMIN_ERRORS } from "../constants/errors";
 import { HTTP_STATUS } from "../constants";
@@ -151,7 +151,7 @@ function col() {
  * @param {object|null|undefined} session - Transaction session or null
  * @returns {OracleCollection}
  */
-function writeCol(session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null | undefined): OracleCollection {
+function writeCol(session: import("../config/db").Session | null | undefined): OracleCollection {
     return session ? session.collection(TABLE) : col();
 }
 
@@ -259,7 +259,7 @@ class AdminModel {
         }
 
         const d = db();
-        const res = await d.withConnection((conn: import("../utils/oracle-mongo-wrapper/db").DbConnection) =>
+        const res = await d.withConnection((conn: import("../config/db").DbConnection) =>
             conn.execute<{ ID: number; USERNAME: string; EMAIL: string | null; ROLE: string; IS_ACTIVE: string }>(
                 SEARCH_SQL,
                 { q: `%${escapeLike(needle.toUpperCase())}%`, lim },
@@ -349,7 +349,7 @@ class AdminModel {
      * @returns {Promise<T>}
      * @throws {AppError} 409 LAST_ACTIVE_SUPER_ADMIN
      */
-    static async withLastSuperAdminGuard<T>(excludeId: number | string, fn: (session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null) => Promise<T>): Promise<T> {
+    static async withLastSuperAdminGuard<T>(excludeId: number | string, fn: (session: import("../config/db").Session | null) => Promise<T>): Promise<T> {
         const targetId = Number(excludeId);
 
         const assertNotLast = (rows: Array<{ ID: unknown }>) => {
@@ -524,7 +524,7 @@ class AdminModel {
      * @param {object|null} [session] - guard session (see withLastSuperAdminGuard)
      * @returns {Promise<void>}
      */
-    static async setNotifyFlags(username: string, channelFlags: Record<string, 'Y' | 'N'>, session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null = null): Promise<void> {
+    static async setNotifyFlags(username: string, channelFlags: Record<string, 'Y' | 'N'>, session: import("../config/db").Session | null = null): Promise<void> {
         const fields: Record<string, unknown> = {};
         for (const [channel, value] of Object.entries(channelFlags ?? {})) {
             const column = SERVER_NOTIFY_FLAG_COLUMNS[channel as keyof typeof SERVER_NOTIFY_FLAG_COLUMNS];
@@ -569,7 +569,7 @@ class AdminModel {
      * @param {object|null} [session] - guard session (see withLastSuperAdminGuard)
      * @returns {Promise<void>}
      */
-    static async updateRole(username: string, role: string, sysSignature: string, session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null = null): Promise<void> {
+    static async updateRole(username: string, role: string, sysSignature: string, session: import("../config/db").Session | null = null): Promise<void> {
         return AdminModel._set(
             username,
             { ROLE: role, SYSSIGNATURE: sysSignature },
@@ -585,7 +585,7 @@ class AdminModel {
      * @param {object|null} [session] - guard session (see withLastSuperAdminGuard)
      * @returns {Promise<void>}
      */
-    static async setActive(username: string, isActive: string, sysSignature: string, session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null = null): Promise<void> {
+    static async setActive(username: string, isActive: string, sysSignature: string, session: import("../config/db").Session | null = null): Promise<void> {
         return AdminModel._set(
             username,
             { IS_ACTIVE: isActive, SYSSIGNATURE: sysSignature },
@@ -599,7 +599,7 @@ class AdminModel {
      * @param {object|null} [session] - guard session (see withLastSuperAdminGuard)
      * @returns {Promise<void>}
      */
-    static async deleteAdmin(username: string, session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null = null): Promise<void> {
+    static async deleteAdmin(username: string, session: import("../config/db").Session | null = null): Promise<void> {
         if (isDemoMode()) {
             const { admins } = await demo.accounts();
             const idx = admins.findIndex((a) => a.USERNAME === username);
@@ -616,7 +616,7 @@ class AdminModel {
      * @param {object|null} [session] - guard session; null uses the pool
      * @private
      */
-    static async _set(username: string, fields: Record<string, unknown>, session: import("../utils/oracle-mongo-wrapper/Transaction").Session | null = null) {
+    static async _set(username: string, fields: Record<string, unknown>, session: import("../config/db").Session | null = null) {
         if (isDemoMode()) {
             const { admins } = await demo.accounts();
             const row = admins.find((a) => a.USERNAME === username);

@@ -66,7 +66,7 @@ describe("DataRestoreService.restore - atomic rollback", () => {
     });
 
     it("a connection failure while acquiring the transaction leaves no writes or side effects", async () => {
-        const { Transaction } = await import("../../../src/utils/oracle-mongo-wrapper");
+        const { Transaction } = await import("../../../src/config/db");
         vi.mocked(Transaction.prototype.withTransaction).mockRejectedValue(new Error("ORA-12541: no listener"));
         await expect(restore()).rejects.toThrow("ORA-12541");
         expect(world.inserts).toEqual([]);

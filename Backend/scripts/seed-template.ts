@@ -22,7 +22,7 @@
 import "../src/config/bootEnv"; // first: loads .env before any src module (TypeScript rule 7)
 
 import { CryptoVault } from "../src/utils/encryption/CryptoVault";
-import { createDb, OracleCollection } from "../src/utils/oracle-mongo-wrapper";
+import { createDb, OracleCollection } from "../src/config/db";
 import { isDemoMode } from "../src/config/demoMode";
 import AdminModel from "../src/models/admin.model";
 

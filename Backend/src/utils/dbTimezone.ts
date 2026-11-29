@@ -67,9 +67,9 @@ const CLOCK_OFFSET_SQL =
  * @returns {Promise<{ dbOffsetMinutes: number, configuredMinutes: number, appOffsetMinutes: number, match: boolean } | null>}
  *          null when the clock could not be read
  */
-async function verifyDbClockOffset(db: { withConnection: <T>(name: string, cb: (conn: import("./oracle-mongo-wrapper/db").DbConnection) => Promise<T>) => Promise<T>; oracledb?: { OUT_FORMAT_OBJECT?: number }; }, { appOffsetMinutes = -new Date().getTimezoneOffset() }: { appOffsetMinutes?: number; } = {}): Promise<{ dbOffsetMinutes: number; configuredMinutes: number; appOffsetMinutes: number; match: boolean; } | null> {
+async function verifyDbClockOffset(db: { withConnection: <T>(name: string, cb: (conn: import("../config/db").DbConnection) => Promise<T>) => Promise<T>; oracledb?: { OUT_FORMAT_OBJECT?: number }; }, { appOffsetMinutes = -new Date().getTimezoneOffset() }: { appOffsetMinutes?: number; } = {}): Promise<{ dbOffsetMinutes: number; configuredMinutes: number; appOffsetMinutes: number; match: boolean; } | null> {
     try {
-        const raw = await db.withConnection("appDb", async (conn: import("./oracle-mongo-wrapper/db").DbConnection) => {
+        const raw = await db.withConnection("appDb", async (conn: import("../config/db").DbConnection) => {
             // Object rows normally; an array row if the caller's pool uses OUT_FORMAT_ARRAY.
             const r = await conn.execute<{ OFF_MIN?: unknown } | unknown[]>(CLOCK_OFFSET_SQL, [], { outFormat: db.oracledb?.OUT_FORMAT_OBJECT });
             const row = r.rows?.[0];

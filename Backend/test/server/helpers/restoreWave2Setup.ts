@@ -5,7 +5,7 @@ import DataPurgeModel from "../../../src/models/data-purge.model";
 import AuditLogModel from "../../../src/models/audit.log.model";
 import TamperDetectionService from "../../../src/services/TamperDetectionService";
 import { CryptoVault } from "../../../src/utils/encryption/CryptoVault";
-import { Transaction } from "../../../src/utils/oracle-mongo-wrapper";
+import { Transaction } from "../../../src/config/db";
 import { registry } from "../../../src/middleware/cache";
 import { logger } from "../../../src/utils/logger";
 
