@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import type { AuthUser } from "@/types/auth";
 
 /** Return shape of {@link useDashboard}. */
@@ -19,7 +19,7 @@ export function useDashboard(): UseDashboardResult {
 
     useEffect(() => {
         let cancelled = false;
-        AuthMiddleware.isAuth().then((u) => {
+        AuthService.isAuth().then((u) => {
             if (!cancelled) {
                 setUser(u || null);
                 setLoading(false);

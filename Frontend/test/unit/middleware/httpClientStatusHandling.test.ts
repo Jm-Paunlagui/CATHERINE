@@ -29,7 +29,7 @@ import { present } from "@test/helpers/present";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 import httpClient from "@/lib/http/HttpClient";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { consumeErrorPagePayload, resetErrorPagePayloadCache } from "@/utils/storage";
 
 /** Registers a GET handler answering with one status, with or without our envelope. */
@@ -66,7 +66,7 @@ afterEach(() => {
     localStorage.clear();
     sessionStorage.clear();
     resetErrorPagePayloadCache();
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
 });
 
 describe("HttpClient — statuses that keep the user where they are", () => {
@@ -147,7 +147,7 @@ describe("HttpClient — statuses that take over the screen", () => {
         // Leaving these in place would let the app render a signed-in shell for
         // a user the server has already forgotten.
         expect(localStorage.getItem("user_session")).toBeNull();
-        expect(csrfMiddleware.getToken()).toBeNull();
+        expect(csrfService.getToken()).toBeNull();
     });
 
     it("never retries a rate-limited request — a retry extends the block it is escaping", async () => {

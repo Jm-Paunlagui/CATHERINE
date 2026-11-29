@@ -21,8 +21,8 @@ import { currentAppPath, hardReplace } from "@/lib/navigation/hard";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useNavigate } from "@/lib/navigation";
 import { authApi } from "@/features/auth/auth.api";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
-import CsrfMiddleware from "@/lib/security/CsrfMiddleware";
+import AuthService from "@/lib/auth/AuthService";
+import CsrfService from "@/lib/security/CsrfService";
 
 const SESSION_TIMEOUT_MS = parseInt(process.env.NEXT_PUBLIC_SESSION_TIMEOUT_MS ?? String(30 * 60 * 1000), 10);
 const WARNING_SECS = parseInt(process.env.NEXT_PUBLIC_SESSION_WARNING_SECS ?? "30", 10);
@@ -65,8 +65,8 @@ export function useSessionWarning(): UseSessionWarningResult {
 
         clearTimers();
         setVisible(false);
-        AuthMiddleware.signout();
-        CsrfMiddleware.clearToken();
+        AuthService.signout();
+        CsrfService.clearToken();
 
         // Primary path: SPA navigation. In a backgrounded / throttled tab,
         // react-router's navigate() can be deferred and occasionally no-ops,

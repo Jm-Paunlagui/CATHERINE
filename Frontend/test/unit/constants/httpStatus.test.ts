@@ -262,7 +262,7 @@ describe("resolveStatusHandling — truth table", () => {
     });
 
     it("never takes over on 403 — the backend uses it for business-rule denials", () => {
-        // `AuthMiddleware.requireAccess` throws 403 `AuthorizationError` for
+        // `AuthService.requireAccess` throws 403 `AuthorizationError` for
         // "you may not do this", never "your session ended". A takeover here
         // destroys an in-progress form to deliver a permission message.
         for (const type of ["AuthorizationError", "ForbiddenError", "AppError"]) {

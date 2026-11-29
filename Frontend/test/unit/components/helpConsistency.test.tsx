@@ -109,7 +109,7 @@ describe("Help content — plain-language guard (no internal identifiers leak to
         /\b(?:npm|bun) run\b/i, // build commands
         /process\.env/i, // env access
         /httpClient\b/, // internal module name
-        /AuthMiddleware\b/, // internal class name
+        /AuthService\b/, // internal class name
     ];
 
     it("keeps banned internal tokens out of every question and answer", () => {

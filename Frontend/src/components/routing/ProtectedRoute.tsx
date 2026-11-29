@@ -25,7 +25,7 @@
 import { useEffect, useState, type ReactNode } from "react";
 
 import LoadingScreen from "@/components/layout/LoadingScreen";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import { Navigate, useLocation } from "@/lib/navigation";
 import type { ApiErrorBody, AuthUser, Role } from "@/types/auth";
 import { recordLastLocation } from "@/utils/lastLocation";
@@ -56,11 +56,11 @@ export default function ProtectedRoute({ role = null, check = null, redirectTo =
         let cancelled = false;
 
         const verify = async () => {
-            const user = await AuthMiddleware.isAuth();
+            const user = await AuthService.isAuth();
             if (cancelled) return;
 
             if (!user) {
-                setServerError(AuthMiddleware.consumeLastError());
+                setServerError(AuthService.consumeLastError());
                 setStatus("denied");
                 return;
             }

@@ -1,5 +1,5 @@
 /**
- * CsrfMiddleware — CSRF token lifecycle manager.
+ * CsrfService — CSRF token lifecycle manager.
  *
  * Singleton class that handles fetching, caching, rotating, and
  * auto-refreshing the CSRF token. Uses the csrf-csrf library convention.
@@ -76,7 +76,7 @@ function asError(err: unknown): CsrfFetchError {
     return err instanceof Error ? err : new Error(String(err));
 }
 
-class CsrfMiddleware {
+class CsrfService {
     private _token: string | null = null;
     private _tokenExpiry: number | null = null;
     private _tokenExpiresAt: string | null = null;
@@ -508,6 +508,6 @@ class CsrfMiddleware {
 }
 
 // Singleton export
-const csrfMiddleware = new CsrfMiddleware();
-export default csrfMiddleware;
-export { CsrfMiddleware };
+const csrfService = new CsrfService();
+export default csrfService;
+export { CsrfService };

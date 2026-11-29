@@ -1,13 +1,13 @@
 /**
- * CsrfContext — React context wrapper around CsrfMiddleware singleton.
+ * CsrfContext — React context wrapper around CsrfService singleton.
  *
  * Initializes CSRF on app startup and exposes token state for
- * debug UIs or status displays. HttpClient uses CsrfMiddleware
+ * debug UIs or status displays. HttpClient uses CsrfService
  * directly — you rarely need useCsrf() in feature code.
  */
 
 import { createContext, useContext, useEffect, useRef, useState, type ReactNode } from "react";
-import csrfMiddleware, { type CsrfErrorBody, type CsrfFetchError, type CsrfMiddleware } from "@/lib/security/CsrfMiddleware";
+import csrfService, { type CsrfErrorBody, type CsrfFetchError, type CsrfService } from "@/lib/security/CsrfService";
 
 /** Structured boot failure — lets the boot gate branch on status / Retry-After. */
 export interface CsrfErrorDetail {
@@ -26,7 +26,7 @@ export interface CsrfContextValue {
     isInitialized: boolean;
     refreshToken: () => Promise<void>;
     clearToken: () => void;
-    manager: CsrfMiddleware;
+    manager: CsrfService;
 }
 
 const CsrfContext = createContext<CsrfContextValue | null>(null);
@@ -54,7 +54,7 @@ export function CsrfProvider({ children }: { children: ReactNode }) {
                 setLoading(true);
                 setError(null);
                 setErrorDetail(null);
-                const token = await csrfMiddleware.initialize();
+                const token = await csrfService.initialize();
                 setCsrfToken(token);
                 setIsInitialized(true);
             } catch (err: unknown) {
@@ -72,12 +72,12 @@ export function CsrfProvider({ children }: { children: ReactNode }) {
 
     useEffect(() => {
         if (!isInitialized) return;
-        const unsubscribe = csrfMiddleware.addListener((token: string | null) => {
+        const unsubscribe = csrfService.addListener((token: string | null) => {
             setCsrfToken(token);
         });
         // Passive effects run after commit; a rotation that notified in the gap
         // between init resolving and this subscribe is never replayed. Resync once.
-        const current = csrfMiddleware.getToken();
+        const current = csrfService.getToken();
         if (current) setCsrfToken(current);
         return unsubscribe;
     }, [isInitialized]);
@@ -85,7 +85,7 @@ export function CsrfProvider({ children }: { children: ReactNode }) {
     const refreshToken = async () => {
         try {
             setLoading(true);
-            const token = await csrfMiddleware.forceRefresh();
+            const token = await csrfService.forceRefresh();
             setCsrfToken(token);
         } catch (err: unknown) {
             setError(errorMessage(err));
@@ -95,7 +95,7 @@ export function CsrfProvider({ children }: { children: ReactNode }) {
     };
 
     const clearToken = () => {
-        csrfMiddleware.clearToken();
+        csrfService.clearToken();
         setCsrfToken(null);
         setIsInitialized(false);
         initialized.current = false;
@@ -111,7 +111,7 @@ export function CsrfProvider({ children }: { children: ReactNode }) {
                 isInitialized,
                 refreshToken,
                 clearToken,
-                manager: csrfMiddleware,
+                manager: csrfService,
             }}
         >
             {children}

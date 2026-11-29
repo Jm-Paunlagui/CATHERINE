@@ -1,6 +1,6 @@
 /**
  * auth-login-flow.test.jsx — Integration: does a sign-in drive the WHOLE real
- * stack — hook → api → HttpClient → CsrfMiddleware → CsrfContext — end to end,
+ * stack — hook → api → HttpClient → CsrfService → CsrfContext — end to end,
  * with MSW faking only the network?
  *
  * Subject, all driven for real, nothing repo-owned stubbed:
@@ -8,9 +8,9 @@
  *   • src/features/auth/auth.api.js    (the POST auth/login call)
  *   • src/middleware/HttpClient.js     (request interceptor: CSRF injection,
  *                                       X-Client-Username traceability)
- *   • src/middleware/security/CsrfMiddleware.js (token lifecycle singleton)
+ *   • src/middleware/security/CsrfService.js (token lifecycle singleton)
  *   • src/contexts/security/CsrfContext.jsx     (boot-time token bootstrap)
- *   • src/middleware/authentication/AuthMiddleware.js (session hint + cache)
+ *   • src/middleware/authentication/AuthService.js (session hint + cache)
  *
  * The point of an INTEGRATION suite (versus the unit hook tests) is that no
  * seam between those modules is mocked. The CSRF token the login POST carries
@@ -32,7 +32,7 @@
  *      signed-in to the next request.
  *   2. A successful login POST carries BOTH the bootstrapped x-csrf-token and a
  *      well-formed X-Client-Username, updates the auth state (loading resolves,
- *      no error), and writes the non-PII session hint AuthMiddleware.isAuth()
+ *      no error), and writes the non-PII session hint AuthService.isAuth()
  *      later fast-paths on.
  *   3. The credential field mapping the hook documents (form `username` →
  *      backend `userId`) actually reaches the wire.
@@ -52,8 +52,8 @@ import { LayoutProvider } from "@/contexts/layout/LayoutContext";
 import { CsrfProvider } from "@/contexts/security/CsrfContext";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import { useAuth, type UseAuthResult } from "@/features/auth/auth.hook";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import AuthService from "@/lib/auth/AuthService";
+import csrfService from "@/lib/security/CsrfService";
 import { fail, ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
@@ -124,7 +124,7 @@ function AuthWrapper({ children }: { children: ReactNode }): ReactElement {
 
 /**
  * Render `useAuth` inside the app's real provider chain and let CsrfProvider's
- * boot `useEffect` settle. That effect calls `csrfMiddleware.initialize()` and
+ * boot `useEffect` settle. That effect calls `csrfService.initialize()` and
  * `setCsrfToken` asynchronously; flushing it here (inside `act`) keeps its
  * state update from landing AFTER the login `act` block and emitting React's
  * "update not wrapped in act(...)" warning. The token is already primed by the
@@ -142,20 +142,20 @@ async function renderUseAuth(): Promise<RenderHookResult<UseAuthResult, unknown>
 beforeEach(() => {
     // Start from a clean token and no session so each test observes the boot
     // bootstrap and the login write in isolation.
-    csrfMiddleware.clearToken();
-    AuthMiddleware.clearAuthCache?.();
+    csrfService.clearToken();
+    AuthService.clearAuthCache?.();
     localStorage.clear();
 });
 
 afterEach(() => {
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
     vi.restoreAllMocks();
 });
 
 describe("auth login flow — a rejected sign-in never looks signed-in (unhappy path)", () => {
     it("leaves the hook in an error state and writes NO session hint when the server answers 401", async () => {
-        await csrfMiddleware.ensureTokenReady();
+        await csrfService.ensureTokenReady();
         server.use(http.post(apiUrl("auth/login"), () => HttpResponse.json(fail("Invalid credentials.", 401, { type: "AuthenticationError" }), { status: 401 })));
 
         const { result } = await renderUseAuth();
@@ -181,8 +181,8 @@ describe("auth login flow — a successful sign-in drives the full stack", () =>
         // The token CsrfProvider bootstrapped from GET csrf/token — the login
         // POST must carry THIS value, proving injection is the real singleton's
         // work, not a per-test stub.
-        await csrfMiddleware.ensureTokenReady();
-        expect(csrfMiddleware.getToken()).toBe("test-csrf-token");
+        await csrfService.ensureTokenReady();
+        expect(csrfService.getToken()).toBe("test-csrf-token");
 
         let seenCsrf: string | null = "unset";
         let seenClientUser: string | null = "unset";
@@ -209,12 +209,12 @@ describe("auth login flow — a successful sign-in drives the full stack", () =>
         expect(seenCsrf).toBe("test-csrf-token");
         // Traceability header is well-formed: "Name@userId" or "anonymous@unknown".
         expect(seenClientUser).toMatch(/@/);
-        // And the session hint AuthMiddleware.isAuth() fast-paths on is now set.
+        // And the session hint AuthService.isAuth() fast-paths on is now set.
         expect(localStorage.getItem("user_session")).toBe("1");
     });
 
     it("maps the form's `username` field to the backend's `userId` on the wire", async () => {
-        await csrfMiddleware.ensureTokenReady();
+        await csrfService.ensureTokenReady();
 
         let seenBody = null;
         server.use(

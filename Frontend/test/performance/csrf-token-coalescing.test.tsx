@@ -2,7 +2,7 @@
  * csrf-token-coalescing.test.jsx — Performance: concurrent demand for the CSRF
  * token collapses into ONE network fetch, not N.
  *
- * Subject: src/middleware/security/CsrfMiddleware.js singleton, driven for real.
+ * Subject: src/middleware/security/CsrfService.js singleton, driven for real.
  * MSW is the only mocking boundary — the `_fetchPromise` guard, the
  * `_isInitialized` latch, and the token cache are all production code. Nothing
  * the repo owns is stubbed; the thing under test IS the de-duplication those
@@ -17,7 +17,7 @@
  * request at the same boundary. The default csrf handler is overridden here so
  * the hit counter is under the test's control.
  *
- * NOTE ON TIMEOUTS: CsrfMiddleware._fetchWithRetry retries 3× with exponential
+ * NOTE ON TIMEOUTS: CsrfService._fetchWithRetry retries 3× with exponential
  * backoff (~7s total) ONLY on failure. Every handler here resolves on the first
  * hit, so that slow path is never entered and the 5s Vitest default is safe.
  *
@@ -31,7 +31,7 @@
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 
@@ -43,17 +43,17 @@ function tokenBody(token: string) {
 beforeEach(() => {
     // Start every test cold — no cached token, not initialised — so the first
     // ensureTokenReady() is forced down the fetch path.
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
 });
 
 afterEach(() => {
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
     vi.restoreAllMocks();
 });
 
-describe("CsrfMiddleware — concurrent token demand coalesces into one fetch", () => {
+describe("CsrfService — concurrent token demand coalesces into one fetch", () => {
     it("serves N concurrent ensureTokenReady() callers from a SINGLE GET csrf/token", async () => {
         const CALLERS = 10;
         let tokenHits = 0;
@@ -67,7 +67,7 @@ describe("CsrfMiddleware — concurrent token demand coalesces into one fetch", 
         // Fire all callers in the same tick, BEFORE any of them resolves, so
         // they genuinely contend for the in-flight fetch rather than each
         // finding a cache warmed by the previous one.
-        const tokens = await Promise.all(Array.from({ length: CALLERS }, () => csrfMiddleware.ensureTokenReady()));
+        const tokens = await Promise.all(Array.from({ length: CALLERS }, () => csrfService.ensureTokenReady()));
 
         // The whole point: many demands, one network call.
         expect(tokenHits).toBe(1);
@@ -87,12 +87,12 @@ describe("CsrfMiddleware — concurrent token demand coalesces into one fetch", 
         );
 
         // First call warms the cache with one fetch.
-        const first = await csrfMiddleware.ensureTokenReady();
+        const first = await csrfService.ensureTokenReady();
         expect(tokenHits).toBe(1);
         expect(first).toBe("warm-token");
 
         // A later, sequential caller reads the cached token — zero extra work.
-        const second = await csrfMiddleware.ensureTokenReady();
+        const second = await csrfService.ensureTokenReady();
         expect(tokenHits).toBe(1);
         expect(second).toBe("warm-token");
     });
@@ -107,12 +107,12 @@ describe("CsrfMiddleware — concurrent token demand coalesces into one fetch", 
         );
 
         // Warm the cache first.
-        await csrfMiddleware.ensureTokenReady();
+        await csrfService.ensureTokenReady();
         expect(tokenHits).toBe(1);
 
         // A burst of concurrent callers after warming: all served from cache,
         // no second fetch launched.
-        const tokens = await Promise.all(Array.from({ length: 8 }, () => csrfMiddleware.ensureTokenReady()));
+        const tokens = await Promise.all(Array.from({ length: 8 }, () => csrfService.ensureTokenReady()));
 
         expect(tokenHits).toBe(1);
         expect(new Set(tokens)).toEqual(new Set(["mixed-token"]));

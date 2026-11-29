@@ -36,7 +36,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { httpStatusOf } from "@/types/api";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
@@ -45,13 +45,13 @@ let navigate: MockInstance<(url: string) => void>;
 
 beforeEach(() => {
     navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.setItem("user_session", "1");
 });
 
 afterEach(() => {
     navigate.mockRestore();
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
     vi.restoreAllMocks();
 });

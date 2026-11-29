@@ -3,7 +3,7 @@
  * single stale CSRF token, and does it refuse to loop on a genuinely broken one?
  *
  * Subject: src/middleware/HttpClient.js (request + response interceptors) driven
- * for real over the REAL src/middleware/security/CsrfMiddleware.js singleton.
+ * for real over the REAL src/middleware/security/CsrfService.js singleton.
  * MSW is the only mocking boundary — the token lifecycle, the header injection,
  * the one-shot retry and the exempt-endpoint list are all the production code
  * doing its own work. Nothing the repo owns is stubbed; the thing under test IS
@@ -39,7 +39,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import type { ApiSuccess, CsrfErrorEnvelope } from "@/types/api";
 import { fail, ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
@@ -68,13 +68,13 @@ beforeEach(() => {
     navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});
     // Start every test from a known token so the request interceptor injects a
     // deterministic value we can assert the refresh REPLACED.
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.setItem("user_session", "1");
 });
 
 afterEach(() => {
     navigate.mockRestore();
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
     vi.restoreAllMocks();
 });

@@ -5,9 +5,9 @@
  * Without this a still-valid session was shown the login form (or the public board probe → /auth).
  *
  * Cost: no request at all when the `user_session` hint is absent (signed-out visitors keep the old
- * path untouched); otherwise one `auth/me`, served from AuthMiddleware's 5-minute cache when warm.
+ * path untouched); otherwise one `auth/me`, served from AuthService's 5-minute cache when warm.
  */
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import { readLastLocation } from "@/utils/lastLocation";
 import { storage } from "@/utils/storage";
 import { getLandingPath } from "@/features/auth/roleRedirect";
@@ -22,7 +22,7 @@ export function hasSessionHint() {
  */
 export async function resolveSignedInDestination() {
     if (!hasSessionHint()) return null;
-    const user = await AuthMiddleware.isAuth();
+    const user = await AuthService.isAuth();
     if (!user) return null;
     return readLastLocation() ?? getLandingPath(user.role);
 }

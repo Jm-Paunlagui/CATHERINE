@@ -21,7 +21,7 @@ Work feature-by-feature: a feature's `.api.ts` → `.hook.ts` → `.view.tsx` �
 
 The new Next.js / i18n layer is strict from day one: `src/app/**`, `src/i18n/**`,
 `src/lib/navigation/**`, `src/types/**`, `AppShell`, `ProtectedRoute`, `ErrorBoundary`,
-`AuthMiddleware`, `LocaleSwitcher`, `utils/retryAfter`, `utils/lastLocation`, plus every
+`AuthService`, `LocaleSwitcher`, `utils/retryAfter`, `utils/lastLocation`, plus every
 legacy file that already passed strict unchanged.
 
 ## Remaining
@@ -311,7 +311,7 @@ legacy file that already passed strict unchanged.
 ### src/lib
 
 - [x] `src/lib/http/HttpClient.ts`
-- [x] `src/lib/security/CsrfMiddleware.ts`
+- [x] `src/lib/security/CsrfService.ts`
 
 ### src/utils
 

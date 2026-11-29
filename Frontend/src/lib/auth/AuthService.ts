@@ -1,16 +1,16 @@
 /**
- * AuthMiddleware — Authentication helpers.
+ * AuthService — Authentication helpers.
  *
  * Static class providing cookie/localStorage helpers and the isAuth()
- * check with a 5-minute cache. Mirrors the express-template's AuthMiddleware
+ * check with a 5-minute cache. Mirrors the express-template's AuthService
  * philosophy: ships a mechanism, not domain-specific logic.
  *
  * Usage:
- *   import AuthMiddleware from '@/lib/auth/AuthMiddleware';
+ *   import AuthService from '@/lib/auth/AuthService';
  *
- *   const user = await AuthMiddleware.isAuth();
- *   AuthMiddleware.authenticate({ firstName, lastName, userId }, () => navigate('/dashboard'));
- *   AuthMiddleware.signout();
+ *   const user = await AuthService.isAuth();
+ *   AuthService.authenticate({ firstName, lastName, userId }, () => navigate('/dashboard'));
+ *   AuthService.signout();
  */
 
 import cookie from "js-cookie";
@@ -25,7 +25,7 @@ let _pendingAuthRequest: Promise<AuthUser | false> | null = null;
 let _lastAuthError: ApiErrorBody | null = null; // last server error from isAuth(); consumed by ProtectedRoute
 const AUTH_CACHE_DURATION = 5 * 60 * 1000; // 5 minutes
 
-class AuthMiddleware {
+class AuthService {
     // ─── Cookie helpers ───────────────────────────────────────────────────────
 
     static setCookie(key: string, value: string, options: NonNullable<Parameters<typeof cookie.set>[2]> = {}): void {
@@ -91,10 +91,10 @@ class AuthMiddleware {
      * @param {Function} [next]
      */
     static authenticate(userDisplay?: UserDisplay | null, next?: () => void): void {
-        AuthMiddleware.clearAuthCache();
+        AuthService.clearAuthCache();
         localStorage.setItem("user_session", "1");
         if (userDisplay && typeof userDisplay === "object") {
-            AuthMiddleware.setLocalStorage("user_display", {
+            AuthService.setLocalStorage("user_display", {
                 firstName: userDisplay.firstName ?? null,
                 lastName: userDisplay.lastName ?? null,
                 userId: userDisplay.userId ?? null,
@@ -115,12 +115,12 @@ class AuthMiddleware {
      * hints into the next person's.
      */
     static signout(): void {
-        AuthMiddleware.clearAuthCache();
-        AuthMiddleware.removeCookie("token"); // cleanup stale plain cookie from older sessions
-        AuthMiddleware.removeLocalStorage("user_session");
-        AuthMiddleware.removeLocalStorage("user_display");
-        AuthMiddleware.removeLocalStorage("user"); // remove legacy key from older sessions
-        AuthMiddleware.removeLocalStorage("session_exp"); // numeric ms expiry hint written by auth.hook.js login()
+        AuthService.clearAuthCache();
+        AuthService.removeCookie("token"); // cleanup stale plain cookie from older sessions
+        AuthService.removeLocalStorage("user_session");
+        AuthService.removeLocalStorage("user_display");
+        AuthService.removeLocalStorage("user"); // remove legacy key from older sessions
+        AuthService.removeLocalStorage("session_exp"); // numeric ms expiry hint written by auth.hook.js login()
         clearLastLocation(); // the next person on a shared browser must not be "returned" to this user's page
     }
 
@@ -174,7 +174,7 @@ class AuthMiddleware {
         // The actual user payload lives only in the module-scoped _authCache (memory).
         const hasSessionHint = localStorage.getItem("user_session");
         if (!hasSessionHint) {
-            AuthMiddleware.clearAuthCache();
+            AuthService.clearAuthCache();
             return false;
         }
 
@@ -204,7 +204,7 @@ class AuthMiddleware {
                     return user;
                 }
 
-                AuthMiddleware.clearAuthCache();
+                AuthService.clearAuthCache();
                 localStorage.removeItem("user_session");
                 return false;
             } catch (err: unknown) {
@@ -220,7 +220,7 @@ class AuthMiddleware {
                 // Store the server error payload so ProtectedRoute can pass it as
                 // navigation state to the error page for dynamic title/subtitle rendering.
                 _lastAuthError = response?.data ?? null;
-                AuthMiddleware.clearAuthCache();
+                AuthService.clearAuthCache();
                 localStorage.removeItem("user_session");
                 return false;
             }
@@ -230,5 +230,5 @@ class AuthMiddleware {
     }
 }
 
-export default AuthMiddleware;
-export { AuthMiddleware };
+export default AuthService;
+export { AuthService };

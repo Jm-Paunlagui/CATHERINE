@@ -9,7 +9,7 @@
  * do with the changelog.
  *
  * The endpoint is PUBLIC on the backend (`changelog.route.js` registers
- * `GET /` with no `AuthMiddleware.authenticate`), so the badge resolves for
+ * `GET /` with no `AuthService.authenticate`), so the badge resolves for
  * anonymous visitors too — one handler covers both the signed-in and
  * signed-out cases.
  *

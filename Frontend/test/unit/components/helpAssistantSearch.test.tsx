@@ -19,7 +19,7 @@
  *
  * HARNESS
  * ───────
- * Network is mocked ONLY at the MSW boundary via loginAs() — AuthMiddleware/
+ * Network is mocked ONLY at the MSW boundary via loginAs() — AuthService/
  * HttpClient are never stubbed. We log in as USER (tier 0) so the visible corpus
  * is the stable, public, general-tier set. The hook is exercised through
  * renderHook under a MemoryNavigationProvider (it calls useNavigate/useLocation). Query is
@@ -50,7 +50,7 @@ async function renderReady() {
 
 describe("Help Assistant search — chatbot-like intelligence", function () {
     beforeEach(function () {
-        // AuthMiddleware.isAuth() caches auth/me for 5 min via the useRequest
+        // AuthService.isAuth() caches auth/me for 5 min via the useRequest
         // singleton; a prior test's cached user would otherwise leak in.
         invalidateCache();
     });

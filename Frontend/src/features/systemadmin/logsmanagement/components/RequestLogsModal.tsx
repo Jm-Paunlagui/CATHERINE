@@ -107,7 +107,7 @@ function LogEntry({ line, isLast }: { line: string; isLast: boolean }) {
  * The backend writes these markers deliberately so the frontend does not have to
  * parse prose: `[PARAMS @ …]` / `[BODY @ …]` come from
  * TraceabilityMiddleware.createRequestMessage, `[AUTH @ …]` from
- * AuthMiddleware._traceAuth. Bracket-counting rather than a lazy regex because a
+ * AuthService._traceAuth. Bracket-counting rather than a lazy regex because a
  * JSON body legitimately contains `]`.
  *
  * @param {string} line
@@ -268,7 +268,7 @@ function BodySection({ body, method, loading }: { body: string | null; method: s
  *
  * ⚠ Shows only what the backend chose to record: presence, cookie NAMES, the
  * signed-cookie HMAC result, and the verification outcome. Cookie VALUES and the
- * JWT itself are never logged (AuthMiddleware._describeCredential) because these
+ * JWT itself are never logged (AuthService._describeCredential) because these
  * lines are rendered here to any admin and shipped out by Export Trace — a token
  * on screen is a replayable session. Do not "improve" this panel by adding the
  * raw cookie.
@@ -297,7 +297,7 @@ function AuthSection({ pairs, loading }: { pairs: { key: string; value: string }
                     <Skeleton className="h-4 w-1/2" />
                 </div>
             ) : !pairs ? (
-                <EmptyNote>No authentication step recorded — this route is public, or it authenticates by a path other than AuthMiddleware.</EmptyNote>
+                <EmptyNote>No authentication step recorded — this route is public, or it authenticates by a path other than AuthService.</EmptyNote>
             ) : (
                 <>
                     <dl className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">

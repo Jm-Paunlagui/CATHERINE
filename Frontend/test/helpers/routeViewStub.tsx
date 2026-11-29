@@ -11,7 +11,7 @@
  *
  *   So the route-table tests mock each `*.view` module to a marker rendered by
  *   this factory. Everything that actually belongs to App.jsx stays REAL:
- *   the <Routes> tree, ProtectedRoute + AuthMiddleware.isAuth() over MSW,
+ *   the <Routes> tree, ProtectedRoute + AuthService.isAuth() over MSW,
  *   Suspense, the ErrorBoundary, and every chrome component.
  *
  *   Nothing here is ever asserted as "a mock was called" — the assertion is

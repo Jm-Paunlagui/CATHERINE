@@ -5,7 +5,7 @@
  *   httpClient (Axios) depends on the CSRF middleware being initialized and on
  *   the user being authenticated. frontendMetrics.js is designed to run as early
  *   as possible — including on login pages where no auth token exists and before
- *   CsrfMiddleware has fetched its token. Using the browser's native fetch with
+ *   CsrfService has fetched its token. Using the browser's native fetch with
  *   keepalive: true ensures telemetry survives page unloads and works even when
  *   the auth layer is not yet set up. The backend POST /api/v1/metrics/frontend
  *   endpoint deliberately has no auth requirement for exactly this reason.

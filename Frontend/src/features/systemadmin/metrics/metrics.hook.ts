@@ -8,7 +8,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { extractApiError, toast } from "@/components/ui/toast.utils";
 import { useRequest } from "@/hooks/useRequest";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import { exportRowsToFile } from "@/utils/excelUtils";
 import type { AuthUser } from "@/types/auth";
 import type { ApiSuccess } from "@/types/api";
@@ -316,7 +316,7 @@ export interface UseMetricsResult {
     alertSeverityVariant: typeof alertSeverityVariant;
     formatExpiresIn: typeof formatExpiresIn;
 
-    // Current user (SUPER_ADMIN gate) — `false` when AuthMiddleware reports unauthenticated
+    // Current user (SUPER_ADMIN gate) — `false` when AuthService reports unauthenticated
     currentUser: AuthUser | false | null;
     isSuperAdmin: boolean;
 
@@ -431,7 +431,7 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
     const [currentUser, setCurrentUser] = useState<AuthUser | false | null>(null);
     useEffect(() => {
         let cancelled = false;
-        AuthMiddleware.isAuth().then((u) => {
+        AuthService.isAuth().then((u) => {
             if (!cancelled) setCurrentUser(u ?? null);
         });
         return () => {

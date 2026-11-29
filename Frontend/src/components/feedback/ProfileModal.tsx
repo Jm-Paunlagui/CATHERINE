@@ -9,7 +9,7 @@
  * Props:
  *   open    — boolean
  *   onClose — () => void
- *   user    — decoded user object from AuthMiddleware
+ *   user    — decoded user object from AuthService
  *
  * The avatar circle colour is deterministic based on the user's name,
  * exactly matching the Avatar component used in Navbar / Sidebar.

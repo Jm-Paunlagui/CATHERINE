@@ -32,7 +32,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { ERROR_PAGE_ROUTES, TAKEOVER_ROUTE_BY_STATUS } from "@/constants/httpStatus";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { resetErrorPagePayloadCache, stashErrorPagePayload } from "@/utils/storage";
 import ClientErrorResponses, { type ErrorPageProps, BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
 
@@ -86,7 +86,7 @@ afterEach(() => {
     cleanup();
     // `CsrfProvider` schedules a token refresh timer on init; clearing the token
     // cancels it so no test leaves a live handle behind for the next one.
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     sessionStorage.clear();
     resetErrorPagePayloadCache();
 });

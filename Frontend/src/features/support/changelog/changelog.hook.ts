@@ -21,7 +21,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type Dispatch, type 
 import { useSearchParams } from "@/lib/navigation";
 import { extractApiError, toast } from "@/components/ui/toast.utils";
 import { useVersion } from "@/contexts/version/VersionContext";
-import { AuthMiddleware } from "@/lib/auth/AuthMiddleware";
+import { AuthService } from "@/lib/auth/AuthService";
 import { httpStatusOf } from "@/types/api";
 import type { AuthUser } from "@/types/auth";
 import { changelogApi, type ChangelogEntry, type ChangelogPayload, type ReleaseDraft, type ReleaseState, type WhatChangedItem } from "@/features/support/changelog/changelog.api";
@@ -201,7 +201,7 @@ export function useChangelog(): UseChangelogResult {
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            const u = await AuthMiddleware.isAuth();
+            const u = await AuthService.isAuth();
             if (!cancelled) setUser(u || null);
         })();
         return () => {
@@ -221,7 +221,7 @@ export function useChangelog(): UseChangelogResult {
             // without a session (it is a public route).
             //
             // Ordered as try-then-fallback rather than branching on
-            // AuthMiddleware.isAuth() because this fetch fires from its own
+            // AuthService.isAuth() because this fetch fires from its own
             // mount effect, which races the effect that resolves `user` —
             // branching on that state would read `null` on first paint and
             // serve authenticated users the stripped payload.

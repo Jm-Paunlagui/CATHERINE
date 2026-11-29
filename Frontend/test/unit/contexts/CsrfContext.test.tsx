@@ -24,7 +24,7 @@ import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { CsrfProvider, useCsrf } from "@/contexts/security/CsrfContext";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { apiUrl } from "@test/helpers/msw/api";
 import { TEST_CSRF_TOKEN } from "@test/helpers/msw/handlers/csrf.handlers";
 import { server } from "@test/helpers/msw/server";
@@ -32,7 +32,7 @@ import { server } from "@test/helpers/msw/server";
 const HOUR_MS = 60 * 60 * 1000;
 
 /**
- * Test-only view of CsrfMiddleware's private state. The fields are `private` in
+ * Test-only view of CsrfService's private state. The fields are `private` in
  * src (correctly — nothing in the app may touch them); these tests seed them to
  * replay races and shorten retry back-off deterministically.
  */
@@ -41,7 +41,7 @@ interface CsrfInternals {
     _token: string | null;
     _isInitialized: boolean;
 }
-const csrfInternals = csrfMiddleware as unknown as CsrfInternals;
+const csrfInternals = csrfService as unknown as CsrfInternals;
 
 /** Body shape `GET csrf/token` returns (see csrf.handlers). */
 interface CsrfTokenBody {
@@ -77,7 +77,7 @@ function CsrfProbe() {
                 `manager`, is a stable singleton), so it would freeze on the
                 first render's value. Middleware state is asserted directly
                 against the singleton instead. */}
-            <output data-testid="manager">{manager === csrfMiddleware ? "singleton" : "other"}</output>
+            <output data-testid="manager">{manager === csrfService ? "singleton" : "other"}</output>
             <button type="button" onClick={refreshToken}>
                 Refresh
             </button>
@@ -104,7 +104,7 @@ const initialized = () => screen.getByTestId("initialized").textContent;
 beforeEach(() => {
     // The shared HttpClient singleton fires a csrf/token fetch at import time;
     // clear so every test starts from a genuinely uninitialized provider.
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     csrfInternals._retryDelay = 1;
 });
 
@@ -121,7 +121,7 @@ describe("CsrfProvider — bootstrap failure (unhappy path first)", () => {
         // Critically: NOT initialized. Reporting true here with a null token
         // would let every later mutation ship without a CSRF header.
         expect(initialized()).toBe("false");
-        expect(csrfMiddleware.getToken()).toBeNull();
+        expect(csrfService.getToken()).toBeNull();
     });
 
     it("keeps children mounted through the failure — the provider degrades, it does not blank the tree", async () => {
@@ -180,7 +180,7 @@ describe("CsrfProvider — bootstrap success", () => {
 
         // Rotation driven through the middleware, not the context: this is the
         // subscription arm, which only runs once isInitialized is true.
-        await csrfMiddleware.forceRefresh();
+        await csrfService.forceRefresh();
 
         await waitFor(() => expect(token()).toBe("rotated-behind-the-context"));
     });
@@ -189,7 +189,7 @@ describe("CsrfProvider — bootstrap success", () => {
         // Deterministic replay of the full-suite race: init hands the context
         // token A, but by the time the subscription effect runs the middleware
         // already holds B — its notify fired while no listener existed.
-        const spy = vi.spyOn(csrfMiddleware, "initialize").mockImplementation(async () => {
+        const spy = vi.spyOn(csrfService, "initialize").mockImplementation(async () => {
             csrfInternals._token = "rotated-in-the-gap";
             csrfInternals._isInitialized = true;
             return "stale-init-token";
@@ -244,15 +244,15 @@ describe("CsrfProvider — clearToken() (logout)", () => {
         renderProvider();
         await waitFor(() => expect(initialized()).toBe("true"));
         expect(screen.getByTestId("manager").textContent).toBe("singleton");
-        expect(csrfMiddleware.getToken()).toBe(TEST_CSRF_TOKEN);
+        expect(csrfService.getToken()).toBe(TEST_CSRF_TOKEN);
 
         const user = userEvent.setup();
         await user.click(screen.getByRole("button", { name: "Clear" }));
 
         await waitFor(() => expect(token()).toBe("(none)"));
         expect(initialized()).toBe("false");
-        expect(csrfMiddleware.getToken()).toBeNull();
-        expect(csrfMiddleware.isInitialized).toBe(false);
+        expect(csrfService.getToken()).toBeNull();
+        expect(csrfService.isInitialized).toBe(false);
     });
 });
 

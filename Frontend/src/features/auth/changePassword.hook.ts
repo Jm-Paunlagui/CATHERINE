@@ -17,7 +17,7 @@ import { useCallback, useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "@/lib/navigation";
 import { extractApiError, toast, type ExtractedApiError } from "@/components/ui/toast.utils";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import { changePasswordApi } from "@/features/auth/changePassword.api";
 import { getLandingPath } from "@/features/auth/roleRedirect";
 
@@ -73,10 +73,10 @@ export const useChangePassword = (): UseChangePasswordResult => {
     const navigate = useNavigate();
 
     // Resolve isDefaultPassword from the server-verified user object.
-    // AuthMiddleware.isAuth() is async — never call it synchronously at render.
+    // AuthService.isAuth() is async — never call it synchronously at render.
     useEffect(() => {
         let cancelled = false;
-        AuthMiddleware.isAuth().then((user) => {
+        AuthService.isAuth().then((user) => {
             if (!cancelled && user) {
                 setIsDefaultPassword(user.isDefaultPassword === true);
                 setIsTemporaryPassword(user.isTemporaryPassword === true);
@@ -147,7 +147,7 @@ export const useChangePassword = (): UseChangePasswordResult => {
                     localStorage.setItem("session_exp", String(Date.now() + SESSION_TIMEOUT_MS));
                 }
 
-                AuthMiddleware.clearAuthCache();
+                AuthService.clearAuthCache();
                 toast.success(res.data?.message || "Your password has been updated.");
                 navigate(getLandingPath(user?.role));
                 return true;

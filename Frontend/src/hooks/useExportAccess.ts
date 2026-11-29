@@ -10,13 +10,13 @@
  * re-checks the caller's role server-side. Hiding a button the server would
  * refuse anyway just avoids showing an action that always 403s.
  *
- * `AuthMiddleware.isAuth()` caches for 5 minutes and deduplicates concurrent
+ * `AuthService.isAuth()` caches for 5 minutes and deduplicates concurrent
  * calls internally, so no `initFiredRef` guard is needed here (see the
  * duplicate-request decision table in CLAUDE.md §7.1).
  */
 
 import { useEffect, useState } from "react";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import type { Role } from "@/types/auth";
 
 /**
@@ -39,7 +39,7 @@ export function useExportAccess({ requireSuperAdmin = false }: { requireSuperAdm
 
     useEffect(() => {
         let cancelled = false;
-        AuthMiddleware.isAuth()
+        AuthService.isAuth()
             .then((u) => {
                 if (cancelled) return;
                 setRole(u ? u.role : null);

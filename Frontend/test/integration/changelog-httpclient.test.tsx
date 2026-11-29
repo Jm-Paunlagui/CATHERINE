@@ -6,7 +6,7 @@
  * Subject, driven for real, nothing repo-owned stubbed:
  *   • src/features/support/changelog/changelog.api.js (list / create / update / delete)
  *   • src/middleware/HttpClient.js                    (request interceptor)
- *   • src/middleware/security/CsrfMiddleware.js       (token singleton)
+ *   • src/middleware/security/CsrfService.js       (token singleton)
  *
  * The changelog feature was picked because it is zero-domain (a version-history
  * list every template ships) and because it exercises BOTH sides of the
@@ -39,8 +39,8 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { changelogApi } from "@/features/support/changelog/changelog.api";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import AuthService from "@/lib/auth/AuthService";
+import csrfService from "@/lib/security/CsrfService";
 import { fail, ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
@@ -60,18 +60,18 @@ function sampleEntry() {
 }
 
 beforeEach(async () => {
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
     // Bootstrap the token via the REAL singleton, exactly as CsrfProvider would
     // on app boot — the mutations below must carry THIS value.
-    await csrfMiddleware.ensureTokenReady();
+    await csrfService.ensureTokenReady();
     // A traceability identity so X-Client-Username is a real name, not the
     // anonymous fallback — proves the interceptor reads what the app wrote.
-    AuthMiddleware.setLocalStorage("user_display", { firstName: "Test", lastName: "User", userId: "testuser" });
+    AuthService.setLocalStorage("user_display", { firstName: "Test", lastName: "User", userId: "testuser" });
 });
 
 afterEach(() => {
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
     vi.restoreAllMocks();
 });

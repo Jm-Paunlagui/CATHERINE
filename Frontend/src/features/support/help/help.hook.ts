@@ -2,7 +2,7 @@
  * help.hook.js — State, search, category filter, and URL sync for the Help Center.
  *
  * No API layer — content is static. Role-based visibility is resolved from
- * the user object returned by AuthMiddleware.isAuth().
+ * the user object returned by AuthService.isAuth().
  *
  * URL sync:
  *   ?category=account-login  ↔  selectedCategoryId
@@ -13,7 +13,7 @@
 
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "@/lib/navigation";
-import { AuthMiddleware } from "@/lib/auth/AuthMiddleware";
+import { AuthService } from "@/lib/auth/AuthService";
 import { HELP_CATEGORIES, ROLE_TIERS, type HelpCategory } from "@/features/support/help/help.data";
 import type { AuthUser } from "@/types/auth";
 import { articleMatches, buildVocabulary, expandSynonyms, findSuggestion, tokenize } from "@/features/support/help/helpSearch";
@@ -81,7 +81,7 @@ export function useHelp(): UseHelpResult {
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            const u = await AuthMiddleware.isAuth();
+            const u = await AuthService.isAuth();
             if (!cancelled) {
                 setUser(u || null);
                 setIsLoading(false);

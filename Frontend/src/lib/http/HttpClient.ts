@@ -6,7 +6,7 @@
  *
  * What it does automatically:
  *   - Sends HttpOnly signed `accessToken` cookie automatically via withCredentials (browser handles this)
- *   - Injects x-csrf-token on POST/PUT/DELETE/PATCH via CsrfMiddleware
+ *   - Injects x-csrf-token on POST/PUT/DELETE/PATCH via CsrfService
  *   - Retries once on CSRF 403 errors after token refresh
  *   - Transparently re-sends an idempotent GET/HEAD/OPTIONS up to twice when the
  *     API sheds load with a 429 `PoolOverloadedError` (honours Retry-After)
@@ -26,8 +26,8 @@ import { SERVER_SHUTTING_DOWN_TYPE, resolveStatusHandling } from "@/constants/ht
 import { SHED_RETRY_MAX, extractRetryAfter, isShedRetryable, shedRetryDelayMs, sleepUnlessAborted } from "@/utils/retryAfter";
 import { SERVER_STATUS_KIND, reportServerStatus } from "@/utils/serverStatus";
 import { stashErrorPagePayload } from "@/utils/storage";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
-import CsrfMiddleware, { type CsrfFetchError } from "@/lib/security/CsrfMiddleware";
+import AuthService from "@/lib/auth/AuthService";
+import CsrfService, { type CsrfFetchError } from "@/lib/security/CsrfService";
 import type { ApiErrorEnvelope, CsrfErrorEnvelope } from "@/types/api";
 import { isUserDisplay } from "@/types/auth";
 
@@ -69,12 +69,12 @@ const TRACEABILITY_EXEMPT = ["csrf/token"];
 const CSRF_ERROR_CODES = ["CSRF_SECRET_MISSING", "CSRF_TOKEN_MISSING", "CSRF_TOKEN_INVALID", "CSRF_TOKEN_EXPIRED"];
 
 // Backend `error.type` for a session that must change its password first
-// (AuthMiddleware's server-side gate), and the one screen that clears it.
+// (AuthService's server-side gate), and the one screen that clears it.
 const PASSWORD_CHANGE_REQUIRED_TYPE = "PasswordChangeRequiredError";
 const CHANGE_PASSWORD_ROUTE = "/auth/change-password";
 
 // Shed-retry rules (PoolOverloadedError, ServerShuttingDown) live in utils/retryAfter.js, shared with
-// CsrfMiddleware. Only idempotent methods are re-sent — the API has no
+// CsrfService. Only idempotent methods are re-sent — the API has no
 // idempotency keys, so a mutating retry could double-write.
 const SHED_RETRY_METHODS = ["get", "head", "options"];
 
@@ -182,7 +182,7 @@ class HttpClient {
                 // Client identity for server traceability
                 if (!isExemptAuth) {
                     // Validate the storage read: a tampered value must never reach a header (CWE-20/113).
-                    const stored = AuthMiddleware.getLocalStorage("user_display");
+                    const stored = AuthService.getLocalStorage("user_display");
                     const userDisplay = isUserDisplay(stored) ? stored : null;
                     const displayName = [userDisplay?.firstName, userDisplay?.lastName].filter(Boolean).join(" ") || userDisplay?.userId;
                     config.headers["X-Client-Username"] = displayName ? `${displayName}@${userDisplay?.userId}` : "anonymous@unknown";
@@ -191,7 +191,7 @@ class HttpClient {
                 // CSRF header
                 if (isMutating && !isExemptCsrf) {
                     try {
-                        const csrfToken = await CsrfMiddleware.ensureTokenReady();
+                        const csrfToken = await CsrfService.ensureTokenReady();
                         if (!csrfToken) throw new Error("No CSRF token available");
                         config.headers["x-csrf-token"] = csrfToken;
                     } catch (csrfErr: unknown) {
@@ -294,8 +294,8 @@ class HttpClient {
                 }
 
                 if (plan.endsSession) {
-                    AuthMiddleware.signout();
-                    CsrfMiddleware.clearToken();
+                    AuthService.signout();
+                    CsrfService.clearToken();
                 }
 
                 if (plan.mode === "takeover") {
@@ -357,7 +357,7 @@ class HttpClient {
                 if ((isCsrfError || requiresRefresh) && isMutating && originalRequest && !originalRequest._retry) {
                     originalRequest._retry = true;
                     try {
-                        const newToken = await CsrfMiddleware.forceRefresh();
+                        const newToken = await CsrfService.forceRefresh();
                         if (newToken) {
                             originalRequest.headers["x-csrf-token"] = newToken;
                             return this._client(originalRequest);

@@ -12,7 +12,7 @@
  * owns the join.
  *
  * Both transports are intercepted at this boundary: Axios (`HttpClient`) and
- * raw `fetch` (`CsrfMiddleware`, `frontendMetrics`).
+ * raw `fetch` (`CsrfService`, `frontendMetrics`).
  */
 
 /** Base URL every handler registers against — matches vitest.config.js env. */

@@ -12,7 +12,7 @@
  *      a signed-out visitor stays on /auth.
  *   4. 440 / 498 still end the session and lead to /auth (and the bounce-back is forgotten).
  *
- * State the app reads (see src/utils/lastLocation.js, src/utils/storage.js, AuthMiddleware):
+ * State the app reads (see src/utils/lastLocation.js, src/utils/storage.js, AuthService):
  *   localStorage   user_session = "1", user_display = { userId, ... }   → "signed in" hint
  *   sessionStorage app.lastLocation = { path, userId }                   → recorded by ProtectedRoute
  *   sessionStorage app.errorPage.payload = { code, retryAfter, returnTo } → error-page hand-off

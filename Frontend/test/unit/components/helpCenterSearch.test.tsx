@@ -21,7 +21,7 @@
  *
  * HARNESS
  * ───────
- * Network mocked ONLY at the MSW boundary via loginAs() (AuthMiddleware/
+ * Network mocked ONLY at the MSW boundary via loginAs() (AuthService/
  * HttpClient never stubbed). Logged in as USER (tier 0) for the stable public
  * corpus. The hook runs under MemoryNavigationProvider because useHelp reads/writes URL
  * search params. Query is driven through the hook's own setSearchQuery so URL
@@ -56,7 +56,7 @@ function questionsOf(result: { current: UseHelpResult }): string[] {
 
 describe("Help Center search — parity with the launcher", function () {
     beforeEach(function () {
-        // AuthMiddleware.isAuth() caches auth/me for 5 min via the useRequest
+        // AuthService.isAuth() caches auth/me for 5 min via the useRequest
         // singleton; a prior test's cached user would otherwise leak in.
         invalidateCache();
     });

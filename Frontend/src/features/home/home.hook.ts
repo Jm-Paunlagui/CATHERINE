@@ -180,14 +180,14 @@ export function useHome(): UseHomeResult {
             {
                 icon: faFingerprint,
                 title: "Authentication Bypass",
-                description: "Forged, expired, tampered, and structurally invalid JWT tokens. AuthMiddleware validates token integrity, expiration, and signature before any protected route executes.",
+                description: "Forged, expired, tampered, and structurally invalid JWT tokens. AuthService validates token integrity, expiration, and signature before any protected route executes.",
                 severity: "Critical",
                 cwe: "CWE-287",
             },
             {
                 icon: faNetworkWired,
                 title: "CSRF Attacks",
-                description: "Cross-site request forgery attempts on mutating endpoints (POST/PUT/PATCH/DELETE). CsrfMiddleware validates tokens on all state-changing requests.",
+                description: "Cross-site request forgery attempts on mutating endpoints (POST/PUT/PATCH/DELETE). CsrfService validates tokens on all state-changing requests.",
                 severity: "High",
                 cwe: "CWE-352",
             },
@@ -241,7 +241,7 @@ export function useHome(): UseHomeResult {
                 icon: faLock,
                 title: "Authentication & Authorization",
                 description: "Multi-layered identity verification with JWT tokens, role-based access control, and session management.",
-                items: ["JWT in HTTP-only cookies (never localStorage)", "AuthMiddleware.requireAccess(predicate) for RBAC", "CSRF protection on all mutating endpoints", "Rate-limited auth routes (5 req/window)"],
+                items: ["JWT in HTTP-only cookies (never localStorage)", "AuthService.requireAccess(predicate) for RBAC", "CSRF protection on all mutating endpoints", "Rate-limited auth routes (5 req/window)"],
                 color: "purple",
             },
             {

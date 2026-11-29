@@ -1,7 +1,7 @@
 /**
  * csrf-lazy-acquisition.test.tsx — F2 fix 1: no CSRF network traffic at import/construct time.
  *
- * Importing HttpClient (directly or via AuthMiddleware on the 404 page) must make ZERO
+ * Importing HttpClient (directly or via AuthService on the 404 page) must make ZERO
  * `csrf/token` requests. The token is fetched by CsrfProvider at boot, or — safety net —
  * once, before the first mutating request when none is held yet.
  */
@@ -65,7 +65,7 @@ describe("CSRF acquisition is lazy", () => {
     it("first POST without a token fetches exactly one token first and sends it", async () => {
         vi.resetModules();
         const { default: httpClient } = await import("@/lib/http/HttpClient");
-        const { default: csrf } = await import("@/lib/security/CsrfMiddleware");
+        const { default: csrf } = await import("@/lib/security/CsrfService");
         csrf.clearToken();
         expect(tokenRequests).toBe(0);
 

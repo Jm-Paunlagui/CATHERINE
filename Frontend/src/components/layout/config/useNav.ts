@@ -18,7 +18,7 @@ import { ArrowRightStartOnRectangleIcon, UserCircleIcon } from "@heroicons/react
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "@/lib/navigation";
 
-import { AuthMiddleware } from "@/lib/auth/AuthMiddleware";
+import { AuthService } from "@/lib/auth/AuthService";
 import { AUTH_FLAT_LINKS, NAV_GROUPS, PUBLIC_LINKS } from "@/components/layout/config/nav.config";
 import { useDictionary } from "@/i18n/LocaleProvider";
 import { translateGroup, translateLink, type NavGroupConfig, type NavLinkConfig } from "@/i18n/nav";
@@ -76,7 +76,7 @@ export function useNav(): UseNavResult {
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            const u = await AuthMiddleware.isAuth();
+            const u = await AuthService.isAuth();
             if (!cancelled) {
                 setUser(u || null);
                 setIsLoading(false);

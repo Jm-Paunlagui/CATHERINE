@@ -612,15 +612,15 @@ Rules apply to **every feature** in this codebase.
 
 - JWT tokens stored **only in HTTP-only cookies** (set by server).
   Never store tokens in `localStorage`, `sessionStorage`, or React state.
-- CSRF token lives **in memory only** (`CsrfMiddleware._token`).
+- CSRF token lives **in memory only** (`CsrfService._token`).
   Never written to localStorage or non-HTTP-only cookie.
-- Call `AuthMiddleware.signout()` on logout — removes token cookie **and** clears localStorage user data.
+- Call `AuthService.signout()` on logout — removes token cookie **and** clears localStorage user data.
 - `ProtectedRoute` re-verifies token on every mount — don't cache role checks across navigations at component level.
 
 ### 5.2 Cross-Site Request Forgery (CWE-352)
 
 - `HttpClient` auto-injects `x-csrf-token` on every mutating request (POST, PUT, PATCH, DELETE). **Never bypass this interceptor** by importing Axios directly.
-- On 403 with `CSRF_TOKEN_INVALID`, interceptor retries once after `CsrfMiddleware.forceRefresh()`. No manual handling needed.
+- On 403 with `CSRF_TOKEN_INVALID`, interceptor retries once after `CsrfService.forceRefresh()`. No manual handling needed.
 
 ### 5.3 Cross-Site Scripting (CWE-79)
 
@@ -781,7 +781,7 @@ Permission predicates (`check`) are defined **inline in the route group's `layou
 | Data type                  | Solution                                        |
 | -------------------------- | ----------------------------------------------- |
 | Server data with caching   | `useRequest` hook                               |
-| Auth state                 | `AuthMiddleware.isAuth()` (cached 5 min)        |
+| Auth state                 | `AuthService.isAuth()` (cached 5 min)        |
 | UI / local component state | `useState` / `useReducer`                       |
 | Cross-component UI state   | React context (`LayoutContext`, `ThemeContext`) |
 | Form state                 | Local `useState` object                         |
@@ -798,7 +798,7 @@ React 18 Strict Mode intentionally mounts → unmounts → remounts every compon
 | Fetch mechanism                          | Protection against duplicate HTTP calls                                   | Notes                                      |
 | ---------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
 | `useRequest`                             | **Built-in** — module-scope `IN_FLIGHT` map deduplicates concurrent calls | Preferred for all server data              |
-| `AuthMiddleware.isAuth()`                | **Built-in** — 5-min internal cache absorbs the second call               | No guard needed in consuming hooks         |
+| `AuthService.isAuth()`                | **Built-in** — 5-min internal cache absorbs the second call               | No guard needed in consuming hooks         |
 | Raw `useCallback` fetcher in `useEffect` | **Must add `initFiredRef` guard manually**                                | Required whenever `useRequest` is not used |
 
 **The `initFiredRef` pattern (mandatory for raw fetchers):**
@@ -844,7 +844,7 @@ useEffect(() => {
 **Checklist — before writing a new hook with `useEffect` fetching:**
 
 - [ ] Can I use `useRequest`? If yes — do it. Deduplication is automatic.
-- [ ] Am I calling only `AuthMiddleware.isAuth()`? It caches internally — no guard needed.
+- [ ] Am I calling only `AuthService.isAuth()`? It caches internally — no guard needed.
 - [ ] Am I calling any other async/API function from `useEffect`? → Add `initFiredRef`.
 
 ---
@@ -936,8 +936,8 @@ src/
 │       ├── (authenticated)/ (super-admin)/ (admin)/   # guarded route groups
 ├── i18n/                   # config.ts, LocaleProvider.tsx, nav.ts, dictionaries/
 ├── lib/
-│   ├── auth/AuthMiddleware.ts
-│   ├── security/CsrfMiddleware.ts
+│   ├── auth/AuthService.ts
+│   ├── security/CsrfService.ts
 │   ├── http/HttpClient.ts
 │   └── navigation/         # locale-aware Link/useNavigate/… + hard.ts
 ├── types/                  # auth.ts (ROLES, Role, AuthUser)

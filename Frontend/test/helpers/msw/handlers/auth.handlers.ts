@@ -3,11 +3,11 @@
  *
  * The default state of the suite is UNAUTHENTICATED: `auth/me` answers 401 in
  * the real error envelope (`AuthenticationError`, the message the backend's
- * `AuthMiddleware.requireAccess` actually sends). Tests that need a signed-in
+ * `AuthService.requireAccess` actually sends). Tests that need a signed-in
  * user call `loginAs()` from `test/helpers/auth.js`, which overrides `auth/me`
  * per-test via `server.use()`.
  *
- * `AuthMiddleware.isAuth()` fast-fails without any network call when the
+ * `AuthService.isAuth()` fast-fails without any network call when the
  * `user_session` localStorage hint is absent, so most unauthenticated tests
  * never reach this handler at all. It exists so a stray verify call fails the
  * AUTH way — a 401 envelope the app knows how to read — instead of tripping

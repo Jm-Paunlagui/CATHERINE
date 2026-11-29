@@ -4,7 +4,7 @@
  * not carry it.
  *
  * Subject: src/middleware/HttpClient.js request interceptor, driven for real
- * over the REAL src/middleware/security/CsrfMiddleware.js singleton. MSW is the
+ * over the REAL src/middleware/security/CsrfService.js singleton. MSW is the
  * only mocking boundary — the exemption list, the verb gate and the token
  * injection are all production code doing its own work.
  *
@@ -47,7 +47,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
@@ -64,13 +64,13 @@ let navigate: MockInstance<(url: string) => void>;
 
 beforeEach(() => {
     navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.setItem("user_session", "1");
 });
 
 afterEach(() => {
     navigate.mockRestore();
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
     vi.restoreAllMocks();
 });
@@ -94,8 +94,8 @@ describe("CSRF injection invariant — safe verbs never carry the token (CWE-352
     it("sends NO x-csrf-token even when a valid token IS in memory — the verb gate, not token absence, decides", async () => {
         // Bootstrap a real token first: if injection were gated on "is a token
         // available" rather than "is this a mutating verb", this GET would leak it.
-        await csrfMiddleware.ensureTokenReady();
-        expect(csrfMiddleware.getToken()).toBe("test-csrf-token");
+        await csrfService.ensureTokenReady();
+        expect(csrfService.getToken()).toBe("test-csrf-token");
 
         let seenToken: string | null = "unset";
         server.use(
@@ -115,7 +115,7 @@ describe("CSRF injection invariant — the exempt bootstrap endpoints never rece
     it.each(CSRF_EXEMPT)("never injects an x-csrf-token into the exempt endpoint %s", async (path) => {
         // Prove the token EXISTS so its absence on the wire is the exemption at
         // work, not simply an empty token store.
-        await csrfMiddleware.ensureTokenReady();
+        await csrfService.ensureTokenReady();
 
         let seenToken: string | null = "unset";
         // csrf/refresh is the only mutating exempt endpoint; the other two are GETs.
@@ -140,7 +140,7 @@ describe("CSRF injection invariant — the exempt bootstrap endpoints never rece
 
 describe("CSRF injection invariant — the exemption is not over-broad", () => {
     it("STILL injects a token on a mutating endpoint whose path is not on the exempt list, even though it contains 'csrf'-adjacent words", async () => {
-        await csrfMiddleware.ensureTokenReady();
+        await csrfService.ensureTokenReady();
 
         let seenToken: string | null = "unset";
         // A real, non-exempt mutating endpoint. If the exempt check had been

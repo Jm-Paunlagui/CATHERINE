@@ -39,8 +39,8 @@ import { afterEach, beforeEach, describe, expect, it, vi, type Mock, type MockIn
 
 import { SESSION_ENDING_STATUSES, TAKEOVER_ROUTE_BY_STATUS } from "@/constants/httpStatus";
 import httpClient from "@/lib/http/HttpClient";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import AuthService from "@/lib/auth/AuthService";
+import csrfService from "@/lib/security/CsrfService";
 import { useSessionWarning } from "@/hooks/useSessionWarning";
 import { fail, ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
@@ -59,7 +59,7 @@ function routerWrapper({ children }: { children: ReactNode }) {
 /** Seed a valid in-memory CSRF token so a later `clearToken()` is observable. */
 async function seedCsrfToken() {
     server.use(http.get(apiUrl("csrf/token"), () => HttpResponse.json({ success: true, token: "live-token", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString() })));
-    await csrfMiddleware.ensureTokenReady();
+    await csrfService.ensureTokenReady();
 }
 
 /* ─── A. HttpClient takeover path (440 / 498) ──────────────────────────────── */
@@ -75,7 +75,7 @@ describe("HttpClient session-ending statuses — takeover, resolved from the rea
     afterEach(() => {
         navigate.mockRestore();
         localStorage.clear();
-        csrfMiddleware.clearToken();
+        csrfService.clearToken();
         vi.restoreAllMocks();
     });
 
@@ -107,7 +107,7 @@ describe("HttpClient session-ending statuses — takeover, resolved from the rea
 
     it.each([...SESSION_ENDING_STATUSES])("status %i clears the local session AND the CSRF token before navigating", async (status) => {
         await seedCsrfToken();
-        expect(csrfMiddleware.getToken()).toBe("live-token");
+        expect(csrfService.getToken()).toBe("live-token");
 
         const path = `status-probe/clear-${status}`;
         respondWith(path, status);
@@ -116,7 +116,7 @@ describe("HttpClient session-ending statuses — takeover, resolved from the rea
 
         // A dead credential must not leave a signed-in shell renderable.
         expect(localStorage.getItem("user_session")).toBeNull();
-        expect(csrfMiddleware.getToken()).toBeNull();
+        expect(csrfService.getToken()).toBeNull();
     });
 
     it("distinguishes a takeover from inline handling — a 409 neither navigates nor ends the session", async () => {
@@ -129,7 +129,7 @@ describe("HttpClient session-ending statuses — takeover, resolved from the rea
         // stays mounted, the session and token stay intact.
         expect(navigate).not.toHaveBeenCalled();
         expect(localStorage.getItem("user_session")).toBe("1");
-        expect(csrfMiddleware.getToken()).toBe("live-token");
+        expect(csrfService.getToken()).toBe("live-token");
     });
 
     it("hands the server's own title and message to the takeover screen across the hard navigation", async () => {
@@ -156,8 +156,8 @@ describe("useSessionWarning — the proactive path ends the session the same way
         vi.useFakeTimers({ shouldAdvanceTime: true });
         // Observe the two teardown side effects without hitting real storage
         // internals — both are called by the hook's expireSession().
-        signoutSpy = vi.spyOn(AuthMiddleware, "signout").mockImplementation(() => {});
-        clearTokenSpy = vi.spyOn(csrfMiddleware, "clearToken").mockImplementation(() => {});
+        signoutSpy = vi.spyOn(AuthService, "signout").mockImplementation(() => {});
+        clearTokenSpy = vi.spyOn(csrfService, "clearToken").mockImplementation(() => {});
         // The hook's hard-navigation fallback calls window.location.replace in a
         // 0ms timer; jsdom cannot navigate, so intercept it. jsdom's location is
         // [Unforgeable], so redefine the whole object rather than spy `.replace`.

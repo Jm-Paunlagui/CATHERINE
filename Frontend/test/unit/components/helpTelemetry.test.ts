@@ -26,7 +26,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { reportHelpMiss, __resetHelpTelemetry } from "@/features/support/help/helpTelemetry";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 import { present } from "@test/helpers/present";
@@ -52,16 +52,16 @@ function captureOk() {
 beforeEach(async () => {
     received = [];
     __resetHelpTelemetry();
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     // help-miss is a POST, so HttpClient's interceptor gates it on
-    // CsrfMiddleware.ensureTokenReady() (a real GET csrf/token, globally
+    // CsrfService.ensureTokenReady() (a real GET csrf/token, globally
     // handled). Pre-warm the token so the send is not delayed by a token fetch.
-    await csrfMiddleware.ensureTokenReady();
+    await csrfService.ensureTokenReady();
     captureOk();
 });
 
 afterEach(() => {
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
 });
 
 /** Let any erroneous extra / late sends arrive so a negative assertion is real. */

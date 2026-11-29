@@ -24,8 +24,8 @@ import { fireProbe, type DemoScenario, type ProbeResult } from "@/features/home/
  *   Traversal     — ../ and encoded variants (SecurityFilterMiddleware)
  *   Scanner       — .php/.asp/.jsp/.cgi/.cfm/.jar probes + known exploit paths (SecurityFilterMiddleware)
  *   Method        — TRACE/TRACK/PROPFIND/SEARCH (SecurityFilterMiddleware)
- *   Auth          — unauthenticated access to protected endpoints (AuthMiddleware)
- *   CSRF          — mutating request without CSRF token (CsrfMiddleware)
+ *   Auth          — unauthenticated access to protected endpoints (AuthService)
+ *   CSRF          — mutating request without CSRF token (CsrfService)
  *   Payload       — oversized body exceeding BodyParserMiddleware limit
  *   Headers       — verify HelmetMiddleware security headers on normal responses
  *   Recon         — infrastructure fingerprinting (WebLogic, robots.txt, etc.)
@@ -288,7 +288,7 @@ export const DEMO_SCENARIOS: readonly [DemoScenario, ...DemoScenario[]] = [
         id: "auth-no-token",
         label: "🔐 Auth — No Token",
         category: "Auth",
-        description: "Attempts to access a protected endpoint (GET /api/v1/auth/me) without any JWT token. AuthMiddleware rejects the request before the controller runs.",
+        description: "Attempts to access a protected endpoint (GET /api/v1/auth/me) without any JWT token. AuthService rejects the request before the controller runs.",
         cwe: "CWE-287",
         method: "GET",
         path: "api/v1/auth/me",
@@ -298,7 +298,7 @@ export const DEMO_SCENARIOS: readonly [DemoScenario, ...DemoScenario[]] = [
         id: "auth-forged-token",
         label: "🔐 Auth — Forged JWT",
         category: "Auth",
-        description: "Sends a completely fabricated JWT token in the Authorization header. AuthMiddleware validates the signature against the server's secret — forged tokens are rejected immediately.",
+        description: "Sends a completely fabricated JWT token in the Authorization header. AuthService validates the signature against the server's secret — forged tokens are rejected immediately.",
         cwe: "CWE-287",
         method: "GET",
         path: "api/v1/auth/me",
@@ -309,7 +309,7 @@ export const DEMO_SCENARIOS: readonly [DemoScenario, ...DemoScenario[]] = [
         id: "auth-tampered-token",
         label: "🔐 Auth — Tampered JWT",
         category: "Auth",
-        description: "Sends a JWT with a valid structure but a tampered payload (changed role to SUPER_ADMIN). AuthMiddleware detects the signature mismatch and rejects the token.",
+        description: "Sends a JWT with a valid structure but a tampered payload (changed role to SUPER_ADMIN). AuthService detects the signature mismatch and rejects the token.",
         cwe: "CWE-345",
         method: "GET",
         path: "api/v1/auth/me",
@@ -322,7 +322,7 @@ export const DEMO_SCENARIOS: readonly [DemoScenario, ...DemoScenario[]] = [
         id: "csrf-no-token",
         label: "🛡️ CSRF — No Token",
         category: "CSRF",
-        description: "Sends a POST request to a mutating endpoint without a CSRF token. CsrfMiddleware's double-submit cookie pattern rejects the request — preventing cross-site request forgery.",
+        description: "Sends a POST request to a mutating endpoint without a CSRF token. CsrfService's double-submit cookie pattern rejects the request — preventing cross-site request forgery.",
         cwe: "CWE-352",
         method: "POST",
         path: "api/v1/auth/logout",
@@ -333,7 +333,7 @@ export const DEMO_SCENARIOS: readonly [DemoScenario, ...DemoScenario[]] = [
         id: "csrf-fake-token",
         label: "🛡️ CSRF — Fake Token",
         category: "CSRF",
-        description: "Sends a POST request with a fabricated x-csrf-token header. CsrfMiddleware validates the token against the HttpOnly cookie secret — fake tokens are rejected.",
+        description: "Sends a POST request with a fabricated x-csrf-token header. CsrfService validates the token against the HttpOnly cookie secret — fake tokens are rejected.",
         cwe: "CWE-352",
         method: "POST",
         path: "api/v1/auth/logout",

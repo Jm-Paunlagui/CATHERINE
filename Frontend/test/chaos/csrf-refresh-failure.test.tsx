@@ -4,7 +4,7 @@
  * error; it does not loop against a broken token endpoint.
  *
  * Subject: src/middleware/HttpClient.js response interceptor driven for real
- * over the REAL src/middleware/security/CsrfMiddleware.js singleton. MSW is the
+ * over the REAL src/middleware/security/CsrfService.js singleton. MSW is the
  * only mocking boundary — the fault is INJECTED into csrf/refresh and the
  * assertion is that the client degrades gracefully rather than stalling.
  *
@@ -14,7 +14,7 @@
  * hand the caller its ORIGINAL error promptly instead of retrying forever or
  * leaving a promise pending.
  *
- * ⚠ TIMEOUT DISCIPLINE: HttpClient's retry calls CsrfMiddleware.forceRefresh(),
+ * ⚠ TIMEOUT DISCIPLINE: HttpClient's retry calls CsrfService.forceRefresh(),
  * which on a failed POST csrf/refresh falls back to GET csrf/token via
  * _fetchWithRetry — and THAT retries 3× with exponential backoff (~7s), which
  * would blow the 5s Vitest default. So every test here lets the GET csrf/token
@@ -40,7 +40,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { fail } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
@@ -54,13 +54,13 @@ let navigate: MockInstance<(url: string) => void>;
 
 beforeEach(() => {
     navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.setItem("user_session", "1");
 });
 
 afterEach(() => {
     navigate.mockRestore();
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
     vi.restoreAllMocks();
 });
@@ -94,14 +94,14 @@ describe("Chaos — CSRF refresh failing does not hang or loop the client", () =
         // the request was replayed exactly once and then surfaced. All bounded.
         //
         // OBSERVED SOURCE BEHAVIOUR (bounded, not a bug the retry causes):
-        // CsrfMiddleware._fetchToken / _fetchWithRetry sets `_token` but NOT
+        // CsrfService._fetchToken / _fetchWithRetry sets `_token` but NOT
         // `_isInitialized` (only initialize()/ensureTokenReady()'s own success
         // branch do). So after forceRefresh's GET fallback mints a token, the
         // REPLAYED request's request-interceptor call to ensureTokenReady() sees
         // `!_isInitialized` and fetches csrf/token a SECOND time. This is a small
         // redundant fetch, not an unbounded loop — it is capped at two by the
         // one-shot `_retry` latch on the widgets request. Reported, not fixed.
-        // See CsrfMiddleware.js `_fetchWithRetry` (~line 236) vs `ensureTokenReady`
+        // See CsrfService.js `_fetchWithRetry` (~line 236) vs `ensureTokenReady`
         // (~line 130). The invariant this asserts is boundedness, so the count is
         // pinned as a ceiling rather than exactly one.
         expect(refreshHits).toBe(1);

@@ -135,7 +135,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
-- ◐ **D-1 · Rename `AuthMiddleware` → `AuthService`, `CsrfMiddleware` → `CsrfService`** — owner `senior-react-engineer`. Depends on D6.
+- ☑ **D-1 · Rename `AuthMiddleware` → `AuthService`, `CsrfMiddleware` → `CsrfService`** — owner `senior-react-engineer`. Depends on D6.
   - File + class + import rename across 55 files. Update CLAUDE.md, the fleet profile and the docs.
 - ☐ **D-2 · Prettier pass** — owner: orchestrator, mechanical.
   - Run `bunx prettier --write` on src/test/e2e in one commit with no logic change.
@@ -195,3 +195,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 |---|---|
 | 2026-11-29 | Tracker created from the architecture review (baseline `9bcd239`). |
 | 2026-11-29 | D1–D4, D6 approved by owner. Security contract §2a added (must match or beat the React app). Started: D-1 rename (alone) + A1 planner (read-only). A2 folded into A1 (both edit `[lang]/layout.tsx`). |
+| 2026-11-29 | D-1 done: AuthMiddleware→AuthService, CsrfMiddleware→CsrfService (57 files; normalized diff proves identifiers only). |

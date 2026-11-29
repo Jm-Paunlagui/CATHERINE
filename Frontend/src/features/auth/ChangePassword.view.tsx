@@ -43,7 +43,7 @@ function ChangePasswordView() {
     const hook = useChangePassword();
 
     // isDefaultPassword is resolved asynchronously in the hook.
-    // AuthMiddleware.isAuth() is async — never called synchronously at render.
+    // AuthService.isAuth() is async — never called synchronously at render.
     const isDefaultPassword = hook.isDefaultPassword;
     const isTemporaryPassword = hook.isTemporaryPassword;
     const expiresLabel = hook.temporaryPasswordExpiresAt ? new Date(hook.temporaryPasswordExpiresAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : null;

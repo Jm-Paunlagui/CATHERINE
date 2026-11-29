@@ -3,7 +3,7 @@
  * work under repeated failure. Never a storm, never an unbounded loop.
  *
  * Subject: src/middleware/HttpClient.js (request + response interceptors) driven
- * for real over the REAL src/middleware/security/CsrfMiddleware.js singleton.
+ * for real over the REAL src/middleware/security/CsrfService.js singleton.
  * MSW is the only mocking boundary — the one-shot `_retry` latch, the token
  * refresh, and the exempt-endpoint list are all production code doing its own
  * work. Nothing the repo owns is stubbed.
@@ -37,7 +37,7 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { fail, ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
@@ -56,13 +56,13 @@ let navigate: MockInstance<(url: string) => void>;
 
 beforeEach(() => {
     navigate = vi.spyOn(httpClient, "_navigate").mockImplementation(() => {});
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.setItem("user_session", "1");
 });
 
 afterEach(() => {
     navigate.mockRestore();
-    csrfMiddleware.clearToken();
+    csrfService.clearToken();
     localStorage.clear();
     vi.restoreAllMocks();
 });

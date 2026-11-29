@@ -1,7 +1,7 @@
 import type { ApiErrorEnvelope } from "./api";
 
 /**
- * Auth domain types shared by AuthMiddleware, ProtectedRoute, and the route layouts.
+ * Auth domain types shared by AuthService, ProtectedRoute, and the route layouts.
  * Roles are STRINGS (T_ADMINS_DEV.ROLE) — never numbers.
  */
 

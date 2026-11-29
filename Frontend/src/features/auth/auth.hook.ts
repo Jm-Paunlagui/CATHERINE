@@ -9,8 +9,8 @@ import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "@/lib/navigation";
 import { isAxiosError } from "axios";
 import { extractApiError, toast, type ExtractedApiError } from "@/components/ui/toast.utils";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
-import CsrfMiddleware from "@/lib/security/CsrfMiddleware";
+import AuthService from "@/lib/auth/AuthService";
+import CsrfService from "@/lib/security/CsrfService";
 import { parseRetryAfterSeconds } from "@/utils/retryAfter";
 import { authApi } from "@/features/auth/auth.api";
 import { getLandingPath } from "@/features/auth/roleRedirect";
@@ -94,7 +94,7 @@ export const useAuth = (): UseAuthResult => {
 
                 // Set the non-PII session hint, clear the stale cache, and write
                 // the minimal traceability identity for X-Client-Username headers.
-                AuthMiddleware.authenticate(user ? { firstName: user.firstName, lastName: user.lastName, userId: user.userId } : null);
+                AuthService.authenticate(user ? { firstName: user.firstName, lastName: user.lastName, userId: user.userId } : null);
 
                 // Redirect to change-password flow when the account is using
                 // the system default password or when the server explicitly
@@ -155,8 +155,8 @@ export const useAuth = (): UseAuthResult => {
             /* server logout failure is non-critical */
         }
 
-        AuthMiddleware.signout();
-        CsrfMiddleware.clearToken();
+        AuthService.signout();
+        CsrfService.clearToken();
         toast.success("Signed out");
         navigate("/auth");
     }, [navigate]);

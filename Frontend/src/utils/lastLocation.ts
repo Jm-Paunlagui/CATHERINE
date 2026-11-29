@@ -6,7 +6,7 @@
  *
  * STORAGE: sessionStorage (per tab, gone when the tab closes), bound to the `user_display.userId`
  * that login writes, so a stale entry from the previous person on a shared browser is ignored.
- * `AuthMiddleware.signout()` clears it as well (CWE-524).
+ * `AuthService.signout()` clears it as well (CWE-524).
  *
  * SECURITY: written and read through `sanitizeReturnTo` (CWE-601) — error pages, /auth*, logout,
  * protocol-relative and absolute URLs are never stored and never returned. "/" is not stored either:

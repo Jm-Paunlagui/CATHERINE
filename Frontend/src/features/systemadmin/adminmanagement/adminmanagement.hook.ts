@@ -18,7 +18,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { extractApiError, toast } from "@/components/ui/toast.utils";
 import useDebounce from "@/hooks/useDebounce";
 import { invalidateCache, useRequest } from "@/hooks/useRequest";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import type { ExtractedApiError } from "@/components/ui/toast.utils";
 import type { ApiErrorView } from "@/components/feedback/ApiErrorAlert";
 import { adminManagementApi } from "@/features/systemadmin/adminmanagement/adminmanagement.api";
@@ -360,7 +360,7 @@ export const useAdminManagement = (): UseAdminManagementResult => {
     const [apiError, setApiError] = useState<ExtractedApiError | null>(null);
     useEffect(() => {
         let cancelled = false;
-        AuthMiddleware.isAuth().then((u) => {
+        AuthService.isAuth().then((u) => {
             // isAuth() resolves `false` when unauthenticated; normalise to null (both falsy to every consumer).
             if (!cancelled) setCurrentUser(u || null);
         });

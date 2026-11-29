@@ -27,8 +27,8 @@ import Paragraph from "@/components/ui/typography/Paragraph";
 import Text from "@/components/ui/typography/Text";
 import { RequestIdTag } from "@/components/feedback/RequestIdTag";
 import { consumeErrorPagePayload, type ErrorPagePayload } from "@/utils/storage";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
-import CsrfMiddleware from "@/lib/security/CsrfMiddleware";
+import AuthService from "@/lib/auth/AuthService";
+import CsrfService from "@/lib/security/CsrfService";
 import { useServiceRecovery } from "@/components/shared/serverStatus/useServiceRecovery";
 import { returnToPathname } from "@/utils/returnTo";
 import { homeNavigation, hrefPath, resolveHomeHref } from "@/utils/smartHome";
@@ -3156,8 +3156,8 @@ export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp }: Error
     const { title, subtitle, requestId } = useErrorOverrides("Time stole your session.", "You were gone a little too long. Your session slipped away while you were distracted.", titleProp, subtitleProp, 440);
 
     useEffect(() => {
-        if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENV !== "development") AuthMiddleware.signout();
-        CsrfMiddleware.clearToken();
+        if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENV !== "development") AuthService.signout();
+        CsrfService.clearToken();
     }, []);
 
     return <ErrorLayout code="440" title={title} subtitle={subtitle} linkTo="/auth" linkLabel="Sign in again" accentClass="text-(--accent-foreground)" bgClass="bg-gradient-to-br from-white via-orange-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#180a00] dark:to-[var(--bg-surface)]" requestId={requestId} illustration={<LoginTimeOutIllustration />} leftDecor={<TimeLeftDecor />} rightDecor={<TimeRightDecor />} />;
@@ -3248,8 +3248,8 @@ export function InvalidToken({ title: titleProp, subtitle: subtitleProp }: Error
     const { title, subtitle, requestId } = useErrorOverrides("Token corrupted.", "Your access token arrived in pieces. Someone's been tampering — or time ate it.", titleProp, subtitleProp, 498);
 
     useEffect(() => {
-        if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENV !== "development") AuthMiddleware.signout();
-        CsrfMiddleware.clearToken();
+        if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENV !== "development") AuthService.signout();
+        CsrfService.clearToken();
     }, []);
 
     return (

@@ -45,7 +45,7 @@
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "@/lib/navigation";
-import { AuthMiddleware } from "@/lib/auth/AuthMiddleware";
+import { AuthService } from "@/lib/auth/AuthService";
 import { HELP_CATEGORIES, ROLE_TIERS } from "@/features/support/help/help.data";
 import { buildVocabulary, expandSynonyms, findSuggestion, scoreArticle, tokenize } from "@/features/support/help/helpSearch";
 import { reportHelpMiss } from "@/features/support/help/helpTelemetry";
@@ -210,7 +210,7 @@ export function useHelpAssistant(): UseHelpAssistantResult {
     // catches the post-login role the moment the user lands on their first
     // authenticated route.
     //
-    // Cost (CWE-400 — no needless work): AuthMiddleware.isAuth() short-circuits
+    // Cost (CWE-400 — no needless work): AuthService.isAuth() short-circuits
     // to `false` with NO network request when there is no session hint in
     // localStorage (the /auth case), and otherwise serves from an in-memory
     // cache. So per-navigation resolution adds zero requests for logged-out
@@ -218,7 +218,7 @@ export function useHelpAssistant(): UseHelpAssistantResult {
     useEffect(() => {
         let cancelled = false;
         (async () => {
-            const u = await AuthMiddleware.isAuth();
+            const u = await AuthService.isAuth();
             if (!cancelled) {
                 setUserRole(u && u.role ? u.role : null);
                 setIsReady(true);

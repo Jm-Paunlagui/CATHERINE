@@ -1,11 +1,11 @@
 /**
  * auth.js — put a signed-in user in front of the component under test.
  *
- * Stubs the session THE WAY `AuthMiddleware.isAuth()` actually sees it, with
+ * Stubs the session THE WAY `AuthService.isAuth()` actually sees it, with
  * nothing internal to the middleware mocked:
  *
  *   1. `localStorage["user_session"] = "1"` — the non-PII hint
- *      `AuthMiddleware.authenticate()` writes after a real login. Without it,
+ *      `AuthService.authenticate()` writes after a real login. Without it,
  *      `isAuth()` fast-fails before any network call and the user is invisible
  *      however good the fixture is.
  *   2. `localStorage["user_display"]` — the traceability identity `HttpClient`
@@ -27,7 +27,7 @@
 
 import { http, HttpResponse } from "msw";
 
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import type { AuthUser, Role } from "@/types/auth";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
@@ -97,9 +97,9 @@ export function buildUser(role: Role = "USER", overrides: Partial<TestUser> = {}
 export function loginAs(role: Role = "USER", overrides: Partial<TestUser> = {}): TestUser {
     const user = buildUser(role, overrides);
 
-    AuthMiddleware.clearAuthCache();
+    AuthService.clearAuthCache();
     localStorage.setItem("user_session", "1");
-    AuthMiddleware.setLocalStorage("user_display", {
+    AuthService.setLocalStorage("user_display", {
         firstName: user.firstName,
         lastName: user.lastName,
         userId: user.userId,
@@ -115,5 +115,5 @@ export function loginAs(role: Role = "USER", overrides: Partial<TestUser> = {}):
  * @returns {void}
  */
 export function logoutUser(): void {
-    AuthMiddleware.signout();
+    AuthService.signout();
 }

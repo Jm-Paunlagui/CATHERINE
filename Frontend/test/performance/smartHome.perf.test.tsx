@@ -23,7 +23,7 @@ import { RETURN_TO_MAX_LENGTH } from "@/utils/returnTo";
 import { _resetServerStatusForTests } from "@/utils/serverStatus";
 import { resetErrorPagePayloadCache, stashErrorPagePayload } from "@/utils/storage";
 import { TooManyRequests } from "@/views/errors/ClientErrorResponses";
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import { loginAs } from "@test/helpers/auth";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
@@ -42,7 +42,7 @@ beforeEach(() => {
     // loginAs() leaves the session hint and the auth cache behind; every test starts signed out.
     localStorage.clear();
     sessionStorage.clear();
-    AuthMiddleware.clearAuthCache();
+    AuthService.clearAuthCache();
     resetErrorPagePayloadCache();
     _resetServerStatusForTests();
 });

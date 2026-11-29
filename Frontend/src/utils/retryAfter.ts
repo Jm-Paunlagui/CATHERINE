@@ -28,7 +28,7 @@ export function parseRetryAfterSeconds(raw: unknown, now: number = Date.now()): 
     return Math.max(0, (at - now) / 1000);
 }
 
-// ─── Load-shed retry (shared by HttpClient and CsrfMiddleware) ───────────────
+// ─── Load-shed retry (shared by HttpClient and CsrfService) ───────────────
 // A 429 whose envelope says `PoolOverloadedError` is the API's deliberate,
 // momentary DB-pool load-shed (Retry-After: 1). `RateLimitExceeded` is a
 // different 429 and is never retried by either caller.

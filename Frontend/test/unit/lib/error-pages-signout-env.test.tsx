@@ -6,8 +6,8 @@
 import { cleanup } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import AuthService from "@/lib/auth/AuthService";
+import csrfService from "@/lib/security/CsrfService";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { InvalidToken, LoginTimeOut } from "@/views/errors/ClientErrorResponses";
 
@@ -20,8 +20,8 @@ let signout: ReturnType<typeof vi.spyOn>;
 let clearToken: ReturnType<typeof vi.spyOn>;
 
 beforeEach(() => {
-    signout = vi.spyOn(AuthMiddleware, "signout").mockImplementation(() => {});
-    clearToken = vi.spyOn(csrfMiddleware, "clearToken");
+    signout = vi.spyOn(AuthService, "signout").mockImplementation(() => {});
+    clearToken = vi.spyOn(csrfService, "clearToken");
 });
 
 afterEach(() => {

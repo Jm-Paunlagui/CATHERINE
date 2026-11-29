@@ -2,7 +2,7 @@
  * appRouteTable.test.jsx — src/App.jsx's route table, rendered.
  *
  * WHAT IS REAL HERE
- *   The <Routes> tree, every <ProtectedRoute> wrapper, AuthMiddleware.isAuth()
+ *   The <Routes> tree, every <ProtectedRoute> wrapper, AuthService.isAuth()
  *   over MSW, Suspense, the per-pathname ErrorBoundary, and all chrome
  *   components (including the server-status banner/watch and ServerLockGuard).
  *
@@ -29,7 +29,7 @@ import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import AuthService from "@/lib/auth/AuthService";
 import type { Role } from "@/types/auth";
 import { loginAs } from "@test/helpers/auth";
 import { _resetServerStatusForTests } from "@/utils/serverStatus";
@@ -72,7 +72,7 @@ beforeEach(() => {
     // A previous test's loginAs() leaves the session hint behind; signed-out tests must start signed out.
     localStorage.clear();
     sessionStorage.clear();
-    AuthMiddleware.clearAuthCache();
+    AuthService.clearAuthCache();
     // Pin the layout preference; LayoutContext.loadLayout() reads this key and
     // otherwise falls back to "sidebar".
     localStorage.setItem("aumovio-layout", "top");

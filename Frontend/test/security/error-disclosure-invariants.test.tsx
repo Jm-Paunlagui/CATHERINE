@@ -41,7 +41,7 @@ import { afterEach, beforeEach, describe, expect, it, vi, type MockInstance } fr
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import { SESSION_ENDING_STATUSES, TAKEOVER_ROUTE_BY_STATUS } from "@/constants/httpStatus";
 import httpClient from "@/lib/http/HttpClient";
-import csrfMiddleware from "@/lib/security/CsrfMiddleware";
+import csrfService from "@/lib/security/CsrfService";
 import { fail, ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
@@ -144,21 +144,21 @@ describe("session repudiation invariant — 440/498 tear down the local credenti
         // Clear FIRST — the singleton persists `_isInitialized` across tests, so
         // without this `ensureTokenReady()` returns whatever token a prior test
         // left cached instead of fetching the distinctive "live-token" below.
-        csrfMiddleware.clearToken();
+        csrfService.clearToken();
         // Seed a real in-memory token so a later clear is observable.
         server.use(http.get(apiUrl("csrf/token"), () => HttpResponse.json({ success: true, token: "live-token", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString() })));
-        await csrfMiddleware.ensureTokenReady();
+        await csrfService.ensureTokenReady();
     });
 
     afterEach(() => {
         navigate.mockRestore();
         localStorage.clear();
-        csrfMiddleware.clearToken();
+        csrfService.clearToken();
         vi.restoreAllMocks();
     });
 
     it.each([...SESSION_ENDING_STATUSES])("status %i clears user_session AND the CSRF token, then takes over", async (status) => {
-        expect(csrfMiddleware.getToken()).toBe("live-token");
+        expect(csrfService.getToken()).toBe("live-token");
         const expectedRoute = TAKEOVER_ROUTE_BY_STATUS[status];
         expect(expectedRoute).toEqual(expect.any(String));
 
@@ -169,12 +169,12 @@ describe("session repudiation invariant — 440/498 tear down the local credenti
 
         // The repudiated credential is gone — no signed-in shell can render.
         expect(localStorage.getItem("user_session")).toBeNull();
-        expect(csrfMiddleware.getToken()).toBeNull();
+        expect(csrfService.getToken()).toBeNull();
         expect(navigate).toHaveBeenCalledWith(expectedRoute);
     });
 
     it("a business-rule 409 leaves the session and CSRF token intact and stays inline — no takeover, no teardown", async () => {
-        expect(csrfMiddleware.getToken()).toBe("live-token");
+        expect(csrfService.getToken()).toBe("live-token");
 
         server.use(http.get(apiUrl("probe/conflict"), () => HttpResponse.json(fail("Already exists.", 409, { type: "ConflictError" }), { status: 409 })));
 
@@ -182,7 +182,7 @@ describe("session repudiation invariant — 440/498 tear down the local credenti
 
         // A recoverable business outcome must not destroy the session.
         expect(localStorage.getItem("user_session")).toBe("1");
-        expect(csrfMiddleware.getToken()).toBe("live-token");
+        expect(csrfService.getToken()).toBe("live-token");
         expect(navigate).not.toHaveBeenCalled();
     });
 });
