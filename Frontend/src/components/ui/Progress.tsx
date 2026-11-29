@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Progress — Linear or circular progress indicator.
  *
@@ -38,7 +37,22 @@ const HEIGHTS = { xs: "h-1", sm: "h-1.5", md: "h-2.5", lg: "h-4" };
  * now publish the clamped value, and aria-valuemin is stated explicitly rather
  * than left to the implicit default.
  */
-export function Progress({ value = 0, max = 100, variant = "primary", size = "md", label = false, animated = false, circular = false, radius = 36 }) {
+export interface ProgressProps {
+    /** Current value (0..max). */
+    value?: number;
+    max?: number;
+    variant?: keyof typeof COLORS;
+    size?: keyof typeof HEIGHTS;
+    /** Show the percentage label (linear only). */
+    label?: boolean;
+    /** Striped animation (linear only). */
+    animated?: boolean;
+    circular?: boolean;
+    /** Ring radius for circular variant. */
+    radius?: number;
+}
+
+export function Progress({ value = 0, max = 100, variant = "primary", size = "md", label = false, animated = false, circular = false, radius = 36 }: ProgressProps) {
     const pct = Math.min(100, Math.max(0, (value / max) * 100));
 
     if (circular) {

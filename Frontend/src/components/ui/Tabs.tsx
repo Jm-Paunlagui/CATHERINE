@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Tabs — Tabbed content navigation.
  *
@@ -12,7 +11,8 @@
  *   size       — 'sm'|'md'|'lg'
  *   fullWidth  — boolean
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 const SZ = {
@@ -21,8 +21,32 @@ const SZ = {
     lg: "px-5 py-3 text-base",
 };
 
-export function Tabs({ tabs = [], defaultTab, activeTab: controlledTab, variant = "underline", size = "md", fullWidth = false, onChange }) {
-    const [internalActive, setInternalActive] = useState(defaultTab ?? tabs[0]?.id);
+export type TabId = string | number;
+
+export interface TabItem {
+    id: TabId;
+    label?: ReactNode;
+    icon?: IconComponent;
+    badge?: ReactNode;
+    disabled?: boolean;
+    content?: ReactNode;
+}
+
+export interface TabsProps {
+    tabs?: TabItem[];
+    /** Uncontrolled initial tab id. */
+    defaultTab?: TabId;
+    /** Controlled active tab id; pair with onChange. */
+    activeTab?: TabId | null;
+    variant?: "underline" | "pill" | "boxed" | "vertical";
+    size?: keyof typeof SZ;
+    fullWidth?: boolean;
+    /** Method syntax: bivariant, so handlers narrowed to `string` still type-check. */
+    onChange?(id: TabId): void;
+}
+
+export function Tabs({ tabs = [], defaultTab, activeTab: controlledTab, variant = "underline", size = "md", fullWidth = false, onChange }: TabsProps) {
+    const [internalActive, setInternalActive] = useState<TabId | undefined>(defaultTab ?? tabs[0]?.id);
     // Controlled when an activeTab id is supplied; otherwise self-managed.
     const isControlled = controlledTab != null;
     const active = isControlled ? controlledTab : internalActive;
@@ -36,7 +60,7 @@ export function Tabs({ tabs = [], defaultTab, activeTab: controlledTab, variant 
         vertical: "flex flex-col gap-1 border-r border-grey-200 dark:border-grey-700 pr-2",
     };
 
-    const TAB_STYLES = {
+    const TAB_STYLES: Record<NonNullable<TabsProps["variant"]>, (a: boolean) => string> = {
         underline: (a) => `border-b-2 ${TRANSITION_COLORS} font-aumovio-bold
             ${a ? "border-(--accent) text-(--accent-foreground)" : "border-transparent text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:border-(--accent)/30"}`,
         pill: (a) => `rounded-lg ${TRANSITION_COLORS} font-aumovio-bold

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Logo — Theme-aware Aumovio logo component.
  *
@@ -17,6 +16,7 @@
  *   alt       — alt text
  */
 import { useTheme } from "@/contexts/theme/useTheme";
+import { assetSrc } from "@/components/ui/assetSrc";
 
 import logoLight from "@/assets/aumovio/AUMOVIO_Logo_orange_black_RGB.png";
 import logoDark from "@/assets/aumovio/AUMOVIO_Logo_orange_white_RGB.png";
@@ -24,19 +24,27 @@ import logoWhite from "@/assets/aumovio/Aumovio_Logo_white_white_RGB.png";
 
 const VARIANTS = { light: logoLight, dark: logoDark, white: logoWhite };
 
-export default function Logo({ variant = "auto", className = "h-8 w-auto", alt = "Aumovio" }) {
+export interface LogoProps {
+    /** auto = follows theme; light/dark/white fixed; chrome = zone-adaptive (renders both marks, CSS picks). */
+    variant?: "auto" | "light" | "dark" | "white" | "chrome";
+    /** Sizing & layout classes (default "h-8 w-auto"). */
+    className?: string;
+    alt?: string;
+}
+
+export default function Logo({ variant = "auto", className = "h-8 w-auto", alt = "Aumovio" }: LogoProps) {
     const { isDark } = useTheme();
 
     if (variant === "chrome") {
         return (
             <>
-                <img src={logoWhite} alt={alt} className={`logo-on-chrome-dark ${className}`} />
-                <img src={logoLight} alt={alt} className={`logo-on-chrome-light ${className}`} />
+                <img src={assetSrc(logoWhite)} alt={alt} className={`logo-on-chrome-dark ${className}`} />
+                <img src={assetSrc(logoLight)} alt={alt} className={`logo-on-chrome-light ${className}`} />
             </>
         );
     }
 
     const src = variant === "auto" ? (isDark ? logoDark : logoLight) : (VARIANTS[variant] ?? logoLight);
 
-    return <img src={src} alt={alt} className={className} />;
+    return <img src={assetSrc(src)} alt={alt} className={className} />;
 }

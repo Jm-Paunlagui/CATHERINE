@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Link — Styled anchor / NavLink.
  *
@@ -8,6 +7,7 @@
  *   icon     — boolean (external link icon)
  */
 
+import type { ReactNode } from "react";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/16/solid";
 import { NavLink } from "@/lib/navigation";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
@@ -25,7 +25,18 @@ const UL = {
     none: "no-underline",
 };
 
-export function Link({ href = "#", external = false, variant = "default", underline = "hover", icon = false, children }) {
+export interface LinkProps {
+    href?: string;
+    /** Open in a new tab as a plain <a>. */
+    external?: boolean;
+    variant?: keyof typeof V;
+    underline?: keyof typeof UL;
+    /** Show the external-link icon (external only). */
+    icon?: boolean;
+    children?: ReactNode;
+}
+
+export function Link({ href = "#", external = false, variant = "default", underline = "hover", icon = false, children }: LinkProps) {
     const cls = `inline-flex items-center gap-1 font-aumovio ${TRANSITION_COLORS}
     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-orange-400/50 rounded
     ${V[variant] ?? V.default} ${UL[underline] ?? UL.hover}`;

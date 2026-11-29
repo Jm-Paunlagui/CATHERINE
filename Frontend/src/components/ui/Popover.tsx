@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Popover — Rich floating panel anchored to a trigger.
  *
@@ -16,7 +15,7 @@
  * closes on blur so keyboard users reach the content.
  */
 
-import { cloneElement, isValidElement, useEffect, useId, useRef, useState } from "react";
+import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type FocusEvent, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
 import { ANIMATE_SCALE_IN } from "@/assets/styles/pre-set-styles";
 
 const PLACEMENT = {
@@ -28,16 +27,25 @@ const PLACEMENT = {
 
 const WIDTHS = { sm: "w-48", md: "w-64", lg: "w-80" };
 
-export function Popover({ trigger, content, title, placement = "bottom", width = "md", triggerOn = "click" }) {
+export interface PopoverProps {
+    trigger?: ReactNode;
+    content?: ReactNode;
+    title?: ReactNode;
+    placement?: keyof typeof PLACEMENT;
+    width?: keyof typeof WIDTHS;
+    triggerOn?: "click" | "hover";
+}
+
+export function Popover({ trigger, content, title, placement = "bottom", width = "md", triggerOn = "click" }: PopoverProps) {
     const [open, setOpen] = useState(false);
-    const ref = useRef(null);
+    const ref = useRef<HTMLDivElement>(null);
     const id = useId();
     const titleId = `${id}-title`;
 
     useEffect(() => {
         if (triggerOn !== "click") return;
-        const h = (e) => {
-            if (!ref.current?.contains(e.target)) setOpen(false);
+        const h = (e: MouseEvent) => {
+            if (!ref.current?.contains(e.target as Node)) setOpen(false);
         };
         document.addEventListener("mousedown", h);
         return () => document.removeEventListener("mousedown", h);
@@ -46,32 +54,33 @@ export function Popover({ trigger, content, title, placement = "bottom", width =
     // Escape closes and hands focus back to the anchor.
     useEffect(() => {
         if (!open) return;
-        const onKey = (e) => {
+        const onKey = (e: KeyboardEvent) => {
             if (e.key !== "Escape") return;
             setOpen(false);
             // Return focus to the trigger element itself; fall back to the wrapper.
-            const target = ref.current?.querySelector("button, a[href], input, select, textarea, [role='button'], [tabindex]:not([tabindex='-1'])");
+            const target = ref.current?.querySelector<HTMLElement>("button, a[href], input, select, textarea, [role='button'], [tabindex]:not([tabindex='-1'])");
             (target ?? ref.current)?.focus();
         };
         document.addEventListener("keydown", onKey);
         return () => document.removeEventListener("keydown", onKey);
     }, [open]);
 
-    const handlers =
+    const handlers: HTMLAttributes<HTMLDivElement> =
         triggerOn === "hover"
             ? {
                   onMouseEnter: () => setOpen(true),
                   onMouseLeave: () => setOpen(false),
                   onFocus: () => setOpen(true),
-                  onBlur: (e) => {
-                      if (!ref.current?.contains(e.relatedTarget)) setOpen(false);
+                  onBlur: (e: FocusEvent<HTMLDivElement>) => {
+                      if (!ref.current?.contains(e.relatedTarget as Node | null)) setOpen(false);
                   },
               }
             : { onClick: () => setOpen((o) => !o) };
 
     // ARIA state belongs on the interactive trigger element, not the wrapper div.
-    const interactive = isValidElement(trigger) && (["button", "a", "input"].includes(trigger.type) || trigger.props?.role === "button");
-    const anchor = interactive ? cloneElement(trigger, { "aria-haspopup": "dialog", "aria-expanded": open, "aria-controls": open ? id : undefined }) : trigger;
+    const triggerEl = isValidElement<{ role?: string }>(trigger) ? trigger : null;
+    const interactive = triggerEl !== null && ((typeof triggerEl.type === "string" && ["button", "a", "input"].includes(triggerEl.type)) || triggerEl.props?.role === "button");
+    const anchor = interactive ? cloneElement(triggerEl as ReactElement<Record<string, unknown>>, { "aria-haspopup": "dialog", "aria-expanded": open, "aria-controls": open ? id : undefined }) : trigger;
 
     return (
         <div ref={ref} tabIndex={-1} className="relative inline-block font-aumovio outline-none" {...handlers}>

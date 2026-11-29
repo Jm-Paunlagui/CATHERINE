@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * NumberInput — Incrementable/decrementable numeric field.
  *
@@ -9,11 +8,25 @@
  * `useId()` fallback so the <label htmlFor> / <input id> pair is always wired
  * up even when a call site passes neither `id` nor `name`.
  */
-import { useId } from "react";
+import { useId, type ChangeEvent, type ReactNode } from "react";
 import { MinusIcon, PlusIcon } from "@heroicons/react/24/outline";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_WITHIN, FIELD_FOCUS_WITHIN_ERROR } from "@/assets/styles/pre-set-styles";
 
-export function NumberInput({ value = 0, onChange, min = -Infinity, max = Infinity, step = 1, label, error, disabled = false, size = "md", id, name }) {
+export interface NumberInputProps {
+    value?: number;
+    onChange?: (value: number) => void;
+    min?: number;
+    max?: number;
+    step?: number;
+    label?: ReactNode;
+    error?: ReactNode;
+    disabled?: boolean;
+    size?: "sm" | "md" | "lg";
+    id?: string;
+    name?: string;
+}
+
+export function NumberInput({ value = 0, onChange, min = -Infinity, max = Infinity, step = 1, label, error, disabled = false, size = "md", id, name }: NumberInputProps) {
     const autoId = useId();
     const inputId = id ?? name ?? autoId;
     const dec = () => {
@@ -24,13 +37,13 @@ export function NumberInput({ value = 0, onChange, min = -Infinity, max = Infini
         const n = Number(value) + step;
         if (n <= max) onChange?.(n);
     };
-    const handle = (e) => {
+    const handle = (e: ChangeEvent<HTMLInputElement>) => {
         const n = parseFloat(e.target.value);
         if (!isNaN(n)) onChange?.(Math.min(max, Math.max(min, n)));
     };
 
-    const SZ = { sm: "h-7 text-xs", md: "h-9 text-sm", lg: "h-11 text-base" };
-    const BTN = { sm: "w-7", md: "w-9", lg: "w-11" };
+    const SZ: Record<string, string> = { sm: "h-7 text-xs", md: "h-9 text-sm", lg: "h-11 text-base" };
+    const BTN: Record<string, string> = { sm: "w-7", md: "w-9", lg: "w-11" };
 
     return (
         <div className="font-aumovio">

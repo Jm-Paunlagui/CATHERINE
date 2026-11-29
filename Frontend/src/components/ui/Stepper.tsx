@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Stepper — Multi-step wizard progress indicator.
  *
@@ -10,9 +9,26 @@
  */
 
 import { CheckIcon } from "@heroicons/react/24/outline";
+import type { ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { ANIMATE_ENTER_UP, staggerDelay, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-export function Stepper({ steps = [], current = 0, variant = "numbered", orientation = "horizontal" }) {
+export interface StepperStep {
+    id?: string | number;
+    label: ReactNode;
+    description?: ReactNode;
+    icon?: IconComponent;
+}
+
+export interface StepperProps {
+    steps?: StepperStep[];
+    /** Current step index (0-based). */
+    current?: number;
+    variant?: "default" | "numbered" | "icon";
+    orientation?: "horizontal" | "vertical";
+}
+
+export function Stepper({ steps = [], current = 0, variant = "numbered", orientation = "horizontal" }: StepperProps) {
     const isV = orientation === "vertical";
 
     return (

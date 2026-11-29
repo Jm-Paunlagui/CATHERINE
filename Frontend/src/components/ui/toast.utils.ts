@@ -1,8 +1,20 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 import { createElement } from "react";
-import { toast as t } from "react-toastify";
+import { toast as t, type ToastContent, type ToastOptions, type ToastPromiseParams, type Id } from "react-toastify";
 import { copyToClipboard } from "@/utils/clipboard";
-import { getStatusSeverity, getStatusTitle } from "@/constants/httpStatus";
+import { getStatusSeverity, getStatusTitle, type StatusSeverity } from "@/constants/httpStatus";
+import { apiErrorOf, httpStatusOf, type ApiErrorDetail } from "@/types/api";
+
+/** Standardised error shape consumed by `<ApiErrorAlert>`. */
+export interface ExtractedApiError {
+    title: string | null;
+    code: number | null;
+    message: string;
+    requestId: string | null;
+    type: string | null;
+    details: ApiErrorDetail[] | null;
+    hint: string | null;
+    severity: StatusSeverity;
+}
 
 /**
  * Extract a standardised error shape from an Axios error for `<ApiErrorAlert>`.
@@ -19,19 +31,19 @@ import { getStatusSeverity, getStatusTitle } from "@/constants/httpStatus";
  * `response === undefined`, and an alert with a blank heading reads as a bug
  * in the app rather than a failure to reach it.
  *
- * @param {Error & { response?: object, requestId?: string }} err
- * @param {string} [fallbackMsg="An unexpected error occurred."]
- * @returns {{ title: string|null, code: number|null, message: string, requestId: string|null, type: string|null, details: Array<{field:string,issue:string}>|null, hint: string|null, severity: "info"|"warning"|"danger" }}
+ * @param err - the caught value (typically an Axios error, optionally carrying `requestId`)
+ * @param fallbackMsg - message used when the server sent none
  */
-export function extractApiError(err, fallbackMsg = "An unexpected error occurred.") {
-    const data = err?.response?.data;
+export function extractApiError(err: unknown, fallbackMsg = "An unexpected error occurred."): ExtractedApiError {
+    const data = apiErrorOf(err);
     const errBody = data?.error;
-    const code = data?.code ?? err?.response?.status ?? null;
+    const code = data?.code ?? httpStatusOf(err) ?? null;
+    const errRequestId = typeof err === "object" && err !== null ? (err as { requestId?: string }).requestId : undefined;
     return {
         title: data?.title ?? (code == null ? null : getStatusTitle(code)),
         code,
         message: data?.message ?? fallbackMsg,
-        requestId: err?.requestId ?? data?.requestId ?? null,
+        requestId: errRequestId ?? data?.requestId ?? null,
         type: errBody?.type ?? null,
         details: Array.isArray(errBody?.details) ? errBody.details : null,
         hint: errBody?.hint ?? null,
@@ -39,12 +51,8 @@ export function extractApiError(err, fallbackMsg = "An unexpected error occurred
     };
 }
 
-/**
- * Render an API error toast with the server message and a copyable Request ID.
- * @param {string} message
- * @param {string|null} requestId
- */
-function ApiErrorContent({ message, requestId }) {
+/** Render an API error toast with the server message and a copyable Request ID. */
+function ApiErrorContent({ message, requestId }: { message: string; requestId: string | null }) {
     const handleCopy = () => {
         if (requestId) copyToClipboard(requestId);
     };
@@ -67,13 +75,13 @@ function ApiErrorContent({ message, requestId }) {
 }
 
 export const toast = {
-    success: (msg, opts) => t.success(msg, opts),
-    error: (msg, opts) => t.error(msg, opts),
-    warning: (msg, opts) => t.warning(msg, opts),
-    info: (msg, opts) => t.info(msg, opts),
-    loading: (msg, opts) => t.loading(msg, opts),
-    dismiss: (id) => t.dismiss(id),
-    promise: (promise, { loading, success, error }, opts) => t.promise(promise, { pending: loading, success, error }, opts),
+    success: (msg: ToastContent, opts?: ToastOptions) => t.success(msg, opts),
+    error: (msg: ToastContent, opts?: ToastOptions) => t.error(msg, opts),
+    warning: (msg: ToastContent, opts?: ToastOptions) => t.warning(msg, opts),
+    info: (msg: ToastContent, opts?: ToastOptions) => t.info(msg, opts),
+    loading: (msg: ToastContent, opts?: ToastOptions) => t.loading(msg, opts),
+    dismiss: (id?: Id) => t.dismiss(id),
+    promise: <T>(promise: Promise<T> | (() => Promise<T>), { loading, success, error }: { loading?: ToastPromiseParams<T>["pending"]; success?: ToastPromiseParams<T>["success"]; error?: ToastPromiseParams<T>["error"] }, opts?: ToastOptions<T>) => t.promise(promise, { pending: loading, success, error }, opts),
 
     /**
      * Display an API error toast with the server message and Request ID.
@@ -83,11 +91,11 @@ export const toast = {
      * pattern. This method is retained only for edge cases where no inline error area
      * exists (e.g., a fire-and-forget background job with no UI surface).
      *
-     * @param {Error & { response?: object, requestId?: string }} err
-     * @param {string} [fallbackMsg="An unexpected error occurred."]
-     * @param {object} [opts]
+     * @param err - the caught value
+     * @param fallbackMsg - message used when the server sent none
+     * @param opts - react-toastify options
      */
-    apiError: (err, fallbackMsg = "An unexpected error occurred.", opts) => {
+    apiError: (err: unknown, fallbackMsg = "An unexpected error occurred.", opts?: ToastOptions) => {
         const { message, requestId } = extractApiError(err, fallbackMsg);
         return t.error(createElement(ApiErrorContent, { message, requestId }), { autoClose: 8000, ...opts });
     },

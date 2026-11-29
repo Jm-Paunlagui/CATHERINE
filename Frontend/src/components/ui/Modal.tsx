@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Modal — Accessible dialog overlay.
  *
@@ -45,7 +44,7 @@
  * will-change applied (common with animation classes).
  */
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { useEffect, useId, useRef } from "react";
+import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ANIMATE_FADE_IN, ANIMATE_SCALE_IN, FOCUS_RING, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
@@ -58,9 +57,9 @@ const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([typ
  * @param {Element|null|undefined} el
  * @returns {HTMLElement|null}
  */
-function usableFocusTarget(el) {
+function usableFocusTarget(el: Element | null | undefined): HTMLElement | null {
     if (!el || !el.isConnected || el === document.body) return null;
-    if (!el.closest("[inert]")) return el;
+    if (!el.closest("[inert]")) return el as HTMLElement;
     for (let node = el.parentElement; node && node !== document.body; node = node.parentElement) {
         if (node.matches(FOCUSABLE) && !node.closest("[inert]")) return node;
     }
@@ -84,9 +83,33 @@ const VARIANTS = {
     warning: "border-t-4 border-warn-400",
 };
 
-export function Modal({ open, onClose, title, size = "md", variant = "default", footer, bodyClassName = "", ariaLabel, titleIcon, headerAside, headerVariant = "default", bodyVariant = "default", initialFocusRef, returnFocusRef, children }) {
+export interface ModalProps {
+    open: boolean;
+    onClose?: () => void;
+    title?: ReactNode;
+    /** Accessible name for title-less modals; ignored when `title` is set. */
+    ariaLabel?: string;
+    size?: keyof typeof SIZES;
+    variant?: keyof typeof VARIANTS;
+    footer?: ReactNode;
+    /** Extra classes for the scrollable body. */
+    bodyClassName?: string;
+    /** Decorative node rendered (aria-hidden) before the title. */
+    titleIcon?: ReactNode;
+    /** Node placed between the title and the close button. */
+    headerAside?: ReactNode;
+    headerVariant?: "default" | "section";
+    bodyVariant?: "default" | "flush";
+    /** Element focused on open (default: the dialog panel). */
+    initialFocusRef?: RefObject<HTMLElement | null>;
+    /** Element focused on close (default: the element focused when the modal opened). */
+    returnFocusRef?: RefObject<HTMLElement | null>;
+    children?: ReactNode;
+}
+
+export function Modal({ open, onClose, title, size = "md", variant = "default", footer, bodyClassName = "", ariaLabel, titleIcon, headerAside, headerVariant = "default", bodyVariant = "default", initialFocusRef, returnFocusRef, children }: ModalProps) {
     const titleId = useId();
-    const panelRef = useRef(null);
+    const panelRef = useRef<HTMLDivElement>(null);
 
     // Focus management — separate effect keyed on [open, refs] ONLY (not onClose),
     // so an inline onClose from the caller never re-runs it and yanks focus.
@@ -95,7 +118,7 @@ export function Modal({ open, onClose, title, size = "md", variant = "default", 
         const panel = panelRef.current;
         if (!panel) return;
         const active = document.activeElement;
-        const opener = panel.contains(active) ? null : active;
+        const opener = panel.contains(active) ? null : (active as HTMLElement | null);
         if (!panel.contains(active)) {
             (initialFocusRef?.current ?? panel).focus({ preventScroll: true });
         }
@@ -109,18 +132,18 @@ export function Modal({ open, onClose, title, size = "md", variant = "default", 
     }, [open, initialFocusRef, returnFocusRef]);
 
     /** Tab trap. Ignores events from portalled descendants (e.g. a nested Modal). */
-    const handleTrapKeyDown = (e) => {
+    const handleTrapKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
         if (e.key !== "Tab") return;
         const panel = panelRef.current;
-        if (!panel || !panel.contains(e.target)) return;
-        const items = Array.from(panel.querySelectorAll(FOCUSABLE)).filter((el) => !el.closest("[inert],[hidden]") && el.getClientRects().length > 0);
-        if (items.length === 0) {
+        if (!panel || !panel.contains(e.target as Node)) return;
+        const items = Array.from(panel.querySelectorAll<HTMLElement>(FOCUSABLE)).filter((el) => !el.closest("[inert],[hidden]") && el.getClientRects().length > 0);
+        const first = items[0];
+        const last = items[items.length - 1];
+        if (!first || !last) {
             e.preventDefault();
             panel.focus();
             return;
         }
-        const first = items[0];
-        const last = items[items.length - 1];
         const active = document.activeElement;
         if (e.shiftKey && (active === first || active === panel)) {
             e.preventDefault();
@@ -134,7 +157,7 @@ export function Modal({ open, onClose, title, size = "md", variant = "default", 
     useEffect(() => {
         if (!open) return;
 
-        const h = (e) => {
+        const h = (e: KeyboardEvent) => {
             if (e.key === "Escape") onClose?.();
         };
         document.addEventListener("keydown", h);

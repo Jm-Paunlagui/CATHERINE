@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ButtonGroup — Attached row of buttons.
  *
@@ -10,6 +9,8 @@
  *   size      — 'xs' | 'sm' | 'md' | 'lg'
  *   orientation — 'horizontal' | 'vertical'
  */
+import type { ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 const SZ = {
     xs: "px-2 py-1 text-[10px]",
@@ -23,12 +24,32 @@ const SZ = {
 // doesn't overpower the shrunken label text. Every other size keeps the
 // ORIGINAL hardcoded `w-4 h-4` exactly as before this change (falls through
 // to DEFAULT_ICON_SZ below) — additive, no existing caller shifts.
-const ICON_SZ = {
+const ICON_SZ: Record<string, string> = {
     xs: "w-3 h-3",
 };
 const DEFAULT_ICON_SZ = "w-4 h-4";
 
-export function ButtonGroup({ items = [], active, onChange, variant = "primary", size = "md", orientation = "horizontal" }) {
+export type ButtonGroupId = string | number;
+
+export interface ButtonGroupItem {
+    id: ButtonGroupId;
+    label: ReactNode;
+    icon?: IconComponent;
+    disabled?: boolean;
+}
+
+export interface ButtonGroupProps {
+    items?: ButtonGroupItem[];
+    /** Id of the active item. */
+    active?: ButtonGroupId;
+    /** Method syntax: bivariant, so handlers narrowed to `string` still type-check. */
+    onChange?(id: ButtonGroupId): void;
+    variant?: "primary" | "ghost";
+    size?: keyof typeof SZ;
+    orientation?: "horizontal" | "vertical";
+}
+
+export function ButtonGroup({ items = [], active, onChange, variant = "primary", size = "md", orientation = "horizontal" }: ButtonGroupProps) {
     const isH = orientation === "horizontal";
     const isGhost = variant === "ghost";
 

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview QRCode — soft-edged ("modern") QR renderer with a centre logo.
  *
@@ -28,11 +27,16 @@
  */
 
 import { ArrowDownTrayIcon } from "@heroicons/react/24/outline";
-import { useEffect, useMemo, useRef } from "react";
+import type { StaticImageData } from "next/image";
+import { useEffect, useMemo, useRef, type Ref } from "react";
 
 import appMark from "@/assets/img/android-chrome-192x192.png";
 import Button from "@/components/ui/Button";
-import { buildQrModel } from "@/components/ui/qr/qrGeometry";
+import { assetSrc } from "@/components/ui/assetSrc";
+import { buildQrModel, type QrErrorLevel, type QrModel } from "@/components/ui/qr/qrGeometry";
+
+/** Centre-logo source: a URL string or a bundler image import (`null` disables the logo). */
+export type QrLogo = string | StaticImageData | null;
 
 /** Default centre mark. Pass `logo={null}` to render a bare code. */
 const QR_DEFAULT_LOGO = appMark;
@@ -42,16 +46,17 @@ const QR_DEFAULT_LOGO = appMark;
  * export may capture the canvas moments after mount. Decode once per URL and
  * hand every canvas the same cached HTMLImageElement.
  */
-const _imageCache = new Map();
+const _imageCache = new Map<string, Promise<HTMLImageElement>>();
 
 /**
  * Decodes an image URL once and caches the promise.
  * @param {string} src
  * @returns {Promise<HTMLImageElement>}
  */
-function loadImage(src) {
-    if (_imageCache.has(src)) return _imageCache.get(src);
-    const p = new Promise((resolve, reject) => {
+function loadImage(src: string): Promise<HTMLImageElement> {
+    const cached = _imageCache.get(src);
+    if (cached) return cached;
+    const p = new Promise<HTMLImageElement>((resolve, reject) => {
         const img = new Image();
         img.crossOrigin = "anonymous";
         img.onload = () => resolve(img);
@@ -66,11 +71,10 @@ function loadImage(src) {
  * Builds the geometry, swallowing encode failures so a bad token degrades to an
  * empty box instead of taking the view down with it.
  *
- * @param {string} value
- * @param {object} opts
- * @returns {import('@/components/ui/qr/qrGeometry').QrModel|null}
+ * @param value
+ * @param opts
  */
-function useQrModel(value, opts) {
+function useQrModel(value: string, opts: { level?: QrErrorLevel; margin?: number; smoothness?: number; logo?: QrLogo; logoScale?: number }): QrModel | null {
     const { level, margin, smoothness, logo, logoScale } = opts;
     return useMemo(() => {
         try {
@@ -83,8 +87,39 @@ function useQrModel(value, opts) {
 
 /* ── SVG renderer ─────────────────────────────────────────────────────────── */
 
+export interface QRCodeProps {
+    /** Text/token to encode. */
+    value?: string;
+    /** Rendered edge length in px. */
+    size?: number;
+    /** EC level; forced to "H" when a logo is drawn. */
+    level?: QrErrorLevel;
+    /** Quiet-zone and logo-plate fill. */
+    bgColor?: string;
+    /** Module fill. */
+    fgColor?: string;
+    /** Finder-pattern fill; defaults to `fgColor`. */
+    eyeColor?: string;
+    /** Centre logo; `null` disables it. */
+    logo?: QrLogo;
+    /** Legacy px logo size; converted to a scale. */
+    logoSize?: number;
+    /** Logo edge as a fraction of the code edge. */
+    logoScale?: number;
+    /** Quiet zone in modules. */
+    margin?: number;
+    /** Corner radius as a fraction of a module. */
+    smoothness?: number;
+    /** Render a "Download SVG" button. */
+    downloadable?: boolean;
+    /** Caption above the code. */
+    title?: string;
+    /** Extra classes on the SVG's frame. */
+    className?: string;
+}
+
 /**
- * QRCode — renders `value` as a rounded-module SVG QR code.
+ * QRCode — renders `value` as a rounded-module SVG QR code. See {@link QRCodeProps}.
  *
  * @param {object} props
  * @param {string} props.value - Text/token to encode.
@@ -118,8 +153,9 @@ export function QRCode({
     downloadable = false,
     title,
     className = "",
-}) {
-    const ref = useRef(null);
+}: QRCodeProps) {
+    const ref = useRef<HTMLDivElement>(null);
+    const logoUrl = logo ? assetSrc(logo) : null;
     // Legacy prop bridge: callers used to pass an absolute px logo size.
     const effScale = logoSize ? Math.max(0.1, Math.min(0.32, logoSize / size)) : logoScale;
     const model = useQrModel(value, { level, margin, smoothness, logo, logoScale: effScale });
@@ -132,15 +168,15 @@ export function QRCode({
     const download = async () => {
         const svg = ref.current?.querySelector("svg");
         if (!svg) return;
-        const clone = svg.cloneNode(true);
+        const clone = svg.cloneNode(true) as SVGSVGElement;
         const img = clone.querySelector("image");
-        if (img && logo) {
+        if (img && logoUrl) {
             try {
-                const res = await fetch(logo);
+                const res = await fetch(logoUrl);
                 const blob = await res.blob();
-                const dataUrl = await new Promise((resolve) => {
+                const dataUrl = await new Promise<string>((resolve) => {
                     const reader = new FileReader();
-                    reader.onloadend = () => resolve(reader.result);
+                    reader.onloadend = () => resolve(reader.result as string);
                     reader.readAsDataURL(blob);
                 });
                 img.setAttribute("href", dataUrl);
@@ -172,7 +208,7 @@ export function QRCode({
                         {model.plate && (
                             <>
                                 <rect x={model.plate.x} y={model.plate.y} width={model.plate.size} height={model.plate.size} rx={model.plate.rx} fill={bgColor} />
-                                <image href={logo} x={model.plate.logoX} y={model.plate.logoY} width={model.plate.logoSize} height={model.plate.logoSize} preserveAspectRatio="xMidYMid meet" />
+                                <image href={logoUrl ?? undefined} x={model.plate.logoX} y={model.plate.logoY} width={model.plate.logoSize} height={model.plate.logoSize} preserveAspectRatio="xMidYMid meet" />
                             </>
                         )}
                     </svg>
@@ -192,6 +228,32 @@ export function QRCode({
 }
 
 /* ── Canvas renderer ──────────────────────────────────────────────────────── */
+
+export interface QrCanvasProps {
+    value?: string;
+    /** CSS edge length in px. */
+    size?: number;
+    level?: QrErrorLevel;
+    bgColor?: string;
+    fgColor?: string;
+    /** Centre logo; `null` disables it. */
+    logo?: QrLogo;
+    logoScale?: number;
+    margin?: number;
+    smoothness?: number;
+    className?: string;
+    /** Receives the canvas element. */
+    ref?: Ref<HTMLCanvasElement>;
+}
+
+/** 2D context, or null where unsupported (jsdom logs a noisy "not implemented" for getContext). */
+function getContext2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D | null {
+    try {
+        return typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
+    } catch {
+        return null;
+    }
+}
 
 /**
  * QrCanvas — same code, drawn into a `<canvas>` so callers can capture it with
@@ -215,21 +277,17 @@ export function QRCode({
  * @param {React.Ref<HTMLCanvasElement>} [props.ref] - Receives the canvas element.
  * @returns {JSX.Element}
  */
-export function QrCanvas({ value = "", size = 200, level = "M", bgColor = "#FFFFFF", fgColor = "#000000", logo = QR_DEFAULT_LOGO, logoScale = 0.24, margin = 2, smoothness = 0.5, className = "", ref }) {
-    const innerRef = useRef(null);
+export function QrCanvas({ value = "", size = 200, level = "M", bgColor = "#FFFFFF", fgColor = "#000000", logo = QR_DEFAULT_LOGO, logoScale = 0.24, margin = 2, smoothness = 0.5, className = "", ref }: QrCanvasProps) {
+    const innerRef = useRef<HTMLCanvasElement | null>(null);
     const model = useQrModel(value, { level, margin, smoothness, logo, logoScale });
+    const logoUrl = logo ? assetSrc(logo) : null;
 
     useEffect(() => {
         const canvas = innerRef.current;
         if (!canvas || !model) return;
         // jsdom implements neither a 2D context nor Path2D (and logs a noisy
         // "not implemented" for getContext) — bail out quietly instead.
-        let ctx = null;
-        try {
-            ctx = typeof canvas.getContext === "function" ? canvas.getContext("2d") : null;
-        } catch {
-            ctx = null;
-        }
+        const ctx = getContext2d(canvas);
         if (!ctx || typeof Path2D === "undefined") return;
 
         const dpr = typeof window !== "undefined" && window.devicePixelRatio ? window.devicePixelRatio : 1;
@@ -241,7 +299,7 @@ export function QrCanvas({ value = "", size = 200, level = "M", bgColor = "#FFFF
 
         let cancelled = false;
 
-        const paint = (logoImg) => {
+        const paint = (logoImg: HTMLImageElement | null) => {
             const scale = px / model.total;
             ctx.setTransform(1, 0, 0, 1, 0, 0);
             ctx.clearRect(0, 0, px, px);
@@ -275,8 +333,8 @@ export function QrCanvas({ value = "", size = 200, level = "M", bgColor = "#FFFF
         // Paint immediately so a capture that races the logo decode still gets a
         // valid (logo-less) code, then repaint once the mark is available.
         paint(null);
-        if (model.plate && logo) {
-            loadImage(logo)
+        if (model.plate && logoUrl) {
+            loadImage(logoUrl)
                 .then((img) => {
                     if (!cancelled) paint(img);
                 })
@@ -288,9 +346,9 @@ export function QrCanvas({ value = "", size = 200, level = "M", bgColor = "#FFFF
         return () => {
             cancelled = true;
         };
-    }, [model, size, bgColor, fgColor, logo]);
+    }, [model, size, bgColor, fgColor, logoUrl]);
 
-    const setRefs = (node) => {
+    const setRefs = (node: HTMLCanvasElement | null) => {
         innerRef.current = node;
         if (typeof ref === "function") ref(node);
         else if (ref) ref.current = node;

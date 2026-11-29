@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Image — Responsive image with optional caption, aspect ratio, rounded corners.
  *
@@ -6,6 +5,7 @@
  *   rounded, shadow, hover, fullWidth
  */
 import { TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
+import type { ReactNode } from "react";
 
 const ASPECT = {
     square: "aspect-square",
@@ -21,7 +21,20 @@ const ROUND = {
     full: "rounded-full",
 };
 
-export function Image({ src, alt = "", caption, aspect = "auto", rounded = "md", shadow = true, hover = false, fullWidth = false, className = "" }) {
+export interface ImageProps {
+    src?: string;
+    alt?: string;
+    caption?: ReactNode;
+    aspect?: keyof typeof ASPECT;
+    rounded?: keyof typeof ROUND;
+    shadow?: boolean;
+    /** Zoom on hover. */
+    hover?: boolean;
+    fullWidth?: boolean;
+    className?: string;
+}
+
+export function Image({ src, alt = "", caption, aspect = "auto", rounded = "md", shadow = true, hover = false, fullWidth = false, className = "" }: ImageProps) {
     return (
         <figure className={`font-aumovio ${fullWidth ? "w-full" : "inline-block"}`}>
             <div

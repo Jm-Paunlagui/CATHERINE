@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Accordion — Collapsible content panels.
  *
@@ -11,7 +10,8 @@
  */
 
 import { ChevronDownIcon } from "@heroicons/react/24/outline";
-import { useCallback, useState } from "react";
+import { useCallback, useState, type ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_COLORS, TRANSITION_SMOOTH, TRANSITION_TRANSFORM_SPRING } from "@/assets/styles/pre-set-styles";
 
 const VARIANTS = {
@@ -32,11 +32,30 @@ const SIZES = {
     lg: { header: "px-6 py-5 text-base", body: "px-6 pb-5 text-sm" },
 };
 
-export function Accordion({ items = [], defaultOpen = null, multiple = false, variant = "default", size = "md" }) {
-    const [openIds, setOpenIds] = useState(() => (defaultOpen ? [defaultOpen] : []));
+export type AccordionId = string | number;
+
+export interface AccordionItem {
+    id: AccordionId;
+    title: ReactNode;
+    content: ReactNode;
+    icon?: IconComponent;
+}
+
+export interface AccordionProps {
+    items?: AccordionItem[];
+    /** Id of the panel open by default (null = all closed). */
+    defaultOpen?: AccordionId | null;
+    /** Allow multiple panels open at once. */
+    multiple?: boolean;
+    variant?: keyof typeof VARIANTS;
+    size?: keyof typeof SIZES;
+}
+
+export function Accordion({ items = [], defaultOpen = null, multiple = false, variant = "default", size = "md" }: AccordionProps) {
+    const [openIds, setOpenIds] = useState<AccordionId[]>(() => (defaultOpen ? [defaultOpen] : []));
 
     const toggle = useCallback(
-        (id) => {
+        (id: AccordionId) => {
             setOpenIds((prev) => {
                 const isOpen = prev.includes(id);
                 if (multiple) return isOpen ? prev.filter((x) => x !== id) : [...prev, id];

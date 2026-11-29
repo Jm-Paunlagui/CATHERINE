@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Card — Versatile content container.
  *
@@ -13,6 +12,7 @@
  *   image     — { src, alt, height? }
  *   children
  */
+import type { AnimationEventHandler, MouseEventHandler, ReactNode } from "react";
 import { HOVER_LIFT, TRANSITION_SMOOTH, TRANSITION_TRANSFORM_SPRING } from "@/assets/styles/pre-set-styles";
 
 const VARIANTS = {
@@ -25,7 +25,30 @@ const VARIANTS = {
 
 const PAD = { none: "", sm: "p-4", md: "p-5 md:p-6", lg: "p-6 md:p-8" };
 
-export function Card({ variant = "default", padding = "md", hover = false, clickable = false, onClick, onAnimationEnd, header, footer, image, className = "", children }) {
+export interface CardImage {
+    src: string;
+    alt?: string;
+    /** Tailwind height class (default "h-48"). */
+    height?: string;
+}
+
+export interface CardProps {
+    variant?: keyof typeof VARIANTS;
+    padding?: keyof typeof PAD;
+    /** Lift on hover. */
+    hover?: boolean;
+    /** Render as a <button>. */
+    clickable?: boolean;
+    onClick?: MouseEventHandler<HTMLElement>;
+    onAnimationEnd?: AnimationEventHandler<HTMLElement>;
+    header?: ReactNode;
+    footer?: ReactNode;
+    image?: CardImage;
+    className?: string;
+    children?: ReactNode;
+}
+
+export function Card({ variant = "default", padding = "md", hover = false, clickable = false, onClick, onAnimationEnd, header, footer, image, className = "", children }: CardProps) {
     const Tag = clickable ? "button" : "div";
 
     return (

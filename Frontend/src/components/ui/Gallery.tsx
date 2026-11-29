@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Gallery — Responsive image grid with lightbox.
  *
@@ -11,18 +10,31 @@
  */
 
 import { ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { ANIMATE_FADE_IN, HOVER_SCALE, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
 
-export function Gallery({ images = [], columns = 3, gap = "md", lightbox = true }) {
-    const [selected, setSelected] = useState(null);
-    const COLS = {
+export interface GalleryImage {
+    src: string;
+    alt?: string;
+    caption?: ReactNode;
+}
+
+export interface GalleryProps {
+    images?: GalleryImage[];
+    columns?: 2 | 3 | 4 | 5;
+    gap?: "sm" | "md" | "lg";
+    lightbox?: boolean;
+}
+
+export function Gallery({ images = [], columns = 3, gap = "md", lightbox = true }: GalleryProps) {
+    const [selected, setSelected] = useState<number | null>(null);
+    const COLS: Record<number, string> = {
         2: "grid-cols-2",
         3: "grid-cols-2 md:grid-cols-3",
         4: "grid-cols-2 md:grid-cols-4",
         5: "grid-cols-2 md:grid-cols-5",
     };
-    const GAPS = { sm: "gap-1", md: "gap-3", lg: "gap-6" };
+    const GAPS: Record<string, string> = { sm: "gap-1", md: "gap-3", lg: "gap-6" };
 
     return (
         <>
@@ -49,7 +61,7 @@ export function Gallery({ images = [], columns = 3, gap = "md", lightbox = true 
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
-                                setSelected((s) => s - 1);
+                                setSelected((s) => (s ?? 0) - 1);
                             }}
                             className="absolute -translate-y-1/2 left-4 top-1/2 text-white/70 hover:text-white"
                         >
@@ -61,14 +73,14 @@ export function Gallery({ images = [], columns = 3, gap = "md", lightbox = true 
                         <button
                             onClick={(e) => {
                                 e.stopPropagation();
-                                setSelected((s) => s + 1);
+                                setSelected((s) => (s ?? 0) + 1);
                             }}
                             className="absolute -translate-y-1/2 right-4 top-1/2 text-white/70 hover:text-white"
                         >
                             <ChevronRightIcon className="w-8 h-8" />
                         </button>
                     )}
-                    {images[selected]?.caption && <p className="absolute text-sm -translate-x-1/2 bottom-6 left-1/2 text-white/80">{images[selected].caption}</p>}
+                    {images[selected]?.caption && <p className="absolute text-sm -translate-x-1/2 bottom-6 left-1/2 text-white/80">{images[selected]?.caption}</p>}
                 </div>
             )}
         </>

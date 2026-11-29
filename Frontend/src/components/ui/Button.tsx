@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Button — Polymorphic button component.
  *
@@ -29,13 +28,15 @@
  * safer fix — the alternative was rewriting those sites to a render-prop shape
  * FontAwesome does not naturally produce.
  */
+import type { ComponentPropsWithoutRef, MouseEvent, ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { BTN_ACCENT, BTN_BUSY, BTN_DANGER, BTN_DISABLED, BTN_DISABLED_SOLID, BTN_FOCUS, BTN_GRADIENT, BTN_LINK, BTN_MOTION, BTN_NEUTRAL, BTN_OUTLINE, BTN_PRIMARY, BTN_SUCCESS, BTN_WARNING, RIPPLE_HOST, TRANSITION_BUTTON } from "@/assets/styles/pre-set-styles";
 
 // Every colour / border / focus / disabled decision lives in the BTN_* constants
 // (token-driven, WCAG 1.4.3 + 1.4.11, border lightness follows the THEME).
 const BASE = ["inline-flex items-center justify-center gap-2 font-aumovio-bold tracking-wide", TRANSITION_BUTTON, BTN_MOTION, "backface-hidden border", BTN_FOCUS].join(" ");
 
-const VARIANTS = {
+const BASE_VARIANTS = {
     primary: BTN_PRIMARY,
     accent: BTN_ACCENT,
     danger: BTN_DANGER,
@@ -59,10 +60,9 @@ const SOLID_VARIANTS = new Set(["gradient"]);
 // from are all named warn-*, so variant="warn" is the natural slip, and the
 // `?? VARIANTS.primary` fallback makes it silent: a secondary warning action
 // would otherwise render as the page's primary CTA.
-VARIANTS.warn = VARIANTS.warning;
 // `secondary` is an alias of the neutral (ghost) look.
-VARIANTS.secondary = VARIANTS.ghost;
-const VARIANT_ALIASES = { warn: "warning", secondary: "ghost" };
+const VARIANTS = { ...BASE_VARIANTS, warn: BASE_VARIANTS.warning, secondary: BASE_VARIANTS.ghost };
+const VARIANT_ALIASES: Record<string, string> = { warn: "warning", secondary: "ghost" };
 
 const SIZES = {
     xs: "px-3 py-1    text-xs rounded-md",
@@ -72,8 +72,25 @@ const SIZES = {
     xl: "px-7   py-3.5  text-base rounded-xl",
 };
 
-export default function Button({ variant = "primary", size = "md", loading = false, disabled = false, fullWidth = false, leftIcon: LeftIcon, rightIcon: RightIcon, icon, rounded = false, onClick, type = "button", className = "", children, ...rest }) {
-    const handleClick = (e) => {
+export interface ButtonProps extends Omit<ComponentPropsWithoutRef<"button">, "children"> {
+    /** `warn` aliases `warning`; `secondary` aliases `ghost`. */
+    variant?: keyof typeof VARIANTS;
+    size?: keyof typeof SIZES;
+    loading?: boolean;
+    fullWidth?: boolean;
+    /** Icon COMPONENT (e.g. Heroicon), rendered with w-4 h-4. */
+    leftIcon?: IconComponent;
+    /** Icon COMPONENT, same contract as leftIcon. */
+    rightIcon?: IconComponent;
+    /** Icon ELEMENT (e.g. `<FontAwesomeIcon />`), rendered as-is on the left. */
+    icon?: ReactNode;
+    /** Pill shape. */
+    rounded?: boolean;
+    children?: ReactNode;
+}
+
+export default function Button({ variant = "primary", size = "md", loading = false, disabled = false, fullWidth = false, leftIcon: LeftIcon, rightIcon: RightIcon, icon, rounded = false, onClick, type = "button", className = "", children, ...rest }: ButtonProps) {
+    const handleClick = (e: MouseEvent<HTMLButtonElement>) => {
         onClick?.(e);
         const btn = e.currentTarget;
         const circle = document.createElement("span");

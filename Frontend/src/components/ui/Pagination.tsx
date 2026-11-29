@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Pagination — Page navigation + optional per-page selector.
  *
@@ -16,10 +15,12 @@
  */
 
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-function buildRange(start, end) {
+type PageItem = number | typeof ELLIPSIS_START | typeof ELLIPSIS_END;
+
+function buildRange(start: number, end: number): number[] {
     return Array.from({ length: end - start + 1 }, (_, i) => start + i);
 }
 
@@ -29,14 +30,14 @@ function buildRange(start, end) {
 // "1 … 999 1000 1001 2279" with no marker before the last page.
 const ELLIPSIS_START = "ellipsis-start";
 const ELLIPSIS_END = "ellipsis-end";
-const isEllipsis = (p) => p === ELLIPSIS_START || p === ELLIPSIS_END;
+const isEllipsis = (p: unknown): p is typeof ELLIPSIS_START | typeof ELLIPSIS_END => p === ELLIPSIS_START || p === ELLIPSIS_END;
 
-function getPages(current, total, sibling = 1) {
+function getPages(current: number, total: number, sibling = 1): PageItem[] {
     const range = sibling + 5;
     if (total <= range) return buildRange(1, total);
     const left = Math.max(current - sibling, 1);
     const right = Math.min(current + sibling, total);
-    const pages = [1];
+    const pages: PageItem[] = [1];
     if (left > 2) pages.push(ELLIPSIS_START);
     pages.push(...buildRange(left, right));
     if (right < total - 1) pages.push(ELLIPSIS_END);
@@ -59,14 +60,22 @@ const GHOST_CLS = "bg-transparent border-transparent text-grey-400 cursor-defaul
 
 // ─── Custom per-page dropdown ─────────────────────────────────────────────────
 
-function PageSizeSelect({ value, options, onChange, selSz, radius }) {
+interface PageSizeSelectProps {
+    value?: number;
+    options: number[];
+    onChange: (size: number) => void;
+    selSz: string;
+    radius: string;
+}
+
+function PageSizeSelect({ value, options, onChange, selSz, radius }: PageSizeSelectProps) {
     const [open, setOpen] = useState(false);
-    const ref = useRef(null);
+    const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
         if (!open) return;
-        const onDown = (e) => {
-            if (!ref.current?.contains(e.target)) setOpen(false);
+        const onDown = (e: MouseEvent) => {
+            if (!ref.current?.contains(e.target as Node)) setOpen(false);
         };
         document.addEventListener("mousedown", onDown);
         return () => document.removeEventListener("mousedown", onDown);
@@ -114,9 +123,25 @@ function PageSizeSelect({ value, options, onChange, selSz, radius }) {
 
 // ─── Pagination ───────────────────────────────────────────────────────────────
 
-export function Pagination({ page, totalPages, onChange, siblingCount = 1, showEnds = true, size = "md", variant = "default", pageSize, pageSizeOptions, onPageSizeChange }) {
+export interface PaginationProps {
+    /** Current page (1-indexed). */
+    page: number;
+    totalPages: number;
+    onChange?: (page: number) => void;
+    /** Pages shown on each side of current. */
+    siblingCount?: number;
+    /** Show the numbered page buttons. */
+    showEnds?: boolean;
+    size?: keyof typeof SZ;
+    variant?: "default" | "rounded";
+    pageSize?: number;
+    pageSizeOptions?: number[];
+    onPageSizeChange?: (size: number) => void;
+}
+
+export function Pagination({ page, totalPages, onChange, siblingCount = 1, showEnds = true, size = "md", variant = "default", pageSize, pageSizeOptions, onPageSizeChange }: PaginationProps) {
     const hasNav = totalPages > 1;
-    const hasPerPage = pageSizeOptions?.length > 0 && onPageSizeChange != null;
+    const hasPerPage = (pageSizeOptions?.length ?? 0) > 0 && onPageSizeChange != null;
 
     if (!hasNav && !hasPerPage) return null;
 
@@ -125,7 +150,7 @@ export function Pagination({ page, totalPages, onChange, siblingCount = 1, showE
     const shared = `border font-aumovio-bold shrink-0 ${TRANSITION_COLORS} ${radius}`;
     const pages = hasNav ? getPages(page, totalPages, siblingCount) : [];
 
-    const btn = (label, target, disabled, icon) => (
+    const btn = (label: string | number, target: number, disabled: boolean, icon: ReactNode) => (
         <button
             key={String(label)}
             onClick={() => !disabled && onChange?.(target)}
@@ -142,7 +167,7 @@ export function Pagination({ page, totalPages, onChange, siblingCount = 1, showE
 
     return (
         <nav aria-label="Pagination" className="flex flex-wrap items-center gap-1 font-aumovio">
-            {hasPerPage && (
+            {hasPerPage && pageSizeOptions && onPageSizeChange && (
                 <>
                     <PageSizeSelect value={pageSize} options={pageSizeOptions} onChange={onPageSizeChange} selSz={selSz} radius={radius} />
                     {hasNav && <span className="w-px h-4 bg-grey-200 dark:bg-grey-700 mx-1 shrink-0" />}

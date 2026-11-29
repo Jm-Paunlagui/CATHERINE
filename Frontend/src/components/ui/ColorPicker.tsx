@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ColorPicker — Aumovio design-system colour picker.
  *
@@ -25,15 +24,28 @@
  *   label      — optional field label
  *   className  — extra classes on the root
  */
-import { useCallback, useId, useRef, useState } from "react";
+import { useCallback, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { FIELD_BORDER, FIELD_FOCUS, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 // ── Colour maths (self-contained — no external palette deps) ───────────────────
 
-const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+interface Rgb {
+    r: number;
+    g: number;
+    b: number;
+}
 
-function hexToRgb(hex) {
+/** h: 0-360, s/v: 0-1. */
+interface Hsv {
+    h: number;
+    s: number;
+    v: number;
+}
+
+const clamp = (v: number, min: number, max: number) => Math.max(min, Math.min(max, v));
+
+function hexToRgb(hex: string): Rgb {
     const c = hex.replace("#", "");
     return {
         r: parseInt(c.slice(0, 2), 16),
@@ -42,12 +54,11 @@ function hexToRgb(hex) {
     };
 }
 
-function rgbToHex(r, g, b) {
+function rgbToHex(r: number, g: number, b: number): string {
     return "#" + [r, g, b].map((v) => clamp(Math.round(v), 0, 255).toString(16).padStart(2, "0")).join("");
 }
 
-/** @returns {{ h:0-360, s:0-1, v:0-1 }} */
-function rgbToHsv({ r, g, b }) {
+function rgbToHsv({ r, g, b }: Rgb): Hsv {
     r /= 255;
     g /= 255;
     b /= 255;
@@ -74,7 +85,7 @@ function rgbToHsv({ r, g, b }) {
     return { h, s, v: max };
 }
 
-function hsvToRgb(h, s, v) {
+function hsvToRgb(h: number, s: number, v: number): Rgb {
     const c = v * s;
     const x = c * (1 - Math.abs(((h / 60) % 2) - 1));
     const m = v - c;
@@ -110,7 +121,7 @@ function hsvToRgb(h, s, v) {
 }
 
 /** Accepts "#rgb" / "rgb" / "#rrggbb" / "rrggbb" → "#rrggbb", or null if invalid. */
-function normalizeHex(input) {
+function normalizeHex(input: unknown): string | null {
     if (typeof input !== "string") return null;
     let c = input.trim().replace(/^#/, "").toLowerCase();
     if (/^[0-9a-f]{3}$/.test(c))
@@ -122,22 +133,33 @@ function normalizeHex(input) {
     return null;
 }
 
-const hsvToHex = (h, s, v) => {
+const hsvToHex = (h: number, s: number, v: number) => {
     const { r, g, b } = hsvToRgb(h, s, v);
     return rgbToHex(r, g, b);
 };
 
 // ── Component ──────────────────────────────────────────────────────────────────
 
-export function ColorPicker({ value, onChange, presets = [], label, className = "" }) {
+export interface ColorPickerProps {
+    /** "#rrggbb" current colour (also accepts "#rgb" / without "#"). */
+    value?: string;
+    onChange?: (hex: string) => void;
+    /** Hex values shown as quick-pick swatches. */
+    presets?: string[];
+    label?: ReactNode;
+    /** Extra classes on the root. */
+    className?: string;
+}
+
+export function ColorPicker({ value, onChange, presets = [], label, className = "" }: ColorPickerProps) {
     const safe = normalizeHex(value) || "#ff4208";
     const [hsv, setHsv] = useState(() => rgbToHsv(hexToRgb(safe)));
     const [hexText, setHexText] = useState(safe);
     const [prevValue, setPrevValue] = useState(value);
     const [lastEmit, setLastEmit] = useState(safe); // guards against re-syncing our own emitted value
 
-    const svRef = useRef(null);
-    const hueRef = useRef(null);
+    const svRef = useRef<HTMLDivElement>(null);
+    const hueRef = useRef<HTMLDivElement>(null);
     const draggingSv = useRef(false);
     const draggingHue = useRef(false);
     const fieldId = useId();
@@ -158,7 +180,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
     const currentHex = hsvToHex(hsv.h, hsv.s, hsv.v);
 
     const emit = useCallback(
-        (next) => {
+        (next: Hsv) => {
             setHsv(next);
             const hex = hsvToHex(next.h, next.s, next.v);
             setLastEmit(hex);
@@ -170,7 +192,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
 
     // ── Saturation / Value field ──────────────────────────────────────────────
     const applySvFromEvent = useCallback(
-        (clientX, clientY) => {
+        (clientX: number, clientY: number) => {
             const el = svRef.current;
             if (!el) return;
             const r = el.getBoundingClientRect();
@@ -181,15 +203,15 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
         [emit, hsv.h],
     );
 
-    const onSvPointerDown = (e) => {
+    const onSvPointerDown = (e: PointerEvent<HTMLDivElement>) => {
         e.currentTarget.setPointerCapture?.(e.pointerId);
         draggingSv.current = true;
         applySvFromEvent(e.clientX, e.clientY);
     };
-    const onSvPointerMove = (e) => {
+    const onSvPointerMove = (e: PointerEvent<HTMLDivElement>) => {
         if (draggingSv.current) applySvFromEvent(e.clientX, e.clientY);
     };
-    const onSvPointerUp = (e) => {
+    const onSvPointerUp = (e: PointerEvent<HTMLDivElement>) => {
         draggingSv.current = false;
         try {
             e.currentTarget.releasePointerCapture?.(e.pointerId);
@@ -197,7 +219,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
             /* noop */
         }
     };
-    const onSvKeyDown = (e) => {
+    const onSvKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
         const step = e.shiftKey ? 0.1 : 0.02;
         let { s, v } = hsv;
         if (e.key === "ArrowLeft") s -= step;
@@ -211,7 +233,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
 
     // ── Hue slider ────────────────────────────────────────────────────────────
     const applyHueFromEvent = useCallback(
-        (clientX) => {
+        (clientX: number) => {
             const el = hueRef.current;
             if (!el) return;
             const r = el.getBoundingClientRect();
@@ -221,15 +243,15 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
         [emit, hsv.s, hsv.v],
     );
 
-    const onHuePointerDown = (e) => {
+    const onHuePointerDown = (e: PointerEvent<HTMLDivElement>) => {
         e.currentTarget.setPointerCapture?.(e.pointerId);
         draggingHue.current = true;
         applyHueFromEvent(e.clientX);
     };
-    const onHuePointerMove = (e) => {
+    const onHuePointerMove = (e: PointerEvent<HTMLDivElement>) => {
         if (draggingHue.current) applyHueFromEvent(e.clientX);
     };
-    const onHuePointerUp = (e) => {
+    const onHuePointerUp = (e: PointerEvent<HTMLDivElement>) => {
         draggingHue.current = false;
         try {
             e.currentTarget.releasePointerCapture?.(e.pointerId);
@@ -237,7 +259,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
             /* noop */
         }
     };
-    const onHueKeyDown = (e) => {
+    const onHueKeyDown = (e: KeyboardEvent<HTMLDivElement>) => {
         const step = e.shiftKey ? 15 : 3;
         let h = hsv.h;
         if (e.key === "ArrowLeft" || e.key === "ArrowDown") h -= step;
@@ -248,7 +270,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
     };
 
     // ── Hex input ─────────────────────────────────────────────────────────────
-    const onHexChange = (e) => {
+    const onHexChange = (e: { target: { value: string } }) => {
         const raw = e.target.value;
         setHexText(raw);
         const n = normalizeHex(raw);

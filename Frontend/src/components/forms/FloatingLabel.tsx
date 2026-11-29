@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * FloatingLabel — Input with animated floating label.
  *
@@ -6,7 +5,21 @@
  *   label, name, type, value, onChange, error, disabled, required, size
  */
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS, FIELD_FOCUS_ERROR, TRANSITION_COLORS, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
-export function FloatingLabel({ label, name, type = "text", value = "", onChange, error, disabled = false, required = false, id }) {
+import type { ChangeEventHandler, ReactNode } from "react";
+
+export interface FloatingLabelProps {
+    label: ReactNode;
+    name?: string;
+    type?: string;
+    value?: string | number;
+    onChange?: ChangeEventHandler<HTMLInputElement>;
+    error?: ReactNode;
+    disabled?: boolean;
+    required?: boolean;
+    id?: string;
+}
+
+export function FloatingLabel({ label, name, type = "text", value = "", onChange, error, disabled = false, required = false, id }: FloatingLabelProps) {
     const inputId = id ?? name;
     const filled = value !== "" && value !== null && value !== undefined;
 

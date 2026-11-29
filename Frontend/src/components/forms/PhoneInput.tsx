@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * PhoneInput — International phone number input with country code.
  *
@@ -7,7 +6,7 @@
  *   label, error, disabled, size, placeholder
  *   countryCode — default '+63'
  */
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_WITHIN, FIELD_FOCUS_WITHIN_ERROR } from "@/assets/styles/pre-set-styles";
 
 const CODES = [
@@ -20,13 +19,24 @@ const CODES = [
     { flag: "🇸🇬", code: "+65", country: "SG" },
 ];
 
-export function PhoneInput({ value = "", onChange, label, error, disabled = false, size = "md", placeholder = "912 345 6789", countryCode = "+63" }) {
+export interface PhoneInputProps {
+    value?: string;
+    onChange?: (value: string) => void;
+    label?: ReactNode;
+    error?: ReactNode;
+    disabled?: boolean;
+    size?: "sm" | "md" | "lg";
+    placeholder?: string;
+    countryCode?: string;
+}
+
+export function PhoneInput({ value = "", onChange, label, error, disabled = false, size = "md", placeholder = "912 345 6789", countryCode = "+63" }: PhoneInputProps) {
     const [cc, setCc] = useState(countryCode);
     const num = value.startsWith(cc) ? value.slice(cc.length).trim() : value;
 
-    const emit = (country, number) => onChange?.(`${country} ${number}`.trim());
+    const emit = (country: string, number: string) => onChange?.(`${country} ${number}`.trim());
 
-    const SZ = {
+    const SZ: Record<string, string> = {
         sm: "py-2 text-xs",
         md: "py-2 text-sm",
         lg: "py-3 text-base",

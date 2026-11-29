@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Text — Inline text span with semantic variants.
  *
@@ -7,7 +6,18 @@
  *   color   — any Tailwind color string
  *   children
  */
-export function Text({ variant = "bold", color, className = "", children }) {
+import type { ReactNode } from "react";
+
+export interface TextProps {
+    /** `kbd` is documented but not implemented; it falls through to a plain span. */
+    variant?: "bold" | "italic" | "code" | "mark" | "del" | "sub" | "sup" | "kbd" | "small" | "lead";
+    /** Any Tailwind colour class string. */
+    color?: string;
+    className?: string;
+    children?: ReactNode;
+}
+
+export function Text({ variant = "bold", color, className = "", children }: TextProps) {
     const col = color ?? "";
 
     if (variant === "code")

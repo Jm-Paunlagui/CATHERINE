@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Divider — Horizontal rule with optional label.
  *
@@ -7,10 +6,19 @@
  *   variant — 'solid'|'dashed'|'gradient'|'dot'
  *   spacing — 'sm'|'md'|'lg'
  */
+import type { ReactNode } from "react";
+
 const SP = { sm: "my-4", md: "my-6", lg: "my-10" };
 
-export function Divider({ label, variant = "solid", spacing = "md" }) {
-    const line = {
+export interface DividerProps {
+    /** Centre text. */
+    label?: ReactNode;
+    variant?: "solid" | "dashed" | "gradient" | "dot";
+    spacing?: keyof typeof SP;
+}
+
+export function Divider({ label, variant = "solid", spacing = "md" }: DividerProps) {
+    const line: Record<string, string> = {
         solid: "border-grey-200 dark:border-grey-700",
         dashed: "border-dashed border-grey-200 dark:border-grey-700",
         gradient: "border-0",

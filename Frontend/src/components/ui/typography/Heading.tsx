@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Heading — H1–H6 with consistent Aumovio scale.
  *
@@ -9,6 +8,8 @@
  *   align    — 'left'|'center'|'right'
  *   children
  */
+import type { ReactNode } from "react";
+
 const SCALE = {
     h1: "text-4xl md:text-5xl font-extrabold tracking-tight leading-tight",
     h2: "text-3xl md:text-4xl font-extrabold tracking-tight leading-tight",
@@ -24,7 +25,17 @@ const ALIGNS = {
     right: "text-right",
 };
 
-export function Heading({ as: Tag = "h2", size, gradient = false, align = "left", className = "", children }) {
+export interface HeadingProps {
+    as?: keyof typeof SCALE;
+    /** Overrides the tag's size scale. */
+    size?: keyof typeof SCALE;
+    gradient?: boolean;
+    align?: keyof typeof ALIGNS;
+    className?: string;
+    children?: ReactNode;
+}
+
+export function Heading({ as: Tag = "h2", size, gradient = false, align = "left", className = "", children }: HeadingProps) {
     const sz = SCALE[size ?? Tag] ?? SCALE.h2;
     return (
         <Tag
@@ -37,11 +48,11 @@ export function Heading({ as: Tag = "h2", size, gradient = false, align = "left"
 }
 
 // Convenience exports
-export const H1 = (p) => <Heading as="h1" {...p} />;
-export const H2 = (p) => <Heading as="h2" {...p} />;
-export const H3 = (p) => <Heading as="h3" {...p} />;
-export const H4 = (p) => <Heading as="h4" {...p} />;
-export const H5 = (p) => <Heading as="h5" {...p} />;
-export const H6 = (p) => <Heading as="h6" {...p} />;
+export const H1 = (p: Omit<HeadingProps, "as">) => <Heading as="h1" {...p} />;
+export const H2 = (p: Omit<HeadingProps, "as">) => <Heading as="h2" {...p} />;
+export const H3 = (p: Omit<HeadingProps, "as">) => <Heading as="h3" {...p} />;
+export const H4 = (p: Omit<HeadingProps, "as">) => <Heading as="h4" {...p} />;
+export const H5 = (p: Omit<HeadingProps, "as">) => <Heading as="h5" {...p} />;
+export const H6 = (p: Omit<HeadingProps, "as">) => <Heading as="h6" {...p} />;
 
 export default Heading;

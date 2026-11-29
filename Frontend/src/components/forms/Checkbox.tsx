@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Checkbox — Styled checkbox input.
  *
@@ -9,11 +8,24 @@
  *   error
  */
 import { CheckIcon, MinusIcon } from "@heroicons/react/24/outline";
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ChangeEventHandler, type ReactNode } from "react";
 import { FIELD_BORDER_ERROR, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-export function Checkbox({ id, name, label, checked = false, onChange, disabled = false, indeterminate = false, description, variant = "default", error }) {
-    const ref = useRef(null);
+export interface CheckboxProps {
+    id?: string;
+    name?: string;
+    label?: ReactNode;
+    checked?: boolean;
+    onChange?: ChangeEventHandler<HTMLInputElement>;
+    disabled?: boolean;
+    indeterminate?: boolean;
+    description?: ReactNode;
+    variant?: "default" | "card";
+    error?: ReactNode;
+}
+
+export function Checkbox({ id, name, label, checked = false, onChange, disabled = false, indeterminate = false, description, variant = "default", error }: CheckboxProps) {
+    const ref = useRef<HTMLInputElement>(null);
     useEffect(() => {
         if (ref.current) ref.current.indeterminate = indeterminate;
     }, [indeterminate]);

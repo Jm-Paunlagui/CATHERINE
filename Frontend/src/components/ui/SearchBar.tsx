@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * SearchBar.jsx — Debounce-aware search input.
  *
@@ -19,7 +18,21 @@
 
 import { FIELD_BORDER, FIELD_FOCUS_WITHIN } from "@/assets/styles/pre-set-styles";
 
-export function SearchBar({ value = "", onChange, placeholder = "Search…", disabled = false, isDebouncing = false, onClear, className = "" }) {
+export interface SearchBarProps {
+    /** Controlled value. */
+    value?: string;
+    onChange?: (value: string) => void;
+    placeholder?: string;
+    disabled?: boolean;
+    /** Show a spinner while input !== debounced value. */
+    isDebouncing?: boolean;
+    /** Clear handler; defaults to onChange(""). */
+    onClear?: () => void;
+    /** Extra wrapper classes. */
+    className?: string;
+}
+
+export function SearchBar({ value = "", onChange, placeholder = "Search…", disabled = false, isDebouncing = false, onClear, className = "" }: SearchBarProps) {
     return (
         <div
             className={`relative flex items-center bg-(--bg-surface) dark:bg-(--bg-surface-2) border ${FIELD_BORDER} rounded-lg

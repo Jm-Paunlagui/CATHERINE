@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Select — Custom dropdown for option picking.
  *
@@ -10,7 +9,7 @@
  * the PageSizeSelect pattern in Pagination.jsx.
  */
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN, FIELD_OPEN_ERROR, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
@@ -21,6 +20,34 @@ const SZ = {
     md: { trigger: "py-2 text-sm", item: "py-2 text-sm px-3", label: "text-sm", chevron: "w-4 h-4", rounded: "rounded-xl" },
     lg: { trigger: "py-3 text-base", item: "py-2 text-base px-4", label: "text-base", chevron: "w-4 h-4", rounded: "rounded-xl" },
 };
+
+export type SelectValue = string | number;
+
+export interface SelectOption {
+    value: SelectValue;
+    label: ReactNode;
+    group?: string;
+}
+
+export interface SelectProps {
+    options?: SelectOption[];
+    /** Single mode: the selected value. Multiple mode: array of selected values. */
+    value?: SelectValue | readonly SelectValue[] | null;
+    /** Single mode emits the option value ("" when cleared); multiple mode emits string[]. Method syntax = bivariant handler param. */
+    onChange?(value: any): void; // eslint-disable-line @typescript-eslint/no-explicit-any -- single/multiple mode emit different shapes; consumers narrow
+    label?: ReactNode;
+    placeholder?: string;
+    error?: ReactNode;
+    disabled?: boolean;
+    multiple?: boolean;
+    size?: keyof typeof SZ;
+    id?: string;
+    name?: string;
+    /** Render dropdown with position:fixed (escapes overflow ancestors, e.g. inside a Modal). */
+    fixed?: boolean;
+    /** Extra classes for the ROOT wrapper. */
+    className?: string;
+}
 
 export function Select({
     options = [],
@@ -39,15 +66,15 @@ export function Select({
     fixed = false,
     /** Extra classes for the ROOT wrapper (sizing/spacing of the whole control). */
     className = "",
-}) {
+}: SelectProps) {
     const [open, setOpen] = useState(false);
-    const ref = useRef(null);
-    const triggerRef = useRef(null);
+    const ref = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
     // Wraps the option list. In fixed mode the list is portaled to document.body,
     // so it is NOT a DOM descendant of `ref` — the outside-click handler must check
     // this ref too, otherwise an option's own mousedown is treated as an outside
     // click and closes/unmounts the list before its click can fire (selection no-op).
-    const dropdownRef = useRef(null);
+    const dropdownRef = useRef<HTMLUListElement>(null);
     const [fixedPos, setFixedPos] = useState({ top: 0, left: 0, width: 0 });
     const autoId = useId();
     const inputId = id ?? name ?? autoId;
@@ -57,9 +84,10 @@ export function Select({
 
     useEffect(() => {
         if (!open) return;
-        const onDown = (e) => {
-            if (ref.current?.contains(e.target)) return;
-            if (dropdownRef.current?.contains(e.target)) return;
+        const onDown = (e: MouseEvent) => {
+            const target = e.target as Node;
+            if (ref.current?.contains(target)) return;
+            if (dropdownRef.current?.contains(target)) return;
             setOpen(false);
         };
         document.addEventListener("mousedown", onDown);
@@ -68,10 +96,10 @@ export function Select({
 
     // ── Derived display values ────────────────────────────────────────────────
 
-    const groups = [...new Set(options.map((o) => o.group).filter(Boolean))];
+    const groups = [...new Set(options.map((o) => o.group).filter((g): g is string => Boolean(g)))];
     const ungrouped = options.filter((o) => !o.group);
 
-    const selectedValues = multiple ? (Array.isArray(value) ? value.map(String) : []) : [];
+    const selectedValues: string[] = multiple ? (Array.isArray(value) ? value.map(String) : []) : [];
 
     const selectedOption = !multiple ? options.find((o) => String(o.value) === String(value)) : null;
 
@@ -99,12 +127,12 @@ export function Select({
         setOpen((o) => !o);
     };
 
-    const handleSingle = (optValue) => {
+    const handleSingle = (optValue: SelectValue) => {
         onChange?.(optValue);
         setOpen(false);
     };
 
-    const handleMultiToggle = (optValue) => {
+    const handleMultiToggle = (optValue: SelectValue) => {
         const str = String(optValue);
         const next = selectedValues.includes(str) ? selectedValues.filter((v) => v !== str) : [...selectedValues, str];
         onChange?.(next);
@@ -112,7 +140,7 @@ export function Select({
 
     // ── Option list renderer ──────────────────────────────────────────────────
 
-    const renderItems = (opts) =>
+    const renderItems = (opts: SelectOption[]) =>
         opts.map((o) => {
             const isActive = multiple ? selectedValues.includes(String(o.value)) : String(o.value) === String(value);
             return (

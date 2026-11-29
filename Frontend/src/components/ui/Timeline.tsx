@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Timeline — Vertical list of events in time order.
  *
@@ -7,6 +6,8 @@
  *   variant — 'left'|'alternating'
  *   connect — boolean (connecting line)
  */
+import type { ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 // `text` (dot/icon foreground) is palette-adaptive for the orange/purple accent
@@ -22,7 +23,24 @@ const COLORS = {
     grey: { fill: "bg-grey-400 dark:bg-grey-500 ring-grey-400/30 dark:ring-grey-500/40", text: "text-grey-900 dark:text-white", dot: "bg-grey-900 dark:bg-white" },
 };
 
-export function Timeline({ items = [], variant = "left", connect = true }) {
+export interface TimelineItem {
+    id?: string | number;
+    title?: ReactNode;
+    description?: ReactNode;
+    date?: ReactNode;
+    icon?: IconComponent;
+    color?: keyof typeof COLORS;
+    badge?: ReactNode;
+}
+
+export interface TimelineProps {
+    items?: TimelineItem[];
+    variant?: "left" | "alternating";
+    /** Draw the connecting line. */
+    connect?: boolean;
+}
+
+export function Timeline({ items = [], variant = "left", connect = true }: TimelineProps) {
     const isAlternating = variant === "alternating";
 
     return (

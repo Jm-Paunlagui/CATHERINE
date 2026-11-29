@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Jumbotron — Full-width hero/CTA section.
  *
@@ -11,6 +10,7 @@
  *   align          — 'left'|'center'|'right'
  *   size           — 'sm'|'md'|'lg'|'full'
  */
+import type { MouseEventHandler, ReactNode } from "react";
 import { HOVER_LIFT, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
 const ALIGNS = {
     left: "text-left items-start",
@@ -24,7 +24,25 @@ const SIZES = {
     full: "min-h-screen flex items-center",
 };
 
-export function Jumbotron({ title, subtitle, description, primaryAction, secondaryAction, backgroundImage, gradient = true, align = "center", size = "lg" }) {
+export interface JumbotronAction {
+    label: ReactNode;
+    onClick?: MouseEventHandler<HTMLAnchorElement>;
+    href?: string;
+}
+
+export interface JumbotronProps {
+    title?: ReactNode;
+    subtitle?: ReactNode;
+    description?: ReactNode;
+    primaryAction?: JumbotronAction;
+    secondaryAction?: JumbotronAction;
+    backgroundImage?: string;
+    gradient?: boolean;
+    align?: keyof typeof ALIGNS;
+    size?: keyof typeof SIZES;
+}
+
+export function Jumbotron({ title, subtitle, description, primaryAction, secondaryAction, backgroundImage, gradient = true, align = "center", size = "lg" }: JumbotronProps) {
     return (
         <section
             className={`relative w-full overflow-hidden font-aumovio ${SIZES[size]}`}

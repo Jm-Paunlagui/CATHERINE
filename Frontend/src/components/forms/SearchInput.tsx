@@ -1,7 +1,6 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 // (See full SearchBar in SearchBar.jsx — this is the standalone form version)
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { FIELD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 /** How long after the last keystroke the AI comet keeps running before it fades
@@ -9,10 +8,26 @@ import { FIELD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles"
  *  effect clearly responds to *typing* and settles once you pause. */
 const COMET_IDLE_MS = 900;
 
-export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Search…", disabled = false, loading = false, suggestions = [], onSuggestionSelect, debounce = 0, size = "md", comet = true }) {
+export interface SearchInputProps {
+    value?: string;
+    onChange?: (value: string) => void;
+    onSubmit?: (value: string) => void;
+    placeholder?: string;
+    disabled?: boolean;
+    loading?: boolean;
+    suggestions?: string[];
+    onSuggestionSelect?: (suggestion: string) => void;
+    /** Debounce delay in ms for onChange (0 = immediate). */
+    debounce?: number;
+    size?: "sm" | "md" | "lg";
+    /** AI comet border sweep while typing. */
+    comet?: boolean;
+}
+
+export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Search…", disabled = false, loading = false, suggestions = [], onSuggestionSelect, debounce = 0, size = "md", comet = true }: SearchInputProps) {
     const [local, setLocal] = useState(value);
     const [showSug, setShowSug] = useState(false);
-    const timer = useRef(null);
+    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
 
     // ── AI comet "actively typing" state ──────────────────────────────────────
     // The comet should run WHILE typing and stop shortly after the user pauses —
@@ -20,7 +35,7 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Sea
     // we track it here: each keystroke sets `typing` true and (re)arms an idle
     // timer; when the timer fires, `typing` flips false and the comet fades out.
     const [typing, setTyping] = useState(false);
-    const idleTimer = useRef(null);
+    const idleTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const pokeTyping = useCallback(() => {
         setTyping(true);
         clearTimeout(idleTimer.current);
@@ -61,7 +76,7 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Sea
     };
 
     const emit = useCallback(
-        (v) => {
+        (v: string) => {
             clearTimeout(timer.current);
             if (debounce > 0) timer.current = setTimeout(() => onChange?.(v), debounce);
             else onChange?.(v);
@@ -80,13 +95,13 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Sea
             <input
                 type="search"
                 value={local}
-                onChange={(e) => {
+                onChange={(e: ChangeEvent<HTMLInputElement>) => {
                     setLocal(e.target.value);
                     emit(e.target.value);
                     setShowSug(true);
                     pokeTyping();
                 }}
-                onKeyDown={(e) => {
+                onKeyDown={(e: KeyboardEvent<HTMLInputElement>) => {
                     if (e.key === "Enter") {
                         // Cancel the pending debounce — otherwise it fires after submit
                         // with the pre-submit value, re-populating the box via onChange

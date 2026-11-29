@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * FileInput — Styled file picker with drag-and-drop.
  *
@@ -11,21 +10,36 @@
  *   error
  */
 import { CloudArrowUpIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useRef, useState } from "react";
+import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, TRANSITION_COLORS, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
 
-export function FileInput({ label, name, accept, multiple = false, disabled = false, onChange, maxSize, error, preview = false, dropzone = true }) {
-    const ref = useRef(null);
-    const [files, setFiles] = useState([]);
+export interface FileInputProps {
+    label?: string;
+    name?: string;
+    accept?: string;
+    multiple?: boolean;
+    disabled?: boolean;
+    /** Receives the raw FileList on pick/drop, or the remaining File[] after a removal. */
+    onChange?: (files: FileList | File[] | null) => void;
+    /** Bytes (display hint only). */
+    maxSize?: number;
+    error?: string;
+    preview?: boolean;
+    dropzone?: boolean;
+}
+
+export function FileInput({ label, name, accept, multiple = false, disabled = false, onChange, maxSize, error, preview = false, dropzone = true }: FileInputProps) {
+    const ref = useRef<HTMLInputElement>(null);
+    const [files, setFiles] = useState<File[]>([]);
     const [dragging, setDragging] = useState(false);
 
-    const handle = (incoming) => {
-        const arr = Array.from(incoming);
+    const handle = (incoming: FileList | null) => {
+        const arr = Array.from(incoming ?? []);
         setFiles(multiple ? arr : arr.slice(0, 1));
         onChange?.(incoming);
     };
 
-    const removeFile = (i) => {
+    const removeFile = (i: number) => {
         const next = files.filter((_, fi) => fi !== i);
         setFiles(next);
         onChange?.(next);
@@ -41,7 +55,7 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
                     accept={accept}
                     multiple={multiple}
                     disabled={disabled}
-                    onChange={(e) => handle(e.target.files)}
+                    onChange={(e: ChangeEvent<HTMLInputElement>) => handle(e.target.files)}
                     className={`block w-full text-sm text-grey-500 dark:text-grey-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:font-aumovio-bold file:text-xs file:bg-orange-400/10 file:text-(--accent-foreground) hover:file:bg-orange-400 hover:file:text-(--on-accent-text) file:cursor-pointer ${TRANSITION_COLORS}`}
                 />
             </div>
@@ -52,12 +66,12 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
             {label && <label className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">{label}</label>}
             <div
                 onClick={() => !disabled && ref.current?.click()}
-                onDragOver={(e) => {
+                onDragOver={(e: DragEvent<HTMLDivElement>) => {
                     e.preventDefault();
                     !disabled && setDragging(true);
                 }}
                 onDragLeave={() => setDragging(false)}
-                onDrop={(e) => {
+                onDrop={(e: DragEvent<HTMLDivElement>) => {
                     e.preventDefault();
                     setDragging(false);
                     handle(e.dataTransfer.files);

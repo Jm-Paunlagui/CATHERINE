@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Paragraph — Body text with size and color variants.
  *
@@ -6,6 +5,8 @@
  * color — 'default'|'muted'|'primary'|'inverse'
  * lead  — boolean (intro paragraph style)
  */
+import type { ReactNode } from "react";
+
 const SZ = {
     xs: "text-xs",
     sm: "text-sm",
@@ -20,7 +21,16 @@ const COL = {
     inverse: "text-white",
 };
 
-export function Paragraph({ size = "base", color = "default", lead = false, className = "", children }) {
+export interface ParagraphProps {
+    size?: keyof typeof SZ;
+    color?: keyof typeof COL;
+    /** Intro paragraph style. */
+    lead?: boolean;
+    className?: string;
+    children?: ReactNode;
+}
+
+export function Paragraph({ size = "base", color = "default", lead = false, className = "", children }: ParagraphProps) {
     return (
         <p
             className={`font-aumovio leading-relaxed ${SZ[size] ?? SZ.base} ${COL[color] ?? COL.default}

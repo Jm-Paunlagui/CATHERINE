@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Drawer — Slide-in panel from any edge.
  *
@@ -26,7 +25,7 @@
  * the viewport again.
  */
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { useEffect, useId } from "react";
+import { useEffect, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TRANSITION_BOUNCE, TRANSITION_COLORS, TRANSITION_OPACITY } from "@/assets/styles/pre-set-styles";
 
@@ -70,11 +69,24 @@ const HEIGHTS = {
     full: "h-full",
 };
 
-export function Drawer({ open, onClose, side = "right", size = "md", title, backdrop = true, footer, children }) {
+export interface DrawerProps {
+    open: boolean;
+    onClose?: () => void;
+    side?: keyof typeof TRANSLATE;
+    /** "2xl" has a width only (left/right); top/bottom drawers have no "2xl" height. */
+    size?: keyof typeof WIDTHS;
+    title?: ReactNode;
+    backdrop?: boolean;
+    /** Sticky footer rendered below the body. */
+    footer?: ReactNode;
+    children?: ReactNode;
+}
+
+export function Drawer({ open, onClose, side = "right", size = "md", title, backdrop = true, footer, children }: DrawerProps) {
     const titleId = useId();
     useEffect(() => {
         if (!open) return;
-        const h = (e) => {
+        const h = (e: KeyboardEvent) => {
             if (e.key === "Escape") onClose?.();
         };
         document.addEventListener("keydown", h);
@@ -97,7 +109,7 @@ export function Drawer({ open, onClose, side = "right", size = "md", title, back
 
     const t = TRANSLATE[side] ?? TRANSLATE.right;
     const isH = side === "left" || side === "right";
-    const dim = isH ? WIDTHS[size] : HEIGHTS[size];
+    const dim = isH ? WIDTHS[size] : (HEIGHTS as Partial<Record<string, string>>)[size];
 
     return createPortal(
         <>

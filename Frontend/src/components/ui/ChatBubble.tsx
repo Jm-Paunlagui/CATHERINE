@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ChatBubble — Message in a chat interface.
  *
@@ -13,15 +12,42 @@
  *   fileName  — string (when type='file')
  *   reactions — [{ emoji, count }]
  */
+import type { ReactNode } from "react";
 import Avatar from "@/components/ui/Avatar";
 
-const STATUS_ICONS = {
+const STATUS_ICONS: Record<string, ReactNode> = {
     sent: "✓",
     delivered: "✓✓",
     read: <span className="text-(--blue-foreground)">✓✓</span>,
 };
 
-export function ChatBubble({ message, sender, timestamp, position = "left", status, type = "text", imageUrl, fileName, reactions = [] }) {
+export interface ChatSender {
+    name?: string;
+    avatar?: string;
+    initials?: string;
+}
+
+export interface ChatReaction {
+    emoji: string;
+    count: number;
+}
+
+export interface ChatBubbleProps {
+    message?: string;
+    sender?: ChatSender;
+    timestamp?: string;
+    position?: "left" | "right";
+    /** Delivery status (right-positioned only). */
+    status?: "sent" | "delivered" | "read";
+    type?: "text" | "image" | "file";
+    /** Used when type="image". */
+    imageUrl?: string;
+    /** Used when type="file". */
+    fileName?: string;
+    reactions?: ChatReaction[];
+}
+
+export function ChatBubble({ message, sender, timestamp, position = "left", status, type = "text", imageUrl, fileName, reactions = [] }: ChatBubbleProps) {
     const isRight = position === "right";
 
     return (

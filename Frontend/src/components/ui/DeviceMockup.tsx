@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * DeviceMockup — Phone/Tablet/Browser frame for screenshots.
  *
@@ -7,7 +6,16 @@
  *   color    — 'dark'|'light'|'orange'
  *   children — content inside the screen
  */
-export function DeviceMockup({ device = "phone", color = "dark", children }) {
+import type { ReactNode } from "react";
+
+export interface DeviceMockupProps {
+    device?: "phone" | "tablet" | "browser" | "desktop";
+    /** Only "dark" is distinguished at runtime; any other value renders the light frame. */
+    color?: "dark" | "light" | "orange";
+    children?: ReactNode;
+}
+
+export function DeviceMockup({ device = "phone", color = "dark", children }: DeviceMockupProps) {
     if (device === "browser")
         return (
             <div

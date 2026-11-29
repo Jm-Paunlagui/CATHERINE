@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * SpeedDial — Floating action button with expandable sub-actions.
  *
@@ -11,6 +10,7 @@
  */
 import { PlusIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { ANIMATE_SCALE_SPRING, HOVER_PRESS, TRANSITION_SMOOTH, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
 
 const POSITIONS = {
@@ -20,7 +20,26 @@ const POSITIONS = {
     "top-left": "fixed top-6 left-6  z-50",
 };
 
-export function SpeedDial({ icon: Icon = PlusIcon, actions = [], direction = "up", position = "bottom-right", tooltip = true }) {
+export interface SpeedDialAction {
+    id: string | number;
+    label: string;
+    icon: IconComponent;
+    onClick?: () => void;
+    /** Tailwind bg/hover classes overriding the default purple. */
+    color?: string;
+}
+
+export interface SpeedDialProps {
+    /** Main button icon component (default PlusIcon). */
+    icon?: IconComponent;
+    actions?: SpeedDialAction[];
+    direction?: "up" | "down" | "left" | "right";
+    position?: keyof typeof POSITIONS;
+    /** Show action labels. */
+    tooltip?: boolean;
+}
+
+export function SpeedDial({ icon: Icon = PlusIcon, actions = [], direction = "up", position = "bottom-right", tooltip = true }: SpeedDialProps) {
     const [open, setOpen] = useState(false);
     const isV = direction === "up" || direction === "down";
     const isReverse = direction === "up" || direction === "left";

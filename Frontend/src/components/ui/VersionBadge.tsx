@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * VersionBadge — Shows the app version and its release-stage label.
  *
@@ -24,14 +23,14 @@
 
 import { Link } from "@/lib/navigation";
 
-import { APP_STAGE, APP_VERSION, STAGE_META } from "@/config/appVersion";
+import { APP_STAGE, APP_VERSION, STAGE_META, type StageId, type StageMeta } from "@/config/appVersion";
 import { Badge } from "@/components/ui/Badge";
 
-function VersionPill({ version, glass = false }) {
+function VersionPill({ version, glass = false }: { version: string; glass?: boolean }) {
     return <span className={`inline-flex items-center px-1.5 py-1 rounded font-mono text-[11px] font-semibold ${glass ? "text-(--chrome-from-text) bg-(--chrome-from-glass-bg) border border-(--chrome-from-glass-border) backdrop-blur-sm" : "text-(--text-secondary) bg-grey-100 dark:bg-(--bg-surface-3) border border-grey-200/70 dark:border-(--color-dark-muted)/30"}`}>v{version}</span>;
 }
 
-function GlassStageBadge({ meta, size, stageLabel }) {
+function GlassStageBadge({ meta, size, stageLabel }: { meta: StageMeta; size: "xs" | "sm" | "md"; stageLabel: string }) {
     const sz = size === "xs" ? "text-[10px] px-1.5 py-1" : size === "sm" ? "text-xs px-2 py-1" : "text-sm px-3 py-1";
     return (
         <span className={`inline-flex items-center gap-1 rounded-full font-aumovio-bold ${sz} text-(--chrome-from-text) bg-(--chrome-from-glass-bg) border border-(--chrome-from-glass-border) backdrop-blur-sm`}>
@@ -50,7 +49,27 @@ function GlassStageBadge({ meta, size, stageLabel }) {
  * @param {object} props
  * @param {boolean} [props.glass] — Use translucent white-on-glass style for gradient/coloured backgrounds.
  */
-export function VersionBadge({ version = APP_VERSION, stage = APP_STAGE, size = "xs", showVersion = true, showStage = true, hideStableStage = false, short = false, glass = false, to, className = "" }) {
+export interface VersionBadgeProps {
+    /** Rendered as "v<version>" (default: APP_VERSION). */
+    version?: string;
+    /** Stage id (default: APP_STAGE). */
+    stage?: StageId;
+    /** Badge size (default "xs"). */
+    size?: "xs" | "sm" | "md";
+    showVersion?: boolean;
+    showStage?: boolean;
+    /** Omit the stage badge for stable builds. */
+    hideStableStage?: boolean;
+    /** Use the compact stage label (e.g. "β"). */
+    short?: boolean;
+    /** Translucent white-on-glass style for gradient/coloured backgrounds. */
+    glass?: boolean;
+    /** When set, the whole badge becomes a <Link to={to}>. */
+    to?: string;
+    className?: string;
+}
+
+export function VersionBadge({ version = APP_VERSION, stage = APP_STAGE, size = "xs", showVersion = true, showStage = true, hideStableStage = false, short = false, glass = false, to, className = "" }: VersionBadgeProps) {
     const meta = STAGE_META[stage] ?? STAGE_META.stable;
     const renderStage = showStage && !(hideStableStage && meta.id === "stable");
     const stageLabel = short && meta.short ? meta.short : meta.label;

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ListGroup — Bordered list of items.
  *
@@ -9,9 +8,30 @@
  *   numbered   — boolean
  */
 
+import type { ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-export function ListGroup({ items = [], variant = "default", selectable = false, numbered = false }) {
+export interface ListGroupItem {
+    id?: string | number;
+    label?: ReactNode;
+    description?: ReactNode;
+    icon?: IconComponent;
+    badge?: ReactNode;
+    meta?: ReactNode;
+    onClick?: () => void;
+    active?: boolean;
+    disabled?: boolean;
+}
+
+export interface ListGroupProps {
+    items?: ListGroupItem[];
+    variant?: "default" | "flush" | "separated";
+    selectable?: boolean;
+    numbered?: boolean;
+}
+
+export function ListGroup({ items = [], variant = "default", selectable = false, numbered = false }: ListGroupProps) {
     const wrap = {
         default: "border border-grey-200 dark:border-grey-700 rounded-xl overflow-hidden divide-y divide-grey-200 dark:divide-grey-700",
         flush: "divide-y divide-grey-200 dark:divide-grey-700",

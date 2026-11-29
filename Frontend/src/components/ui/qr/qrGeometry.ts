@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview QR geometry builder — turns a token into SVG path data for a
  * SOFT-EDGED ("modern") QR code with rounded finder eyes and an optional
@@ -49,7 +48,7 @@ export const QR_SMOOTHNESS = 0.5;
 export const QR_LOGO_SCALE = 0.24;
 
 /** Trims float noise so path strings stay short and stable across renders. */
-const n = (v) => Number(v.toFixed(3));
+const n = (v: number) => Number(v.toFixed(3));
 
 /**
  * Rounded-rectangle path in module units.
@@ -61,7 +60,7 @@ const n = (v) => Number(v.toFixed(3));
  * @param {number} r - Corner radius; clamped to half the shorter edge.
  * @returns {string} SVG path data.
  */
-export function roundedRectPath(x, y, w, h, r) {
+export function roundedRectPath(x: number, y: number, w: number, h: number, r: number): string {
     const rr = Math.max(0, Math.min(r, w / 2, h / 2));
     if (rr === 0) return `M${n(x)} ${n(y)}H${n(x + w)}V${n(y + h)}H${n(x)}Z`;
     return (
@@ -90,7 +89,7 @@ export function roundedRectPath(x, y, w, h, r) {
  * @param {number} bl - Bottom-left radius.
  * @returns {string} SVG path data (a single closed subpath).
  */
-function modulePath(x, y, tl, tr, br, bl) {
+function modulePath(x: number, y: number, tl: number, tr: number, br: number, bl: number): string {
     let d = `M${n(x + tl)} ${n(y)}H${n(x + 1 - tr)}`;
     if (tr) d += `A${n(tr)} ${n(tr)} 0 0 1 ${n(x + 1)} ${n(y + tr)}`;
     d += `V${n(y + 1 - br)}`;
@@ -111,54 +110,79 @@ function modulePath(x, y, tl, tr, br, bl) {
  * @param {number} c
  * @returns {boolean}
  */
-function isFinderCell(size, r, c) {
-    const near = (v) => v < FINDER_SIZE;
-    const far = (v) => v >= size - FINDER_SIZE;
+function isFinderCell(size: number, r: number, c: number): boolean {
+    const near = (v: number) => v < FINDER_SIZE;
+    const far = (v: number) => v >= size - FINDER_SIZE;
     return (near(r) && near(c)) || (near(r) && far(c)) || (far(r) && near(c));
 }
 
-/**
- * @typedef {object} QrPlate
- * @property {number} x      - Plate left edge, module units (quiet zone included).
- * @property {number} y      - Plate top edge, module units.
- * @property {number} size   - Plate edge length, module units.
- * @property {number} rx     - Plate corner radius, module units.
- * @property {number} logoX  - Logo left edge, module units.
- * @property {number} logoY  - Logo top edge, module units.
- * @property {number} logoSize - Logo edge length, module units.
- */
+/** Centre logo plate geometry, all in module units. */
+export interface QrPlate {
+    /** Plate left edge (quiet zone included). */
+    x: number;
+    /** Plate top edge. */
+    y: number;
+    /** Plate edge length. */
+    size: number;
+    /** Plate corner radius. */
+    rx: number;
+    /** Logo left edge. */
+    logoX: number;
+    /** Logo top edge. */
+    logoY: number;
+    /** Logo edge length. */
+    logoSize: number;
+}
 
-/**
- * @typedef {object} QrModel
- * @property {number} total       - Full canvas edge length in module units (code + both quiet zones).
- * @property {number} size        - Matrix edge length, in modules.
- * @property {number} margin      - Quiet zone, in modules.
- * @property {string} level       - Error-correction level actually used.
- * @property {string} dataPath    - Path data for every data module.
- * @property {string} eyeRingPath - Path data for the three finder rings (`fill-rule="evenodd"`).
- * @property {string} eyeDotPath  - Path data for the three finder centres.
- * @property {QrPlate|null} plate - Centre logo plate, or null when no logo.
- */
+export type QrErrorLevel = "L" | "M" | "Q" | "H";
+
+/** Drawable QR model consumed by the SVG and canvas renderers. */
+export interface QrModel {
+    /** Full canvas edge length in module units (code + both quiet zones). */
+    total: number;
+    /** Matrix edge length, in modules. */
+    size: number;
+    /** Quiet zone, in modules. */
+    margin: number;
+    /** Error-correction level actually used. */
+    level: QrErrorLevel;
+    /** Path data for every data module. */
+    dataPath: string;
+    /** Path data for the three finder rings (`fill-rule="evenodd"`). */
+    eyeRingPath: string;
+    /** Path data for the three finder centres. */
+    eyeDotPath: string;
+    /** Centre logo plate, or null when no logo. */
+    plate: QrPlate | null;
+}
+
+export interface QrModelOptions {
+    /** Requested EC level; forced to "H" when `logo` is set. Default "M". */
+    level?: QrErrorLevel;
+    /** Quiet zone in modules (clamped to >= 1). Default 2. */
+    margin?: number;
+    /** Corner radius as a fraction of a module. Default 0.5. */
+    smoothness?: number;
+    /** Reserve a centre plate for a logo. */
+    logo?: boolean;
+    /** Logo edge as a fraction of the code edge. Default 0.24. */
+    logoScale?: number;
+}
 
 /**
  * Builds the full drawable model for a QR token.
  *
  * Time/space: O(size²) — one pass over the module matrix, one path string.
  *
- * @param {string} value - Token to encode.
- * @param {object} [opts]
- * @param {'L'|'M'|'Q'|'H'} [opts.level='M'] - Requested EC level; forced to 'H' when `logo` is set.
- * @param {number} [opts.margin=2] - Quiet zone in modules (clamped to >= 1).
- * @param {number} [opts.smoothness=0.5] - Corner radius as a fraction of a module.
- * @param {boolean} [opts.logo=false] - Reserve a centre plate for a logo.
- * @param {number} [opts.logoScale=0.24] - Logo edge as a fraction of the code edge.
- * @returns {QrModel}
+ * @param value - Token to encode.
+ * @param opts - See {@link QrModelOptions}.
+ * @returns the drawable model
  * @throws {Error} When `value` is empty or cannot be encoded (propagated from `qrcode`).
  * @example
  *   const model = buildQrModel(url, { logo: true });
  *   <path d={model.dataPath} fill="#111" />
  */
-export function buildQrModel(value, opts = {}) {
+export function buildQrModel(value: string, opts: QrModelOptions = {}): QrModel {
     const { level = "M", margin = QR_MARGIN, smoothness = QR_SMOOTHNESS, logo = false, logoScale = QR_LOGO_SCALE } = opts;
 
     const text = String(value ?? "");
@@ -175,7 +199,7 @@ export function buildQrModel(value, opts = {}) {
     const total = size + quiet * 2;
 
     // ── Centre plate ──────────────────────────────────────────────────────
-    let plate = null;
+    let plate: QrPlate | null = null;
     if (logo) {
         const logoSide = Math.max(3, Math.round(size * logoScale));
         const pad = Math.max(0.4, logoSide * 0.14);
@@ -194,7 +218,7 @@ export function buildQrModel(value, opts = {}) {
     }
 
     /** Plate hit-test in module units — a module is dropped if it overlaps the plate. */
-    const underPlate = (r, c) => {
+    const underPlate = (r: number, c: number): boolean => {
         if (!plate) return false;
         const x = quiet + c;
         const y = quiet + r;
@@ -205,7 +229,7 @@ export function buildQrModel(value, opts = {}) {
      * Dark-for-drawing test. Finder cells and plate-occluded cells read as
      * light so neighbouring blobs round off cleanly against them.
      */
-    const dark = (r, c) => {
+    const dark = (r: number, c: number): boolean => {
         if (r < 0 || c < 0 || r >= size || c >= size) return false;
         if (!bits[r * size + c]) return false;
         if (isFinderCell(size, r, c)) return false;
@@ -214,7 +238,7 @@ export function buildQrModel(value, opts = {}) {
     };
 
     // ── Data modules ──────────────────────────────────────────────────────
-    const parts = [];
+    const parts: string[] = [];
     for (let r = 0; r < size; r++) {
         for (let c = 0; c < size; c++) {
             if (!dark(r, c)) continue;
@@ -236,9 +260,9 @@ export function buildQrModel(value, opts = {}) {
     }
 
     // ── Finder eyes ───────────────────────────────────────────────────────
-    const rings = [];
-    const dots = [];
-    const origins = [
+    const rings: string[] = [];
+    const dots: string[] = [];
+    const origins: Array<[number, number]> = [
         [0, 0],
         [0, size - FINDER_SIZE],
         [size - FINDER_SIZE, 0],

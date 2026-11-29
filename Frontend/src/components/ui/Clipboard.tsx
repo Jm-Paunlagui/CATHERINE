@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Clipboard — Copy-to-clipboard with visual feedback.
  *
@@ -12,7 +11,17 @@ import { ClipboardDocumentCheckIcon, ClipboardIcon } from "@heroicons/react/24/o
 import { useCallback, useState } from "react";
 import { copyToClipboard } from "@/utils/clipboard";
 
-export function Clipboard({ value = "", label, showCode = false, variant = "inline" }) {
+export interface ClipboardProps {
+    /** String to copy. */
+    value?: string;
+    /** Display text (defaults to value). */
+    label?: string;
+    /** Render as a code block. */
+    showCode?: boolean;
+    variant?: "inline" | "block";
+}
+
+export function Clipboard({ value = "", label, showCode = false, variant = "inline" }: ClipboardProps) {
     const [copied, setCopied] = useState(false);
 
     const copy = useCallback(async () => {

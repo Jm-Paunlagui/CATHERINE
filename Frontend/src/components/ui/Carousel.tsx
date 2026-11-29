@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Carousel — Image / content slider.
  *
@@ -12,16 +11,36 @@
  *   transition  — 'slide' | 'fade'
  */
 import { ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 
-export function Carousel({ items = [], autoPlay = true, interval = 4000, showDots = true, showArrows = true, loop = true, transition = "slide" }) {
+export interface CarouselItem {
+    id?: string | number;
+    /** Arbitrary slide content (used when `src` is absent). */
+    content?: ReactNode;
+    src?: string;
+    alt?: string;
+    caption?: ReactNode;
+}
+
+export interface CarouselProps {
+    items?: CarouselItem[];
+    autoPlay?: boolean;
+    /** Auto-advance interval in ms. */
+    interval?: number;
+    showDots?: boolean;
+    showArrows?: boolean;
+    loop?: boolean;
+    transition?: "slide" | "fade";
+}
+
+export function Carousel({ items = [], autoPlay = true, interval = 4000, showDots = true, showArrows = true, loop = true, transition = "slide" }: CarouselProps) {
     const [current, setCurrent] = useState(0);
-    const timerRef = useRef(null);
+    const timerRef = useRef<ReturnType<typeof setInterval> | undefined>(undefined);
 
     const count = items.length;
 
     const go = useCallback(
-        (idx) => {
+        (idx: number) => {
             let next = idx;
             if (loop) next = ((idx % count) + count) % count;
             else next = Math.max(0, Math.min(count - 1, idx));

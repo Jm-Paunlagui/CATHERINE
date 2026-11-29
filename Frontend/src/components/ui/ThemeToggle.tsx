@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 import { ComputerDesktopIcon, MoonIcon, SunIcon } from "@heroicons/react/24/outline";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import { useTheme } from "@/contexts/theme/useTheme";
@@ -30,7 +29,14 @@ const CYCLE_TONES = {
  * @param {{ size?: "sm"|"md", variant?: "cycle"|"segmented", tone?: "default"|"nav"|"chrome" }} props
  *        `tone` only affects the cycle variant.
  */
-export function ThemeToggle({ size = "md", variant = "cycle", tone = "default" }) {
+export interface ThemeToggleProps {
+    size?: "sm" | "md";
+    variant?: "cycle" | "segmented";
+    /** Only affects the cycle variant. */
+    tone?: keyof typeof CYCLE_TONES;
+}
+
+export function ThemeToggle({ size = "md", variant = "cycle", tone = "default" }: ThemeToggleProps) {
     const { mode, setMode, toggle } = useTheme();
     const sz = size === "sm" ? "w-4 h-4" : "w-5 h-5";
 
@@ -47,7 +53,7 @@ export function ThemeToggle({ size = "md", variant = "cycle", tone = "default" }
     // Segmented 3-button variant
     return (
         <div data-lock-exempt className="inline-flex items-center gap-1 p-1 rounded-xl bg-grey-100 dark:bg-(--bg-surface-3) border border-grey-200 dark:border-grey-700">
-            {["system", "light", "dark"].map((m) => {
+            {(["system", "light", "dark"] as const).map((m) => {
                 const Icon = ICONS[m];
                 const active = mode === m;
                 return (

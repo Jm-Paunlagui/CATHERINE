@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Banner — Full-width announcement bar.
  *
@@ -20,7 +19,8 @@
 import { faBullhorn } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_OPACITY } from "@/assets/styles/pre-set-styles";
 
 const BANNERS = {
@@ -35,15 +35,17 @@ const BANNERS = {
     promo: "bg-linear-to-r from-(--color-gradient-from) to-(--color-gradient-to) text-[var(--color-gradient-text)]",
 };
 
+type BannerVariant = keyof typeof BANNERS;
+
 // tone="status" (complete class strings so Tailwind's scanner sees them). Light mode keeps the fill above.
-const STATUS_TONE = {
+const STATUS_TONE: Partial<Record<BannerVariant, string>> = {
     // info is the solid purple fill in light mode; in dark it softens like the others (>= 4.5:1: --secondary-foreground is the contrast-safe secondary text)
     info: "dark:bg-purple-400/15 dark:text-(--secondary-foreground) dark:border-b dark:border-purple-400/40",
     warning: "dark:bg-(--status-warning-bg) dark:text-(--status-warning-text) dark:border-b dark:border-(--status-warning-base)/50",
     danger: "dark:bg-(--status-danger-bg) dark:text-(--status-danger-text) dark:border-b dark:border-(--status-danger-base)/50",
     success: "dark:bg-(--status-success-bg) dark:text-(--status-success-text) dark:border-b dark:border-(--status-success-base)/50",
 };
-const STATUS_TONE_ICON = {
+const STATUS_TONE_ICON: Partial<Record<BannerVariant, string>> = {
     info: "dark:text-(--secondary-foreground)",
     warning: "dark:text-(--status-warning-base)",
     danger: "dark:text-(--status-danger-base)",
@@ -59,7 +61,30 @@ const PALETTE_HAIRLINE = "after:absolute after:inset-x-0 after:bottom-0 after:h-
  *   false: full width with px-4, text starting at the page's left edge like the navbar
  *   logo (used by the server status banner).
  */
-export function Banner({ variant = "promo", sticky = false, dismissible = true, onDismiss, actions = [], icon: Icon, children, contained = true, className = "", iconClassName = "", tone }) {
+export interface BannerAction {
+    label: ReactNode;
+    href?: string;
+    onClick?: () => void;
+}
+
+export interface BannerProps {
+    variant?: BannerVariant;
+    /** Sticky to the top. */
+    sticky?: boolean;
+    dismissible?: boolean;
+    onDismiss?: () => void;
+    actions?: BannerAction[];
+    icon?: IconComponent;
+    children?: ReactNode;
+    /** true (default): content centred in max-w-7xl; false: full width. */
+    contained?: boolean;
+    className?: string;
+    iconClassName?: string;
+    /** "status": dark soft treatment + palette hairline (server reachability banners). */
+    tone?: "status";
+}
+
+export function Banner({ variant = "promo", sticky = false, dismissible = true, onDismiss, actions = [], icon: Icon, children, contained = true, className = "", iconClassName = "", tone }: BannerProps) {
     const [visible, setVisible] = useState(true);
     if (!visible) return null;
 

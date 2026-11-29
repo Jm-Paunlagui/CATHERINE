@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Spinner — Loading indicator variants.
  *
@@ -20,6 +19,8 @@
  * <Spinner variant="dots" label="Loading…" /> silently dropped the text. The
  * label is now lifted out and wraps every variant.
  */
+import type { ReactNode } from "react";
+
 const SZ = {
     xs: "w-4 h-4 border-2",
     sm: "w-5 h-5 border-2",
@@ -33,8 +34,18 @@ const COL = {
     grey: "border-grey-400 border-t-transparent",
 };
 
-export function Spinner({ size = "md", variant = "ring", color = "primary", label, fullPage = false }) {
-    let indicator;
+export interface SpinnerProps {
+    size?: keyof typeof SZ;
+    /** Unknown values fall back to "ring". */
+    variant?: "ring" | "dots" | "pulse";
+    color?: keyof typeof COL;
+    /** Rendered under the spinner for every variant. */
+    label?: ReactNode;
+    fullPage?: boolean;
+}
+
+export function Spinner({ size = "md", variant = "ring", color = "primary", label, fullPage = false }: SpinnerProps) {
+    let indicator: ReactNode;
 
     if (variant === "dots") {
         const dotCol = color === "primary" ? "bg-(--accent-foreground)" : color === "white" ? "bg-white" : "bg-grey-400";

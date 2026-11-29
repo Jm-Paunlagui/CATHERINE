@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Tooltip — Hover label attached to any element.
  *
@@ -21,14 +20,21 @@
  * Escape dismisses it (WCAG 1.4.13).
  */
 
-import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState } from "react";
+import { cloneElement, isValidElement, useCallback, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { ANIMATE_FADE_IN } from "@/assets/styles/pre-set-styles";
 
 const GAP = 8; // px between trigger and tooltip
 
 // Fixed-position coordinates + transform anchor for each placement.
-function positionFor(placement, r) {
+type TooltipPlacement = "top" | "bottom" | "left" | "right";
+interface TooltipCoords {
+    top: number;
+    left: number;
+    transform: string;
+}
+
+function positionFor(placement: TooltipPlacement, r: DOMRect): TooltipCoords {
     switch (placement) {
         case "right":
             return { top: r.top + r.height / 2, left: r.right + GAP, transform: "translateY(-50%)" };
@@ -42,11 +48,24 @@ function positionFor(placement, r) {
     }
 }
 
-export function Tooltip({ children, content, placement = "top", delay = 300, size = "sm", disabled = false, wrap = false }) {
+export interface TooltipProps {
+    /** Trigger element. */
+    children?: ReactNode;
+    content?: ReactNode;
+    placement?: TooltipPlacement;
+    /** Show delay in ms. */
+    delay?: number;
+    size?: "sm" | "md";
+    disabled?: boolean;
+    /** Allow text to wrap; caps width at 14rem. */
+    wrap?: boolean;
+}
+
+export function Tooltip({ children, content, placement = "top", delay = 300, size = "sm", disabled = false, wrap = false }: TooltipProps) {
     const [visible, setVisible] = useState(false);
-    const [coords, setCoords] = useState(null);
-    const triggerRef = useRef(null);
-    const timer = useRef(null);
+    const [coords, setCoords] = useState<TooltipCoords | null>(null);
+    const triggerRef = useRef<HTMLSpanElement>(null);
+    const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
     const id = useId();
 
     const reposition = useCallback(() => {
@@ -82,7 +101,7 @@ export function Tooltip({ children, content, placement = "top", delay = 300, siz
     // Escape dismisses a visible tooltip without moving focus.
     useEffect(() => {
         if (!visible) return;
-        const onKey = (e) => {
+        const onKey = (e: KeyboardEvent) => {
             if (e.key !== "Escape") return;
             // Consume only while visible so an enclosing Modal does not also close.
             e.stopPropagation();
@@ -96,7 +115,7 @@ export function Tooltip({ children, content, placement = "top", delay = 300, siz
     useEffect(() => () => clearTimeout(timer.current), []);
 
     const shown = visible && !!content && !!coords;
-    const trigger = shown && isValidElement(children) && children.props?.["aria-describedby"] == null ? cloneElement(children, { "aria-describedby": id }) : children;
+    const trigger = shown && isValidElement<{ "aria-describedby"?: string }>(children) && children.props?.["aria-describedby"] == null ? cloneElement(children, { "aria-describedby": id }) : children;
 
     return (
         <span ref={triggerRef} className="inline-flex" onMouseEnter={show} onMouseLeave={hide} onFocus={show} onBlur={hide}>

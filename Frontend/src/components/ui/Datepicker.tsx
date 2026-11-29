@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Datepicker — Calendar date selection.
  *
@@ -14,24 +13,39 @@
  */
 import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isAfter, isBefore, isSameDay, isSameMonth, isToday, startOfMonth, startOfWeek, subMonths } from "date-fns";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN } from "@/assets/styles/pre-set-styles";
 
 const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
 
-export function Datepicker({ value = null, onChange, placeholder = "Select date", label, minDate, maxDate, disabled = false, error = null }) {
+export interface DatepickerProps {
+    value?: Date | null;
+    /** Emits the picked Date, or null when cleared. Method syntax: bivariant param. */
+    onChange?(date: Date | null): void;
+    placeholder?: string;
+    /** Label above the trigger. */
+    label?: ReactNode;
+    minDate?: Date;
+    maxDate?: Date;
+    disabled?: boolean;
+    /** Error message; also switches the trigger to the error state. */
+    error?: ReactNode;
+}
+
+export function Datepicker({ value = null, onChange, placeholder = "Select date", label, minDate, maxDate, disabled = false, error = null }: DatepickerProps) {
     const [open, setOpen] = useState(false);
     const [viewDate, setViewDate] = useState(value ?? new Date());
     const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
-    const ref = useRef(null);
-    const triggerRef = useRef(null);
-    const dropdownRef = useRef(null);
+    const ref = useRef<HTMLDivElement>(null);
+    const triggerRef = useRef<HTMLButtonElement>(null);
+    const dropdownRef = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const handler = (e) => {
-            if (ref.current?.contains(e.target)) return;
-            if (dropdownRef.current?.contains(e.target)) return;
+        const handler = (e: MouseEvent) => {
+            const target = e.target as Node;
+            if (ref.current?.contains(target)) return;
+            if (dropdownRef.current?.contains(target)) return;
             setOpen(false);
         };
         document.addEventListener("mousedown", handler);
@@ -65,9 +79,9 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
         end: endOfWeek(endOfMonth(viewDate)),
     });
 
-    const isDisabled = (d) => (minDate && isBefore(d, minDate)) || (maxDate && isAfter(d, maxDate));
+    const isDisabled = (d: Date) => (minDate && isBefore(d, minDate)) || (maxDate && isAfter(d, maxDate));
 
-    const handleClear = (e) => {
+    const handleClear = (e: SyntheticEvent) => {
         e.stopPropagation();
         onChange?.(null);
     };

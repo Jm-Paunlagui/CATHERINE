@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Alert — Feedback message with optional dismiss and actions.
  *
@@ -15,10 +14,11 @@
  */
 
 import { CheckCircleIcon, ExclamationTriangleIcon, InformationCircleIcon, XCircleIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useState } from "react";
+import { useState, type ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { ANIMATE_FADE_IN, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-const CONFIG = {
+const CONFIG_BASE = {
     info: {
         bg:     "bg-[var(--status-info-bg)]",
         border: "border-[var(--status-info-base)]/20",
@@ -49,9 +49,29 @@ const CONFIG = {
 // built from are named warn-* (see Button.jsx's warning variant), so variant="warn"
 // is the natural slip — and the `?? CONFIG.info` fallback below makes it SILENT:
 // four call sites were rendering blue "info" chrome on warning content.
-CONFIG.warn = CONFIG.warning;
+const CONFIG = { ...CONFIG_BASE, warn: CONFIG_BASE.warning };
 
-export function Alert({ variant = "info", title, children, icon: CustomIcon, dismissible = false, onDismiss, actions = [], bordered = true, size = "md", className = "" }) {
+export interface AlertAction {
+    label: ReactNode;
+    onClick?: () => void;
+    disabled?: boolean;
+}
+
+export interface AlertProps {
+    /** `warn` is an accepted alias for `warning`. */
+    variant?: keyof typeof CONFIG;
+    title?: ReactNode;
+    children?: ReactNode;
+    icon?: IconComponent;
+    dismissible?: boolean;
+    onDismiss?: () => void;
+    actions?: AlertAction[];
+    bordered?: boolean;
+    size?: "sm" | "md";
+    className?: string;
+}
+
+export function Alert({ variant = "info", title, children, icon: CustomIcon, dismissible = false, onDismiss, actions = [], bordered = true, size = "md", className = "" }: AlertProps) {
     const [visible, setVisible] = useState(true);
     const cfg = CONFIG[variant] ?? CONFIG.info;
     const Icon = CustomIcon ?? cfg.icon;

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Avatar — USER profile image or initials fallback.
  *
@@ -20,6 +19,7 @@
  *               bottom-left so it cannot collide with `status`, and it REQUIRES
  *               a `label` — see the accessibility note on INDICATOR_TONE.
  */
+import type { ReactNode } from "react";
 import { HOVER_SCALE } from "@/assets/styles/pre-set-styles";
 
 const SIZES = {
@@ -95,12 +95,12 @@ const PALETTE = ["bg-orange-400 text-(--on-accent-text)", "bg-purple-400 text-(-
 function getInitials(name = "") {
     const parts = name.trim().split(" ").filter(Boolean);
     if (!parts.length) return "?";
-    return parts.length === 1 ? parts[0].slice(0, 2).toUpperCase() : (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
+    return parts.length === 1 ? (parts[0] ?? "").slice(0, 2).toUpperCase() : ((parts[0]?.[0] ?? "") + (parts[parts.length - 1]?.[0] ?? "")).toUpperCase();
 }
 
 function getColor(name = "") {
     const sum = [...name].reduce((acc, c) => acc + c.charCodeAt(0), 0);
-    return PALETTE[sum % PALETTE.length];
+    return PALETTE[sum % PALETTE.length] ?? "";
 }
 
 /**
@@ -120,7 +120,27 @@ function getColor(name = "") {
  * @param {boolean} [props.bordered]
  * @param {boolean} [props.stacked]
  */
-export function Avatar({ src, name = "", size = "md", shape = "circle", status, indicator, indicatorPosition = "bottom-left", bordered = false, stacked = false }) {
+export interface AvatarIndicator {
+    icon?: ReactNode;
+    /** Required for accessibility: the badge is never colour-only. */
+    label: string;
+    tone?: keyof typeof INDICATOR_TONE;
+    pulse?: boolean;
+}
+
+export interface AvatarProps {
+    src?: string | null;
+    name?: string;
+    size?: keyof typeof SIZES;
+    shape?: "circle" | "rounded";
+    status?: keyof typeof STATUS_DOT;
+    indicator?: AvatarIndicator;
+    indicatorPosition?: keyof typeof INDICATOR_POS;
+    bordered?: boolean;
+    stacked?: boolean;
+}
+
+export function Avatar({ src, name = "", size = "md", shape = "circle", status, indicator, indicatorPosition = "bottom-left", bordered = false, stacked = false }: AvatarProps) {
     const sz = SIZES[size] ?? SIZES.md;
     const initials = getInitials(name);
     const color = getColor(name);
@@ -163,7 +183,7 @@ export function Avatar({ src, name = "", size = "md", shape = "circle", status, 
                     className={`absolute ${INDICATOR_POS[indicatorPosition] ?? INDICATOR_POS["bottom-left"]} z-10
             flex items-center justify-center rounded-full leading-none
             ${sz.badge} ${sz.ring} ring-white dark:ring-(--bg-surface-2)
-            ${INDICATOR_TONE[indicator.tone] ?? INDICATOR_TONE.neutral}
+            ${INDICATOR_TONE[indicator.tone ?? "neutral"] ?? INDICATOR_TONE.neutral}
             ${indicator.pulse ? "animate-pulse" : ""}`}
                 >
                     {/* Icon sizing is owned HERE, not by the caller.
@@ -195,7 +215,15 @@ export function Avatar({ src, name = "", size = "md", shape = "circle", status, 
  * AvatarGroup — Stacked row of avatars with overflow count.
  * Props: avatars[], max, size, shape
  */
-export function AvatarGroup({ avatars = [], max = 4, size = "md", shape = "circle" }) {
+export interface AvatarGroupProps {
+    avatars?: Omit<AvatarProps, "size" | "shape" | "stacked" | "bordered">[];
+    /** Max avatars shown before the "+N" overflow chip. */
+    max?: number;
+    size?: keyof typeof SIZES;
+    shape?: "circle" | "rounded";
+}
+
+export function AvatarGroup({ avatars = [], max = 4, size = "md", shape = "circle" }: AvatarGroupProps) {
     const visible = avatars.slice(0, max);
     const overflow = avatars.length - max;
     const sz = SIZES[size] ?? SIZES.md;

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Timepicker — Clock time selection.
  *
@@ -13,7 +12,7 @@
  *                to the trigger button (WCAG 1.3.1 / 4.1.2).
  */
 import { ClockIcon } from "@heroicons/react/24/outline";
-import { useEffect, useId, useRef, useState } from "react";
+import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN, FIELD_OPEN_ERROR } from "@/assets/styles/pre-set-styles";
 
 // Matches the SZ scale used by Input.jsx / SearchInput.jsx / ButtonGroup.jsx
@@ -24,7 +23,21 @@ const SZ = {
     lg: "px-4 py-3 text-base rounded-xl",
 };
 
-export function Timepicker({ value = "", onChange, label, error, disabled = false, size = "md", use12Hour = false, minuteStep = 5, id }) {
+export interface TimepickerProps {
+    /** "HH:MM" string. */
+    value?: string;
+    onChange?: (time: string) => void;
+    label?: ReactNode;
+    error?: ReactNode;
+    disabled?: boolean;
+    size?: keyof typeof SZ;
+    use12Hour?: boolean;
+    /** Minute granularity, e.g. 1|5|10|15|30. */
+    minuteStep?: number;
+    id?: string;
+}
+
+export function Timepicker({ value = "", onChange, label, error, disabled = false, size = "md", use12Hour = false, minuteStep = 5, id }: TimepickerProps) {
     const autoId = useId();
     const triggerId = id ?? autoId;
     const labelId = `${triggerId}-label`;
@@ -32,23 +45,23 @@ export function Timepicker({ value = "", onChange, label, error, disabled = fals
     const errorId = `${triggerId}-error`;
     const popupId = `${triggerId}-popup`;
     const [open, setOpen] = useState(false);
-    const [h, m, ampm] = (() => {
+    const [h, m, ampm]: [number, string, string | null] = (() => {
         const [hh = "12", mm = "00"] = (value || "").split(":");
         const hn = parseInt(hh);
         if (use12Hour) return [hn > 12 ? hn - 12 : hn || 12, mm, hn >= 12 ? "PM" : "AM"];
         return [hn, mm, null];
     })();
-    const ref = useRef(null);
+    const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const handler = (e) => {
-            if (!ref.current?.contains(e.target)) setOpen(false);
+        const handler = (e: MouseEvent) => {
+            if (!ref.current?.contains(e.target as Node)) setOpen(false);
         };
         document.addEventListener("mousedown", handler);
         return () => document.removeEventListener("mousedown", handler);
     }, []);
 
-    const emit = (newH, newM, newAmpm) => {
+    const emit = (newH: number, newM: string, newAmpm: string | null) => {
         let hour = newH;
         if (use12Hour) {
             if (newAmpm === "PM" && hour < 12) hour += 12;

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Radio — Radio button group.
  *
@@ -8,9 +7,32 @@
  *   variant — 'default'|'card'|'button-group'
  *   orientation — 'vertical'|'horizontal'
  */
+import type { ReactNode } from "react";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-export function Radio({ name, options = [], value, onChange, label: groupLabel, error, disabled = false, variant = "default", orientation = "vertical" }) {
+export type RadioValue = string | number;
+
+export interface RadioOption {
+    value: RadioValue;
+    label: ReactNode;
+    description?: ReactNode;
+    disabled?: boolean;
+}
+
+export interface RadioProps {
+    name?: string;
+    options?: RadioOption[];
+    value?: RadioValue;
+    /** Method syntax on purpose: bivariant, so handlers narrowed to `string` still type-check. */
+    onChange?(value: RadioValue): void;
+    label?: ReactNode;
+    error?: ReactNode;
+    disabled?: boolean;
+    variant?: "default" | "card" | "button-group";
+    orientation?: "vertical" | "horizontal";
+}
+
+export function Radio({ name, options = [], value, onChange, label: groupLabel, error, disabled = false, variant = "default", orientation = "vertical" }: RadioProps) {
     if (variant === "button-group")
         return (
             <div className="font-aumovio">

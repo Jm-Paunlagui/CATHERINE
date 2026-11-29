@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Input — Text input with label, helper, error, icons.
  *
@@ -15,7 +14,8 @@
  *   variant     — 'default'|'filled'|'underline'
  */
 
-import { useState } from "react";
+import { useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS, FIELD_FOCUS_ERROR, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
@@ -33,7 +33,16 @@ const SZ = {
     lg: "px-4 py-3 text-base rounded-xl",
 };
 
-export function Input({ label, name, type = "text", value, onChange, placeholder, error, helper, leftIcon: LeftIcon, rightElement, disabled = false, required = false, autoComplete, size = "md", id, ...rest }) {
+export interface InputProps extends Omit<ComponentPropsWithoutRef<"input">, "size"> {
+    label?: ReactNode;
+    error?: ReactNode;
+    helper?: ReactNode;
+    leftIcon?: IconComponent;
+    rightElement?: ReactNode;
+    size?: keyof typeof SZ;
+}
+
+export function Input({ label, name, type = "text", value, onChange, placeholder, error, helper, leftIcon: LeftIcon, rightElement, disabled = false, required = false, autoComplete, size = "md", id, ...rest }: InputProps) {
     const inputId = id ?? name;
     const isPassword = type === "password" && !rightElement;
     const [revealed, setRevealed] = useState(false);

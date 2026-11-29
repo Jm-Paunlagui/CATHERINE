@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Table — Data table with sort, pagination, selection, and empty state.
  *
@@ -28,7 +27,7 @@
  */
 
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
-import { Fragment, memo } from "react";
+import { Fragment, memo, type ReactNode } from "react";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import Skeleton from "@/components/ui/Skeleton";
 
@@ -45,7 +44,65 @@ import Skeleton from "@/components/ui/Skeleton";
  * calls are skipped — turning a single-row mutation back into O(1) work
  * instead of O(rows).
  */
-const TableRow = memo(function TableRow({ row, ri, columns, selectable, isSelected, onSelect, cellPad, customCls, title, striped, expanded }) {
+export type TableRowId = string | number;
+
+export interface TableColumn<T = Record<string, unknown>> {
+    key: string;
+    label?: ReactNode;
+    sortable?: boolean;
+    /** Method syntax: bivariant, so a column typed for a specific row shape fits `Table`'s row generic. */
+    render?(row: T): ReactNode;
+    /** Tailwind width class applied to the header cell. */
+    width?: string;
+}
+
+export interface TableProps<T extends object = Record<string, unknown>> {
+    columns?: TableColumn<T>[];
+    /** Row objects; each needs a unique `id`. */
+    data?: T[];
+    loading?: boolean;
+    /** Skeleton body rows shown while loading. */
+    loadingRows?: number;
+    selectable?: boolean;
+    selectedIds?: ReadonlySet<TableRowId>;
+    onSelect?(id: TableRowId, checked: boolean): void;
+    onSelectAll?: (checked: boolean) => void;
+    sortKey?: string;
+    sortDir?: "asc" | "desc";
+    onSort?: (key: string) => void;
+    emptyText?: ReactNode;
+    stickyHeader?: boolean;
+    striped?: boolean;
+    compact?: boolean;
+    /** Overrides default bg/hover classes for that row. */
+    rowClassName?: (row: T) => string | undefined;
+    /** title attribute on each <tr>. */
+    rowTitle?: (row: T) => string | undefined;
+    /** Optional sub-row rendered after each data row. */
+    expandRow?: (row: T) => ReactNode;
+    /** Extra classes appended to the outer wrapper div. */
+    wrapperClassName?: string;
+}
+
+/** Row cell lookup: rows are plain objects keyed by column `key`; `id` is the identity. */
+const cellOf = (row: object, key: string): unknown => (row as Record<string, unknown>)[key];
+const idOf = (row: object): TableRowId => (row as { id: TableRowId }).id;
+
+interface TableRowProps {
+    row: object;
+    ri: number;
+    columns: TableColumn<object>[];
+    selectable: boolean;
+    isSelected: boolean;
+    onSelect?(id: TableRowId, checked: boolean): void;
+    cellPad: string;
+    customCls: string;
+    title?: string;
+    striped: boolean;
+    expanded: ReactNode;
+}
+
+const TableRow = memo(function TableRow({ row, ri, columns, selectable, isSelected, onSelect, cellPad, customCls, title, striped, expanded }: TableRowProps) {
     return (
         <Fragment>
             <tr
@@ -61,12 +118,12 @@ const TableRow = memo(function TableRow({ row, ri, columns, selectable, isSelect
             >
                 {selectable && (
                     <td className={cellPad}>
-                        <input type="checkbox" checked={isSelected} onChange={(e) => onSelect?.(row.id, e.target.checked)} className="w-4 h-4 cursor-pointer accent-orange-400" />
+                        <input type="checkbox" checked={isSelected} onChange={(e) => onSelect?.(idOf(row), e.target.checked)} className="w-4 h-4 cursor-pointer accent-orange-400" />
                     </td>
                 )}
                 {columns.map((col) => (
                     <td key={col.key} className={`${cellPad} text-black/75 dark:text-white/75`}>
-                        {col.render ? col.render(row) : (row[col.key] ?? "—")}
+                        {col.render ? col.render(row) : ((cellOf(row, col.key) as ReactNode) ?? "—")}
                     </td>
                 ))}
             </tr>
@@ -75,9 +132,9 @@ const TableRow = memo(function TableRow({ row, ri, columns, selectable, isSelect
     );
 });
 
-export function Table({ columns = [], data = [], loading = false, loadingRows = 5, selectable = false, selectedIds = new Set(), onSelect, onSelectAll, sortKey, sortDir = "asc", onSort, emptyText = "No records found.", stickyHeader = false, striped = false, compact = false, rowClassName, rowTitle, expandRow, wrapperClassName = "" }) {
-    const allSelected = data.length > 0 && data.every((r) => selectedIds.has(r.id));
-    const someSelected = data.some((r) => selectedIds.has(r.id));
+export function Table<T extends object = Record<string, unknown>>({ columns = [], data = [], loading = false, loadingRows = 5, selectable = false, selectedIds = new Set<TableRowId>(), onSelect, onSelectAll, sortKey, sortDir = "asc", onSort, emptyText = "No records found.", stickyHeader = false, striped = false, compact = false, rowClassName, rowTitle, expandRow, wrapperClassName = "" }: TableProps<T>) {
+    const allSelected = data.length > 0 && data.every((r) => selectedIds.has(idOf(r)));
+    const someSelected = data.some((r) => selectedIds.has(idOf(r)));
     const cellPad = compact ? "px-4 py-2" : "px-5 py-3.5";
 
     return (
@@ -148,12 +205,12 @@ export function Table({ columns = [], data = [], loading = false, loadingRows = 
                     ) : (
                         data.map((row, ri) => (
                             <TableRow
-                                key={row.id ?? ri}
+                                key={idOf(row) ?? ri}
                                 row={row}
                                 ri={ri}
-                                columns={columns}
+                                columns={columns as TableColumn<object>[]}
                                 selectable={selectable}
-                                isSelected={selectedIds.has(row.id)}
+                                isSelected={selectedIds.has(idOf(row))}
                                 onSelect={onSelect}
                                 cellPad={cellPad}
                                 customCls={rowClassName?.(row) ?? ""}

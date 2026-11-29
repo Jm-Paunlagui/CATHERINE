@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Textarea — Multi-line text input with auto-resize and char count.
  *
@@ -6,18 +5,37 @@
  *   label, name, value, onChange, placeholder, rows, maxLength
  *   error, helper, disabled, required, resize, showCount, size
  */
-import { useEffect, useRef } from "react";
+import { useEffect, useRef, type ChangeEventHandler, type ReactNode } from "react";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS, FIELD_FOCUS_ERROR, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-export function Textarea({ label, name, value = "", onChange, placeholder, rows = 4, maxLength, error, helper, disabled = false, required = false, resize = "vertical", showCount = false, size = "md", id }) {
+export interface TextareaProps {
+    label?: ReactNode;
+    name?: string;
+    value?: string;
+    onChange?: ChangeEventHandler<HTMLTextAreaElement>;
+    placeholder?: string;
+    rows?: number;
+    maxLength?: number;
+    error?: ReactNode;
+    helper?: ReactNode;
+    disabled?: boolean;
+    required?: boolean;
+    /** "auto" grows the textarea to fit its content. */
+    resize?: "none" | "vertical" | "horizontal" | "both" | "auto";
+    showCount?: boolean;
+    size?: "sm" | "md" | "lg";
+    id?: string;
+}
+
+export function Textarea({ label, name, value = "", onChange, placeholder, rows = 4, maxLength, error, helper, disabled = false, required = false, resize = "vertical", showCount = false, size = "md", id }: TextareaProps) {
     const inputId = id ?? name;
-    const ref = useRef(null);
-    const SZ = {
+    const ref = useRef<HTMLTextAreaElement>(null);
+    const SZ: Record<string, string> = {
         sm: "px-3 py-2 text-xs",
         md: "px-4 py-3 text-sm",
         lg: "px-4 py-3 text-base",
     };
-    const RESIZE = {
+    const RESIZE: Record<string, string> = {
         none: "resize-none",
         vertical: "resize-y",
         horizontal: "resize-x",

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Toggle — Accessible on/off switch.
  *
@@ -8,6 +7,7 @@
  *   color    — 'accent'|'orange'|'success'|'purple'|'danger'
  *   labelPosition — 'right'|'left'
  */
+import type { ReactNode } from "react";
 import { TRANSITION_COLORS, TRANSITION_TRANSFORM_SPRING } from "@/assets/styles/pre-set-styles";
 
 const SIZES = {
@@ -45,7 +45,18 @@ const THUMBS = {
     danger: "bg-white",
 };
 
-export function Toggle({ checked = false, onChange, label, description, disabled = false, size = "md", color = "orange", labelPosition = "right" }) {
+export interface ToggleProps {
+    checked?: boolean;
+    onChange?: (checked: boolean) => void;
+    label?: ReactNode;
+    description?: ReactNode;
+    disabled?: boolean;
+    size?: keyof typeof SIZES;
+    color?: keyof typeof COLORS;
+    labelPosition?: "right" | "left";
+}
+
+export function Toggle({ checked = false, onChange, label, description, disabled = false, size = "md", color = "orange", labelPosition = "right" }: ToggleProps) {
     const sz = SIZES[size] ?? SIZES.md;
     const col = COLORS[color] ?? COLORS.orange;
     const thumbCol = THUMBS[color] ?? THUMBS.orange;

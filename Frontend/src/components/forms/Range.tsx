@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Range — Styled range slider.
  *
@@ -8,13 +7,28 @@
  *   showTicks — boolean
  *   color     — 'orange'|'purple'|'success'
  */
+import type { ReactNode } from "react";
+
 const COLORS = {
     orange: "#FF4208",
     purple: "#4827AF",
     success: "#32CB70",
 };
 
-export function Range({ value = 0, onChange, min = 0, max = 100, step = 1, label, disabled = false, showValue = true, showTicks = false, color = "orange" }) {
+export interface RangeProps {
+    value?: number;
+    onChange?: (value: number) => void;
+    min?: number;
+    max?: number;
+    step?: number;
+    label?: ReactNode;
+    disabled?: boolean;
+    showValue?: boolean;
+    showTicks?: boolean;
+    color?: keyof typeof COLORS;
+}
+
+export function Range({ value = 0, onChange, min = 0, max = 100, step = 1, label, disabled = false, showValue = true, showTicks = false, color = "orange" }: RangeProps) {
     const pct = ((value - min) / (max - min)) * 100;
     const col = COLORS[color] ?? COLORS.orange;
 

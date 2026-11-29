@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Badge — Status pill / label.
  *
@@ -13,6 +12,8 @@
  *   title    — string (native hover tooltip, forwarded onto the outer <span>)
  *   children
  */
+import type { ReactNode } from "react";
+
 const V = {
     green: {
         solid: "text-[var(--status-success-text)] bg-[var(--status-success-bg)] border border-[var(--status-success-base)]/20",
@@ -67,7 +68,23 @@ const SZ = {
     md: "px-3 py-1   text-xs gap-2",
 };
 
-export function Badge({ variant = "grey", size = "md", dot = false, outline = false, removable = false, onRemove, pill = false, title, children }) {
+export interface BadgeProps {
+    variant?: keyof typeof V;
+    size?: keyof typeof SZ;
+    /** Animated pulse dot. */
+    dot?: boolean;
+    /** Border-only style. */
+    outline?: boolean;
+    removable?: boolean;
+    onRemove?: () => void;
+    /** rounded-full instead of rounded-lg. */
+    pill?: boolean;
+    /** Native hover tooltip, forwarded onto the outer span. */
+    title?: string;
+    children?: ReactNode;
+}
+
+export function Badge({ variant = "grey", size = "md", dot = false, outline = false, removable = false, onRemove, pill = false, title, children }: BadgeProps) {
     const cfg = V[variant] ?? V.grey;
     const style = outline ? cfg.outline : cfg.solid;
 

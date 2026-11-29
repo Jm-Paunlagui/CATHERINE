@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * KBD — Keyboard shortcut display.
  *
@@ -19,7 +18,14 @@ const V = {
     dark: "bg-grey-800 dark:bg-(--bg-surface) border border-grey-700 text-grey-200 shadow-sm",
 };
 
-export function KBD({ keys = [], size = "md", variant = "default" }) {
+export interface KBDProps {
+    /** Each key is rendered as its own pill. */
+    keys?: string[];
+    size?: keyof typeof SZ;
+    variant?: keyof typeof V;
+}
+
+export function KBD({ keys = [], size = "md", variant = "default" }: KBDProps) {
     return (
         <span className="inline-flex items-center gap-1 font-mono">
             {keys.map((key, i) => (

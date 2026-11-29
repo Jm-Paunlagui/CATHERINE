@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Breadcrumb — Nav-config-aware page hierarchy navigation.
  *
@@ -27,12 +26,14 @@
  *   exclude   — string[] segments to hide
  */
 import { Bars3Icon, ChevronRightIcon, HomeIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useMemo } from "react";
+import { useMemo, type ReactNode } from "react";
 import { NavLink, useLocation } from "@/lib/navigation";
 
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import { useLayout } from "@/contexts/layout/LayoutContext";
 import { useNav } from "@/components/layout/config/useNav";
+import type { NavGroupConfig } from "@/i18n/nav";
+import type { IconComponent } from "@/components/ui/types";
 
 const SEPARATORS = {
     slash: <span className="select-none text-grey-400 dark:text-grey-500">/</span>,
@@ -49,7 +50,7 @@ const BAR_SEPARATORS = {
 /**
  * Capitalise a URL segment into a human-friendly label.
  */
-function humanise(segment) {
+function humanise(segment: string): string {
     return segment
         .replace(/[-_]/g, " ")
         .replace(/([a-z])([A-Z])/g, "$1 $2")
@@ -60,8 +61,8 @@ function humanise(segment) {
  * Build a lookup: first URL segment → nav group object.
  * e.g. "system" → { label: "System", items: [...] }
  */
-function buildGroupMap(navGroups) {
-    const map = {};
+function buildGroupMap(navGroups: NavGroupConfig[]): Record<string, NavGroupConfig> {
+    const map: Record<string, NavGroupConfig> = {};
     for (const group of navGroups) {
         // Derive the segment from the first item's href: "/system/foo" → "system"
         const firstHref = group.items?.[0]?.href;
@@ -77,7 +78,7 @@ function buildGroupMap(navGroups) {
  * Build items array from the current pathname, cross-referencing nav groups
  * so group segments become dropdown triggers instead of dead links.
  */
-function buildAutoItems(pathname, navGroups, labels = {}, exclude = []) {
+function buildAutoItems(pathname: string, navGroups: NavGroupConfig[], labels: Readonly<Record<string, string>> = {}, exclude: readonly string[] = []): BreadcrumbItem[] {
     const segments = pathname.split("/").filter((s) => s && !exclude.includes(s.toLowerCase()));
     const groupMap = buildGroupMap(navGroups);
 
@@ -85,7 +86,7 @@ function buildAutoItems(pathname, navGroups, labels = {}, exclude = []) {
         return [{ label: "Home" }];
     }
 
-    const items = [{ label: "Home", href: "/" }];
+    const items: BreadcrumbItem[] = [{ label: "Home", href: "/" }];
 
     segments.forEach((seg, i) => {
         const href = "/" + segments.slice(0, i + 1).join("/");
@@ -105,7 +106,7 @@ function buildAutoItems(pathname, navGroups, labels = {}, exclude = []) {
 }
 
 // ── GroupDropdown — hover/click dropdown for group segments ────────────────────
-function GroupDropdown({ group, isBar }) {
+function GroupDropdown({ group, isBar }: { group: NavGroupConfig; isBar: boolean }) {
     const { pathname } = useLocation();
 
     return (
@@ -141,6 +142,10 @@ function GroupDropdown({ group, isBar }) {
 export interface BreadcrumbItem {
     label: string;
     href?: string;
+    /** Icon component rendered before the label. */
+    icon?: IconComponent;
+    /** Nav group — renders the segment as a hover dropdown instead of a link (auto mode). */
+    group?: NavGroupConfig;
     [key: string]: unknown;
 }
 
@@ -191,11 +196,11 @@ export function Breadcrumb({ items, auto = false, separator = "chevron", size = 
 
             {displayItems.map((item, i) => {
                 const isLast = i === displayItems.length - 1;
-                const seps = isBar ? BAR_SEPARATORS : SEPARATORS;
+                const seps: Record<string, ReactNode> = isBar ? BAR_SEPARATORS : SEPARATORS;
 
                 return (
                     <div key={`${item.label}-${i}`} className="flex items-center gap-2">
-                        {i > 0 && (seps[separator] ?? seps.chevron)}
+                        {i > 0 && (seps[separator] ?? seps["chevron"])}
 
                         {/* Group segment → hover dropdown */}
                         {item.group ? (

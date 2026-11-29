@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Rating — Star rating input or display.
  *
@@ -21,8 +20,19 @@ const COLORS = {
 };
 const SZ = { sm: "w-4 h-4", md: "w-5 h-5", lg: "w-7 h-7" };
 
-export function Rating({ value = 0, max = 5, onChange, size = "md", color = "orange", showValue = false }) {
-    const [hover, setHover] = useState(null);
+export interface RatingProps {
+    /** 0..max */
+    value?: number;
+    max?: number;
+    /** Omit for read-only. */
+    onChange?: (value: number) => void;
+    size?: keyof typeof SZ;
+    color?: keyof typeof COLORS;
+    showValue?: boolean;
+}
+
+export function Rating({ value = 0, max = 5, onChange, size = "md", color = "orange", showValue = false }: RatingProps) {
+    const [hover, setHover] = useState<number | null>(null);
     const readOnly = !onChange;
     const display = hover ?? value;
     const sz = SZ[size] ?? SZ.md;

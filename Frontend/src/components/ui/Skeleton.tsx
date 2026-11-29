@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Skeleton — Loading placeholder.
  *
@@ -35,13 +34,32 @@ const base = `${SKELETON_SURFACE} rounded`;
 // palette so an N-column skeleton reads like a real header row (mix of short
 // id/status columns and wider name/label columns) instead of N identical bars.
 const TABLE_COL_WIDTHS = [3, 5, 5, 4, 6, 4, 5, 3, 6, 4, 5];
-const colWidth = (i) => `${TABLE_COL_WIDTHS[i % TABLE_COL_WIDTHS.length]}rem`;
+const colWidth = (i: number) => `${TABLE_COL_WIDTHS[i % TABLE_COL_WIDTHS.length]}rem`;
 
-function SkeletonLine({ w = "100%", h = "0.875rem" }) {
+function SkeletonLine({ w = "100%", h = "0.875rem" }: { w?: string; h?: string }) {
     return <div className={base} style={{ width: w, height: h }} />;
 }
 
-export function Skeleton({ variant = "text", width = "100%", height, lines, rows, columns = 4, count = 1, animate = true, className }) {
+export interface SkeletonProps {
+    variant?: "text" | "rect" | "circle" | "card" | "table" | "list";
+    /** CSS width (default "100%"). */
+    width?: string;
+    /** CSS height; honoured by "rect" and "card". */
+    height?: string;
+    /** Rows inside a single block (text/list/table body). */
+    lines?: number;
+    /** Alias for `lines`; `lines` wins if both given. */
+    rows?: number;
+    /** Columns for the "table" variant. */
+    columns?: number;
+    /** Repeat the whole block. */
+    count?: number;
+    animate?: boolean;
+    /** Bespoke single block styled entirely by these classes; ignores `variant`. */
+    className?: string;
+}
+
+export function Skeleton({ variant = "text", width = "100%", height, lines, rows, columns = 4, count = 1, animate = true, className }: SkeletonProps) {
     // `rows` is an accepted alias for `lines` (see JSDoc). `lines` takes
     // precedence when both are supplied; default to 3 when neither is given.
     const rowCount = lines ?? rows ?? 3;

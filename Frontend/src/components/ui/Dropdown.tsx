@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * Dropdown — Contextual menu on click/hover.
  *
@@ -8,7 +7,8 @@
  *   placement — 'bottom-start'|'bottom-end'|'top-start'|'top-end'
  *   width    — 'auto'|'sm'|'md'|'lg' (sm=160,md=192,lg=224)
  */
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, type ReactNode } from "react";
+import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_COLORS, TRANSITION_SNAP } from "@/assets/styles/pre-set-styles";
 
 const WIDTHS = { auto: "min-w-max", sm: "w-40", md: "w-48", lg: "w-56" };
@@ -19,13 +19,33 @@ const PLACEMENT = {
     "top-end": "bottom-full right-0 mb-1",
 };
 
-export function Dropdown({ trigger, items = [], placement = "bottom-start", width = "md" }) {
+export interface DropdownItem {
+    id?: string | number;
+    label?: ReactNode;
+    icon?: IconComponent;
+    shortcut?: ReactNode;
+    /** Renders a separator line instead of a button. */
+    divider?: boolean;
+    danger?: boolean;
+    disabled?: boolean;
+    onClick?: () => void;
+}
+
+export interface DropdownProps {
+    /** The element that opens the menu on click. */
+    trigger?: ReactNode;
+    items?: DropdownItem[];
+    placement?: keyof typeof PLACEMENT;
+    width?: keyof typeof WIDTHS;
+}
+
+export function Dropdown({ trigger, items = [], placement = "bottom-start", width = "md" }: DropdownProps) {
     const [open, setOpen] = useState(false);
-    const ref = useRef(null);
+    const ref = useRef<HTMLDivElement>(null);
 
     useEffect(() => {
-        const h = (e) => {
-            if (!ref.current?.contains(e.target)) setOpen(false);
+        const h = (e: MouseEvent) => {
+            if (!ref.current?.contains(e.target as Node)) setOpen(false);
         };
         document.addEventListener("mousedown", h);
         return () => document.removeEventListener("mousedown", h);
