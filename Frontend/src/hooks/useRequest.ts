@@ -73,6 +73,12 @@ const IN_FLIGHT = new Map<string, Promise<unknown>>();
 /** Resolved cache. */
 const CACHE = new Map<string, CacheEntry>();
 
+/**
+ * Bumped by {@link clearRequestCache}. A fetch started under an older epoch must
+ * not write its (previous user's) response into CACHE after a sign-out (CWE-524).
+ */
+let CACHE_EPOCH = 0;
+
 /** Maximum number of cache entries before the oldest is evicted (L-01). */
 const MAX_CACHE_SIZE = 200;
 
@@ -150,6 +156,18 @@ export function invalidateCache(key?: string): void {
         IN_FLIGHT.delete(key);
     }
     _notifySubscribers(key);
+}
+
+/**
+ * Drop EVERY cached response and in-flight promise — call on sign-out so the
+ * next user in the same document never sees the previous user's data (CWE-524).
+ * Notifies nobody (same reasoning as bare `invalidateCache()`). Responses that
+ * resolve after this call are discarded, never cached.
+ */
+export function clearRequestCache(): void {
+    CACHE_EPOCH++;
+    CACHE.clear();
+    IN_FLIGHT.clear();
 }
 
 /**
@@ -280,17 +298,21 @@ export function useRequest<T = unknown>(key: string | null | undefined, fetcher:
             // Deduplicate: reuse the existing in-flight promise for this key
             let promise = IN_FLIGHT.get(key) as Promise<T> | undefined;
             if (!promise) {
-                promise = fetcherRef.current();
-                IN_FLIGHT.set(key, promise);
+                const started: Promise<T> = fetcherRef.current();
+                promise = started;
+                const epoch = CACHE_EPOCH;
+                IN_FLIGHT.set(key, started);
 
-                // When it settles, remove it from the in-flight map and seed cache
-                promise
+                // When it settles, remove it from the in-flight map and seed cache.
+                // A clearRequestCache() since start (sign-out) voids both writes.
+                started
                     .then((data) => {
+                        if (epoch !== CACHE_EPOCH) return;
                         _cacheSet(key, { data, timestamp: Date.now() });
                         IN_FLIGHT.delete(key);
                     })
                     .catch(() => {
-                        IN_FLIGHT.delete(key);
+                        if (epoch === CACHE_EPOCH) IN_FLIGHT.delete(key);
                     });
             }
 

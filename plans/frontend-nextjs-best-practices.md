@@ -176,7 +176,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave S — security fixes from §2b (parallel with A; disjoint files)
 
-- ☐ **S1** request cache + cross-tab sign-out (see §2b) — `senior-react-engineer`.
+- ☑ **S1** request cache + cross-tab sign-out (see §2b) — `senior-react-engineer`.
 - ☐ **S3** folded into A1 (theme script rules + tamper test).
 - ☐ **S2** Backend CSRF session binding — tracked for a Backend plan, not here.
 
@@ -244,3 +244,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-29 | D1–D4, D6 approved by owner. Security contract §2a added (must match or beat the React app). Started: D-1 rename (alone) + A1 planner (read-only). A2 folded into A1 (both edit `[lang]/layout.tsx`). |
 | 2026-11-29 | D-1 done: AuthMiddleware→AuthService, CsrfMiddleware→CsrfService (57 files; normalized diff proves identifiers only). |
 | 2026-11-29 | Security review (§2b): no Critical/High; S1 (Medium, CWE-524 request cache survives sign-out), S2 (Low, backend CSRF IP binding), S3 (Low, theme-script rules) added; per-unit CSRF/storage/prerender requirements + enhancements list. |
+| 2026-11-29 | S1 done: clearRequestCache + epoch guard (late in-flight responses never cached after signout), signout clears CSRF token, logout hard-navigates, cross-tab sign-out listener. Follow-up for A1: move BARE_ROUTES/isBareRoute out of AppShell into a pure config module (lib must not import components). |

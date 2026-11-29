@@ -16,6 +16,8 @@
 import cookie from "js-cookie";
 import type { ApiErrorBody, AuthUser, UserDisplay } from "@/types/auth";
 import httpClient from "@/lib/http/HttpClient";
+import csrfService from "@/lib/security/CsrfService";
+import { clearRequestCache } from "@/hooks/useRequest";
 import { clearLastLocation } from "@/utils/lastLocation";
 
 // Cache config — avoid redundant /verify calls
@@ -122,6 +124,8 @@ class AuthService {
         AuthService.removeLocalStorage("user"); // remove legacy key from older sessions
         AuthService.removeLocalStorage("session_exp"); // numeric ms expiry hint written by auth.hook.js login()
         clearLastLocation(); // the next person on a shared browser must not be "returned" to this user's page
+        clearRequestCache(); // CWE-524: cached per-user responses must not outlive the session
+        csrfService.clearToken(); // session-bound CSRF token lives in memory only; next mutation fetches a fresh one
     }
 
     /**

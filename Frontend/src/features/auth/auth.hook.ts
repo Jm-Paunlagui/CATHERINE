@@ -10,7 +10,7 @@ import { useNavigate } from "@/lib/navigation";
 import { isAxiosError } from "axios";
 import { extractApiError, toast, type ExtractedApiError } from "@/components/ui/toast.utils";
 import AuthService from "@/lib/auth/AuthService";
-import CsrfService from "@/lib/security/CsrfService";
+import { hardReplace } from "@/lib/navigation/hard";
 import { parseRetryAfterSeconds } from "@/utils/retryAfter";
 import { authApi } from "@/features/auth/auth.api";
 import { getLandingPath } from "@/features/auth/roleRedirect";
@@ -155,11 +155,11 @@ export const useAuth = (): UseAuthResult => {
             /* server logout failure is non-critical */
         }
 
-        AuthService.signout();
-        CsrfService.clearToken();
+        AuthService.signout(); // also clears CSRF token + request cache
         toast.success("Signed out");
-        navigate("/auth");
-    }, [navigate]);
+        // HARD navigation: resets every module singleton (CWE-524).
+        hardReplace("/auth");
+    }, []);
 
     const clearRateLimit = useCallback(() => {
         setRateLimitSeconds(null);

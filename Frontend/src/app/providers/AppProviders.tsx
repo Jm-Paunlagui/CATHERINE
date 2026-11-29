@@ -24,6 +24,7 @@ import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import { VersionProvider } from "@/contexts/version/VersionContext";
 import type { Locale } from "@/i18n/config";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
+import { startCrossTabSignoutListener } from "@/lib/auth/crossTabSignout";
 import { NextNavigationProvider } from "@/lib/navigation";
 import { currentAppPath, currentAppPathWithSearch, hardReplace } from "@/lib/navigation/hard";
 import { frontendMetrics } from "@/utils/frontendMetrics";
@@ -132,6 +133,8 @@ export default function AppProviders({ locale, children }: { locale: Locale; chi
     useEffect(() => {
         startTelemetry();
     }, []);
+
+    useEffect(() => startCrossTabSignoutListener(), []);
 
     return (
         <LocaleProvider locale={locale}>
