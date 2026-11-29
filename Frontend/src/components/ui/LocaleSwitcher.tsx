@@ -28,9 +28,22 @@ const TONES: Readonly<Record<LocaleSwitcherTone, string>> = {
     chrome: "max-lg:text-grey-500 dark:max-lg:text-grey-400 max-lg:hover:text-(--text-accent) max-lg:hover:bg-(--nav-hover-bg) lg:text-(--chrome-to-text) lg:bg-(--chrome-to-glass-bg) lg:hover:bg-(--chrome-to-hover-bg) lg:hover:text-(--chrome-to-hover-text)",
 };
 
-/** Same page under another locale: "/de/about/help/?category=x". */
+const SAFE_BASE = "https://app.local";
+
+/**
+ * Same page under another locale: "/de/about/help/?category=x".
+ * Always a same-origin, root-relative href (CWE-601): leading slashes/backslashes of the
+ * app path are collapsed, and anything that still resolves off-origin falls back to "/<locale>/".
+ */
 export function hrefForLocale(appPath: string, search: string, locale: (typeof LOCALES)[number]): string {
-    return localizePath(`${appPath}${search}`, locale);
+    const fallback = `/${locale}/`;
+    const safePath = `/${appPath.replace(/^[\\/]+/, "")}`;
+    const href = localizePath(`${safePath}${search}`, locale);
+    try {
+        return href.startsWith("/") && !href.startsWith("//") && new URL(href, SAFE_BASE).origin === SAFE_BASE ? href : fallback;
+    } catch {
+        return fallback;
+    }
 }
 
 export interface LocaleSwitcherProps {

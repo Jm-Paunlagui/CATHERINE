@@ -13,6 +13,8 @@
 import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 
+import { writeCspOriginArtefact } from "./build/csp-origin";
+
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
 /**
@@ -41,6 +43,11 @@ function assertApiBaseUrl(): void {
 }
 
 assertApiBaseUrl();
+
+// Single source of truth for the IIS CSP connect-src origin: Next has loaded .env.production
+// by now, verify-export (separate Bun process, no .env.production) reads this artefact.
+// Production builds only, so `next dev` never leaves a dev origin for a later verify-export.
+if (process.env.NODE_ENV === "production") writeCspOriginArtefact(process.env.NEXT_PUBLIC_API_BASE_URL);
 
 const EXCELJS_LOADER = "./build/exceljs-no-eval-loader.cjs";
 

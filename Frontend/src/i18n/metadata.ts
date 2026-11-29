@@ -58,12 +58,26 @@ export function buildLocaleLayoutMetadata(lang: Locale): Metadata {
     };
 }
 
-/** Metadata for one page: localized title + canonical + hreflang set. */
+/** Error and session-exit routes that must never be indexed or followed. */
+export const NOINDEX_ROUTES: ReadonlySet<string> = new Set([
+    "/bad-request",
+    "/unauthorized",
+    "/page-not-found",
+    "/login-timeout",
+    "/invalid-token",
+    "/too-many-requests",
+    "/service-is-currently-unavailable",
+    "/signature-mismatch",
+    "/user/logout",
+]);
+
+/** Metadata for one page: localized title + canonical + hreflang set (+ noindex for NOINDEX_ROUTES). */
 export function buildPageMetadata(lang: Locale, route: PageRoute): Metadata {
     const dict = getDictionary(lang);
     return {
         title: dict.meta.pages[route],
         alternates: localeAlternates(route, lang, { canonical: true }),
+        ...(NOINDEX_ROUTES.has(route) ? { robots: { index: false, follow: false } } : {}),
     };
 }
 

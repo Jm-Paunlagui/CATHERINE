@@ -61,3 +61,6 @@ project-profile.md
 
 # Office lock files
 ~$*
+
+# CSP connect-src origin artefact (next.config.ts -> build/verify-export.ts)
+build/.csp-origin.json

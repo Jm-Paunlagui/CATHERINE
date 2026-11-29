@@ -7,7 +7,7 @@
  * renders no app chrome: no AppShell, no CsrfGate, no API traffic. The locale comes
  * from the URL ("/de/nope/" → de); a URL without one (e.g. "/nope/") falls back to
  * the browser's preferred languages. The prerendered HTML is en-US; the effect
- * below corrects <html lang> and the title after hydration.
+ * below corrects <html lang>; the hoisted <title> carries the localized title.
  */
 import { useEffect, useSyncExternalStore, type ReactElement } from "react";
 
@@ -32,11 +32,12 @@ export function NotFoundScreen(): ReactElement {
 
     useEffect(() => {
         document.documentElement.lang = locale;
-        document.title = formatPageTitle(dict, "/page-not-found");
-    }, [locale, dict]);
+    }, [locale]);
 
     return (
         <LocaleProvider locale={locale}>
+            {/* React 19 hoists <title> into <head>; unlike an effect it cannot be overwritten by static metadata. */}
+            <title>{formatPageTitle(dict, "/page-not-found")}</title>
             <PageNotFound title={dict.errors[404].title} subtitle={dict.errors[404].subtitle} />
         </LocaleProvider>
     );

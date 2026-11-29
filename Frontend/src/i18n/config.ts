@@ -56,10 +56,11 @@ export function matchLocale(preferences: readonly string[]): Locale {
 export function splitLocalePath(pathname: string): { locale: Locale | null; path: string } {
     const [, first = "", ...rest] = pathname.split("/");
     if (isLocale(first)) {
-        const path = "/" + rest.join("/");
+        // Collapse leading slashes/backslashes: "/de//evil.com/" must not yield a protocol-relative "//evil.com" (CWE-601).
+        const path = "/" + rest.join("/").replace(/^[\\/]+/, "");
         return { locale: first, path: stripTrailingSlash(path) };
     }
-    return { locale: null, path: stripTrailingSlash(pathname || "/") };
+    return { locale: null, path: stripTrailingSlash(pathname.replace(/^[\\/]{2,}/, "/") || "/") };
 }
 
 /**
@@ -72,7 +73,9 @@ export function localizePath(href: string, locale: Locale): string {
     const match = /^([^?#]*)(.*)$/.exec(href);
     const pathPart = match?.[1] ?? href;
     const tail = match?.[2] ?? "";
-    if (splitLocalePath(pathPart).locale) return withTrailingSlash(pathPart) + tail;
+    const split = splitLocalePath(pathPart);
+    // Rebuilt from the normalised remainder so "/de//evil.com/" stays "/de/evil.com/", never "//evil.com".
+    if (split.locale) return `/${split.locale}${split.path === "/" ? "" : split.path}/${tail}`;
     const joined = pathPart === "/" ? `/${locale}/` : `/${locale}${withTrailingSlash(pathPart)}`;
     return joined + tail;
 }

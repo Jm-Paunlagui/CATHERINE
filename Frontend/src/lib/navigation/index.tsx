@@ -21,7 +21,7 @@ import { useCallback, useEffect, useMemo, type AnchorHTMLAttributes, type MouseE
 import { localizePath, splitLocalePath, type Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/LocaleProvider";
 import { useNavigationAdapter } from "./adapter";
-import { readNavigationState, setNavigationState } from "./state";
+import { beginNavigation, readNavigationState, setNavigationState } from "./state";
 
 export { MemoryNavigationProvider, NextNavigationProvider, useInRouterContext, type MemoryEntry } from "./adapter";
 
@@ -68,6 +68,7 @@ export function useNavigate(): NavigateFunction {
                 if (to < 0) nav.back();
                 return;
             }
+            beginNavigation();
             setNavigationState(to, options.state);
             const href = localizePath(to, locale);
             if (options.replace) nav.replace(href);

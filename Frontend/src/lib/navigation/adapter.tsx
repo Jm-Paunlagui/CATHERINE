@@ -9,9 +9,9 @@
  * so components are testable without mocking Next internals.
  */
 import { usePathname, useRouter, useSearchParams as useNextSearchParams } from "next/navigation";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
-import { setNavigationState } from "./state";
+import { clearNavigationState, setNavigationState } from "./state";
 
 export interface NavigationAdapter {
     /** Full browser pathname, locale included: "/de/dashboard/". */
@@ -42,13 +42,22 @@ export function NextNavigationProvider({ children }: { children: ReactNode }) {
     const params = useNextSearchParams();
     const search = params?.toString() ?? "";
 
+    // Browser back/forward buttons bypass back(); drop one-shot state on any history traversal.
+    useEffect(() => {
+        window.addEventListener("popstate", clearNavigationState);
+        return () => window.removeEventListener("popstate", clearNavigationState);
+    }, []);
+
     const value = useMemo<NavigationAdapter>(
         () => ({
             pathname,
             search,
             push: (href) => router.push(href),
             replace: (href) => router.replace(href),
-            back: () => router.back(),
+            back: () => {
+                clearNavigationState();
+                router.back();
+            },
             prefetch: (href) => router.prefetch(href),
         }),
         [router, pathname, search],
@@ -96,6 +105,7 @@ export function MemoryNavigationProvider({
         setStack((s) => [...s.slice(0, -1), href]);
     }, []);
     const back = useCallback(() => {
+        clearNavigationState();
         setAction("POP");
         setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
     }, []);

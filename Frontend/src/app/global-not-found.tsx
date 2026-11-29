@@ -6,7 +6,7 @@
  * layouts) and the export writes it to out/404.html + out/404/index.html. IIS
  * (ExecuteURL, see public/Web.config) serves that file, with status 404, at any
  * missing path. The locale cannot be known at build time, so it is resolved on the
- * client from the URL (see NotFoundScreen); the prerender is en-US. No inline
+ * client from the URL (see NotFoundScreen); the prerender is en-US. The title is rendered by NotFoundScreen (hoisted <title>), not static metadata, so it follows the URL locale. No inline
  * <script> here: the CSP stays script-src 'self' + export hashes.
  */
 import type { Metadata } from "next";
@@ -17,12 +17,11 @@ import "@/assets/styles/index.css";
 import GlobalNotFoundApp from "@/app/providers/GlobalNotFoundApp";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
-import { formatPageTitle, SITE_ICONS } from "@/i18n/metadata";
+import { SITE_ICONS } from "@/i18n/metadata";
 
 const dict = getDictionary(DEFAULT_LOCALE);
 
 export const metadata: Metadata = {
-    title: formatPageTitle(dict, "/page-not-found"),
     description: dict.meta.description,
     icons: SITE_ICONS,
 };

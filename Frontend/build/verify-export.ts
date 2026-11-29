@@ -15,7 +15,9 @@
  *    by /de/<missing>/, where IIS serves 404.html, and that location's `remove`
  *    drops the site-wide CSP, so the 404 page's own scripts would be blocked.
  *
- * 2. __CSP_CONNECT_SRC__ → the API origin from NEXT_PUBLIC_API_BASE_URL.
+ * 2. __CSP_CONNECT_SRC__ → the API origin next.config.ts resolved during `next build`
+ *    (build/.csp-origin.json, see csp-origin.ts). NOT process.env: this Bun process
+ *    loads `.env` but never `.env.production`, so env would give the dev origin.
  *
  * 3. Fails the build if exceljs' regenerator `Function("r", ...)` call survived
  *    into any chunk (it throws EvalError under the CSP). Do NOT add 'unsafe-eval'.
@@ -25,6 +27,8 @@
 import { createHash } from "node:crypto";
 import { readdirSync, readFileSync, writeFileSync } from "node:fs";
 import path from "node:path";
+
+import { consumeCspOriginArtefact } from "./csp-origin";
 
 const OUT = path.resolve(import.meta.dirname, "..", "out");
 const WEB_CONFIG = path.join(OUT, "Web.config");
@@ -58,12 +62,9 @@ function inlineScriptHashes(html: string): string[] {
 }
 
 function apiOrigin(): string {
-    const raw = process.env.NEXT_PUBLIC_API_BASE_URL ?? "";
-    try {
-        return new URL(raw).origin;
-    } catch {
-        fail(`NEXT_PUBLIC_API_BASE_URL="${raw}" is not a parseable absolute URL, so the CSP connect-src origin cannot be derived. Use e.g. https://<SERVER>:2108/api/v1/`);
-    }
+    const result = consumeCspOriginArtefact();
+    if (!result.ok) fail(`CSP connect-src origin unavailable: ${result.reason}.`);
+    return result.origin;
 }
 
 function xmlAttr(value: string): string {
