@@ -41,12 +41,42 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 | ID | Decision | Recommendation | Status |
 |---|---|---|---|
-| D1 | Navigation: keep the `@/lib/navigation` shim, or switch app code to `next/link` + `next/navigation` with a locale helper (tests mock `next/navigation`)? | **Keep the shim, but make it thin.** `Link` wraps `next/link` (native prefetch and scroll, drop the hand-rolled prefetch). Hooks wrap `next/navigation`. The memory adapter stays for tests. You get idiomatic behaviour without touching 55+ call sites. | ⏸ needs owner |
-| D2 | Which routes render real HTML at build time? | **Public routes:** `home`, `about/*` (getting-started, database-connection, mira-orm, money, cors-setup, help, changelog-public shell), error pages, `auth` (form shell). **Protected routes** (`(authenticated)`, `(admin)`, `(super-admin)`) stay client-rendered behind `ProtectedRoute`. | ⏸ confirm |
-| D3 | CSRF boot gate | **Stop blocking render.** The token initialises in the background and mutations await `ensureTokenReady()` (already the fallback since `5ab8cd4`). The 429/outage redirect stays, triggered by the init result instead of by withholding the tree. | ⏸ confirm |
-| D4 | Theme without a flash once HTML is real | A pre-paint theme script would need a CSP hash. `verify-export` already hashes all inline scripts, so a tiny inline `data-theme` script in `[lang]/layout.tsx` is allowed and gets hashed automatically. **Alternative:** CSS-only `prefers-color-scheme` default, with the user's override applied after hydration (brief flash for users with an override). Recommend the hashed inline script. | ⏸ confirm |
+| D1 | Navigation: keep the `@/lib/navigation` shim, or switch app code to `next/link` + `next/navigation` with a locale helper (tests mock `next/navigation`)? | **Keep the shim, but make it thin.** `Link` wraps `next/link` (native prefetch and scroll, drop the hand-rolled prefetch). Hooks wrap `next/navigation`. The memory adapter stays for tests. You get idiomatic behaviour without touching 55+ call sites. | ☑ approved 2026-11-29 |
+| D2 | Which routes render real HTML at build time? | **Public routes:** `home`, `about/*` (getting-started, database-connection, mira-orm, money, cors-setup, help, changelog-public shell), error pages, `auth` (form shell). **Protected routes** (`(authenticated)`, `(admin)`, `(super-admin)`) stay client-rendered behind `ProtectedRoute`. | ☑ approved 2026-11-29 |
+| D3 | CSRF boot gate | **Stop blocking render.** The token initialises in the background and mutations await `ensureTokenReady()` (already the fallback since `5ab8cd4`). The 429/outage redirect stays, triggered by the init result instead of by withholding the tree. | ☑ approved 2026-11-29 |
+| D4 | Theme without a flash once HTML is real | A pre-paint theme script would need a CSP hash. `verify-export` already hashes all inline scripts, so a tiny inline `data-theme` script in `[lang]/layout.tsx` is allowed and gets hashed automatically. **Alternative:** CSS-only `prefers-color-scheme` default, with the user's override applied after hydration (brief flash for users with an override). Recommend the hashed inline script. | ☑ approved 2026-11-29 |
 | D5 | Data fetching library | Keep axios + `useRequest`. No TanStack Query in this plan. | ☑ decided (no change) |
-| D6 | Rename `*Middleware` → `*Service` | `AuthService` (`src/lib/auth/AuthService.ts`) and `CsrfService` (`src/lib/security/CsrfService.ts`), plus `HttpClient` unchanged. No re-export shims; mechanical codemod. | ⏸ confirm |
+| D6 | Rename `*Middleware` → `*Service` | `AuthService` (`src/lib/auth/AuthService.ts`) and `CsrfService` (`src/lib/security/CsrfService.ts`), plus `HttpClient` unchanged. No re-export shims; mechanical codemod. | ☑ approved 2026-11-29 |
+
+## 2a. Security contract — must hold after EVERY unit (non-regression vs the React/Vite app on `main`)
+
+Owner rule: the React app was secure; the Next.js TS app must be **at least as secure, and stricter where Next allows**. Any unit that weakens one of these is not done.
+
+**Keep (baseline from `main` + Frontend/CLAUDE.md §5):**
+- JWT only in HTTP-only cookies; never readable by JS (CWE-287/384).
+- CSRF token in memory only; auto-injected on every mutating request; single 403 retry (CWE-352). D3 must keep "no mutation without a token".
+- CSP `script-src 'self'` + per-page hashes, no `'unsafe-inline'`/`'unsafe-eval'`; `object-src 'none'`, `base-uri`/`form-action 'self'`, `frame-ancestors 'none'`; correct prod `connect-src` (CWE-16/79/1021).
+- Security headers from `public/Web.config`: HSTS, nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy.
+- No `dangerouslySetInnerHTML` without sanitising (MermaidBlock `securityLevel: "strict"` is the only allowed use) (CWE-79).
+- No stack traces / server internals rendered in production (CWE-209); no tokens/PII in logs or storage beyond the documented `user_session`/`user_display` hints (CWE-200/312).
+- `returnTo` / navigation targets sanitised, same-origin only (CWE-601); IIS rewrites only to `/en-US|/en-PH|/de` prefixes.
+- Client route guards are UX only; every protected endpoint stays server-enforced.
+- `test/security/**` and `test/chaos/**` suites stay green unchanged (weakening an assertion = regression).
+
+**New risks this plan introduces — each unit must close its own:**
+- Server rendering (A1/B1): no per-user or protected data in prerendered HTML **or RSC `.txt` payloads**; protected views stay client-only (B2 acceptance).
+- Inline theme script (D4): must be static (no interpolated values), hashed by verify-export, covered by a test that fails if it changes without the hash.
+- Non-blocking CSRF (D3): a test proving the first POST/PUT/PATCH/DELETE waits for the token; no mutation can leave without `x-csrf-token`.
+- Server-only dictionaries (A2): `import "server-only"` so server modules can never be pulled into the client bundle by accident.
+
+**Enhancements Next.js TS makes possible — evaluate in the listed unit:**
+- `typedRoutes` (C3): compile-time-checked internal hrefs → removes a class of broken/redirect-prone links.
+- Subresource Integrity for `_next/static` chunks (`experimental.sri`) — E2 checks whether it works with `output: "export"`; adopt if yes.
+- `require-trusted-types-for 'script'` CSP — E2 assesses feasibility (Mermaid/react-markdown); adopt as report-only first if blockers.
+- `server-only` / `client-only` guards on modules that must not cross the boundary (A1/A2).
+- `poweredByHeader: false` kept; no `X-Powered-By` from IIS (E2 checks Web.config).
+
+**Gate:** E2 compares against `main` explicitly and lists every item above as kept / improved / regressed.
 
 ## 3. Work units
 
@@ -54,7 +84,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave A — foundations (unblock rendering)
 
-- ☐ **A1 · Provider chain split + no global CSR bailout** — owner `senior-nextjs-engineer-planner` → `senior-nextjs-engineer`. Depends on D2, D3, D4.
+- ◐ **A1 · Provider chain split + no global CSR bailout** — owner `senior-nextjs-engineer-planner` → `senior-nextjs-engineer`. Depends on D2, D3, D4.
   - Remove the app-wide `<Suspense>` bailout. `useSearchParams` moves out of `NextNavigationProvider` into a lazily-read hook. Only components that read search params sit under a local `<Suspense>`.
   - Split `AppProviders` into:
     - server-safe providers: `LocaleProvider` (dictionary passed from the server layout)
@@ -105,7 +135,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
-- ☐ **D-1 · Rename `AuthMiddleware` → `AuthService`, `CsrfMiddleware` → `CsrfService`** — owner `senior-react-engineer`. Depends on D6.
+- ◐ **D-1 · Rename `AuthMiddleware` → `AuthService`, `CsrfMiddleware` → `CsrfService`** — owner `senior-react-engineer`. Depends on D6.
   - File + class + import rename across 55 files. Update CLAUDE.md, the fleet profile and the docs.
 - ☐ **D-2 · Prettier pass** — owner: orchestrator, mechanical.
   - Run `bunx prettier --write` on src/test/e2e in one commit with no logic change.
@@ -163,4 +193,5 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 
 | Date | Change |
 |---|---|
-| 2026-11-29 | Tracker created from the architecture review (baseline `9bcd239`). Awaiting D1–D4, D6. |
+| 2026-11-29 | Tracker created from the architecture review (baseline `9bcd239`). |
+| 2026-11-29 | D1–D4, D6 approved by owner. Security contract §2a added (must match or beat the React app). Started: D-1 rename (alone) + A1 planner (read-only). A2 folded into A1 (both edit `[lang]/layout.tsx`). |
