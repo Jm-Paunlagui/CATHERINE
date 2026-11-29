@@ -78,6 +78,47 @@ Owner rule: the React app was secure; the Next.js TS app must be **at least as s
 
 **Gate:** E2 compares against `main` explicitly and lists every item above as kept / improved / regressed.
 
+## 2b. CSRF, cookies and browser storage — verified controls and required work (security review 2026-11-29)
+
+Reviewed by `Frontend:senior-cybersecurity-engineer` against the code (Backend + Frontend). No Critical/High.
+
+### Verified today (must stay true — regression = unit not done)
+
+| Control | Where (code is the authority) | CWE |
+|---|---|---|
+| JWT access + refresh cookies are `httpOnly`, `secure` (forced when `NODE_ENV=production`), `SameSite=Strict`, `signed`, with `maxAge` | `Backend/src/services/AuthService.ts` `accessCookieOptions` / `refreshCookieOptions`, `Backend/src/controllers/AuthControllers.ts` | CWE-287/384/614/1004/1275 |
+| No token in JS-reachable storage; frontend never reads/writes the JWT | grep of `src/` for `localStorage|sessionStorage` + token/jwt/csrf = none | CWE-922/312 |
+| CSRF = double-submit (`csrf-csrf`): `__Host-psifi.x-csrf-token` cookie on HTTPS (`httpOnly`, `Strict`, `path=/`) + `x-csrf-token` header; enforced on POST/PUT/PATCH/DELETE | `Backend/src/middleware/security/CsrfMiddleware.ts:45-72` | CWE-352 |
+| CSRF token held in memory only (`CsrfService._token`), injected by `HttpClient` on every mutating request, one retry on CSRF 403 | `src/lib/security/CsrfService.ts`, `src/lib/http/HttpClient.ts` | CWE-352 |
+| Credentialed requests: Axios `withCredentials: true`, `fetch` `credentials: "include"`, SSE `withCredentials: true`; CORS on the API allow-lists exact origins (never `*`) | HttpClient.ts:87, CsrfService.ts:285/371/442, logsmanagement.api.ts:214, Backend bootGuard | CWE-942/346 |
+| Browser storage holds only non-secret hints: `user_session`="1", `user_display` (name + userId, validated by `isUserDisplay` before use in headers), `session_exp`, UI prefs (`aumovio-layout`, `aumovio-personalize`, legacy `aumovio-theme`), `app_ver`, `help_assistant_hint_seen`, `app:chunk-reload-at`; session storage: `app.lastLocation`, `app.errorPage.payload` | `src/lib/auth/AuthService.ts`, `src/utils/storage.ts`, `src/utils/lastLocation.ts` | CWE-312/200/20/113 |
+| Sign-out removes `user_session`, `user_display`, legacy `user`, `session_exp`, legacy `token` cookie, `app.lastLocation`; clears the in-memory auth cache | `AuthService.signout` | CWE-524/613 |
+| Static prefetch (`__next*.txt`) goes to the static origin only — API cookies (different origin/port) are never attached | `@/lib/navigation` adapter + IIS | CWE-200 |
+
+### Findings to fix (added as units)
+
+- ☐ **S1 · Medium · CWE-524 — request cache survives sign-out.** `src/hooks/useRequest.ts:71-74` module-level `CACHE`/`IN_FLIGHT` (e.g. `admin-management/list`, staleTime 30 s) are not cleared by `AuthService.signout`, and logout is a soft navigation — on a shared browser the next user in the same tab can be served the previous user's cached responses. Pre-existing in the React app.
+  Fix: export `clearRequestCache()` from useRequest; `AuthService.signout()` calls it (plus `csrfService.clearToken()` where the caller does not already); `Logout.view` finishes with a **hard** navigation to `/<locale>/auth/` so every module singleton (HttpClient, CsrfService, caches) resets. Owner `senior-react-engineer`. Tests (security): after signout, `useRequest(key)` refetches (no cached data); in-flight promise not reused across sign-out.
+- ☐ **S2 · Low · CWE-352 (weak binding) — CSRF token bound to client IP.** `Backend/.../CsrfMiddleware.ts:47` `getSessionIdentifier = req.ip`. Users behind one NAT/proxy share the identifier. Backend unit (out of this Frontend plan; track in a Backend plan): bind to the signed refresh-cookie/session id when present, IP fallback.
+- ☐ **S3 · Low · CWE-79 — D4 theme script must not echo storage.** The pre-paint script (A1) may only: read `aumovio-personalize` / `aumovio-theme` in `try/catch`, parse, take the mode, **allow-list** `light|dark|system`, resolve `system` via `matchMedia`, set `document.documentElement.dataset.theme`. No `innerHTML`, no string concatenation into markup, no other keys, no network. Test: tampered storage values (`"<img onerror>"`, `"dark\" onload=\""`, non-JSON) leave `data-theme` as `light|dark` only.
+
+### Requirements per new unit (Next.js-specific)
+
+- **A1 / D3 non-blocking CSRF:** prove with tests — (a) the first POST/PUT/PATCH/DELETE after boot waits for `ensureTokenReady()` and carries `x-csrf-token`; (b) concurrent first mutations share one token fetch; (c) a mutation while init failed does not go out tokenless (it errors or retries the init — never sends without the header); (d) login POST is covered (login is a mutation).
+- **A1 / D4:** S3 above; verify-export hashes the script on every page (test asserts its sha256 in each `<location>`).
+- **A1 / B1 / B2 prerender:** prerendered HTML and RSC `.txt` are public static files — they must contain **no** per-user data, no auth state, no protected-route content. Rendering must not depend on cookies or storage during prerender (they do not exist at build time). Test greps `out/` for protected-only strings and for `user_display`-shaped data.
+- **A2:** `import "server-only"` on dictionary/metadata server modules; no secret ever in `NEXT_PUBLIC_*` (CI check: fail build if a `NEXT_PUBLIC_*` name matches `/SECRET|TOKEN|KEY|PASSWORD/i`).
+- **C4 (next/link):** `next/link` prefetch stays same-origin static; no `href` built from storage or query without `sanitizeReturnTo`.
+- **Cross-tab sign-out (enhancement, add to S1):** listen for the `storage` event on `user_session` removal → clear in-memory auth/CSRF/request caches and hard-navigate to `/<locale>/auth/` in the other tabs (React app did not have this — improvement).
+
+### Enhancements evaluated for Next.js TS (E2 decides adopt / reject with evidence)
+
+- **Trusted Types** (`require-trusted-types-for 'script'`, report-only first) — blocks DOM-XSS sinks; check Mermaid/react-markdown/Next runtime compatibility.
+- **SRI** for `_next/static` chunks (`experimental.sri`) — check `output: "export"` support.
+- **`Cross-Origin-Opener-Policy: same-origin`** + **`Cross-Origin-Resource-Policy: same-origin`** in Web.config (isolation against cross-window attacks; verify no OAuth/popup flow breaks).
+- **`upgrade-insecure-requests`** in CSP for the HTTPS deployment.
+- **`Cache-Control: no-store`** for HTML is already `DisableCache`; confirm IIS sends `no-store` (not just `no-cache`) on authenticated-route documents? (static shells carry no user data — likely keep).
+
 ## 3. Work units
 
 Order follows dependencies. Units within one wave can run in parallel (disjoint files).
@@ -132,6 +173,12 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 - ☐ **C4 · Navigation per D1** — owner `senior-nextjs-engineer`. Depends on D1.
   - If "thin shim": `Link` renders `next/link`, the hand-rolled prefetch is removed, and the adapter prefetch seam is deleted.
   - Prefetch, locale and one-shot state tests stay green (adapt only where D1 changes the contract).
+
+### Wave S — security fixes from §2b (parallel with A; disjoint files)
+
+- ☐ **S1** request cache + cross-tab sign-out (see §2b) — `senior-react-engineer`.
+- ☐ **S3** folded into A1 (theme script rules + tamper test).
+- ☐ **S2** Backend CSRF session binding — tracked for a Backend plan, not here.
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
@@ -196,3 +243,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-29 | Tracker created from the architecture review (baseline `9bcd239`). |
 | 2026-11-29 | D1–D4, D6 approved by owner. Security contract §2a added (must match or beat the React app). Started: D-1 rename (alone) + A1 planner (read-only). A2 folded into A1 (both edit `[lang]/layout.tsx`). |
 | 2026-11-29 | D-1 done: AuthMiddleware→AuthService, CsrfMiddleware→CsrfService (57 files; normalized diff proves identifiers only). |
+| 2026-11-29 | Security review (§2b): no Critical/High; S1 (Medium, CWE-524 request cache survives sign-out), S2 (Low, backend CSRF IP binding), S3 (Low, theme-script rules) added; per-unit CSRF/storage/prerender requirements + enhancements list. |
