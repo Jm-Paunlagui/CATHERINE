@@ -1,12 +1,20 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 import { useEffect, useState } from "react";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import type { AuthUser } from "@/types/auth";
+
+/** Return shape of {@link useDashboard}. */
+export interface UseDashboardResult {
+    user: AuthUser | null;
+    loading: boolean;
+}
 
 /**
- * @returns {{ user: object|null, loading: boolean }}
+ * Resolves the signed-in user for the dashboard.
+ *
+ * @returns The verified user (or null when signed out) and a loading flag.
  */
-export function useDashboard() {
-    const [user, setUser]       = useState(null);
+export function useDashboard(): UseDashboardResult {
+    const [user, setUser]       = useState<AuthUser | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {

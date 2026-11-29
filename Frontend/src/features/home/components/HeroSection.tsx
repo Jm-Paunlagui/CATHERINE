@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * HeroSection.jsx — Full-width gradient hero banner for the Project Catherine landing page.
  *
@@ -13,7 +12,12 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, ANIMATE_FLOAT, ANIMATE_FLOAT_SM, HOVER_LIFT, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { VersionBadge } from "@/components/ui/VersionBadge";
 
-export default function HeroSection({ announcement }) {
+export interface HeroSectionProps {
+    /** Badge text above the title. */
+    announcement: string;
+}
+
+export default function HeroSection({ announcement }: HeroSectionProps) {
     return (
         <section className="relative w-full overflow-hidden py-20 md:py-28 lg:py-36">
             {/* Gradient background */}

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * securityDemo.hook.js — State management for the live security demo.
  *
@@ -9,7 +8,7 @@
  */
 
 import { useCallback, useState } from "react";
-import { fireProbe } from "@/features/home/securityDemo.api";
+import { fireProbe, type DemoScenario, type ProbeResult } from "@/features/home/securityDemo.api";
 
 /**
  * Comprehensive attack scenarios — every one maps to a real middleware defense.
@@ -31,7 +30,7 @@ import { fireProbe } from "@/features/home/securityDemo.api";
  *   Headers       — verify HelmetMiddleware security headers on normal responses
  *   Recon         — infrastructure fingerprinting (WebLogic, robots.txt, etc.)
  */
-export const DEMO_SCENARIOS = [
+export const DEMO_SCENARIOS: readonly [DemoScenario, ...DemoScenario[]] = [
     // ── Baseline ──────────────────────────────────────────────────────────────
     {
         id: "healthy",
@@ -389,14 +388,25 @@ export const DEMO_SCENARIOS = [
     },
 ];
 
+/** Return shape of {@link useSecurityDemo}. */
+export interface UseSecurityDemoResult {
+    scenarios: readonly DemoScenario[];
+    activeId: string;
+    setActiveId: (id: string) => void;
+    activeScenario: DemoScenario;
+    result: ProbeResult | null;
+    loading: boolean;
+    runProbe: () => Promise<void>;
+}
+
 /**
  * Hook for the live security demo panel.
  *
- * @returns {object} { scenarios, activeId, setActiveId, result, loading, runProbe }
+ * @returns { scenarios, activeId, setActiveId, activeScenario, result, loading, runProbe }
  */
-export function useSecurityDemo() {
-    const [activeId, setActiveId] = useState(DEMO_SCENARIOS[0].id);
-    const [results, setResults] = useState({});
+export function useSecurityDemo(): UseSecurityDemoResult {
+    const [activeId, setActiveId] = useState<string>(DEMO_SCENARIOS[0].id);
+    const [results, setResults] = useState<Record<string, ProbeResult>>({});
     const [loading, setLoading] = useState(false);
 
     const activeScenario = DEMO_SCENARIOS.find((s) => s.id === activeId) ?? DEMO_SCENARIOS[0];
@@ -414,7 +424,7 @@ export function useSecurityDemo() {
             if (isProduction) {
                 // Simulate a blocked response without hitting the real backend
                 await new Promise((r) => setTimeout(r, 150 + Math.random() * 200));
-                const simulated = {
+                const simulated: ProbeResult = {
                     success: true,
                     blocked: true,
                     status: activeScenario.method === "TRACE" || activeScenario.method === "PROPFIND" ? 405 : 403,

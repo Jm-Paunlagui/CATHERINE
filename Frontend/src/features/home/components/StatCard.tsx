@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * StatCard.jsx — Threat landscape statistic card with source attribution.
  *
@@ -15,15 +14,21 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Card } from "@/components/ui/Card";
+import type { ThreatStat } from "@/features/home/home.hook";
 
-const ICON_COLORS = {
+const ICON_COLORS: Readonly<Record<ThreatStat["color"], string>> = {
     orange: "text-(--accent-icon) bg-orange-400/10 dark:bg-orange-400/15 border-orange-400/20",
     purple: "text-purple-400 bg-purple-400/10 dark:bg-purple-400/15 border-purple-400/20",
     danger: "text-danger-400 bg-danger-400/10 dark:bg-danger-400/15 border-danger-400/20",
     blue: "text-blue-400 bg-blue-400/10 dark:bg-blue-400/15 border-blue-400/20",
 };
 
-export default function StatCard({ icon, value, label, source, sourceUrl, color = "orange", index = 0 }) {
+export interface StatCardProps extends Partial<Pick<ThreatStat, "source" | "sourceUrl" | "color">>, Pick<ThreatStat, "icon" | "value" | "label"> {
+    /** Stagger delay index. */
+    index?: number;
+}
+
+export default function StatCard({ icon, value, label, source, sourceUrl, color = "orange", index = 0 }: StatCardProps) {
     return (
         <Card variant="glass" hover className={`${ANIMATE_FADE_IN_UP} ${staggerDelay(index)}`}>
             <div className="flex flex-col items-center text-center gap-3 py-2">

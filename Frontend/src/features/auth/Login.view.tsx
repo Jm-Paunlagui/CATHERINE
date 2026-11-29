@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
@@ -10,11 +9,13 @@
 
 import { LockClosedIcon, UserIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { Navigate } from "@/lib/navigation";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 
 import aumovio from "@/assets/img/aumovio.jpeg";
+import { assetSrc } from "@/components/ui/assetSrc";
 import Input from "@/components/forms/Input";
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
@@ -30,7 +31,7 @@ import { pickSignInSubtitle } from "@/features/auth/signInSubtitles";
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "App";
 
-function formatCountdown(secs) {
+function formatCountdown(secs: number): string {
     const m = Math.floor(secs / 60);
     const s = secs % 60;
     if (m === 0) return `${s}s`;
@@ -50,7 +51,7 @@ export default function LoginView() {
     // Already signed in (valid session) → back to where they left off, or their role page, instead of
     // a login form they have already cleared. The form still renders meanwhile, so a stale hint costs
     // the visitor nothing; no hint → no request at all.
-    const [signedInTarget, setSignedInTarget] = useState(null);
+    const [signedInTarget, setSignedInTarget] = useState<string | null>(null);
     useEffect(() => {
         if (!hasSessionHint()) return undefined;
         let active = true;
@@ -95,13 +96,13 @@ export default function LoginView() {
         return () => clearInterval(id);
     }, [rateLimitSeconds, clearRateLimit]);
 
-    const handleChange = (e) => {
+    const handleChange = (e: ChangeEvent<HTMLInputElement>) => {
         setForm((prev) => ({ ...prev, [e.target.name]: e.target.value }));
         setErrorEffect(false);
         setLocalError("");
     };
 
-    const handleSubmit = async (e) => {
+    const handleSubmit = async (e: FormEvent<HTMLFormElement>) => {
         e.preventDefault();
 
         if (loading || countdown > 0) return;
@@ -130,7 +131,7 @@ export default function LoginView() {
             <div className="fixed flex items-center w-full h-full min-h-screen font-aumovio">
                 {/* Background image */}
                 <div className="absolute inset-0 -z-10">
-                    <img alt="" className="object-cover w-full h-full" src={aumovio} />
+                    <img alt="" className="object-cover w-full h-full" src={assetSrc(aumovio)} />
                 </div>
 
                 {/* Top-left logo — always on dark background image */}
@@ -200,7 +201,7 @@ export default function LoginView() {
 
                                             {/* Actions */}
                                             <div className="flex flex-col gap-3 pt-2 animate-fade-in-up" style={{ animationDelay: "0.4s" }}>
-                                                <Text variant="italic" align="center">
+                                                <Text variant="italic">
                                                     Use your {APP_NAME} account credentials to sign in.
                                                 </Text>
                                                 <Button type="submit" variant="gradient" size="lg" fullWidth loading={loading} disabled={loading || countdown > 0 || accountLocked}>

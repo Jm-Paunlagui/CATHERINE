@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * CybersecuritySection.jsx — Section 2: Cybersecurity in the Age of AI.
  *
@@ -12,8 +11,13 @@ import { Badge } from "@/components/ui/Badge";
 import { H2 } from "@/components/ui/typography/Heading";
 import { Paragraph } from "@/components/ui/typography/Paragraph";
 import StatCard from "@/features/home/components/StatCard";
+import type { ThreatStat } from "@/features/home/home.hook";
 
-export default function CybersecuritySection({ threatStats }) {
+export interface CybersecuritySectionProps {
+    threatStats: ThreatStat[];
+}
+
+export default function CybersecuritySection({ threatStats }: CybersecuritySectionProps) {
     return (
         <section id="cybersecurity-ai" className="scroll-mt-24 mb-16">
             <div className="flex items-center gap-3 mb-2">

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
@@ -18,14 +17,17 @@
 
 import { faArrowUpRightFromSquare, faRightFromBracket, faUserLock } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import type { ReactNode } from "react";
 import { useNavigate } from "@/lib/navigation";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, ANIM_DELAY_100, ANIM_DELAY_200, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import { NAV_GROUPS } from "@/components/layout/config/nav.config";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useDashboard } from "@/features/dashboard/dashboard.hook";
+import type { Role } from "@/types/auth";
 
-const ROLE_LABELS = {
+const ROLE_LABELS: Readonly<Record<Role, string>> = {
     SUPER_ADMIN: "Super Administrator",
     ADMIN: "Administrator",
     USER: "User",
@@ -51,14 +53,43 @@ const GROUP_COLOR = {
 };
 const DEFAULT_GROUP_COLOR = GROUP_COLOR.grey;
 
+/** Icon colour + tint classes for a dashboard card. */
+interface GroupPalette {
+    color: string;
+    bg: string;
+}
+
+/** One dashboard shortcut card. `href` + `external` opens a new tab; `path` is SPA navigation. */
+interface ShortcutCardData extends GroupPalette {
+    icon: ReactNode | IconDefinition | null;
+    label: string;
+    desc: string;
+    path?: string;
+    href?: string;
+    external?: boolean;
+}
+
+/** Nav item fields the dashboard reads. */
+interface NavItemLike {
+    name: string;
+    href: string;
+    description?: string;
+    icon?: ReactNode;
+}
+
+/** Narrow an icon slot to a FontAwesome icon definition. */
+function isFontAwesomeIcon(icon: ShortcutCardData["icon"]): icon is IconDefinition {
+    return typeof icon === "object" && icon !== null && "iconName" in icon;
+}
+
 /**
  * Convert a nav-config item into a dashboard card descriptor.
- * @param {{ name: string, href: string, description?: string, icon?: JSX.Element }} it - Nav item.
- * @param {string} groupColor - Nav group accent key (e.g. "orange").
- * @returns {{ icon: JSX.Element|null, label: string, desc: string, path: string, color: string, bg: string }}
+ * @param it - Nav item.
+ * @param groupColor - Nav group accent key (e.g. "orange").
+ * @returns Card descriptor.
  */
-function navItemToCard(it, groupColor) {
-    const palette = GROUP_COLOR[groupColor] ?? DEFAULT_GROUP_COLOR;
+function navItemToCard(it: NavItemLike, groupColor: string | undefined): ShortcutCardData {
+    const palette = (GROUP_COLOR as Record<string, GroupPalette | undefined>)[groupColor ?? ""] ?? DEFAULT_GROUP_COLOR;
     return {
         icon: it.icon ?? null,
         label: it.name,
@@ -74,15 +105,15 @@ function navItemToCard(it, groupColor) {
  * O(g·i) time, g = nav groups, i = items/group — bounded (< 40 total), runs once
  * per render on a tiny fixed dataset. O(n) space for the result array.
  *
- * @param {string} role - Authenticated user's role string (e.g. "ADMIN").
- * @returns {Array<object>} Card descriptors. `href`+`external` = new tab; `path` = SPA nav.
+ * @param role - Authenticated user's role string (e.g. "ADMIN"); "" when unknown.
+ * @returns Card descriptors. `href`+`external` = new tab; `path` = SPA nav.
  * @example buildShortcuts("USER") // Reference + Support nav items, then Change Password
  */
-function buildShortcuts(role) {
-    const cards = [];
-    const seen = new Set();
+function buildShortcuts(role: string): ShortcutCardData[] {
+    const cards: ShortcutCardData[] = [];
+    const seen = new Set<string>();
 
-    for (const group of NAV_GROUPS[role] ?? []) {
+    for (const group of NAV_GROUPS[role as Role] ?? []) {
         for (const it of group.items) {
             if (seen.has(it.href)) continue;
             seen.add(it.href);
@@ -103,7 +134,7 @@ function buildShortcuts(role) {
     return cards;
 }
 
-function ShortcutCard({ item, index }) {
+function ShortcutCard({ item, index }: { item: ShortcutCardData; index: number }) {
     const navigate = useNavigate();
 
     const handleActivate = () => {
@@ -117,7 +148,7 @@ function ShortcutCard({ item, index }) {
 
     // Nav items carry a Lucide element (already sized); recovery/help cards carry
     // a FontAwesome icon definition. Render whichever is present.
-    const isFontAwesome = item.icon && typeof item.icon === "object" && "iconName" in item.icon;
+    const faIcon = isFontAwesomeIcon(item.icon) ? item.icon : null;
 
     return (
         <button
@@ -126,7 +157,7 @@ function ShortcutCard({ item, index }) {
             className={`text-left w-full p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SPRING} ${HOVER_LIFT} ${ANIMATE_ENTER_UP} ${staggerDelay(index)} flex items-start gap-4 focus:outline-none focus:ring-2 focus:ring-orange-400/40`}
         >
             <div className={`shrink-0 w-11 h-11 rounded-xl ${item.bg} flex items-center justify-center ${item.color}`}>
-                {isFontAwesome ? <FontAwesomeIcon icon={item.icon} className="text-lg" /> : item.icon ? <span className="text-lg">{item.icon}</span> : null}
+                {faIcon ? <FontAwesomeIcon icon={faIcon} className="text-lg" /> : item.icon ? <span className="text-lg">{item.icon as ReactNode}</span> : null}
             </div>
             <div className="min-w-0">
                 <p className={`font-semibold text-sm flex items-center gap-1.5 ${TITLE_COLOR_TEXT}`}>
@@ -173,7 +204,7 @@ function DashboardContent() {
                 <h1 className={`text-3xl font-extrabold ${TITLE_COLOR_TEXT}`}>
                     Welcome back, <span className={GRADIENT_COLOR_TEXT}>{fullName}</span>
                 </h1>
-                <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{ROLE_LABELS[role] ?? role} · CATHERINE Template</p>
+                <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{ROLE_LABELS[role as Role] ?? role} · CATHERINE Template</p>
             </div>
 
             {/* Quick-access shortcuts */}

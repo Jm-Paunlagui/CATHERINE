@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * RoadmapSection.jsx — Section 7: Plans for Project Catherine.
  *
@@ -12,9 +11,13 @@ import { Badge } from "@/components/ui/Badge";
 import { Timeline } from "@/components/ui/Timeline";
 import { H2 } from "@/components/ui/typography/Heading";
 import { Paragraph } from "@/components/ui/typography/Paragraph";
-import { BADGE_STATUS } from "@/features/home/home.hook";
+import { BADGE_STATUS, type RoadmapItem } from "@/features/home/home.hook";
 
-export default function RoadmapSection({ roadmapItems }) {
+export interface RoadmapSectionProps {
+    roadmapItems: RoadmapItem[];
+}
+
+export default function RoadmapSection({ roadmapItems }: RoadmapSectionProps) {
     return (
         <section id="plans" className="scroll-mt-24 mb-16">
             <div className="flex items-center gap-3 mb-2">

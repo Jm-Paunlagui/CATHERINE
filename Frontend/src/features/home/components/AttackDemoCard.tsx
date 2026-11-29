@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * AttackDemoCard.jsx — Shows a simulated attack type with CWE mapping.
  *
@@ -15,15 +14,23 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, BASE_COLOR_TEXT, TITLE_COLOR_TEXT, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
+import type { AttackDemo, AttackSeverity } from "@/features/home/home.hook";
+import type { BadgeProps } from "@/components/ui/Badge";
 
-const SEV_COLORS = {
+const SEV_COLORS: Readonly<Record<AttackSeverity, NonNullable<BadgeProps["variant"]>>> = {
     Critical: "red",
     High: "warning",
     Medium: "amber",
     Low: "blue",
 };
 
-export default function AttackDemoCard({ icon, title, description, severity, cwe, index = 0 }) {
+export interface AttackDemoCardProps extends Omit<AttackDemo, "cwe"> {
+    cwe?: string;
+    /** Stagger delay index. */
+    index?: number;
+}
+
+export default function AttackDemoCard({ icon, title, description, severity, cwe, index = 0 }: AttackDemoCardProps) {
     return (
         <Card variant="elevated" hover className={`${ANIMATE_FADE_IN_UP} ${staggerDelay(index)}`}>
             <div className="flex items-start gap-4">

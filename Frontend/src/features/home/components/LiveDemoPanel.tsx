@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * LiveDemoPanel.jsx — Interactive live security demo.
  *
@@ -14,12 +13,14 @@ import { faCircleCheck, faPlay, faShieldHalved } from "@fortawesome/free-solid-s
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useMemo, useState } from "react";
 import { ANIMATE_FADE_IN_UP, BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeProps } from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
+import type { DemoScenario, ProbeResult } from "@/features/home/securityDemo.api";
+import type { UseSecurityDemoResult } from "@/features/home/securityDemo.hook";
 
 /** Category badge colour map */
-const CAT_COLORS = {
+const CAT_COLORS: Readonly<Record<string, BadgeProps["variant"]>> = {
     Baseline: "green",
     Headers: "blue",
     Injection: "red",
@@ -35,7 +36,7 @@ const CAT_COLORS = {
 
 // ── Scenario selector pill ────────────────────────────────────────────────────
 
-function ScenarioPill({ scenario, isActive, onClick }) {
+function ScenarioPill({ scenario, isActive, onClick }: { scenario: DemoScenario; isActive: boolean; onClick: () => void }) {
     return (
         <button
             onClick={onClick}
@@ -55,13 +56,14 @@ function ScenarioPill({ scenario, isActive, onClick }) {
 
 // ── Grouped scenario selector ─────────────────────────────────────────────────
 
-function ScenarioSelector({ scenarios, activeId, setActiveId }) {
+function ScenarioSelector({ scenarios, activeId, setActiveId }: Pick<UseSecurityDemoResult, "scenarios" | "activeId" | "setActiveId">) {
     // Group scenarios by category — O(n), stable order
     const groups = useMemo(() => {
-        const map = new Map();
+        const map = new Map<string, DemoScenario[]>();
         for (const s of scenarios) {
-            if (!map.has(s.category)) map.set(s.category, []);
-            map.get(s.category).push(s);
+            const bucket = map.get(s.category);
+            if (bucket) bucket.push(s);
+            else map.set(s.category, [s]);
         }
         return [...map.entries()]; // [[category, scenarios[]], ...]
     }, [scenarios]);
@@ -92,8 +94,8 @@ function ScenarioSelector({ scenarios, activeId, setActiveId }) {
 
 // ── Request preview ───────────────────────────────────────────────────────────
 
-function RequestPreview({ scenario }) {
-    const METHOD_COLORS = {
+function RequestPreview({ scenario }: { scenario: DemoScenario }) {
+    const METHOD_COLORS: Record<string, string> = {
         GET: "text-success-400",
         POST: "text-blue-400",
         PUT: "text-warn-400",
@@ -121,7 +123,7 @@ function RequestPreview({ scenario }) {
                     <span className="text-grey-400 ml-2 break-all">{scenario.path}</span>
                 </div>
 
-                {hasHeaders &&
+                {scenario.headers && hasHeaders &&
                     Object.entries(scenario.headers).map(([k, v]) => (
                         <div key={k} className="text-xs">
                             <span className="text-purple-400">{k}</span>
@@ -143,7 +145,7 @@ function RequestPreview({ scenario }) {
 
 // ── Response display ──────────────────────────────────────────────────────────
 
-function ResponseDisplay({ result, scenario }) {
+function ResponseDisplay({ result, scenario }: { result: ProbeResult; scenario: DemoScenario }) {
     const isBlocked = result.blocked;
     const isExpected = (scenario.expect === "block" && isBlocked) || (scenario.expect === "pass" && !isBlocked);
 
@@ -205,16 +207,11 @@ function ResponseDisplay({ result, scenario }) {
 // ── Main panel ────────────────────────────────────────────────────────────────
 
 /**
- * @param {object}   props
- * @param {object[]} props.scenarios       All demo scenarios.
- * @param {string}   props.activeId        Currently selected scenario id.
- * @param {Function} props.setActiveId     Setter for active scenario.
- * @param {object}   props.activeScenario  The full active scenario object.
- * @param {object|null} props.result       Probe result (null if not yet run).
- * @param {boolean}  props.loading         Whether a probe is in flight.
- * @param {Function} props.runProbe        Fires the active scenario probe.
+ * @param props - The full {@link UseSecurityDemoResult} (spread from the hook by the parent).
  */
-export default function LiveDemoPanel({ scenarios, activeId, setActiveId, activeScenario, result, loading, runProbe }) {
+export type LiveDemoPanelProps = UseSecurityDemoResult;
+
+export default function LiveDemoPanel({ scenarios, activeId, setActiveId, activeScenario, result, loading, runProbe }: LiveDemoPanelProps) {
     const [shakeKey, setShakeKey] = useState(0);
 
     const handleRun = async () => {
@@ -237,7 +234,7 @@ export default function LiveDemoPanel({ scenarios, activeId, setActiveId, active
                     <p className="text-xs text-grey-500 dark:text-grey-400">Fire real requests against the running backend — see actual middleware responses.</p>
                 </div>
 
-                <Badge variant="purple" size="xs" dot pill className="ml-auto">
+                <Badge variant="purple" size="xs" dot pill>
                     Live
                 </Badge>
             </div>

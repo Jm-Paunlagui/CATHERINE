@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * PersonalizeModal — Mode, transparency, and 5-colour accent palette.
  *
@@ -9,13 +8,17 @@
  */
 import { Bars3BottomLeftIcon, ComputerDesktopIcon, MoonIcon, PaintBrushIcon, PlusIcon, SunIcon } from "@heroicons/react/24/outline";
 import { CheckIcon } from "@heroicons/react/24/solid";
+import type { ReactNode } from "react";
 
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import { Toggle } from "@/components/forms/Toggle";
 import { ColorPicker } from "@/components/ui/ColorPicker";
 import { Modal } from "@/components/ui/Modal";
+import type { IconComponent } from "@/components/ui/types";
+import type { LayoutMode } from "@/contexts/layout/LayoutContext";
+import type { ThemeMode } from "@/contexts/theme/useTheme";
 import { usePersonalize } from "@/features/personalize/personalize.hook";
-import { generateCustomColors, PALETTES } from "@/features/personalize/personalize.palettes";
+import { generateCustomColors, PALETTES, type Palette, type PaletteColors } from "@/features/personalize/personalize.palettes";
 
 // Quick-pick presets for the custom colour picker — a spread of vivid hues.
 const CUSTOM_PRESETS = ["#ff4208", "#4827af", "#18a9e7", "#12caae", "#cec43a", "#e4115a", "#16a34a", "#9333ea", "#f59e0b", "#0ea5e9"];
@@ -24,20 +27,20 @@ const CUSTOM_FALLBACK = { primary: "#ff4208", secondary: "#4827af", blue: "#18a9
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const MODE_OPTIONS = [
+const MODE_OPTIONS: { id: ThemeMode; label: string; icon: IconComponent }[] = [
     { id: "system", label: "System", icon: ComputerDesktopIcon },
     { id: "light", label: "Light", icon: SunIcon },
     { id: "dark", label: "Dark", icon: MoonIcon },
 ];
 
-const LAYOUT_OPTIONS = [
+const LAYOUT_OPTIONS: { id: LayoutMode; label: string; icon: IconComponent }[] = [
     { id: "sidebar", label: "Sidebar", icon: Bars3BottomLeftIcon },
     { id: "top", label: "Top Bar", icon: ComputerDesktopIcon },
 ];
 
 // ── Layout atoms ──────────────────────────────────────────────────────────────
 
-function SectionLabel({ children }) {
+function SectionLabel({ children }: { children: ReactNode }) {
     return <p className="text-[11px] font-aumovio-bold uppercase tracking-widest text-grey-400 dark:text-grey-500 mb-3">{children}</p>;
 }
 
@@ -47,7 +50,7 @@ function Divider() {
 
 // ── Mode selector ─────────────────────────────────────────────────────────────
 
-function ModeSelector({ mode, setMode }) {
+function ModeSelector({ mode, setMode }: { mode: ThemeMode; setMode: (mode: ThemeMode) => void }) {
     return (
         <div className="grid grid-cols-3 gap-2">
             {MODE_OPTIONS.map(({ id, label, icon: Icon }) => {
@@ -71,7 +74,7 @@ function ModeSelector({ mode, setMode }) {
 
 // ── Layout selector ───────────────────────────────────────────────────────────
 
-function LayoutSelector({ layout, setLayout }) {
+function LayoutSelector({ layout, setLayout }: { layout: LayoutMode; setLayout: (layout: LayoutMode) => void }) {
     return (
         <div className="grid grid-cols-2 gap-2">
             {LAYOUT_OPTIONS.map(({ id, label, icon: Icon }) => {
@@ -101,7 +104,7 @@ function LayoutSelector({ layout, setLayout }) {
  * preview bar is rendered along the bottom of the strip so the user can see
  * what the dark mode background will look like before selecting.
  */
-function ColorStrip({ colors, active, isDark, children }) {
+function ColorStrip({ colors, active, isDark, children }: { colors: PaletteColors; active: boolean; isDark: boolean; children?: ReactNode }) {
     const list = [colors.primary, colors.secondary, colors.blue, colors.turquoise, colors.yellow];
     const showDarkPreview = isDark && colors.darkSurface;
     return (
@@ -127,7 +130,7 @@ const CHECK_OVERLAY = (
 
 // ── Predefined palette swatch ─────────────────────────────────────────────────
 
-function PaletteSwatch({ palette, active, isDark, onSelect }) {
+function PaletteSwatch({ palette, active, isDark, onSelect }: { palette: Palette & { colors: PaletteColors }; active: boolean; isDark: boolean; onSelect: (id: string) => void }) {
     const { id, name, colors } = palette;
     return (
         <button type="button" onClick={() => onSelect(id)} title={name} aria-label={name} aria-pressed={active} className={["flex flex-col items-center gap-2 p-1.5 rounded-xl", TRANSITION_COLORS].join(" ")}>
@@ -141,7 +144,7 @@ function PaletteSwatch({ palette, active, isDark, onSelect }) {
 
 // ── Custom colour swatch ──────────────────────────────────────────────────────
 
-function CustomSwatch({ active, isDark, customColor, onSelect }) {
+function CustomSwatch({ active, isDark, customColor, onSelect }: { active: boolean; isDark: boolean; customColor: string | null; onSelect: () => void }) {
     const derivedColors = customColor ? generateCustomColors(customColor) : CUSTOM_FALLBACK;
 
     return (
@@ -164,8 +167,8 @@ function CustomSwatch({ active, isDark, customColor, onSelect }) {
 
 // ── Palette grid ──────────────────────────────────────────────────────────────
 
-function PaletteGrid({ activePalette, customColor, isDark, onSelect, onCustomColor }) {
-    const predefined = PALETTES.filter((p) => p.id !== "custom" && p.colors !== null);
+function PaletteGrid({ activePalette, customColor, isDark, onSelect, onCustomColor }: { activePalette: string; customColor: string | null; isDark: boolean; onSelect: (id: string) => void; onCustomColor: (hex: string | null) => void }) {
+    const predefined = PALETTES.filter((p): p is Palette & { colors: PaletteColors } => p.id !== "custom" && p.colors !== null);
     const customEntry = PALETTES.find((p) => p.id === "custom");
 
     return (
@@ -196,7 +199,7 @@ function PaletteGrid({ activePalette, customColor, isDark, onSelect, onCustomCol
 
 // ── Active palette footer ─────────────────────────────────────────────────────
 
-function ActivePaletteInfo({ activePalette, customColor, isDark }) {
+function ActivePaletteInfo({ activePalette, customColor, isDark }: { activePalette: string; customColor: string | null; isDark: boolean }) {
     const entry = PALETTES.find((p) => p.id === activePalette);
     if (!entry) return null;
 
@@ -233,9 +236,9 @@ function ActivePaletteInfo({ activePalette, customColor, isDark }) {
 // ── Main modal ────────────────────────────────────────────────────────────────
 
 /**
- * @param {{ open: boolean, onClose: () => void }} props
+ * @param props - `open` toggles the modal; `onClose` is called on dismiss.
  */
-export default function PersonalizeModal({ open, onClose }) {
+export default function PersonalizeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
     const { mode, setMode, isDark, transparency, setTransparency, palette, setPalette, customColor, setCustomColor, layout, setLayout } = usePersonalize();
 
     return (

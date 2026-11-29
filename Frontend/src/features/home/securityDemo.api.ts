@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * securityDemo.api.js — Raw HTTP calls for the live security demo.
  *
@@ -14,12 +13,43 @@
  * @module securityDemo.api
  */
 
-import axios from "axios";
+import axios, { isAxiosError } from "axios";
 import { API_BASE_URL } from "@/config/apiBase";
 
 // Strip trailing "api/v1/" to get the server root — the SecurityFilterMiddleware
 // runs on ALL paths, not just /api/v1/ routes.
 const SERVER_ROOT = API_BASE_URL.replace(/api\/v1\/?$/, "");
+
+/** Attack scenario definition. Every one maps to a real middleware defense. */
+export interface DemoScenario {
+    id: string;
+    label: string;
+    category: string;
+    description: string;
+    /** CWE identifier, or null for the baseline request. */
+    cwe: string | null;
+    method: string;
+    path: string;
+    headers?: Record<string, string>;
+    body?: unknown;
+    expect: "pass" | "block";
+}
+
+/** Structured outcome of one probe. */
+export interface ProbeResult {
+    success: boolean;
+    blocked: boolean;
+    status: number;
+    statusText: string;
+    responseTime: number;
+    headers: Record<string, string | undefined>;
+    /** Real probes carry the response body here... */
+    body?: unknown;
+    /** ...simulated (production) probes carry it here. */
+    data?: unknown;
+    /** True when the result was simulated instead of fired. */
+    simulated?: boolean;
+}
 
 /**
  * Standalone axios instance for demo probes.
@@ -34,17 +64,16 @@ const probe = axios.create({
     withCredentials: false,
 });
 
+/** Header values arrive as AxiosHeaderValue; the demo only displays them as text. */
+const header = (value: unknown): string | undefined => (value == null ? undefined : typeof value === "string" ? value : String(value));
+
 /**
  * Fire a demo probe request and return a structured result.
  *
- * @param {object}  scenario
- * @param {string}  scenario.method   HTTP method (GET, POST, etc.)
- * @param {string}  scenario.path     Path to request (e.g. "/api/v1/health/../../../etc/passwd")
- * @param {object}  [scenario.headers] Extra headers to send.
- * @param {*}       [scenario.body]    Request body for POST/PUT.
- * @returns {Promise<object>} Structured demo result.
+ * @param scenario - Scenario to fire (method, path, optional headers/body).
+ * @returns Structured demo result; never rejects.
  */
-export async function fireProbe(scenario) {
+export async function fireProbe(scenario: Pick<DemoScenario, "path"> & Partial<Pick<DemoScenario, "method" | "headers" | "body">>): Promise<ProbeResult> {
     const start = performance.now();
 
     try {
@@ -64,34 +93,36 @@ export async function fireProbe(scenario) {
             statusText: response.statusText,
             responseTime: elapsed,
             headers: {
-                "content-type": response.headers["content-type"],
-                "x-request-id": response.headers["x-request-id"],
-                "x-content-type-options": response.headers["x-content-type-options"],
-                "x-frame-options": response.headers["x-frame-options"],
-                "x-response-time": response.headers["x-response-time"],
-                "strict-transport-security": response.headers["strict-transport-security"],
-                "content-security-policy": response.headers["content-security-policy"],
-                "referrer-policy": response.headers["referrer-policy"],
-                "cross-origin-opener-policy": response.headers["cross-origin-opener-policy"],
-                "cross-origin-resource-policy": response.headers["cross-origin-resource-policy"],
-                "ratelimit-limit": response.headers["ratelimit-limit"],
-                "ratelimit-remaining": response.headers["ratelimit-remaining"],
-                "retry-after": response.headers["retry-after"],
+                "content-type": header(response.headers["content-type"]),
+                "x-request-id": header(response.headers["x-request-id"]),
+                "x-content-type-options": header(response.headers["x-content-type-options"]),
+                "x-frame-options": header(response.headers["x-frame-options"]),
+                "x-response-time": header(response.headers["x-response-time"]),
+                "strict-transport-security": header(response.headers["strict-transport-security"]),
+                "content-security-policy": header(response.headers["content-security-policy"]),
+                "referrer-policy": header(response.headers["referrer-policy"]),
+                "cross-origin-opener-policy": header(response.headers["cross-origin-opener-policy"]),
+                "cross-origin-resource-policy": header(response.headers["cross-origin-resource-policy"]),
+                "ratelimit-limit": header(response.headers["ratelimit-limit"]),
+                "ratelimit-remaining": header(response.headers["ratelimit-remaining"]),
+                "retry-after": header(response.headers["retry-after"]),
             },
             body: response.data,
         };
-    } catch (err) {
+    } catch (err: unknown) {
         const elapsed = Math.round(performance.now() - start);
 
         // Network error (CORS block, timeout, server down)
+        const response = isAxiosError(err) ? err.response : undefined;
+        const message = err instanceof Error ? err.message : undefined;
         return {
             success: false,
             blocked: true,
-            status: err.response?.status ?? 0,
-            statusText: err.message || "Network Error",
+            status: response?.status ?? 0,
+            statusText: message || "Network Error",
             responseTime: elapsed,
             headers: {},
-            body: err.response?.data ?? { error: err.message },
+            body: response?.data ?? { error: message },
         };
     }
 }

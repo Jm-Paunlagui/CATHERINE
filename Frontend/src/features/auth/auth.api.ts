@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * auth.api.js — Authentication API calls.
  *
@@ -13,10 +12,28 @@
  */
 
 import httpClient from "@/lib/http/HttpClient";
+import type { ApiSuccess } from "@/types/api";
+import type { AuthUser } from "@/types/auth";
+
+/** Body of POST auth/login. */
+export interface LoginCredentials {
+    userId?: string;
+    password: string;
+}
+
+/** User object returned by login. `requiresPasswordChange` forces the change-password flow. */
+export interface LoginUser extends AuthUser {
+    requiresPasswordChange?: boolean;
+}
+
+/** `data` payload of POST auth/login. */
+export interface LoginPayload {
+    user?: LoginUser;
+}
 
 export const authApi = {
-    login: (credentials) => httpClient.post("auth/login", credentials),
-    logout: () => httpClient.post("auth/logout"),
-    refresh: () => httpClient.post("auth/refresh"),
-    me: () => httpClient.get("auth/me"),
+    login: (credentials: LoginCredentials) => httpClient.post<ApiSuccess<LoginPayload>>("auth/login", credentials),
+    logout: () => httpClient.post<ApiSuccess<null>>("auth/logout"),
+    refresh: () => httpClient.post<ApiSuccess<unknown>>("auth/refresh"),
+    me: () => httpClient.get<ApiSuccess<AuthUser>>("auth/me"),
 };

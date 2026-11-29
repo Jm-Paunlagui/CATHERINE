@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * FaqSection.jsx — Section 8: Frequently Asked Questions.
  *
@@ -8,9 +7,14 @@
 
 import { Accordion } from "@/components/ui/Accordion";
 import { Badge } from "@/components/ui/Badge";
+import type { FaqItem } from "@/features/home/home.hook";
 import { H2 } from "@/components/ui/typography/Heading";
 
-export default function FaqSection({ faqItems }) {
+export interface FaqSectionProps {
+    faqItems: FaqItem[];
+}
+
+export default function FaqSection({ faqItems }: FaqSectionProps) {
     return (
         <section id="faq" className="scroll-mt-24 mb-16">
             <div className="flex items-center gap-3 mb-2">

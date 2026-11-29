@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * personalize.palettes.js — Accent colour palette registry.
  *
@@ -13,10 +12,55 @@
  * always produces the same palette.
  */
 
+// ── Types ──────────────────────────────────────────────────────────────────────
+
+/** Light / dark rendering mode used by the token computations. */
+type ThemeMode = "light" | "dark";
+
+/** Zone-adaptive foreground bundle returned by {@link pickOnColor}. */
+export interface OnColor {
+    /** Tone of the ZONE itself ('dark' zone → white foregrounds). */
+    tone: ThemeMode;
+    text: string;
+    textMuted: string;
+    textFaint: string;
+    hoverBg: string;
+    hoverText: string;
+    border: string;
+    glassBg: string;
+    glassBorder: string;
+    ring: string;
+}
+
+/** Five accent anchors plus optional hand-tuned dark-mode surface colours. */
+export interface PaletteColors {
+    primary: string;
+    secondary: string;
+    blue: string;
+    turquoise: string;
+    yellow: string;
+    darkSurface?: string;
+    darkText?: string;
+    darkMuted?: string;
+}
+
+/** Five surface hexes, elevation 0..4. */
+export type SurfaceLevels = readonly [string, string, string, string, string];
+
+/** Shade keys of a generated colour scale. */
+export type Shade = "50" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900" | "950";
+
+/** A registry entry. `colors` is null for the user-driven "custom" entry. */
+export interface Palette {
+    id: string;
+    name: string;
+    colors: PaletteColors | null;
+}
+
 // ── Colour math helpers ────────────────────────────────────────────────────────
 
 /** @param {string} hex — "#rrggbb" */
-function hexToRgb(hex) {
+function hexToRgb(hex: string): { r: number; g: number; b: number } {
     const c = hex.replace("#", "");
     return {
         r: parseInt(c.slice(0, 2), 16),
@@ -26,7 +70,7 @@ function hexToRgb(hex) {
 }
 
 /** @returns {string} "#rrggbb" */
-function rgbToHex(r, g, b) {
+function rgbToHex(r: number, g: number, b: number): string {
     return (
         "#" +
         [r, g, b]
@@ -40,13 +84,13 @@ function rgbToHex(r, g, b) {
 }
 
 /** Linear-interpolate between two hex colours.  t=0 → base, t=1 → target. */
-function mix(baseHex, targetHex, t) {
+function mix(baseHex: string, targetHex: string, t: number): string {
     const a = hexToRgb(baseHex);
     const b = hexToRgb(targetHex);
     return rgbToHex(a.r + (b.r - a.r) * t, a.g + (b.g - a.g) * t, a.b + (b.b - a.b) * t);
 }
 
-function hexToHsl(hex) {
+function hexToHsl(hex: string): { h: number; s: number; l: number } {
     let { r, g, b } = hexToRgb(hex);
     r /= 255;
     g /= 255;
@@ -74,11 +118,11 @@ function hexToHsl(hex) {
     return { h: h * 360, s: s * 100, l: l * 100 };
 }
 
-function hslToHex(h, s, l) {
+function hslToHex(h: number, s: number, l: number): string {
     s /= 100;
     l /= 100;
     const a = s * Math.min(l, 1 - l);
-    const f = (n) => {
+    const f = (n: number): string => {
         const k = (n + h / 30) % 12;
         const c = l - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
         return Math.round(255 * c)
@@ -89,9 +133,9 @@ function hslToHex(h, s, l) {
 }
 
 /** Relative luminance of a hex colour per WCAG 2.1 */
-function relativeLuminance(hex) {
+function relativeLuminance(hex: string): number {
     const { r, g, b } = hexToRgb(hex);
-    const toLinear = (c) => {
+    const toLinear = (c: number): number => {
         c /= 255;
         return c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4);
     };
@@ -121,7 +165,7 @@ function relativeLuminance(hex) {
  *             glassBg:string, glassBorder:string, ring:string }}
  *   tone is the tone of the ZONE itself ('dark' zone → white foregrounds).
  */
-export function pickOnColor(zoneHex) {
+export function pickOnColor(zoneHex: string): OnColor {
     const cWhite = getContrastRatio("#ffffff", zoneHex);
     const zoneLum = relativeLuminance(zoneHex);
     // White wins when it's contrast-safe (≥ AA 3:1) and the zone is not pale.
@@ -164,8 +208,8 @@ export function pickOnColor(zoneHex) {
  * @param {boolean} isDark
  * @returns {{ from: ReturnType<typeof pickOnColor>, to: ReturnType<typeof pickOnColor> }}
  */
-export function computeChromeTokens(primaryHex, secondaryHex, isDark) {
-    const dim = (hex) => {
+export function computeChromeTokens(primaryHex: string, secondaryHex: string, isDark: boolean): { from: OnColor; to: OnColor } {
+    const dim = (hex: string): string => {
         const { r, g, b } = hexToRgb(hex);
         return rgbToHex(r * 0.85, g * 0.85, b * 0.85);
     };
@@ -187,7 +231,7 @@ export function computeChromeTokens(primaryHex, secondaryHex, isDark) {
  * @param {number} [maxSaturation=8]
  * @returns {string}
  */
-function generateTint50(hex, maxSaturation = 8) {
+function generateTint50(hex: string, maxSaturation = 8): string {
     const { h, s } = hexToHsl(hex);
     const tintSaturation = Math.min(s * 0.35, maxSaturation);
     const isRedZone = h >= 330 || h <= 30;
@@ -201,7 +245,7 @@ function generateTint50(hex, maxSaturation = 8) {
  * @param {string} hex
  * @returns {string}
  */
-function generateTint30(hex) {
+function generateTint30(hex: string): string {
     const { h, s } = hexToHsl(hex);
     const tintSaturation = Math.min(s * 0.25, 6);
     const isRedZone = h >= 330 || h <= 30;
@@ -219,7 +263,7 @@ function generateTint30(hex) {
  * @param {number} [targetLuminance=0.3]
  * @returns {string}
  */
-function lightenToLuminance(hex, targetLuminance = 0.3) {
+function lightenToLuminance(hex: string, targetLuminance = 0.3): string {
     const { h, s, l } = hexToHsl(hex);
     for (let lv = Math.max(l, 50); lv <= 95; lv += 3) {
         if (relativeLuminance(hslToHex(h, s, lv)) >= targetLuminance) {
@@ -232,7 +276,7 @@ function lightenToLuminance(hex, targetLuminance = 0.3) {
 // ── WCAG contrast + lightness helpers ─────────────────────────────────────────
 
 /** WCAG contrast ratio between two hex colours (returns 1–21). */
-export function getContrastRatio(hex1, hex2) {
+export function getContrastRatio(hex1: string, hex2: string): number {
     const l1 = relativeLuminance(hex1);
     const l2 = relativeLuminance(hex2);
     const lighter = Math.max(l1, l2);
@@ -241,19 +285,19 @@ export function getContrastRatio(hex1, hex2) {
 }
 
 /** Reduce lightness by `percent` relative to current lightness. */
-function darken(hex, percent) {
+function darken(hex: string, percent: number): string {
     const { h, s, l } = hexToHsl(hex);
     return hslToHex(h, s, Math.max(0, l * (1 - percent / 100)));
 }
 
 /** Increase lightness by `percent` relative to gap to 100. */
-function lighten(hex, percent) {
+function lighten(hex: string, percent: number): string {
     const { h, s, l } = hexToHsl(hex);
     return hslToHex(h, s, Math.min(100, l + (100 - l) * (percent / 100)));
 }
 
 /** Iteratively darkens hex until contrast ratio against surfaceHex reaches targetRatio. Clamps at L=5. */
-export function darkenToContrast(hex, surfaceHex, targetRatio) {
+export function darkenToContrast(hex: string, surfaceHex: string, targetRatio: number): string {
     const { h, s, l } = hexToHsl(hex);
     for (let lv = l; lv >= 5; lv -= 2) {
         if (getContrastRatio(hslToHex(h, s, lv), surfaceHex) >= targetRatio) {
@@ -264,7 +308,7 @@ export function darkenToContrast(hex, surfaceHex, targetRatio) {
 }
 
 /** Iteratively lightens hex until contrast ratio against surfaceHex reaches targetRatio. Clamps at L=95. */
-export function lightenToContrast(hex, surfaceHex, targetRatio) {
+export function lightenToContrast(hex: string, surfaceHex: string, targetRatio: number): string {
     const { h, s, l } = hexToHsl(hex);
     for (let lv = l; lv <= 95; lv += 2) {
         if (getContrastRatio(hslToHex(h, s, lv), surfaceHex) >= targetRatio) {
@@ -279,7 +323,7 @@ export function lightenToContrast(hex, surfaceHex, targetRatio) {
  * Text carries a whisper of the palette hue — just enough to feel native,
  * not enough to look coloured.
  */
-function computeLightTextColors(tintSourceHex) {
+function computeLightTextColors(tintSourceHex: string) {
     const { h, s } = hexToHsl(tintSourceHex);
     const textSat = Math.min(s * 0.08, 8);
     return {
@@ -294,7 +338,7 @@ function computeLightTextColors(tintSourceHex) {
  * darkMuted is designed for borders (low luminance) — must be lightened
  * to ~0.35 relative luminance to be readable as secondary text.
  */
-function computeDarkSecondaryText(darkMuted) {
+function computeDarkSecondaryText(darkMuted: string): string {
     return lightenToLuminance(darkMuted, 0.35);
 }
 
@@ -302,7 +346,7 @@ function computeDarkSecondaryText(darkMuted) {
  * Return the accessible accent text colour on a given surface.
  * Uses palette primary if contrast ≥ 4.5:1, otherwise adjusts.
  */
-function computeAccentText(accentHex, surfaceHex, mode) {
+function computeAccentText(accentHex: string, surfaceHex: string, mode: ThemeMode): string {
     if (getContrastRatio(accentHex, surfaceHex) >= 4.5) return accentHex;
     return mode === "light" ? darkenToContrast(accentHex, surfaceHex, 4.5) : lightenToContrast(accentHex, surfaceHex, 4.5);
 }
@@ -318,7 +362,7 @@ function computeAccentText(accentHex, surfaceHex, mode) {
  * @param {'light'|'dark'} mode
  * @returns {{ text: string, bg: string, border: string, dot: string }}
  */
-function computeActiveState(primaryHex, surfaceHex, mode) {
+function computeActiveState(primaryHex: string, surfaceHex: string, mode: ThemeMode): { text: string; bg: string; border: string; dot: string } {
     const { h, s, l } = hexToHsl(primaryHex);
 
     if (mode === "dark") {
@@ -375,7 +419,7 @@ const STATUS_HUES = {
  * @param {'light'|'dark'} mode
  * @returns {{ bg: string, base: string, text: string }}
  */
-function computeStatusColor(hue, saturation, surfaceHex, mode) {
+function computeStatusColor(hue: number, saturation: number, surfaceHex: string, mode: ThemeMode): { bg: string; base: string; text: string } {
     const { h: surfH } = hexToHsl(surfaceHex);
     let adjustedHue = hue;
     const hueDiff = Math.abs(hue - surfH);
@@ -406,13 +450,14 @@ function computeStatusColor(hue, saturation, surfaceHex, mode) {
  * @param {number[]} [steps]
  * @returns {string[]} 5 hex values, darkest (content) to lightest (floating)
  */
-function generateDarkElevation(darkSurfaceHex, steps = [0, 4, 8, 12, 16]) {
+function generateDarkElevation(darkSurfaceHex: string, steps: number[] = [0, 4, 8, 12, 16]): SurfaceLevels {
     const { h, s, l } = hexToHsl(darkSurfaceHex);
+    // Callers always supply the five-step ladder; the tuple type documents that.
     return steps.map((step) => {
         const newL = Math.min(l + step, 25);
         const newS = Math.min(s + step / 4, s + 5);
         return hslToHex(h, newS, newL);
-    });
+    }) as unknown as SurfaceLevels;
 }
 
 /**
@@ -423,7 +468,7 @@ function generateDarkElevation(darkSurfaceHex, steps = [0, 4, 8, 12, 16]) {
  * @param {number[]} [lightness]
  * @returns {string[]} 5 hex values
  */
-function generateLightElevation(tintSourceHex, lightness = [96, 94, 92, 90, 100]) {
+function generateLightElevation(tintSourceHex: string, lightness: number[] = [96, 94, 92, 90, 100]): SurfaceLevels {
     const { h, s } = hexToHsl(tintSourceHex);
     const baseSat = Math.max(Math.min(s * 0.5, 18), 6);
     const isRedZone = h >= 330 || h <= 30;
@@ -433,7 +478,7 @@ function generateLightElevation(tintSourceHex, lightness = [96, 94, 92, 90, 100]
         const satBoost = (96 - l) * 0.4;
         const sat = Math.min(finalBaseSat + satBoost, 22);
         return hslToHex(h, sat, l);
-    });
+    }) as unknown as SurfaceLevels;
 }
 
 /**
@@ -443,7 +488,7 @@ function generateLightElevation(tintSourceHex, lightness = [96, 94, 92, 90, 100]
  * @param {string} tintSourceHex
  * @returns {string} CSS colour value
  */
-function computeElevationBorder(isDark, tintSourceHex) {
+function computeElevationBorder(isDark: boolean, tintSourceHex: string): string {
     if (isDark) return "rgba(255, 255, 255, 0.06)";
     const { h, s } = hexToHsl(tintSourceHex);
     const borderSat = Math.min(s * 0.3, 15);
@@ -457,7 +502,7 @@ function computeElevationBorder(isDark, tintSourceHex) {
  * source instead of `primary`. These overrides fix palettes whose primary
  * colour produces aggressive, invisible, or emotionally dissonant backgrounds.
  */
-const TINT_SOURCE_OVERRIDES = {
+const TINT_SOURCE_OVERRIDES: Readonly<Record<string, "primary" | "secondary" | "blue" | "turquoise" | "yellow">> = {
     "too-much": "turquoise", // mauve primary → warm understated tint
     "cheap-motel": "turquoise", // hot pink primary → calming teal tint
     bloodlust: "blue", // near-black primary → warm parchment tint
@@ -480,7 +525,7 @@ const TINT_SOURCE_OVERRIDES = {
  * @param {{ primary, secondary, blue, turquoise, yellow }} colors
  * @returns {string}
  */
-function getTintSource(paletteId, colors) {
+function getTintSource(paletteId: string | null, colors: PaletteColors): string {
     if (paletteId) {
         const key = TINT_SOURCE_OVERRIDES[paletteId];
         if (key && colors[key]) return colors[key];
@@ -503,12 +548,12 @@ function getTintSource(paletteId, colors) {
  * @param {string|null} [paletteId=null]
  * @returns {string} worst-case (darkest light / lightest dark) surface hex — see worstCaseSurface()
  */
-export function computeSurfaceForContrast(colors, isDark, paletteId = null) {
+export function computeSurfaceForContrast(colors: PaletteColors, isDark: boolean, paletteId: string | null = null): string {
     const { darkSurface } = colors;
-    const isBrand = ["aumovio-orange", "aumovio-purple"].includes(paletteId);
-    const BRAND_DARK = ["#0d0d14", "#141520", "#1a1d2c", "#222538", "#2a2d44"];
-    const BRAND_LIGHT = ["#ffffff", "#fafafa", "#f5f5f5", "#f0f0f0", "#ffffff"];
-    let surfaceLevels = null;
+    const isBrand = paletteId !== null && ["aumovio-orange", "aumovio-purple"].includes(paletteId);
+    const BRAND_DARK: SurfaceLevels = ["#0d0d14", "#141520", "#1a1d2c", "#222538", "#2a2d44"];
+    const BRAND_LIGHT: SurfaceLevels = ["#ffffff", "#fafafa", "#f5f5f5", "#f0f0f0", "#ffffff"];
+    let surfaceLevels: SurfaceLevels | null = null;
 
     if (isDark) {
         if (darkSurface) surfaceLevels = generateDarkElevation(darkSurface);
@@ -529,9 +574,9 @@ export function computeSurfaceForContrast(colors, isDark, paletteId = null) {
  * @param {boolean} isDark
  * @returns {string}
  */
-export function worstCaseSurface(levels, isDark) {
+export function worstCaseSurface(levels: readonly string[], isDark: boolean): string {
     const byLum = [...levels].sort((a, b) => relativeLuminance(a) - relativeLuminance(b));
-    return isDark ? byLum[byLum.length - 1] : byLum[0];
+    return (isDark ? byLum[byLum.length - 1] : byLum[0]) as string;
 }
 
 // ── Scale generation ──────────────────────────────────────────────────────────
@@ -546,7 +591,7 @@ const BLACK = "#000000";
  * @param {string} baseHex — e.g. "#ff4208"
  * @returns {{ "50":string, "100":string, …, "950":string }}
  */
-export function generateScale(baseHex) {
+export function generateScale(baseHex: string): Record<Shade, string> {
     const hex = baseHex.toLowerCase();
     return {
         50: mix(hex, WHITE, 0.96),
@@ -578,9 +623,9 @@ export function generateScale(baseHex) {
  * @param {string} primaryHex
  * @returns {{ primary, secondary, blue, turquoise, yellow, darkSurface, darkText, darkMuted }}
  */
-export function generateCustomColors(primaryHex) {
+export function generateCustomColors(primaryHex: string): Required<PaletteColors> {
     const { h, s, l } = hexToHsl(primaryHex.toLowerCase());
-    const clamp = (v, min, max) => Math.max(min, Math.min(max, v));
+    const clamp = (v: number, min: number, max: number): number => Math.max(min, Math.min(max, v));
     const sat = clamp(s, 35, 90);
     const lit = clamp(l, 30, 62);
     // Greys/near-blacks have no hue to stay analogous to, so their secondary stays grey too.
@@ -604,7 +649,7 @@ export function generateCustomColors(primaryHex) {
 
 // ── Runtime CSS variable application ─────────────────────────────────────────
 
-const SHADES = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
+const SHADES: readonly Shade[] = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "900", "950"];
 
 /**
  * Override all five colour families on :root.
@@ -620,11 +665,11 @@ const SHADES = ["50", "100", "200", "300", "400", "500", "600", "700", "800", "9
  * @param {boolean} [isDark=false]
  * @param {string|null} [paletteId=null]
  */
-export function applyPaletteVars(colors, isDark: boolean = false, paletteId: string | null = null) {
+export function applyPaletteVars(colors: PaletteColors, isDark: boolean = false, paletteId: string | null = null): void {
     const { primary, secondary, blue, turquoise, yellow, darkSurface, darkText, darkMuted } = colors;
     const root = document.documentElement;
 
-    function applyFamily(famNames, anchor) {
+    function applyFamily(famNames: string[], anchor: string): { r: number; g: number; b: number } {
         const scale = generateScale(anchor);
         for (const shade of SHADES) {
             for (const fam of famNames) {
@@ -699,10 +744,10 @@ export function applyPaletteVars(colors, isDark: boolean = false, paletteId: str
     const tintHexAlt = generateTint30(tintSource);
 
     // ── Surface elevation ladder ──────────────────────────────────────────────
-    const isBrand = ["aumovio-orange", "aumovio-purple"].includes(paletteId);
-    const BRAND_DARK = ["#0d0d14", "#141520", "#1a1d2c", "#222538", "#2a2d44"];
-    const BRAND_LIGHT = ["#ffffff", "#fafafa", "#f5f5f5", "#f0f0f0", "#ffffff"];
-    let surfaceLevels = null;
+    const isBrand = paletteId !== null && ["aumovio-orange", "aumovio-purple"].includes(paletteId);
+    const BRAND_DARK: SurfaceLevels = ["#0d0d14", "#141520", "#1a1d2c", "#222538", "#2a2d44"];
+    const BRAND_LIGHT: SurfaceLevels = ["#ffffff", "#fafafa", "#f5f5f5", "#f0f0f0", "#ffffff"];
+    let surfaceLevels: SurfaceLevels | null = null;
 
     if (isDark) {
         if (darkSurface) {
@@ -727,7 +772,7 @@ export function applyPaletteVars(colors, isDark: boolean = false, paletteId: str
 
     // Surface level fallbacks (brand palette uses CSS defaults, not JS-injected)
     const levels = surfaceLevels ?? (isDark ? BRAND_DARK : BRAND_LIGHT);
-    const mode = isDark ? "dark" : "light";
+    const mode: ThemeMode = isDark ? "dark" : "light";
 
     // ── Card surface border token — Fix 1 (QA) ───────────────────────────────
     // Provides a visible delineating border for tinted card surfaces that are
@@ -802,10 +847,11 @@ export function applyPaletteVars(colors, isDark: boolean = false, paletteId: str
     const BTN_TARGET_BORDER = 3.3; // 3.0 + headroom
     const tintAlpha = isDark ? 0.18 : 0.12;
     const tintAlphaHover = isDark ? 0.3 : 0.22;
-    for (const [name, anchor, rgb] of [
+    const btnFamilies: [string, string, { r: number; g: number; b: number }][] = [
         ["primary", primary, pRgb],
         ["accent", secondary, sRgb],
-    ]) {
+    ];
+    for (const [name, anchor, rgb] of btnFamilies) {
         const deepest = mix(surfaceForContrast, anchor, tintAlphaHover);
         root.style.setProperty(`--btn-${name}-tint`, `rgba(${rgb.r},${rgb.g},${rgb.b},${tintAlpha})`);
         root.style.setProperty(`--btn-${name}-tint-hover`, `rgba(${rgb.r},${rgb.g},${rgb.b},${tintAlphaHover})`);
@@ -822,7 +868,7 @@ export function applyPaletteVars(colors, isDark: boolean = false, paletteId: str
     if (isDark) {
         // Dark mode: lift too-dark anchors until the fill is visible (>=3:1) on the card surface first.
         const btnSurface = levels[2];
-        const visible = (hex) => (getContrastRatio(hex, btnSurface) >= 3 ? hex : lightenToContrast(hex, btnSurface, 3.0));
+        const visible = (hex: string): string => (getContrastRatio(hex, btnSurface) >= 3 ? hex : lightenToContrast(hex, btnSurface, 3.0));
         const vPrimary = visible(primary);
         const vAccent = visible(secondary);
         const wPrimary = darkenToContrast(vPrimary, "#ffffff", BTN_TARGET_TEXT);
@@ -1079,13 +1125,8 @@ export function clearPaletteVars() {
 
 // ── Palette registry ──────────────────────────────────────────────────────────
 
-/**
- * @typedef {{ primary:string, secondary:string, blue:string, turquoise:string, yellow:string }} PaletteColors
- * @typedef {{ id:string, name:string, colors:PaletteColors|null }} Palette
- */
-
-/** @type {Palette[]} */
-export const PALETTES = [
+/** Named palettes (anchors + optional dark-mode surfaces) plus the user-driven "custom" entry. */
+export const PALETTES: Palette[] = [
     // ── Brand ─────────────────────────────────────────────────────────────────
     {
         id: "aumovio-orange",
@@ -1636,6 +1677,6 @@ export const PALETTES = [
 ];
 
 /** Return a palette entry by id, or the first entry as fallback. */
-export function findPalette(id) {
-    return PALETTES.find((p) => p.id === id) ?? PALETTES[0];
+export function findPalette(id: string): Palette {
+    return (PALETTES.find((p) => p.id === id) ?? PALETTES[0]) as Palette;
 }

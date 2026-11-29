@@ -9,10 +9,86 @@
  */
 
 import { faBolt, faBomb, faBug, faClock, faCode, faDatabase, faEye, faFingerprint, faGears, faLock, faMagnifyingGlass, faNetworkWired, faShieldHalved, faSkullCrossbones, faTerminal } from "@fortawesome/free-solid-svg-icons";
+import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import { useMemo } from "react";
+import type { ScrollSpySection } from "@/components/shared/DocsPage/useScrollSpy";
+import type { WhereToGoNextItem } from "@/components/shared/DocsPage/WhereToGoNext";
+import type { AccordionItem } from "@/components/ui/Accordion";
+import type { StepperStep } from "@/components/ui/Stepper";
+import type { TimelineItem } from "@/components/ui/Timeline";
+
+/** Roadmap badge key. */
+export type BadgeStatusKey = "complete" | "inProgress" | "planned" | "future";
+
+/** Accent family used by stat cards. */
+export type ThreatStatColor = "orange" | "purple" | "danger" | "blue";
+
+/** Accent family used by defense-layer cards. */
+export type DefenseLayerColor = "orange" | "purple" | "blue" | "success";
+
+/** Attack severity rating. */
+export type AttackSeverity = "Critical" | "High" | "Medium" | "Low";
+
+/** Threat-landscape statistic with source attribution. */
+export interface ThreatStat {
+    icon: IconDefinition;
+    value: string;
+    label: string;
+    color: ThreatStatColor;
+    source: string;
+    sourceUrl: string;
+}
+
+/** Attack category card. */
+export interface AttackDemo {
+    icon: IconDefinition;
+    title: string;
+    description: string;
+    severity: AttackSeverity;
+    cwe: string;
+}
+
+/** Defense pillar card. */
+export interface DefenseLayer {
+    icon: IconDefinition;
+    title: string;
+    description: string;
+    items: string[];
+    color: DefenseLayerColor;
+}
+
+/** Roadmap phase (Timeline item + badge key). */
+export interface RoadmapItem extends TimelineItem {
+    id: string;
+    title: string;
+    description: string;
+    date: string;
+    color: NonNullable<TimelineItem["color"]>;
+    badgeStatus: BadgeStatusKey;
+}
+
+/** FAQ accordion entry. */
+export interface FaqItem extends AccordionItem {
+    id: string;
+    title: string;
+    content: string;
+}
+
+/** Return shape of {@link useHome}. */
+export interface UseHomeResult {
+    sections: ScrollSpySection[];
+    announcement: string;
+    threatStats: ThreatStat[];
+    attackDemos: AttackDemo[];
+    defenseLayers: DefenseLayer[];
+    middlewareSteps: StepperStep[];
+    roadmapItems: RoadmapItem[];
+    faqItems: FaqItem[];
+    nextLinks: WhereToGoNextItem[];
+}
 
 /** Badge status metadata — the view renders the actual JSX. */
-export const BADGE_STATUS = {
+export const BADGE_STATUS: Readonly<Record<BadgeStatusKey, { label: string; color: "success" | "orange" | "purple" | "grey" }>> = {
     complete: { label: "Complete", color: "success" },
     inProgress: { label: "In Progress", color: "orange" },
     planned: { label: "Planned", color: "purple" },
@@ -20,12 +96,12 @@ export const BADGE_STATUS = {
 };
 
 /**
- * @returns {object} Static data for the Project Catherine home page.
+ * @returns Static data for the Project Catherine home page.
  */
-export function useHome() {
+export function useHome(): UseHomeResult {
     return useMemo(() => {
         // ── Section registry (drives DocShell "On this page" rail) ────
-        const sections = [
+        const sections: ScrollSpySection[] = [
             { id: "introduction", label: "Introduction" },
             { id: "cybersecurity-ai", label: "Cybersecurity in the Age of AI" },
             { id: "security-demo", label: "Catherine Security Demo" },
@@ -43,7 +119,7 @@ export function useHome() {
 
         // ── Threat landscape statistics ──────────────────────────────
         // Every stat is backed by a verifiable, authoritative source.
-        const threatStats = [
+        const threatStats: ThreatStat[] = [
             {
                 icon: faSkullCrossbones,
                 value: "$4.88M",
@@ -79,7 +155,7 @@ export function useHome() {
         ];
 
         // ── Attack demo cards ────────────────────────────────────────
-        const attackDemos = [
+        const attackDemos: AttackDemo[] = [
             {
                 icon: faDatabase,
                 title: "SQL Injection",
@@ -153,7 +229,7 @@ export function useHome() {
         ];
 
         // ── Defense layer cards ──────────────────────────────────────
-        const defenseLayers = [
+        const defenseLayers: DefenseLayer[] = [
             {
                 icon: faShieldHalved,
                 title: "Perimeter Defense",
@@ -185,7 +261,7 @@ export function useHome() {
         ];
 
         // ── Middleware chain steps (for Stepper) ─────────────────────
-        const middlewareSteps = [
+        const middlewareSteps: StepperStep[] = [
             { id: "helmet", label: "HelmetMiddleware", description: "Security headers (CSP, HSTS, X-Frame-Options)" },
             { id: "security", label: "SecurityFilterMiddleware", description: "Block scanners/traversal BEFORE body parsing" },
             { id: "trace", label: "TraceabilityMiddleware", description: "Inject X-Request-Id for request correlation" },
@@ -203,7 +279,7 @@ export function useHome() {
         ];
 
         // ── Roadmap timeline items ───────────────────────────────────
-        const roadmapItems = [
+        const roadmapItems: RoadmapItem[] = [
             {
                 id: "phase-1",
                 title: "Phase 1 — Foundation (Complete)",
@@ -247,7 +323,7 @@ export function useHome() {
         ];
 
         // ── FAQ accordion items ──────────────────────────────────────
-        const faqItems = [
+        const faqItems: FaqItem[] = [
             {
                 id: "faq-1",
                 title: "What is Project Catherine?",
@@ -283,7 +359,7 @@ export function useHome() {
         ];
 
         // ── Where to go next links ───────────────────────────────────
-        const nextLinks = [
+        const nextLinks: WhereToGoNextItem[] = [
             {
                 label: "Getting Started",
                 desc: "Set up Catherine locally — prerequisites, secrets, database, and first run.",

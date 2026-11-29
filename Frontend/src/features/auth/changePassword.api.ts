@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * changePassword.api.js — Change Password HTTP calls.
  *
@@ -10,6 +9,19 @@
  */
 
 import httpClient from "@/lib/http/HttpClient";
+import type { ApiSuccess } from "@/types/api";
+import type { AuthUser } from "@/types/auth";
+
+/** Body of PATCH auth/change-password. */
+export interface ChangePasswordBody {
+    currentPassword: string;
+    newPassword: string;
+}
+
+/** `data` payload of PATCH auth/change-password. */
+export interface ChangePasswordPayload {
+    user?: AuthUser;
+}
 
 export const changePasswordApi = {
     /**
@@ -18,5 +30,5 @@ export const changePasswordApi = {
      * @param {{ currentPassword: string, newPassword: string }} data
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    changePassword: (data) => httpClient.patch("auth/change-password", data),
+    changePassword: (data: ChangePasswordBody) => httpClient.patch<ApiSuccess<ChangePasswordPayload>>("auth/change-password", data),
 };

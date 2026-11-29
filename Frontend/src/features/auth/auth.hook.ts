@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * auth.hook.js — Authentication state and handlers.
  *
@@ -8,20 +7,41 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "@/lib/navigation";
-import { extractApiError, toast } from "@/components/ui/toast.utils";
+import { isAxiosError } from "axios";
+import { extractApiError, toast, type ExtractedApiError } from "@/components/ui/toast.utils";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
 import CsrfMiddleware from "@/lib/security/CsrfMiddleware";
 import { parseRetryAfterSeconds } from "@/utils/retryAfter";
 import { authApi } from "@/features/auth/auth.api";
 import { getLandingPath } from "@/features/auth/roleRedirect";
+import { apiErrorOf, httpStatusOf } from "@/types/api";
+
+/** Form credentials. The view uses `username`; it maps to the backend `userId`. */
+export interface LoginFormCredentials {
+    username?: string;
+    userId?: string;
+    password: string;
+}
+
+/** Return shape of {@link useAuth}. */
+export interface UseAuthResult {
+    loading: boolean;
+    error: ExtractedApiError | null;
+    integrityError: boolean;
+    login: (credentials: LoginFormCredentials, redirectPath?: string | null) => Promise<boolean>;
+    logout: () => Promise<void>;
+    rateLimitSeconds: number | null;
+    clearRateLimit: () => void;
+    accountLocked: boolean;
+}
 
 const SESSION_TIMEOUT_MS = parseInt(process.env.NEXT_PUBLIC_SESSION_TIMEOUT_MS ?? String(30 * 60 * 1000), 10);
 
-export const useAuth = () => {
+export const useAuth = (): UseAuthResult => {
     const [loading, setLoading] = useState(false);
-    const [error, setError] = useState(null);
+    const [error, setError] = useState<ExtractedApiError | null>(null);
     const [integrityError, setIntegrityError] = useState(false);
-    const [rateLimitSeconds, setRateLimitSeconds] = useState(null);
+    const [rateLimitSeconds, setRateLimitSeconds] = useState<number | null>(null);
     const [accountLocked, setAccountLocked] = useState(false);
     const navigate = useNavigate();
 
@@ -50,7 +70,7 @@ export const useAuth = () => {
      * A non-PII session hint is written to localStorage for the isAuth() fast-path.
      */
     const login = useCallback(
-        async (credentials, redirectPath = null) => {
+        async (credentials: LoginFormCredentials, redirectPath: string | null = null): Promise<boolean> => {
             if (submitInFlightRef.current) return false;
             submitInFlightRef.current = true;
             setLoading(true);
@@ -89,19 +109,21 @@ export const useAuth = () => {
                 }
                 toast.success(response.data?.message || "Welcome!");
                 return true;
-            } catch (err) {
-                const message = err.response?.data?.message || err.message || "We couldn't sign you in. Please try again.";
-                const errorType = err.response?.data?.error?.type;
+            } catch (err: unknown) {
+                const body = apiErrorOf(err);
+                const status = httpStatusOf(err);
+                const message = body?.message || (err instanceof Error ? err.message : "") || "We couldn't sign you in. Please try again.";
+                const errorType = body?.error?.type;
                 setError(extractApiError(err, message));
-                if (err.response?.status === 422 && errorType === "DataIntegrityError") {
+                if (status === 422 && errorType === "DataIntegrityError") {
                     setIntegrityError(true);
-                } else if (err.response?.status === 429) {
-                    const details = err.response?.data?.error?.details ?? [];
+                } else if (status === 429) {
+                    const details = body?.error?.details ?? [];
                     const retryDetail = details.find((d) => d.field === "retryAfter");
                     // Body detail first; the Retry-After header (now CORS-exposed) is the fallback.
-                    const secs = retryDetail ? parseInt(retryDetail.issue, 10) : Math.ceil(parseRetryAfterSeconds(err.response?.headers?.["retry-after"]) ?? NaN);
+                    const secs = retryDetail ? parseInt(String(retryDetail.issue), 10) : Math.ceil(parseRetryAfterSeconds(isAxiosError(err) ? err.response?.headers?.["retry-after"] : undefined) ?? NaN);
                     if (!isNaN(secs)) setRateLimitSeconds(secs);
-                } else if (err.response?.status === 423) {
+                } else if (status === 423) {
                     setAccountLocked(true);
                 }
                 // Only unlock the guard on FAILURE, so the user can retry.

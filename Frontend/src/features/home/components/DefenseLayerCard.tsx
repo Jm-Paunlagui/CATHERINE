@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * DefenseLayerCard.jsx — Defense pillar card with check-list items.
  *
@@ -15,22 +14,29 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, BASE_COLOR_TEXT, TITLE_COLOR_TEXT, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Card } from "@/components/ui/Card";
 import { List } from "@/components/ui/typography/List";
+import type { DefenseLayer } from "@/features/home/home.hook";
 
-const COLORS = {
+const COLORS: Readonly<Record<DefenseLayer["color"], string>> = {
     orange: "border-orange-400/20 bg-orange-400/5 dark:bg-orange-400/8",
     purple: "border-purple-400/20 bg-purple-400/5 dark:bg-purple-400/8",
     blue: "border-blue-400/20 bg-blue-400/5 dark:bg-blue-400/8",
     success: "border-success-400/20 bg-success-400/5 dark:bg-success-400/8",
 };
 
-const ICON_COLORS = {
+const ICON_COLORS: Readonly<Record<DefenseLayer["color"], string>> = {
     orange: "text-(--accent-icon)",
     purple: "text-purple-400",
     blue: "text-blue-400",
     success: "text-success-400",
 };
 
-export default function DefenseLayerCard({ icon, title, description, items, color = "orange", index = 0 }) {
+export interface DefenseLayerCardProps extends Omit<DefenseLayer, "color"> {
+    color?: DefenseLayer["color"];
+    /** Stagger delay index. */
+    index?: number;
+}
+
+export default function DefenseLayerCard({ icon, title, description, items, color = "orange", index = 0 }: DefenseLayerCardProps) {
     return (
         <Card variant="outlined" hover className={`${ANIMATE_FADE_IN_UP} ${staggerDelay(index)}`}>
             <div className={`-m-5 md:-m-6 p-5 md:p-6 rounded-xl border ${COLORS[color]}`}>

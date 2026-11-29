@@ -1,15 +1,23 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * BenchmarksSection.jsx — Section 6: Security Coverage benchmarks.
  */
 
 import { BASE_COLOR_BG, STANDARD_BORDER, TITLE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";
 import { Badge } from "@/components/ui/Badge";
-import { Progress } from "@/components/ui/Progress";
+import type { BadgeProps } from "@/components/ui/Badge";
+import { Progress, type ProgressProps } from "@/components/ui/Progress";
 import { H2 } from "@/components/ui/typography/Heading";
 import { Paragraph } from "@/components/ui/typography/Paragraph";
 
-const BENCHMARKS = [
+interface Benchmark {
+    label: string;
+    badge: string;
+    badgeVariant: BadgeProps["variant"];
+    value: number;
+    variant: ProgressProps["variant"];
+}
+
+const BENCHMARKS: Benchmark[] = [
     { label: "OWASP Top 10 Coverage", badge: "10/10", badgeVariant: "green", value: 100, variant: "success" },
     { label: "CWE Coverage (Frontend)", badge: "8 CWEs", badgeVariant: "blue", value: 95, variant: "primary" },
     { label: "Middleware Branch Coverage", badge: "90%+", badgeVariant: "purple", value: 92, variant: "purple" },

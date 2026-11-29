@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * SecurityDemoSection.jsx — Section 3: Catherine Security Demo.
  *
@@ -17,8 +16,13 @@ import { Paragraph } from "@/components/ui/typography/Paragraph";
 import { useSecurityDemo } from "@/features/home/securityDemo.hook";
 import AttackDemoCard from "@/features/home/components/AttackDemoCard";
 import LiveDemoPanel from "@/features/home/components/LiveDemoPanel";
+import type { AttackDemo } from "@/features/home/home.hook";
 
-export default function SecurityDemoSection({ attackDemos }) {
+export interface SecurityDemoSectionProps {
+    attackDemos: AttackDemo[];
+}
+
+export default function SecurityDemoSection({ attackDemos }: SecurityDemoSectionProps) {
     const demo = useSecurityDemo();
 
     return (

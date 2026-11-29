@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
@@ -13,11 +12,12 @@
  */
 
 import { faArrowRight, faChartBar, faCircleCheck, faShieldHalved, faUserShield } from "@fortawesome/free-solid-svg-icons";
+import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, ANIM_DELAY_100, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import { CodeBlock, DocShell, WhereToGoNext } from "@/components/shared/DocsPage";
-import { Badge } from "@/components/ui/Badge";
+import { Badge, type BadgeProps } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 
 // ── Section registry — drives the "On this page" rail + scroll spy ────────────
@@ -36,7 +36,7 @@ const SECTIONS = [
 ];
 
 // ── Numbered step card ────────────────────────────────────────────────────────
-function StepCard({ number, title, children, className = "" }) {
+function StepCard({ number, title, children, className = "" }: { number: number | string; title: ReactNode; children: ReactNode; className?: string }) {
     return (
         <div className={`flex gap-4 ${className}`}>
             <div className="shrink-0 flex flex-col items-center">
@@ -52,7 +52,7 @@ function StepCard({ number, title, children, className = "" }) {
 }
 
 // ── Prerequisite row ──────────────────────────────────────────────────────────
-function PrereqRow({ name, version, note, required = true }) {
+function PrereqRow({ name, version, note, required = true }: { name: string; version?: string; note?: ReactNode; required?: boolean }) {
     return (
         <div className={`flex items-start gap-3 p-3 rounded-lg ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
             <FontAwesomeIcon icon={faCircleCheck} className={`mt-0.5 ${required ? "text-success-400" : "text-grey-400"}`} />
@@ -77,7 +77,7 @@ function PrereqRow({ name, version, note, required = true }) {
 }
 
 // ── Env var table row ─────────────────────────────────────────────────────────
-function EnvRow({ name, purpose }) {
+function EnvRow({ name, purpose }: { name: string; purpose: ReactNode }) {
     return (
         <tr className="border-b border-grey-200/30 dark:border-grey-700/30">
             <td className="py-2.5 pr-4">
@@ -89,7 +89,7 @@ function EnvRow({ name, purpose }) {
 }
 
 // ── Troubleshooting row ───────────────────────────────────────────────────────
-function TroubleRow({ symptom, fix }) {
+function TroubleRow({ symptom, fix }: { symptom: ReactNode; fix: ReactNode }) {
     return (
         <div className={`p-4 rounded-xl ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
             <p className={`text-sm font-semibold ${TITLE_COLOR_TEXT}`}>{symptom}</p>
@@ -312,13 +312,15 @@ HOST=0.0.0.0`}</CodeBlock>
 
                         <h3 className={`text-lg font-bold mb-3 ${TITLE_COLOR_TEXT}`}>Schema at a glance</h3>
                         <div className="grid gap-3 sm:grid-cols-3 mb-8">
-                            {[
+                            {(
+                                [
                                 { table: "T_USERS_DEV", desc: "Regular end-user accounts with Argon2id password hashes.", color: "blue" },
                                 { table: "T_ADMINS_DEV", desc: "Privileged accounts with RBAC (SUPER_ADMIN / ADMIN / USER) + tamper-evident SYSSIGNATURE.", color: "purple" },
                                 { table: "T_AUDIT_LOGS_DEV", desc: "Per-request audit trail powering the Logging & Observability dashboard.", color: "orange" },
-                            ].map((t) => (
+                            ] satisfies { table: string; desc: string; color: BadgeProps["variant"] }[]
+                            ).map((t) => (
                                 <div key={t.table} className={`p-4 rounded-xl ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
-                                    <Badge variant={t.color} size="xs" className="mb-2">
+                                    <Badge variant={t.color} size="xs">
                                         {t.table}
                                     </Badge>
                                     <p className={`text-xs mt-2 ${BASE_COLOR_TEXT} opacity-70`}>{t.desc}</p>

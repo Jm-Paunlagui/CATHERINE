@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ArchitectureSection.jsx — Section 4: Architecture & Defense Layers.
  *
@@ -13,8 +12,15 @@ import { Stepper } from "@/components/ui/Stepper";
 import { H2, H3 } from "@/components/ui/typography/Heading";
 import { Paragraph } from "@/components/ui/typography/Paragraph";
 import DefenseLayerCard from "@/features/home/components/DefenseLayerCard";
+import type { DefenseLayer } from "@/features/home/home.hook";
+import type { StepperStep } from "@/components/ui/Stepper";
 
-export default function ArchitectureSection({ middlewareSteps, defenseLayers }) {
+export interface ArchitectureSectionProps {
+    middlewareSteps: StepperStep[];
+    defenseLayers: DefenseLayer[];
+}
+
+export default function ArchitectureSection({ middlewareSteps, defenseLayers }: ArchitectureSectionProps) {
     return (
         <section id="architecture" className="scroll-mt-24 mb-16">
             <div className="flex items-center gap-3 mb-2">

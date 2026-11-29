@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * changePassword.hook.js — Change Password state and handlers.
  *
@@ -15,13 +14,40 @@
  */
 
 import { useCallback, useEffect, useState } from "react";
+import type { ChangeEvent, FormEvent } from "react";
 import { useNavigate } from "@/lib/navigation";
-import { extractApiError, toast } from "@/components/ui/toast.utils";
+import { extractApiError, toast, type ExtractedApiError } from "@/components/ui/toast.utils";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
 import { changePasswordApi } from "@/features/auth/changePassword.api";
 import { getLandingPath } from "@/features/auth/roleRedirect";
 
-const EMPTY_FORM = {
+/** Change-password form fields. */
+export interface ChangePasswordForm {
+    currentPassword: string;
+    newPassword: string;
+    confirmPassword: string;
+}
+
+/** Return shape of {@link useChangePassword}. */
+export interface UseChangePasswordResult {
+    form: ChangePasswordForm;
+    handleChange: (e: ChangeEvent<HTMLInputElement>) => void;
+    loading: boolean;
+    error: string;
+    setError: (value: string) => void;
+    apiError: ExtractedApiError | null;
+    setApiError: (value: ExtractedApiError | null) => void;
+    isPasswordValid: boolean;
+    setIsPasswordValid: (value: boolean) => void;
+    shaking: boolean;
+    setShaking: (value: boolean) => void;
+    handleSubmit: (e?: FormEvent) => Promise<boolean>;
+    isDefaultPassword: boolean;
+    isTemporaryPassword: boolean;
+    temporaryPasswordExpiresAt: string | number | null;
+}
+
+const EMPTY_FORM: ChangePasswordForm = {
     currentPassword: "",
     newPassword: "",
     confirmPassword: "",
@@ -30,20 +56,20 @@ const EMPTY_FORM = {
 /**
  * Core hook for the Change Password feature.
  *
- * @returns {object} All state and handlers consumed by ChangePassword.view.jsx
+ * @returns All state and handlers consumed by ChangePassword.view.tsx
  */
-export const useChangePassword = () => {
-    const [form, setForm] = useState(EMPTY_FORM);
+export const useChangePassword = (): UseChangePasswordResult => {
+    const [form, setForm] = useState<ChangePasswordForm>(EMPTY_FORM);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
-    const [apiError, setApiError] = useState(null);
+    const [apiError, setApiError] = useState<ExtractedApiError | null>(null);
     const [isPasswordValid, setIsPasswordValid] = useState(false);
     const [shaking, setShaking] = useState(false);
     const [isDefaultPassword, setIsDefaultPassword] = useState(false);
     // Emailed temporary password (admin onboarding): the session can only
     // change it, and it stops working at this instant.
     const [isTemporaryPassword, setIsTemporaryPassword] = useState(false);
-    const [temporaryPasswordExpiresAt, setTemporaryPasswordExpiresAt] = useState(null);
+    const [temporaryPasswordExpiresAt, setTemporaryPasswordExpiresAt] = useState<string | number | null>(null);
     const navigate = useNavigate();
 
     // Resolve isDefaultPassword from the server-verified user object.
@@ -54,7 +80,8 @@ export const useChangePassword = () => {
             if (!cancelled && user) {
                 setIsDefaultPassword(user.isDefaultPassword === true);
                 setIsTemporaryPassword(user.isTemporaryPassword === true);
-                setTemporaryPasswordExpiresAt(user.temporaryPasswordExpiresAt ?? null);
+                const expiresAt = user.temporaryPasswordExpiresAt;
+                setTemporaryPasswordExpiresAt(typeof expiresAt === "string" || typeof expiresAt === "number" ? expiresAt : null);
             }
         });
         return () => {
@@ -62,7 +89,7 @@ export const useChangePassword = () => {
         };
     }, []);
 
-    const handleChange = useCallback((e) => {
+    const handleChange = useCallback((e: ChangeEvent<HTMLInputElement>) => {
         const { name, value } = e.target;
         setForm((prev) => ({ ...prev, [name]: value }));
         setError("");
@@ -94,7 +121,7 @@ export const useChangePassword = () => {
      * Validates → calls API → updates stored user → navigates to /dashboard.
      */
     const handleSubmit = useCallback(
-        async (e) => {
+        async (e?: FormEvent): Promise<boolean> => {
             if (e?.preventDefault) e.preventDefault();
 
             const validationError = validate();
@@ -124,7 +151,7 @@ export const useChangePassword = () => {
                 toast.success(res.data?.message || "Your password has been updated.");
                 navigate(getLandingPath(user?.role));
                 return true;
-            } catch (err) {
+            } catch (err: unknown) {
                 setApiError(extractApiError(err, "Failed to change password."));
                 setShaking(true);
                 return false;

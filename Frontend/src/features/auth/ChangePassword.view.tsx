@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
@@ -24,6 +23,7 @@ import { LockClosedIcon } from "@heroicons/react/24/outline";
 import PasswordChecklist from "react-password-checklist";
 
 import aumovio from "@/assets/img/aumovio.jpeg";
+import { assetSrc } from "@/components/ui/assetSrc";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import ErrorBoundary from "@/components/feedback/ErrorBoundary";
 import Input from "@/components/forms/Input";
@@ -59,7 +59,7 @@ function ChangePasswordView() {
         <div className="fixed flex items-center w-full h-full min-h-screen font-aumovio">
             {/* Background image */}
             <div className="absolute inset-0 -z-10">
-                <img alt="" className="object-cover w-full h-full" src={aumovio} />
+                <img alt="" className="object-cover w-full h-full" src={assetSrc(aumovio)} />
             </div>
 
             {/* Top-left logo — always on dark background image */}

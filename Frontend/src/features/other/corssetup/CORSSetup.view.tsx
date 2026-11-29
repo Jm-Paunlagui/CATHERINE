@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
@@ -15,6 +14,8 @@
  */
 
 import { faCircleCheck, faGlobe, faNetworkWired, faServer, faShieldHalved, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Callout, CodeBlock, DefRow, DocShell, WhereToGoNext } from "@/components/shared/DocsPage";
@@ -35,7 +36,7 @@ const SECTIONS = [
 ];
 
 // ── Step / point card ─────────────────────────────────────────────────────────
-function PointCard({ icon, title, children, color }) {
+function PointCard({ icon, title, children, color }: { icon: IconDefinition; title: string; children: ReactNode; color: string }) {
     return (
         <div className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
             <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mb-3`}>
