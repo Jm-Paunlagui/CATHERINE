@@ -63,24 +63,24 @@ An agent that reports a defect on the strength of this file, without opening the
 
 | | |
 | - | - |
-| Stack | React **19.2**, Vite **8** (Rolldown), Tailwind CSS **v4.2**, ESM |
-| Routing | `react-router` / `react-router-dom` **v7** — client-side routing, **not** a server framework |
-| Authority doc | `Frontend/Claude.md` — **note the casing**. Mixed case here, unlike the backend's `CLAUDE.md`. On a case-sensitive filesystem `Frontend/CLAUDE.md` does not exist. |
-| Entry point | `Frontend/src/main.jsx`, mounting `src/App.jsx` |
-| Source layout | `src/{App.jsx, main.jsx, assets, components, config, constants, contexts, features, hooks, middleware, utils, views}` |
-| Feature architecture | Three layers per feature: `<feature>.api.js`, `<feature>.hook.js`, `<Feature>.view.jsx` — confirmed in `src/features/auth` |
+| Stack | **Next.js 16 App Router, static export** (`out/`, IIS), React **19.2**, **TypeScript strict**, Tailwind CSS **v4.2** (PostCSS) — since PR #22 (branch `frontend-nextjs-ts`) |
+| Routing | Next.js file routing under `src/app/[lang]/` (locales `en-US`, `en-PH`, `de`). App code navigates through `@/lib/navigation` (React-Router-compatible shim), never `next/navigation` directly. Static export: no Server Actions, route handlers, or middleware. |
+| Authority doc | `Frontend/CLAUDE.md` (§0 covers Next.js, routing, i18n) |
+| Entry point | `src/app/[lang]/layout.tsx` → `src/app/providers/AppProviders.tsx` → `src/components/layout/AppShell.tsx` |
+| Source layout | `src/{app, assets, components, config, constants, contexts, features, hooks, i18n, lib, types, utils, views}` |
+| Feature architecture | Three layers per feature: `<feature>.api.ts`, `<feature>.hook.ts`, `<Feature>.view.tsx` (`"use client"`) — confirmed in `src/features/auth` |
 | Features | `src/features/{auth, dashboard, home, other, personalize, support, systemadmin}` |
 | Component tiers | `src/components/{ui, shared, charts, feedback, forms, layout, routing}` |
 | Charts | ApexCharts through `react-apexcharts` |
-| Tests | Vitest + Testing Library + MSW under `Frontend/test/{unit, integration, security, performance, reliability, chaos, helpers}`. E2E: Playwright under `Frontend/e2e/`, config `Frontend/playwright.config.js`. |
+| Tests | Vitest + Testing Library + MSW under `Frontend/test/{unit, integration, security, performance, reliability, chaos, helpers}`. E2E: Playwright under `Frontend/e2e/`, config `Frontend/playwright.config.ts`. Type check: `bun run typecheck`. Legacy untyped files carry `// @ts-nocheck — TS-MIGRATION` (tracker `Frontend/docs/ts-migration.md`). API types contract: `src/types/api.ts`. |
 | Test command | `bun run test` (`vitest run`); `bun run test:e2e` (`playwright test`) — not part of `bun run test` |
 | Security | `jose`, `js-cookie`. Suppressions live in `Frontend/audit-suppressions.md`. |
 
-**React Compiler is enabled.** `Frontend/vite.config.js:195` applies `reactCompilerPreset()` through `@rolldown/plugin-babel`. Memoisation is largely automatic — do **not** reflexively add `useMemo` or `useCallback`, and do not report their absence as a performance defect. Reach for manual memoisation only with a profile showing it is needed. This is a real divergence from ordinary React advice.
+**React Compiler is enabled.** `Frontend/next.config.ts` sets `reactCompiler: true`. Memoisation is largely automatic — do **not** reflexively add `useMemo` or `useCallback`, and do not report their absence as a performance defect. Reach for manual memoisation only with a profile showing it is needed. This is a real divergence from ordinary React advice.
 
 ### Not present in this repo
 
-No Next.js or App Router, no C#/.NET, no MongoDB deployment (the wrapper is Oracle), no Kubernetes manifests, no Python, Go, or Rust, no ML/DL/LLM pipeline.
+No C#/.NET, no MongoDB deployment (the wrapper is Oracle), no Kubernetes manifests, no Python, Go, or Rust, no ML/DL/LLM pipeline.
 
 ---
 
@@ -122,13 +122,13 @@ Facts agents need in order to *find* things. Verify before reporting on any of t
 
 | Applies here | Agents |
 | ------------ | ------ |
-| **Yes** | `senior-nodejs-engineer` (+ planner), `senior-oracle-engineer` (+ planner), `senior-nodejs-qa-engineer`, `senior-react-engineer` (+ planner), `senior-react-qa-engineer`, `senior-uiux-designer`, `senior-test-engineer`, `code-reviewer-cwe-cve`, `senior-cybersecurity-engineer`, `senior-performance-engineer`, `senior-anti-pattern-auditor`, `senior-code-documentation-engineer`, `senior-chaos-resilience-engineer`, `project-manager-architect` |
+| **Yes** | `senior-nextjs-engineer` (+ planner), `senior-nextjs-qa-engineer` (App Router surface of the Frontend), `senior-nodejs-engineer` (+ planner), `senior-oracle-engineer` (+ planner), `senior-nodejs-qa-engineer`, `senior-react-engineer` (+ planner), `senior-react-qa-engineer`, `senior-uiux-designer`, `senior-test-engineer`, `code-reviewer-cwe-cve`, `senior-cybersecurity-engineer`, `senior-performance-engineer`, `senior-anti-pattern-auditor`, `senior-code-documentation-engineer`, `senior-chaos-resilience-engineer`, `project-manager-architect` |
 | **Conditionally** | `senior-accountant-mba` — the template ships a generic money capability (`Backend/src/utils/money.js`, `Backend/src/services/FxRateService.js`, `Frontend/src/components/shared/money.js`) but no product finance logic. Route it for money-arithmetic review; do not dispatch it to audit business finance flows that do not exist. |
-| **Not here** | Next.js and its QA agent, C# and its QA agent, MongoDB, Docker/Kubernetes, data-analytics, ML, DL, LLM, AI, Python, Go, Rust (+ their planners) |
+| **Not here** | C# and its QA agent, MongoDB, Docker/Kubernetes, data-analytics, ML, DL, LLM, AI, Python, Go, Rust (+ their planners) |
 
 "Not here" means **no target exists in this repo**, not that the agent is broken. Do not dispatch an inapplicable agent to "check anyway" — it has nothing to read and will invent findings.
 
-**Watch the Next.js agents.** They keyword-match on React, server rendering, and routing. This frontend is Vite + React Router 7 with no App Router. Route React work to `senior-react-engineer`.
+**Next.js vs React agents.** App Router concerns (routes, layouts, static export, metadata, `@/lib/navigation`, CSP export step) → `senior-nextjs-engineer`. Component, hook and view code inside features and component tiers → `senior-react-engineer`.
 
 ---
 
