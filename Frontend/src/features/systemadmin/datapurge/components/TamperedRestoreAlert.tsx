@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * TamperedRestoreAlert.jsx — persistent danger alert shown when a restore
  * finished but some rows failed their ORIGINAL signature check and were
@@ -8,24 +7,27 @@
  * (never HTML) — CWE-79. Renders nothing when the total is 0 / absent.
  *
  * Complexity: O(t) over the per-table entries.
- *
- * @param {object} props
- * @param {{ tamperedRowsRestoredUnsigned?: number, perTable?: Array<{ table: string, tamperedRowsRestoredUnsigned?: number }> }} props.report
+
  */
 
 import { useInRouterContext, Link } from "@/lib/navigation";
 import Alert from "@/components/ui/Alert";
+import type { PurgeRestoreReport } from "@/features/systemadmin/datapurge/datapurge.api";
 import { formatNumber } from "@/utils/formatters";
 
 const INTEGRITY_PATH = "/system/data-integrity";
 const LINK_CLASS = "text-xs font-aumovio-bold underline text-[var(--status-danger-text)]";
 
-export function TamperedRestoreAlert({ report }) {
+export interface TamperedRestoreAlertProps {
+    report: Pick<PurgeRestoreReport, "tamperedRowsRestoredUnsigned" | "perTable"> | null | undefined;
+}
+
+export function TamperedRestoreAlert({ report }: TamperedRestoreAlertProps) {
     const inRouter = useInRouterContext();
     const total = Number(report?.tamperedRowsRestoredUnsigned) || 0;
     if (total <= 0) return null;
 
-    const tables = (report.perTable ?? []).filter((t) => (Number(t?.tamperedRowsRestoredUnsigned) || 0) > 0);
+    const tables = (report?.perTable ?? []).filter((t) => (Number(t?.tamperedRowsRestoredUnsigned) || 0) > 0);
 
     return (
         <Alert variant="danger" title="Restore finished with unsigned rows">

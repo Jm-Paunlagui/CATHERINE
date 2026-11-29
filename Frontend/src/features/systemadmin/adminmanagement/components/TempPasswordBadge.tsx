@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * TempPasswordBadge — admin-list marker for an account whose emailed temporary
  * password has not been used to set a new one yet.
@@ -17,7 +16,14 @@ import { useState } from "react";
 import { Badge } from "@/components/ui/Badge";
 import { Tooltip } from "@/components/ui/Tooltip";
 
-export function TempPasswordBadge({ expiresAt, now }) {
+export interface TempPasswordBadgeProps {
+    /** ISO instant from the admin row, or null/undefined (renders nothing). */
+    expiresAt?: string | null;
+    /** Injectable clock (ms epoch) for tests. */
+    now?: number;
+}
+
+export function TempPasswordBadge({ expiresAt, now }: TempPasswordBadgeProps) {
     const [mountedAt] = useState(() => Date.now());
     const current = now ?? mountedAt;
     if (!expiresAt) return null;

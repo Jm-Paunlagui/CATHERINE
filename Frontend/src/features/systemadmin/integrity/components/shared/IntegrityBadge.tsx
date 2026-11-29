@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * IntegrityBadge — HMAC integrity verdict as a coloured pill.
  *
@@ -7,15 +6,17 @@
  * Feature-local (not the shared VerifyStatusBadge, which carries upload-stepper
  * vocabulary). Used by every Integrity Center tab.
  *
- * @param {{ integrity: "VERIFIED"|"TAMPERED"|string|undefined }} props
- * @returns {JSX.Element}
  */
 
 import { faCircleCheck, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Badge from "@/components/ui/Badge";
 
-export function IntegrityBadge({ integrity }) {
+export interface IntegrityBadgeProps {
+    integrity?: "VERIFIED" | "TAMPERED" | string;
+}
+
+export function IntegrityBadge({ integrity }: IntegrityBadgeProps) {
     if (integrity === "VERIFIED") {
         return (
             <Badge variant="green" pill>

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * RevokeAdminModal.jsx — Access Control revoke/delete flow.
  *
@@ -35,6 +34,7 @@ import { Modal } from "@/components/ui/Modal";
 import Spinner from "@/components/ui/Spinner";
 import Stepper from "@/components/ui/Stepper";
 import { formatDateTime } from "@/utils/formatters";
+import type { UseAdminManagementResult } from "@/features/systemadmin/adminmanagement/adminmanagement.hook";
 
 const STEPS = [
     { id: "backup", label: "Backup" },
@@ -42,11 +42,7 @@ const STEPS = [
     { id: "processing", label: "Processing" },
 ];
 
-/**
- * @param {object} props
- * @param {object} props.hook - Full `useAdminManagement()` hook object.
- */
-export function RevokeAdminModal({ hook }) {
+export function RevokeAdminModal({ hook }: { hook: UseAdminManagementResult }) {
     if (!hook.revokeModalOpen || !hook.targetAdmin) return null;
 
     const stepperCurrent = hook.revokeStep - 1; // Stepper is 0-based
@@ -66,8 +62,9 @@ export function RevokeAdminModal({ hook }) {
 
 // ─── Step 1 — Backup ──────────────────────────────────────────────────────────
 
-function StepBackup({ hook }) {
+function StepBackup({ hook }: { hook: UseAdminManagementResult }) {
     const admin = hook.targetAdmin;
+    if (!admin) return null; // unreachable: parent renders nothing without a target
 
     return (
         <div className={`space-y-4 ${ANIMATE_SCALE_IN}`}>
@@ -113,8 +110,9 @@ function StepBackup({ hook }) {
 
 // ─── Step 2 — Choose Action ───────────────────────────────────────────────────
 
-function StepAction({ hook }) {
+function StepAction({ hook }: { hook: UseAdminManagementResult }) {
     const admin = hook.targetAdmin;
+    if (!admin) return null; // unreachable: parent renders nothing without a target
 
     return (
         <div className={`space-y-4 ${ANIMATE_SCALE_IN}`}>
@@ -147,7 +145,7 @@ function StepAction({ hook }) {
 
 // ─── Step 3 — Processing ──────────────────────────────────────────────────────
 
-function StepProcessing({ hook }) {
+function StepProcessing({ hook }: { hook: UseAdminManagementResult }) {
     if (hook.revokeActionLoading) {
         return (
             <div className={`flex flex-col items-center justify-center gap-4 py-8 ${ANIMATE_SCALE_IN}`}>
@@ -174,7 +172,7 @@ function StepProcessing({ hook }) {
 
 // ─── Step Footer ──────────────────────────────────────────────────────────────
 
-function StepFooter({ hook }) {
+function StepFooter({ hook }: { hook: UseAdminManagementResult }) {
     const step = hook.revokeStep;
 
     return (

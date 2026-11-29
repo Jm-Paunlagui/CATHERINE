@@ -1,11 +1,10 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
- * AdminManagement.view.jsx — Access Control feature view (Super Admin / Admin / User).
+ * AdminManagement.view.tsx — Access Control feature view (Super Admin / Admin / User).
  *
  * Presentation layer only. Imports useAdminManagement hook and Aumovio
- * components. Never imports adminmanagement.api.js directly.
+ * components. Never imports adminmanagement.api.ts directly.
  *
  * Layout:
  *   - Page header (title + description)
@@ -25,6 +24,7 @@
 
 import { ArrowPathIcon, KeyIcon, MagnifyingGlassIcon, PencilIcon, ShieldCheckIcon, TrashIcon, UserPlusIcon } from "@heroicons/react/24/outline";
 import { useEffect, useMemo } from "react";
+import type { Role } from "@/types/auth";
 import { ANIMATE_ENTER_UP, ANIMATE_PAGE_ENTER, HOVER_LIFT_SM, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import ErrorBoundary from "@/components/feedback/ErrorBoundary";
@@ -35,10 +35,13 @@ import Button from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 import Pagination from "@/components/ui/Pagination";
 import { Table } from "@/components/ui/Table";
+import type { TableColumn } from "@/components/ui/Table";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { usePagination } from "@/hooks/usePagination";
 import { DEFAULT_PAGE_SIZE, buildPageSizeOptions } from "@/utils/pagination";
+import type { AdminRecord, AdminSearchAccount } from "@/features/systemadmin/adminmanagement/adminmanagement.api";
 import { useAdminManagement } from "@/features/systemadmin/adminmanagement/adminmanagement.hook";
+import type { AccessPolicy } from "@/features/systemadmin/adminmanagement/adminmanagement.hook";
 import { PermissionCluster } from "@/features/systemadmin/adminmanagement/components/PermissionCluster";
 import { PermissionFlagsFieldset } from "@/features/systemadmin/adminmanagement/components/PermissionFlagsFieldset";
 import { RevokeAdminModal } from "@/features/systemadmin/adminmanagement/components/RevokeAdminModal";
@@ -47,7 +50,7 @@ import { TemporaryPasswordRecipient } from "@/features/systemadmin/adminmanageme
 
 // ─── Role options for Select ───────────────────────────────────────────────────
 
-const ROLE_OPTIONS = [
+const ROLE_OPTIONS: { value: Role; label: string }[] = [
     { value: "SUPER_ADMIN", label: "Super Admin" },
     { value: "ADMIN", label: "Admin" },
     { value: "USER", label: "User" },
@@ -55,7 +58,7 @@ const ROLE_OPTIONS = [
 
 const EDIT_ROLE_OPTIONS = ROLE_OPTIONS;
 
-const ROLE_BADGE_VARIANTS = {
+const ROLE_BADGE_VARIANTS: Record<Role, "purple" | "orange" | "cyan"> = {
     SUPER_ADMIN: "purple",
     ADMIN: "orange",
     USER: "cyan",
@@ -63,18 +66,23 @@ const ROLE_BADGE_VARIANTS = {
 
 // ─── Table column definitions ─────────────────────────────────────────────────
 
+/** One table row: the admin record plus the `id` `Table` keys on. */
+type AdminRow = AdminRecord & { id: string; _rowClassName: string };
+
+/** Row-action callback. */
+type RowHandler = (row: AdminRecord) => void;
+
 /**
  * Build column definitions for the Admin table.
  *
- * @param {Function} onEdit
- * @param {Function} onResetPw
- * @param {Function} onResetSig
- * @param {Function} onRevoke - opens the Revoke/Delete flow (RevokeAdminModal)
- * @param {Function|null} onPermissions - null when caller is not SUPER_ADMIN; cluster is still shown read-only
- * @param {ReturnType<import('@/features/systemadmin/adminmanagement/adminmanagement.hook').accessPolicy>} policy - which actions this caller may take on a row
- * @returns {Array}
+ * @param onEdit
+ * @param onResetPw
+ * @param onResetSig
+ * @param onRevoke - opens the Revoke/Delete flow (RevokeAdminModal)
+ * @param onPermissions - null when caller is not SUPER_ADMIN; cluster is still shown read-only
+ * @param policy - which actions this caller may take on a row
  */
-function buildColumns(onEdit, onResetPw, onResetSig, onRevoke, onPermissions, policy) {
+function buildColumns(onEdit: RowHandler, onResetPw: RowHandler, onResetSig: RowHandler, onRevoke: RowHandler, onPermissions: RowHandler | null, policy: AccessPolicy): TableColumn<AdminRow>[] {
     return [
         {
             key: "username",
@@ -147,24 +155,31 @@ function buildColumns(onEdit, onResetPw, onResetSig, onRevoke, onPermissions, po
         {
             key: "actions",
             label: "Actions",
-            render: (row) => (
-                <RowActions row={row} policy={policy} label={String(row.username)} onEdit={onEdit} onResetPw={onResetPw} onResetSig={onResetSig} onRevoke={onRevoke} onPermissions={onPermissions} />
-            ),
+            render: (row) => <RowActions row={row} policy={policy} label={String(row.username)} onEdit={onEdit} onResetPw={onResetPw} onResetSig={onResetSig} onRevoke={onRevoke} onPermissions={onPermissions} />,
         },
     ];
 }
 
 // ─── Row actions ──────────────────────────────────────────────────────────────
 
+interface RowActionsProps {
+    row: AdminRecord;
+    policy: AccessPolicy;
+    label: string;
+    onEdit: RowHandler;
+    onResetPw: RowHandler;
+    onResetSig: RowHandler;
+    onRevoke: RowHandler;
+    onPermissions: RowHandler | null;
+}
+
 /**
  * The action buttons for one admin row, filtered by the caller's access
  * policy — an ADMIN sees Reset Password on User rows only; everything else is
  * Super Admin only. The API enforces the same rules; this only hides what
  * would be refused.
- *
- * @param {{ row: object, policy: object, label: string, onEdit: Function, onResetPw: Function, onResetSig: Function, onRevoke: Function, onPermissions: Function|null }} props
  */
-function RowActions({ row, policy, label, onEdit, onResetPw, onResetSig, onRevoke, onPermissions }) {
+function RowActions({ row, policy, label, onEdit, onResetPw, onResetSig, onRevoke, onPermissions }: RowActionsProps) {
     const canEdit = policy.canEdit(row);
     const canResetPw = policy.canResetPassword(row);
     const canResetSig = !row.signatureValid && policy.canResetSignature();
@@ -185,22 +200,20 @@ function RowActions({ row, policy, label, onEdit, onResetPw, onResetSig, onRevok
 
 // ─── Account Search UI ──────────────────────────────────────────────────────────
 
-/**
- * Account search section used inside the Add Admin modal.
- *
- * @param {{
- *   searchQuery: string,
- *   setSearchQuery: Function,
- *   debouncedQuery: string,
- *   searchResults: Array,
- *   searchLoading: boolean,
- *   isDebouncing: boolean,
- *   onSelect: Function,
- *   onClear: Function,
- *   selectedAccount: object|null,
- * }} props
- */
-function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, searchResults, searchLoading, isDebouncing, onSelect, onClear, selectedAccount }) {
+interface AccountSearchSectionProps {
+    searchQuery: string;
+    setSearchQuery: (q: string) => void;
+    debouncedQuery: string;
+    searchResults: AdminSearchAccount[];
+    searchLoading: boolean;
+    isDebouncing: boolean;
+    onSelect: (account: AdminSearchAccount) => void;
+    onClear: () => void;
+    selectedAccount: AdminSearchAccount | null;
+}
+
+/** Account search section used inside the Add Admin modal. */
+function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, searchResults, searchLoading, isDebouncing, onSelect, onClear, selectedAccount }: AccountSearchSectionProps) {
     return (
         <>
             {!selectedAccount && (
@@ -282,7 +295,7 @@ function AdminManagementView() {
 
     // Normalise rows so Table's id lookup works.
     // Inactive admins are visually muted via row-level className passed to Table.
-    const adminTableData = hook.admins.map((a) => ({
+    const adminTableData: AdminRow[] = hook.admins.map((a) => ({
         ...a,
         id: a.username,
         _rowClassName: a.isActive === "N" ? "opacity-50" : "",
@@ -303,44 +316,37 @@ function AdminManagementView() {
             {/* ── Error state ──────────────────────────────────────────────── */}
             {hook.listError && !hook.listLoading && <div className="p-4 rounded-xl border border-danger-400/30 bg-danger-100 dark:bg-danger-400/10 text-danger-400 text-sm font-aumovio">Failed to load admin list. Please refresh the page.</div>}
 
-                <div className="flex flex-col gap-4 flex-1 min-h-0">
-                    {/* Toolbar */}
-                    <div className="flex items-center justify-between gap-3">
-                        <div className="flex items-center gap-2">
-                            <span className="text-sm font-aumovio-bold text-black/70 dark:text-white/70">Admin Accounts</span>
-                            {!hook.listLoading && (
-                                <Badge variant="grey" pill size="sm">
-                                    {hook.admins.length}
-                                </Badge>
-                            )}
-                        </div>
-                        <Button variant="primary" leftIcon={UserPlusIcon} onClick={hook.openAddModal}>
-                            Add Admin
-                        </Button>
-                    </div>
-
-                    {/* Table */}
-                    <div className="flex-1 min-h-0 flex flex-col gap-3">
-                        {hook.listLoading ? (
-                            <Table columns={columns} data={[]} loading loadingRows={adminPagination.pageSize} emptyText="No admins found. Click 'Add Admin' to create the first one." stickyHeader striped compact />
-                        ) : (
-                            <>
-                                {adminPagination.paginatedItems.map((row, i) => (
-                                    <span key={row.id} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)} ${TRANSITION_SMOOTH} ${HOVER_LIFT_SM} hidden`} />
-                                ))}
-                                <Table columns={columns} data={adminPagination.paginatedItems} loading={false} emptyText="No admins found. Click 'Add Admin' to create the first one." stickyHeader striped compact />
-                                <Pagination
-                                    page={adminPagination.page}
-                                    totalPages={adminPagination.totalPages}
-                                    onChange={adminPagination.goToPage}
-                                    pageSize={adminPagination.pageSize}
-                                    pageSizeOptions={adminPageSizeOptions}
-                                    onPageSizeChange={adminPagination.setPageSize}
-                                />
-                            </>
+            <div className="flex flex-col gap-4 flex-1 min-h-0">
+                {/* Toolbar */}
+                <div className="flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-2">
+                        <span className="text-sm font-aumovio-bold text-black/70 dark:text-white/70">Admin Accounts</span>
+                        {!hook.listLoading && (
+                            <Badge variant="grey" pill size="sm">
+                                {hook.admins.length}
+                            </Badge>
                         )}
                     </div>
+                    <Button variant="primary" leftIcon={UserPlusIcon} onClick={hook.openAddModal}>
+                        Add Admin
+                    </Button>
                 </div>
+
+                {/* Table */}
+                <div className="flex-1 min-h-0 flex flex-col gap-3">
+                    {hook.listLoading ? (
+                        <Table columns={columns} data={[]} loading loadingRows={adminPagination.pageSize} emptyText="No admins found. Click 'Add Admin' to create the first one." stickyHeader striped compact />
+                    ) : (
+                        <>
+                            {adminPagination.paginatedItems.map((row, i) => (
+                                <span key={row.id} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)} ${TRANSITION_SMOOTH} ${HOVER_LIFT_SM} hidden`} />
+                            ))}
+                            <Table columns={columns} data={adminPagination.paginatedItems} loading={false} emptyText="No admins found. Click 'Add Admin' to create the first one." stickyHeader striped compact />
+                            <Pagination page={adminPagination.page} totalPages={adminPagination.totalPages} onChange={adminPagination.goToPage} pageSize={adminPagination.pageSize} pageSizeOptions={adminPageSizeOptions} onPageSizeChange={adminPagination.setPageSize} />
+                        </>
+                    )}
+                </div>
+            </div>
 
             {/* ──────────────────────────────────────────────────────────────
                 ADD ADMIN MODAL
@@ -381,17 +387,11 @@ function AdminManagementView() {
                     {hook.addForm.selectedAccount && (
                         <>
                             {/* Role */}
-                            <Select label="Role" options={addRoleOptions} value={hook.addForm.role} onChange={(v) => hook.handleAddFormChange("role", v)} fixed />
+                            <Select label="Role" options={addRoleOptions} value={hook.addForm.role} onChange={(v: Role) => hook.handleAddFormChange("role", v)} fixed />
                             {!isSuperAdmin && <p className="-mt-2 text-xs text-black/50 dark:text-white/50">An Admin can add User accounts. Ask a Super Admin to add other roles.</p>}
 
                             {/* Temporary password — generated and emailed by the server */}
-                            <TemporaryPasswordRecipient
-                                id="addAdminOverrideEmail"
-                                emailHint={hook.addForm.selectedAccount.emailHint}
-                                needsEmail={hook.addNeedsEmail}
-                                value={hook.addForm.overrideEmail}
-                                onChange={(v) => hook.handleAddFormChange("overrideEmail", v)}
-                            />
+                            <TemporaryPasswordRecipient id="addAdminOverrideEmail" emailHint={hook.addForm.selectedAccount.emailHint} needsEmail={hook.addNeedsEmail} value={hook.addForm.overrideEmail} onChange={(v) => hook.handleAddFormChange("overrideEmail", v)} />
 
                             {/* Permission flags — pre-populated with defaults, editable at creation */}
                             <hr className="border-grey-200 dark:border-grey-700" />
@@ -423,7 +423,7 @@ function AdminManagementView() {
             >
                 <div className="space-y-4">
                     <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
-                    <Select label="Role" options={EDIT_ROLE_OPTIONS} value={hook.editForm.role} onChange={(v) => hook.handleEditFormChange("role", v)} fixed />
+                    <Select label="Role" options={EDIT_ROLE_OPTIONS} value={hook.editForm.role} onChange={(v: Role) => hook.handleEditFormChange("role", v)} fixed />
 
                     <p className="text-xs text-black/50 dark:text-white/50">To replace this account's password, use Reset Password — it emails the holder a temporary one.</p>
                 </div>
@@ -454,13 +454,7 @@ function AdminManagementView() {
                     <p className="text-sm font-aumovio text-black/75 dark:text-white/75">
                         Email <strong>{hook.targetAdmin?.username}</strong> a new temporary password? Their current password stops working straight away, and they will set a new one when they sign in.
                     </p>
-                    <TemporaryPasswordRecipient
-                        id="resetPwOverrideEmail"
-                        emailHint={hook.targetAdmin?.emailHint}
-                        needsEmail={hook.resetNeedsEmail}
-                        value={hook.resetPwForm.overrideEmail}
-                        onChange={hook.handleResetPwEmailChange}
-                    />
+                    <TemporaryPasswordRecipient id="resetPwOverrideEmail" emailHint={hook.targetAdmin?.emailHint} needsEmail={hook.resetNeedsEmail} value={hook.resetPwForm.overrideEmail} onChange={hook.handleResetPwEmailChange} />
                 </div>
             </Modal>
 

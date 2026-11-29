@@ -1,9 +1,8 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
  * @fileoverview Integrity Center view — orchestrator (SUPER_ADMIN only).
- * Presentation only; all state/logic live in integrity.hook.js. Never imports
+ * Presentation only; all state/logic live in integrity.hook.ts. Never imports
  * integrity.api.js (three-layer rule).
  *
  * Layout: header → Tabs (one per table in the backend registry) →
@@ -46,7 +45,6 @@ function IntegrityCenterView() {
 
 /**
  * Public default export — wraps the view in an ErrorBoundary.
- * @returns {JSX.Element}
  */
 export default function IntegrityCenterViewWrapped() {
     return (

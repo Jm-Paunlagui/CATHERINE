@@ -1,11 +1,10 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Hook for the Integrity Center feature (SUPER_ADMIN only).
  * Owns: the active table, scope filters, mode (tampered-only|all), pagination,
  * the cache-aside fetch, the rescan mutation, the Excel/CSV export and the SSE
  * live-tail.
  *
- * IntegrityCenter.view.jsx imports this hook — never integrity.api.js directly.
+ * IntegrityCenter.view.tsx imports this hook — never integrity.api.ts directly.
  *
  * Tabs come from the backend catalog (models/integrity.model.js registry), so a
  * project that registers a table gets a tab, its filters and its live-tail with
@@ -17,18 +16,79 @@ import { extractApiError, toast } from "@/components/ui/toast.utils";
 import { invalidateCache, useRequest } from "@/hooks/useRequest";
 import { exportRowsToFile } from "@/utils/excelUtils";
 import { getColumns } from "@/features/systemadmin/integrity/components/shared/integrityColumns";
+import type { ExtractedApiError } from "@/components/ui/toast.utils";
+import type { ExportFormat } from "@/components/shared/ExportButtons";
+import type { TableColumn } from "@/components/ui/Table";
 import { integrityApi } from "@/features/systemadmin/integrity/integrity.api";
+import type { IntegrityEnumOptions, IntegrityPage, IntegrityParams, IntegrityRow, IntegrityTableConfig } from "@/features/systemadmin/integrity/integrity.api";
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
 
 /** Date-range params; the `date` catalog filter maps onto these. */
-const EMPTY_FILTERS = { from: "", to: "" };
+const EMPTY_FILTERS: IntegrityFilters = { from: "", to: "" };
+
+/** Scope filters keyed by catalog filter key (`from`/`to` always present). */
+export type IntegrityFilters = Record<string, string>;
+
+/** `tamper` = tampered-only feed; `all` = browse every row. */
+export type IntegrityMode = "tamper" | "all";
+
+/** One tab in the Integrity Center. */
+export interface IntegrityTab {
+    id: string;
+    label: string;
+}
+
+/** Return value of {@link useIntegrity}. */
+export interface UseIntegrityResult {
+    tabs: IntegrityTab[];
+    catalogLoading: boolean;
+    activeTab: string | null;
+    handleTabChange: (tabId: string) => void;
+    activeTableKey: string | null;
+    activeConfig: IntegrityTableConfig | null;
+    activeFilterKeys: string[];
+    textFilterKeys: string[];
+    hasDateFilter: boolean;
+    activeIsLive: boolean;
+    enumKeys: string[];
+    enumOptions: IntegrityEnumOptions;
+    exporting: boolean;
+    handleExportRows: (format: ExportFormat) => Promise<void>;
+    filters: IntegrityFilters;
+    setFilter: (name: string, value: string) => void;
+    mode: IntegrityMode;
+    setMode: (m: IntegrityMode) => void;
+    columns: TableColumn<IntegrityRow>[];
+    rows: IntegrityRow[];
+    total: number;
+    tamperedInScope: number | null;
+    totalPages: number;
+    rowsScanned: number;
+    truncated: boolean;
+    scannedAt: string | null;
+    loading: boolean;
+    dataError: ExtractedApiError | null;
+    refetch: () => Promise<void>;
+    page: number;
+    setPage: (page: number) => void;
+    limit: number;
+    setLimit: (n: number | string) => void;
+    pageSizeOptions: number[];
+    rescan: () => Promise<void>;
+    rescanning: boolean;
+    isLive: boolean;
+    liveNewCount: number;
+    loadLiveUpdates: () => void;
+    apiError: ExtractedApiError | null;
+    setApiError: (e: ExtractedApiError | null) => void;
+}
 
 /**
  * Builds the useRequest cache key from the active query shape.
  * @returns {string}
  */
-function buildKey(table, mode, filters, page, limit) {
+function buildKey(table: string, mode: IntegrityMode, filters: IntegrityFilters, page: number, limit: number): string {
     const f =
         Object.entries(filters)
             .filter(([, v]) => v != null && v !== "")
@@ -39,22 +99,22 @@ function buildKey(table, mode, filters, page, limit) {
 }
 
 /**
- * @returns {object} the Integrity Center hook
+ * @returns the Integrity Center hook
  */
-export const useIntegrity = () => {
+export const useIntegrity = (): UseIntegrityResult => {
     // ── Tables catalog (static — drives tabs + filter visibility) ──
-    const { data: catalog, loading: catalogLoading } = useRequest("integrity/tables", () => integrityApi.getTables().then((r) => r.data?.data?.tables ?? []), { staleTime: 600_000 });
+    const { data: catalog, loading: catalogLoading } = useRequest<IntegrityTableConfig[]>("integrity/tables", () => integrityApi.getTables().then((r) => r.data?.data?.tables ?? []), { staleTime: 600_000 });
     const tables = useMemo(() => catalog ?? [], [catalog]);
-    const tablesByKey = useMemo(() => Object.fromEntries(tables.map((t) => [t.key, t])), [tables]);
+    const tablesByKey = useMemo(() => Object.fromEntries(tables.map((t) => [t.key, t] as const)) as Record<string, IntegrityTableConfig | undefined>, [tables]);
 
-    const [apiError, setApiError] = useState(null);
-    const [selectedTab, setSelectedTab] = useState(null);
+    const [apiError, setApiError] = useState<ExtractedApiError | null>(null);
+    const [selectedTab, setSelectedTab] = useState<string | null>(null);
     // Until the operator picks a tab, the first catalog table is active.
     const activeTab = selectedTab && tablesByKey[selectedTab] ? selectedTab : (tables[0]?.key ?? null);
 
     // ── Scope filters + mode + pagination ──
     const [filters, setFilters] = useState(EMPTY_FILTERS);
-    const [mode, setModeRaw] = useState("tamper");
+    const [mode, setModeRaw] = useState<IntegrityMode>("tamper");
     const [exporting, setExporting] = useState(false);
     const [page, setPage] = useState(1);
     const [limit, setLimitRaw] = useState(50);
@@ -70,24 +130,24 @@ export const useIntegrity = () => {
     const activeIsLive = activeConfig?.live ?? false;
 
     // ── Enum dropdown options — DB-sourced, cached ──
-    const { data: enumData } = useRequest(activeTab && enumKeys.length > 0 ? `integrity/${activeTab}/filter-options` : null, () => integrityApi.getFilterOptions(activeTab).then((r) => r.data?.data?.options ?? {}), { staleTime: 300_000 });
+    const { data: enumData } = useRequest<IntegrityEnumOptions>(activeTab && enumKeys.length > 0 ? `integrity/${activeTab}/filter-options` : null, () => integrityApi.getFilterOptions(activeTab ?? "").then((r) => r.data?.data?.options ?? {}), { staleTime: 300_000 });
     const enumOptions = enumData ?? {};
 
     // ── Setters that reset pagination ──
-    const setFilter = useCallback((name, value) => {
+    const setFilter = useCallback((name: string, value: string) => {
         setFilters((f) => ({ ...f, [name]: value }));
         setPage(1);
     }, []);
-    const setMode = useCallback((m) => {
+    const setMode = useCallback((m: IntegrityMode) => {
         setModeRaw(m);
         setPage(1);
     }, []);
-    const setLimit = useCallback((n) => {
+    const setLimit = useCallback((n: number | string) => {
         setLimitRaw(Number(n) || 50);
         setPage(1);
     }, []);
 
-    const handleTabChange = useCallback((tabId) => {
+    const handleTabChange = useCallback((tabId: string) => {
         setSelectedTab(tabId);
         setFilters(EMPTY_FILTERS);
         setModeRaw("tamper");
@@ -101,12 +161,12 @@ export const useIntegrity = () => {
         loading,
         error: dataFetchError,
         refetch,
-    } = useRequest(
+    } = useRequest<IntegrityPage | null>(
         cacheKey,
         () => {
-            const params = { ...filters, page, limit };
+            const params: IntegrityParams = { ...filters, page, limit };
             const call = mode === "tamper" ? integrityApi.getTamper : integrityApi.browse;
-            return call(activeTab, params).then((r) => r.data?.data ?? {});
+            return call(activeTab ?? "", params).then((r) => r.data?.data ?? null);
         },
         { staleTime: 0 },
     );
@@ -122,7 +182,7 @@ export const useIntegrity = () => {
     // Browse mode only: scope-wide tampered count from the backend's cached sweep.
     // In tamper mode `total` already IS the scope-wide count.
     const tamperedInScope = data?.tamperedInScope ?? null;
-    const columns = useMemo(() => getColumns(activeTab, rows[0]), [activeTab, rows]);
+    const columns = useMemo(() => getColumns(activeTab ?? "", rows[0]), [activeTab, rows]);
 
     // ── Rescan mutation ──
     const rescan = useCallback(async () => {
@@ -130,7 +190,7 @@ export const useIntegrity = () => {
         setRescanning(true);
         try {
             await integrityApi.rescan(activeTab, { ...filters, limit });
-            invalidateCache(cacheKey);
+            if (cacheKey) invalidateCache(cacheKey);
             await refetch();
             toast.success("Re-scan complete.");
         } catch (err) {
@@ -141,20 +201,23 @@ export const useIntegrity = () => {
     }, [activeTab, filters, limit, cacheKey, refetch]);
 
     // ── SSE live-tail (tables registered with `live: true`) ──
-    const esRef = useRef(null);
+    const esRef = useRef<EventSource | null>(null);
     const [isLive, setIsLive] = useState(false);
     const [liveNewCount, setLiveNewCount] = useState(0);
 
     const loadLiveUpdates = useCallback(() => {
         setLiveNewCount(0);
-        invalidateCache(cacheKey);
-        refetch();
+        if (cacheKey) invalidateCache(cacheKey);
+        void refetch();
     }, [cacheKey, refetch]);
 
     // Stream scope = the text/enum filters (the date range bounds the sweep, not the tail).
     const streamScope = useMemo(() => {
-        const scope = {};
-        for (const k of [...textFilterKeys, ...enumKeys]) if (filters[k]) scope[k] = filters[k];
+        const scope: Record<string, string> = {};
+        for (const k of [...textFilterKeys, ...enumKeys]) {
+            const v = filters[k];
+            if (v) scope[k] = v;
+        }
         return JSON.stringify(scope);
     }, [filters, textFilterKeys, enumKeys]);
 
@@ -172,7 +235,7 @@ export const useIntegrity = () => {
         const open = () => {
             if (esRef.current) return;
             const es = integrityApi.createStream(activeTab, {
-                params: JSON.parse(streamScope),
+                params: JSON.parse(streamScope) as Record<string, string>,
                 onConnected: () => !cancelled && setIsLive(true),
                 onUpdate: (d) => !cancelled && setLiveNewCount((c) => c + (d?.newCount ?? 0)),
                 onError: () => !cancelled && setIsLive(false),
@@ -206,16 +269,16 @@ export const useIntegrity = () => {
      * Exports every row in scope for the ACTIVE table. `mode` follows the
      * "Show all rows" toggle so the file matches the screen.
      *
-     * @param {'xlsx'|'csv'} format
+     * @param format
      * @returns {Promise<void>}
      */
     const handleExportRows = useCallback(
-        async (format) => {
+        async (format: ExportFormat) => {
             if (!activeTab) return;
             setExporting(true);
             try {
                 const res = await integrityApi.exportRows(activeTab, { ...filters, mode });
-                const payload = res.data?.data ?? {};
+                const payload = res.data.data;
                 const exportRows = payload.rows ?? [];
 
                 if (!exportRows.length) {

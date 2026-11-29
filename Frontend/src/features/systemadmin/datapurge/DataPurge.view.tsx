@@ -1,10 +1,9 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 "use client";
 
 /**
  * @fileoverview Data Purge & Restore view — orchestrator.
- * Presentation only; all state and logic live in datapurge.hook.js.
- * Never imports datapurge.api.js directly (three-layer rule).
+ * Presentation only; all state and logic live in datapurge.hook.ts.
+ * Never imports datapurge.api.ts directly (three-layer rule).
  *
  * SUPER_ADMIN only (route-gated in App.jsx; the backend independently
  * enforces this on every endpoint via `requireSuperAdmin`).
@@ -82,7 +81,6 @@ function DataPurgeView() {
  * Wraps DataPurgeView in an ErrorBoundary so unexpected render errors are
  * caught without crashing the host layout.
  *
- * @returns {JSX.Element}
  */
 export default function DataPurgeViewWrapped() {
     return (

@@ -1,8 +1,7 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
- * adminmanagement.hook.js — Admin Management state and handlers.
+ * adminmanagement.hook.ts — Admin Management state and handlers.
  *
- * Business logic layer. Imports adminmanagement.api.js for HTTP calls.
+ * Business logic layer. Imports adminmanagement.api.ts for HTTP calls.
  * Views import this hook — never the API file directly.
  *
  * State managed here:
@@ -20,15 +19,52 @@ import { extractApiError, toast } from "@/components/ui/toast.utils";
 import useDebounce from "@/hooks/useDebounce";
 import { invalidateCache, useRequest } from "@/hooks/useRequest";
 import AuthMiddleware from "@/lib/auth/AuthMiddleware";
+import type { ExtractedApiError } from "@/components/ui/toast.utils";
+import type { ApiErrorView } from "@/components/feedback/ApiErrorAlert";
 import { adminManagementApi } from "@/features/systemadmin/adminmanagement/adminmanagement.api";
+import type { AdminFlags, AdminRecord, AdminSearchAccount, TempPasswordIssue, YesNo } from "@/features/systemadmin/adminmanagement/adminmanagement.api";
+import { ALL_ROLES } from "@/types/auth";
+import type { AuthUser, Role } from "@/types/auth";
+import { httpStatusOf, apiErrorOf } from "@/types/api";
 
 const CACHE_KEY = "admin-management/list";
 
 /** Canonical set of valid ROLE values — kept in sync with backend AdminManagementService.VALID_ROLES. */
-const VALID_ROLES = ["SUPER_ADMIN", "ADMIN", "USER"];
+const VALID_ROLES: readonly Role[] = ALL_ROLES;
+
+/** Names of the permission flag columns. */
+export type AdminFlagName = "canReceiveSrvCrit" | "canReceiveSrvDeps" | "canReceiveSrvRed" | "canReceiveSrvSys" | "isActive";
+
+/** A fully-populated flag set (the forms never hold partial flags). */
+export type AdminFlagsForm = Record<AdminFlagName, YesNo>;
+
+/** Add Admin form state. */
+export interface AddAdminForm {
+    selectedAccount: AdminSearchAccount | null;
+    role: Role;
+    overrideEmail: string;
+    overrideRequired: boolean;
+    flags: AdminFlagsForm;
+}
+
+/** Edit Admin form state (role only). */
+export interface EditAdminForm {
+    role: Role;
+}
+
+/** Reset Password dialog state. */
+export interface ResetPwForm {
+    overrideEmail: string;
+    overrideRequired: boolean;
+}
+
+/** Where an account stands for the override-email rule. */
+export interface OverrideEmailSubject {
+    emailOnFile?: boolean | null;
+}
 
 // ─── Revoke/Delete flow — local pure helpers ───────────────────────────────────
-// Mirrors the identically-named helpers in datapurge.hook.js (Data Purge &
+// Mirrors the identically-named helpers in datapurge.hook.ts (Data Purge &
 // Restore uses the same signed backup-token machinery) — duplicated rather
 // than shared to avoid coupling two independently-owned feature hooks.
 
@@ -37,7 +73,7 @@ const VALID_ROLES = ["SUPER_ADMIN", "ADMIN", "USER"];
  * @param {Blob} blob
  * @param {string} filename
  */
-function downloadRevokeBackupBlob(blob, filename) {
+function downloadRevokeBackupBlob(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -57,7 +93,7 @@ function downloadRevokeBackupBlob(blob, filename) {
  * @param {string} fallback
  * @returns {string}
  */
-function parseRevokeBackupFilename(headerValue, fallback) {
+function parseRevokeBackupFilename(headerValue: string | undefined, fallback: string): string {
     if (!headerValue) return fallback;
     const match = /filename="?([^";]+)"?/i.exec(headerValue);
     return match?.[1] ?? fallback;
@@ -67,18 +103,17 @@ function parseRevokeBackupFilename(headerValue, fallback) {
  * Decodes a backend `AppError` delivered as a binary Blob body.
  * `revokeBackup` uses `responseType: "blob"`, so a JSON error (401/403/404/…)
  * arrives as raw bytes — `err.response.data.message` is undefined until
- * decoded. Mirrors `extractBlobErrorMessage` in `datapurge.hook.js`.
- * @param {import('axios').AxiosError} err
- * @returns {Promise<string|null>}
+ * decoded. Mirrors `extractBlobErrorMessage` in `datapurge.hook.ts`.
+ * @param err - caught AxiosError (typed unknown at the catch site)
  */
-async function extractRevokeBlobErrorMessage(err) {
-    const data = err.response?.data;
+async function extractRevokeBlobErrorMessage(err: unknown): Promise<string | null> {
+    const data = (err as { response?: { data?: unknown } } | null)?.response?.data;
     if (!data) return null;
-    if (typeof data.message === "string") return data.message;
+    if (typeof (data as { message?: unknown }).message === "string") return (data as { message: string }).message;
     try {
         const text = data instanceof Blob ? await data.text() : null;
         if (!text) return null;
-        return JSON.parse(text)?.message ?? null;
+        return (JSON.parse(text) as { message?: string } | null)?.message ?? null;
     } catch {
         return null;
     }
@@ -91,7 +126,7 @@ async function extractRevokeBlobErrorMessage(err) {
  * Mirrors the backend creation defaults so what the creator sees
  * is exactly what will be stored if they do not change anything.
  */
-const EMPTY_ADD_FLAGS = {
+const EMPTY_ADD_FLAGS: AdminFlagsForm = {
     // Server Email Notifications opt-in flags — deny-by-default, never 'Y' here.
     canReceiveSrvCrit: "N",
     canReceiveSrvDeps: "N",
@@ -103,7 +138,7 @@ const EMPTY_ADD_FLAGS = {
 // The server generates the password and emails it. `overrideEmail` is only sent
 // when the account profile has no address; `overrideRequired` flips on when the
 // server answers 422 for an account whose email status was unknown at search time.
-const EMPTY_ADD_FORM = {
+const EMPTY_ADD_FORM: AddAdminForm = {
     selectedAccount: null, // { username, firstName, lastName, emailOnFile, emailHint, ... }
     role: "ADMIN",
     overrideEmail: "",
@@ -113,9 +148,19 @@ const EMPTY_ADD_FORM = {
 
 // Edit changes the ROLE only: passwords are issued by Add / Reset Password and
 // emailed, never typed by an operator.
-const EMPTY_EDIT_FORM = {
+const EMPTY_EDIT_FORM: EditAdminForm = {
     role: "ADMIN",
 };
+
+/** What the caller may do in Access Control (see {@link accessPolicy}). */
+export interface AccessPolicy {
+    isSuperAdmin: boolean;
+    addableRoles: Role[];
+    canEdit: (row?: { role: string }) => boolean;
+    canResetPassword: (row?: { role?: string; username?: string | number } | null) => boolean;
+    canResetSignature: () => boolean;
+    canRevoke: () => boolean;
+}
 
 /**
  * Who may do what in Access Control — the UI mirror of the API's
@@ -136,7 +181,7 @@ const EMPTY_EDIT_FORM = {
  *   canRevoke: () => boolean,
  * }}
  */
-export function accessPolicy(currentUser) {
+export function accessPolicy(currentUser: Pick<AuthUser, "role" | "userId"> | null): AccessPolicy {
     const role = currentUser?.role;
     const isSuperAdmin = role === "SUPER_ADMIN";
     const me = String(currentUser?.userId ?? "");
@@ -144,15 +189,14 @@ export function accessPolicy(currentUser) {
         isSuperAdmin,
         addableRoles: isSuperAdmin ? ["ADMIN", "SUPER_ADMIN", "USER"] : role === "ADMIN" ? ["USER"] : [],
         canEdit: () => isSuperAdmin,
-        canResetPassword: (row) =>
-            isSuperAdmin || (role === "ADMIN" && row?.role === "USER" && String(row?.username) !== me),
+        canResetPassword: (row) => isSuperAdmin || (role === "ADMIN" && row?.role === "USER" && String(row?.username) !== me),
         canResetSignature: () => isSuperAdmin,
         canRevoke: () => isSuperAdmin,
     };
 }
 
 /** Default permission flags form — matches the backend defaults (notifications opt-in). */
-const EMPTY_PERMISSIONS_FORM = {
+const EMPTY_PERMISSIONS_FORM: AdminFlagsForm = {
     canReceiveSrvCrit: "N",
     canReceiveSrvDeps: "N",
     canReceiveSrvRed: "N",
@@ -161,7 +205,7 @@ const EMPTY_PERMISSIONS_FORM = {
 };
 
 /** Reset Password dialog — same override rules as Add. */
-const EMPTY_RESET_PW_FORM = {
+const EMPTY_RESET_PW_FORM: ResetPwForm = {
     overrideEmail: "",
     overrideRequired: false,
 };
@@ -176,13 +220,13 @@ const EMPTY_RESET_PW_FORM = {
  * @param {{ overrideRequired: boolean }} form
  * @returns {boolean}
  */
-export function needsOverrideEmail(account, form) {
+export function needsOverrideEmail(account: OverrideEmailSubject | null | undefined, form: { overrideRequired: boolean }): boolean {
     return account?.emailOnFile === false || form.overrideRequired === true;
 }
 
 /** True when an API error says the override email is the missing piece (422 EMAIL_REQUIRED). */
-function isEmailRequiredError(err) {
-    return err?.response?.status === 422 && (err.response.data?.error?.details ?? []).some((d) => d?.field === "overrideEmail");
+function isEmailRequiredError(err: unknown): boolean {
+    return httpStatusOf(err) === 422 && (apiErrorOf(err)?.error?.details ?? []).some((d) => d?.field === "overrideEmail");
 }
 
 /**
@@ -190,10 +234,10 @@ function isEmailRequiredError(err) {
  * is NOT an error — the account exists and Reset Password recovers it — but the
  * operator must be told, so it is a warning rather than a success.
  *
- * @param {object} data - response `data` (TempPasswordIssue)
- * @param {string} message - server success message
+ * @param data - response `data` (TempPasswordIssue)
+ * @param message - server success message
  */
-function announceTemporaryPassword(data, message) {
+function announceTemporaryPassword(data: TempPasswordIssue | undefined, message: string): void {
     if (data?.emailDelivered === false) {
         toast.warning("Account saved, but the email could not be sent. Use Reset Password to send a new temporary password.");
         return;
@@ -202,23 +246,123 @@ function announceTemporaryPassword(data, message) {
     toast.success(`${message}${where}`);
 }
 
+/** Outcome of the Revoke/Delete action, for the result screen. */
+export interface RevokeActionResult {
+    intent: "revoke" | "delete";
+    username: string;
+}
+
+/** Return value of {@link useAdminManagement}. */
+export interface UseAdminManagementResult {
+    // List
+    admins: AdminRecord[];
+    listLoading: boolean;
+    listError: Error | null;
+    refetchAdmins: () => Promise<void>;
+
+    // Current user
+    currentUser: AuthUser | null;
+    policy: AccessPolicy;
+
+    // Search
+    searchQuery: string;
+    setSearchQuery: (q: string) => void;
+    debouncedQuery: string;
+    executeSearch: (q: string) => Promise<void>;
+    searchResults: AdminSearchAccount[];
+    searchLoading: boolean;
+    isDebouncing: boolean;
+
+    // Add Admin
+    addModalOpen: boolean;
+    openAddModal: () => void;
+    closeAddModal: () => void;
+    addForm: AddAdminForm;
+    handleAddFormChange: <K extends keyof AddAdminForm>(field: K, value: AddAdminForm[K]) => void;
+    addNeedsEmail: boolean;
+    handleAddFlagToggle: (flagName: AdminFlagName) => void;
+    selectAccount: (account: AdminSearchAccount) => void;
+    submitAddAdmin: () => Promise<boolean>;
+
+    // Edit
+    editModalOpen: boolean;
+    openEditModal: (admin: AdminRecord) => void;
+    closeEditModal: () => void;
+    editForm: EditAdminForm;
+    handleEditFormChange: <K extends keyof EditAdminForm>(field: K, value: EditAdminForm[K]) => void;
+    submitEditAdmin: () => Promise<boolean>;
+
+    // Reset password
+    resetPwModalOpen: boolean;
+    openResetPwModal: (admin: AdminRecord) => void;
+    closeResetPwModal: () => void;
+    confirmResetPassword: () => Promise<boolean>;
+    resetPwForm: ResetPwForm;
+    handleResetPwEmailChange: (value: string) => void;
+    resetNeedsEmail: boolean;
+
+    // Reset signature
+    resetSigModalOpen: boolean;
+    openResetSigModal: (admin: AdminRecord) => void;
+    closeResetSigModal: () => void;
+    confirmResetSignature: () => Promise<boolean>;
+
+    // Revoke / Delete flow
+    revokeModalOpen: boolean;
+    revokeStep: number;
+    openRevokeModal: (admin: AdminRecord) => void;
+    closeRevokeModal: () => void;
+    advanceRevokeStep: (step: number) => void;
+
+    revokeBackupDownloading: boolean;
+    revokeBackupDownloaded: boolean;
+    revokeBackupError: ApiErrorView | null;
+    revokeBackupTokenExpiresAt: number | null;
+    handleDownloadRevokeBackup: () => Promise<void>;
+
+    revokeIntent: "revoke" | "delete" | null;
+    revokeActionLoading: boolean;
+    revokeActionError: ExtractedApiError | null;
+    revokeActionResult: RevokeActionResult | null;
+    confirmRevokeAccess: () => Promise<boolean>;
+    confirmDeletePermanently: () => Promise<boolean>;
+
+    // Permissions (SUPER_ADMIN only)
+    permissionsModalOpen: boolean;
+    openPermissionsModal: (admin: AdminRecord) => void;
+    closePermissionsModal: () => void;
+    permissionsForm: AdminFlagsForm;
+    handlePermissionToggle: (flagName: AdminFlagName) => void;
+    submitPermissions: () => Promise<boolean>;
+
+    // Shared
+    targetAdmin: AdminRecord | null;
+    actionLoading: boolean;
+    VALID_ROLES: readonly Role[];
+
+    // API error
+    apiError: ExtractedApiError | null;
+    setApiError: (e: ExtractedApiError | null) => void;
+}
+
 /**
  * Core hook for the Admin Management feature.
  *
- * @returns {object} All state and handlers consumed by AdminManagement.view.jsx
+ * @returns All state and handlers consumed by AdminManagement.view.tsx
  */
-export const useAdminManagement = () => {
+export const useAdminManagement = (): UseAdminManagementResult => {
     // ── Server data ───────────────────────────────────────────────────────────
-    const { data: admins, loading: listLoading, error: listError, refetch: refetchAdmins } = useRequest(CACHE_KEY, () => adminManagementApi.list().then((r) => r.data?.data ?? []), { staleTime: 30_000 });
+    const { data: admins, loading: listLoading, error: listError, refetch: refetchAdmins } = useRequest<AdminRecord[]>(CACHE_KEY, () => adminManagementApi.list().then((r) => r.data?.data ?? []), { staleTime: 30_000 });
 
     // ── Current user (SUPER_ADMIN gates) ─────────────────────────────────────
-    const [currentUser, setCurrentUser] = useState(null);
+    const [currentUser, setCurrentUser] = useState<AuthUser | null>(null);
     const policy = useMemo(() => accessPolicy(currentUser), [currentUser]);
-    const [apiError, setApiError] = useState(null);
+    const [apiError, setApiError] = useState<ExtractedApiError | null>(null);
     useEffect(() => {
         let cancelled = false;
         AuthMiddleware.isAuth().then((u) => {
-            if (!cancelled) setCurrentUser(u ?? null);
+            // isAuth() resolves `false` when unauthenticated; normalise to null (both falsy to every consumer).
+            if (!cancelled) setCurrentUser(u || null);
         });
         return () => {
             cancelled = true;
@@ -227,7 +371,7 @@ export const useAdminManagement = () => {
 
     // ── Search state (Add Admin modal) ────────────────────────────────────────
     const [searchQuery, setSearchQuery] = useState("");
-    const [searchResults, setSearchResults] = useState([]);
+    const [searchResults, setSearchResults] = useState<AdminSearchAccount[]>([]);
     const [searchLoading, setSearchLoading] = useState(false);
 
     const { value: debouncedQuery, isPending: isDebouncing } = useDebounce(searchQuery, 600);
@@ -242,9 +386,8 @@ export const useAdminManagement = () => {
      * nothing on screen tells the operator the list no longer matches the box —
      * and picking the top row here grants ADMIN / SUPER_ADMIN rights to that account.
      *
-     * @type {React.MutableRefObject<object|null>}
      */
-    const searchFetchRef = useRef(null);
+    const searchFetchRef = useRef<object | null>(null);
 
     /**
      * Execute an account search against the /search endpoint.
@@ -253,7 +396,7 @@ export const useAdminManagement = () => {
      * @param {string} q - Search term (username, first name, last name)
      * @returns {Promise<void>}
      */
-    const executeSearch = useCallback(async (q) => {
+    const executeSearch = useCallback(async (q: string) => {
         const term = typeof q === "string" ? q.trim() : "";
         if (!term) {
             searchFetchRef.current = null; // cancel any in-flight response
@@ -294,13 +437,13 @@ export const useAdminManagement = () => {
     const [permissionsModalOpen, setPermissionsModalOpen] = useState(false);
 
     /** The admin record currently targeted by an edit / reset / delete action. */
-    const [targetAdmin, setTargetAdmin] = useState(null);
+    const [targetAdmin, setTargetAdmin] = useState<AdminRecord | null>(null);
 
     // ── Form state ────────────────────────────────────────────────────────────
-    const [addForm, setAddForm] = useState(EMPTY_ADD_FORM);
-    const [editForm, setEditForm] = useState(EMPTY_EDIT_FORM);
-    const [permissionsForm, setPermissionsForm] = useState(EMPTY_PERMISSIONS_FORM);
-    const [resetPwForm, setResetPwForm] = useState(EMPTY_RESET_PW_FORM);
+    const [addForm, setAddForm] = useState<AddAdminForm>(EMPTY_ADD_FORM);
+    const [editForm, setEditForm] = useState<EditAdminForm>(EMPTY_EDIT_FORM);
+    const [permissionsForm, setPermissionsForm] = useState<AdminFlagsForm>(EMPTY_PERMISSIONS_FORM);
+    const [resetPwForm, setResetPwForm] = useState<ResetPwForm>(EMPTY_RESET_PW_FORM);
 
     // ── Per-operation loading ─────────────────────────────────────────────────
     const [actionLoading, setActionLoading] = useState(false);
@@ -334,7 +477,7 @@ export const useAdminManagement = () => {
      * @param {string} field - Form field name
      * @param {*} value - New field value
      */
-    const handleAddFormChange = useCallback((field, value) => {
+    const handleAddFormChange = useCallback(<K extends keyof AddAdminForm>(field: K, value: AddAdminForm[K]) => {
         setAddForm((prev) => ({ ...prev, [field]: value }));
     }, []);
 
@@ -343,7 +486,7 @@ export const useAdminManagement = () => {
      *
      * @param {{ username: string, firstName: string, lastName: string }} account
      */
-    const selectAccount = useCallback((account) => {
+    const selectAccount = useCallback((account: AdminSearchAccount) => {
         setAddForm((prev) => ({ ...prev, selectedAccount: account, overrideEmail: "", overrideRequired: false }));
         setSearchQuery(`${account.firstName ?? ""} ${account.lastName ?? ""}`.trim());
         setSearchResults([]);
@@ -355,7 +498,7 @@ export const useAdminManagement = () => {
      *
      * @param {string} flagName - e.g. 'canReceiveSrvCrit'
      */
-    const handleAddFlagToggle = useCallback((flagName) => {
+    const handleAddFlagToggle = useCallback((flagName: AdminFlagName) => {
         setAddForm((prev) => ({
             ...prev,
             flags: {
@@ -419,7 +562,7 @@ export const useAdminManagement = () => {
      *
      * @param {{ username: string, role: string }} admin
      */
-    const openEditModal = useCallback((admin) => {
+    const openEditModal = useCallback((admin: AdminRecord) => {
         setApiError(null);
         setTargetAdmin(admin);
         setEditForm({ role: admin.role });
@@ -442,7 +585,7 @@ export const useAdminManagement = () => {
      * @param {string} field - Form field name
      * @param {*} value - New field value
      */
-    const handleEditFormChange = useCallback((field, value) => {
+    const handleEditFormChange = useCallback(<K extends keyof EditAdminForm>(field: K, value: EditAdminForm[K]) => {
         setEditForm((prev) => ({ ...prev, [field]: value }));
     }, []);
 
@@ -457,6 +600,7 @@ export const useAdminManagement = () => {
             return false;
         }
 
+        if (!targetAdmin) return false; // unreachable: Edit modal only opens with a target
         setActionLoading(true);
         try {
             const res = await adminManagementApi.update(targetAdmin.username, {
@@ -482,7 +626,7 @@ export const useAdminManagement = () => {
      *
      * @param {{ username: string }} admin
      */
-    const openResetPwModal = useCallback((admin) => {
+    const openResetPwModal = useCallback((admin: AdminRecord) => {
         setApiError(null);
         setTargetAdmin(admin);
         setResetPwForm(EMPTY_RESET_PW_FORM);
@@ -504,7 +648,7 @@ export const useAdminManagement = () => {
      *
      * @param {string} value
      */
-    const handleResetPwEmailChange = useCallback((value) => {
+    const handleResetPwEmailChange = useCallback((value: string) => {
         setResetPwForm((prev) => ({ ...prev, overrideEmail: value }));
     }, []);
 
@@ -544,7 +688,7 @@ export const useAdminManagement = () => {
      *
      * @param {{ username: string }} admin
      */
-    const openResetSigModal = useCallback((admin) => {
+    const openResetSigModal = useCallback((admin: AdminRecord) => {
         setApiError(null);
         setTargetAdmin(admin);
         setResetSigModalOpen(true);
@@ -593,22 +737,22 @@ export const useAdminManagement = () => {
 
     const [revokeBackupDownloading, setRevokeBackupDownloading] = useState(false);
     const [revokeBackupDownloaded, setRevokeBackupDownloaded] = useState(false);
-    const [revokeBackupError, setRevokeBackupError] = useState(null);
-    const [revokeBackupToken, setRevokeBackupToken] = useState(null);
-    const [revokeBackupTokenExpiresAt, setRevokeBackupTokenExpiresAt] = useState(null);
+    const [revokeBackupError, setRevokeBackupError] = useState<ApiErrorView | null>(null);
+    const [revokeBackupToken, setRevokeBackupToken] = useState<string | null>(null);
+    const [revokeBackupTokenExpiresAt, setRevokeBackupTokenExpiresAt] = useState<number | null>(null);
 
     /** Which action is currently in flight / just completed — 'revoke' | 'delete' | null. */
-    const [revokeIntent, setRevokeIntent] = useState(null);
+    const [revokeIntent, setRevokeIntent] = useState<"revoke" | "delete" | null>(null);
     const [revokeActionLoading, setRevokeActionLoading] = useState(false);
-    const [revokeActionError, setRevokeActionError] = useState(null);
-    const [revokeActionResult, setRevokeActionResult] = useState(null);
+    const [revokeActionError, setRevokeActionError] = useState<ExtractedApiError | null>(null);
+    const [revokeActionResult, setRevokeActionResult] = useState<RevokeActionResult | null>(null);
 
     /**
      * Open the Revoke/Delete modal for the given admin.
      *
      * @param {{ username: string }} admin
      */
-    const openRevokeModal = useCallback((admin) => {
+    const openRevokeModal = useCallback((admin: AdminRecord) => {
         setApiError(null);
         setTargetAdmin(admin);
         setRevokeStep(1);
@@ -635,7 +779,7 @@ export const useAdminManagement = () => {
     }, [revokeActionLoading]);
 
     /** Advance/rewind the Revoke/Delete stepper to an explicit step number. */
-    const advanceRevokeStep = useCallback((step) => setRevokeStep(step), []);
+    const advanceRevokeStep = useCallback((step: number) => setRevokeStep(step), []);
 
     /**
      * Download the Access Control revoke backup archive (ENTITY-kind, scoped
@@ -650,10 +794,10 @@ export const useAdminManagement = () => {
         setRevokeBackupError(null);
         try {
             const res = await adminManagementApi.revokeBackup(targetAdmin.username);
-            const token = res.headers["x-backup-token"];
+            const token = res.headers["x-backup-token"] as string | undefined;
             if (!token) throw new Error("Backup token missing from the server response.");
-            const expiresAtHeader = res.headers["x-backup-token-expires-at"];
-            const filename = parseRevokeBackupFilename(res.headers["content-disposition"], `revoke-backup_${targetAdmin.username}_${Date.now()}.zip`);
+            const expiresAtHeader = res.headers["x-backup-token-expires-at"] as string | undefined;
+            const filename = parseRevokeBackupFilename(res.headers["content-disposition"] as string | undefined, `revoke-backup_${targetAdmin.username}_${Date.now()}.zip`);
 
             downloadRevokeBackupBlob(res.data, filename);
 
@@ -734,7 +878,7 @@ export const useAdminManagement = () => {
      *
      * @param {object} admin - enrichedAdmin row from the list endpoint
      */
-    const openPermissionsModal = useCallback((admin) => {
+    const openPermissionsModal = useCallback((admin: AdminRecord) => {
         setApiError(null);
         setTargetAdmin(admin);
         setPermissionsForm({
@@ -763,7 +907,7 @@ export const useAdminManagement = () => {
      *
      * @param {string} flagName - e.g. 'canReceiveSrvCrit'
      */
-    const handlePermissionToggle = useCallback((flagName) => {
+    const handlePermissionToggle = useCallback((flagName: AdminFlagName) => {
         setPermissionsForm((prev) => ({
             ...prev,
             [flagName]: prev[flagName] === "Y" ? "N" : "Y",

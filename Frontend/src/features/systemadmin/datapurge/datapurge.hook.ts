@@ -1,9 +1,8 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Hook for the Data Purge & Restore feature (SUPER_ADMIN only).
  * Owns all state, data fetching, the 5-step purge stepper, and the restore
  * dropzone → dry-run preview → confirm flow.
- * DataPurge.view.jsx imports this hook — never datapurge.api.js directly.
+ * DataPurge.view.tsx imports this hook — never datapurge.api.ts directly.
  *
  * State managed here:
  *   - Scope catalogue (GET /scopes) — deliberately re-fetched fresh, never
@@ -46,7 +45,10 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { extractApiError, toast } from "@/components/ui/toast.utils";
+import type { ApiErrorView } from "@/components/feedback/ApiErrorAlert";
+import type { ExtractedApiError } from "@/components/ui/toast.utils";
 import { dataPurgeApi } from "@/features/systemadmin/datapurge/datapurge.api";
+import type { BackupArchive, PurgeExecuteReport, PurgePreview, PurgeRestoreReport, PurgeScopeCatalogue, PurgeSelection, RestorePreview } from "@/features/systemadmin/datapurge/datapurge.api";
 
 // ─── Local pure helpers (no state, no side effects) ───────────────────────────
 
@@ -60,15 +62,14 @@ const MAX_RESTORE_FILE_SIZE = 100 * 1024 * 1024;
 
 /**
  * Formats a byte count into a human-readable string (e.g. "2.1 MB").
- * @param {number} bytes
- * @returns {string}
+ * @param bytes
  */
-function formatFileSize(bytes) {
+function formatFileSize(bytes: number): string {
     if (!bytes) return "0 Bytes";
     const k = 1024;
     const sizes = ["Bytes", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i]}`;
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(2))} ${sizes[i] ?? ""}`;
 }
 
 /**
@@ -76,7 +77,7 @@ function formatFileSize(bytes) {
  * @param {Blob} blob
  * @param {string} filename
  */
-function downloadBlob(blob, filename) {
+function downloadBlob(blob: Blob, filename: string): void {
     const url = URL.createObjectURL(blob);
     const a = document.createElement("a");
     a.href = url;
@@ -96,7 +97,7 @@ function downloadBlob(blob, filename) {
  * @param {string} fallback
  * @returns {string}
  */
-function parseFilenameFromContentDisposition(headerValue, fallback) {
+function parseFilenameFromContentDisposition(headerValue: string | undefined, fallback: string): string {
     if (!headerValue) return fallback;
     const match = /filename="?([^";]+)"?/i.exec(headerValue);
     return match?.[1] ?? fallback;
@@ -106,17 +107,16 @@ function parseFilenameFromContentDisposition(headerValue, fallback) {
  * Decodes a backend `AppError` delivered as a binary Blob body. `/backup`
  * uses `responseType: "blob"`, so a JSON error (400/401/403/…) arrives as
  * raw bytes — `err.response.data.message` is undefined until decoded.
- * @param {import('axios').AxiosError} err
- * @returns {Promise<string|null>}
+ * @param err - caught AxiosError (typed unknown at the catch site)
  */
-async function extractBlobErrorMessage(err) {
-    const data = err.response?.data;
+async function extractBlobErrorMessage(err: unknown): Promise<string | null> {
+    const data = (err as { response?: { data?: unknown } } | null)?.response?.data;
     if (!data) return null;
-    if (typeof data.message === "string") return data.message;
+    if (typeof (data as { message?: unknown }).message === "string") return (data as { message: string }).message;
     try {
         const text = data instanceof Blob ? await data.text() : null;
         if (!text) return null;
-        return JSON.parse(text)?.message ?? null;
+        return (JSON.parse(text) as { message?: string } | null)?.message ?? null;
     } catch {
         return null;
     }
@@ -131,7 +131,7 @@ async function extractBlobErrorMessage(err) {
  * @param {number} totalRows
  * @returns {string}
  */
-function buildRestoreConfirmPhrase(groups, totalRows) {
+function buildRestoreConfirmPhrase(groups: string[], totalRows: number): string {
     const groupList = [...new Set(groups)].sort().join(", ");
     return `RESTORE ${groupList} ${totalRows} ROWS`;
 }
@@ -141,11 +141,10 @@ function buildRestoreConfirmPhrase(groups, totalRows) {
  * which lists every registered table under its group — the same registry the
  * server builds the restore phrase from. Falls back to the table name's
  * leading segment (`"T_ADMINS_DEV"` → `"T_"`) when the catalogue is absent.
- * @param {string} table
- * @param {{ groups?: Array<{ group: string, tables: Array<{ table: string }> }> }|null} catalogue
- * @returns {string}
+ * @param table
+ * @param catalogue
  */
-function groupKeyFromTable(table, catalogue) {
+function groupKeyFromTable(table: string, catalogue: PurgeScopeCatalogue | null): string {
     const owner = (catalogue?.groups ?? []).find((g) => (g.tables ?? []).some((t) => t.table === table));
     return owner?.group ?? `${table.split("_")[0]}_`;
 }
@@ -153,28 +152,136 @@ function groupKeyFromTable(table, catalogue) {
 /** The admin-account table: purging it destroys every admin login (lockout acknowledgement). */
 const ADMIN_ACCOUNT_TABLE = "T_ADMINS_DEV";
 
-const EMPTY_PURGE_SELECTION = Object.freeze({ groups: [], tables: [] });
+const EMPTY_PURGE_SELECTION: PurgeSelection = Object.freeze({ groups: [], tables: [] });
+
+/** Return value of {@link useDataPurge}. */
+export interface UseDataPurgeResult {
+    // Tab
+    activeTab: string;
+    handleTabChange: (tabId: string) => void;
+
+    // Scope catalogue
+    scopeCatalogue: PurgeScopeCatalogue | null;
+    scopesLoading: boolean;
+    scopesError: ExtractedApiError | null;
+    refetchScopes: () => Promise<void>;
+
+    // Selection
+    selectedGroups: string[];
+    toggleGroup: (group: string) => void;
+    clearSelection: () => void;
+    autoIncludedGroupsPreview: string[];
+
+    // Purge stepper modal
+    purgeModalOpen: boolean;
+    purgeStep: number;
+    openPurgeModal: () => void;
+    closePurgeModal: () => void;
+    advancePurgeStep: (step: number) => void;
+    handleAuthorise: () => Promise<boolean>;
+    authorising: boolean;
+    authoriseError: ApiErrorView | null;
+    setAuthoriseError: (e: ApiErrorView | null) => void;
+
+    previewLoading: boolean;
+    previewData: PurgePreview | null;
+    previewError: ExtractedApiError | null;
+
+    backupDownloading: boolean;
+    backupDownloaded: boolean;
+    backupError: ApiErrorView | null;
+    backupTokenExpiresAt: number | null;
+    purgeConfirmPhrase: string | null;
+    handleDownloadBackup: () => Promise<void>;
+
+    adminPassword: string;
+    setAdminPassword: (v: string) => void;
+
+    confirmPhraseTyped: string;
+    setConfirmPhraseTyped: (v: string) => void;
+    confirmShaking: boolean;
+    setConfirmShaking: (v: boolean) => void;
+    acknowledgeLockout: boolean;
+    setAcknowledgeLockout: (v: boolean) => void;
+    requiresLockoutAck: boolean;
+    confirmPhraseMatches: boolean;
+
+    executing: boolean;
+    executeResult: PurgeExecuteReport | null;
+    executeError: ExtractedApiError | null;
+    canExecutePurge: boolean;
+    handleExecutePurge: () => Promise<void>;
+
+    // Restore panel
+    restoreFile: File | null;
+    restoreFileError: string | null;
+    restoreShaking: boolean;
+    setRestoreShaking: (v: boolean) => void;
+    handleRestoreFile: (file: File | null | undefined) => void;
+    handleRemoveRestoreFile: () => void;
+    formatFileSize: (bytes: number) => string;
+    maxRestoreFileSize: number;
+
+    restorePreviewLoading: boolean;
+    restorePreviewData: RestorePreview | null;
+    restorePreviewError: ExtractedApiError | null;
+    handleRestorePreview: () => Promise<void>;
+
+    restoreAdminPassword: string;
+    setRestoreAdminPassword: (v: string) => void;
+    restoreConfirmPhraseTyped: string;
+    setRestoreConfirmPhraseTyped: (v: string) => void;
+    restoreConfirmShaking: boolean;
+    setRestoreConfirmShaking: (v: boolean) => void;
+    restoreExpectedPhrase: string | null;
+    restoreConfirmMatches: boolean;
+
+    restoreExecuting: boolean;
+    restoreResult: PurgeRestoreReport | null;
+    restoreError: ExtractedApiError | null;
+    canExecuteRestore: boolean;
+    handleRestoreExecute: () => Promise<void>;
+    resetRestore: () => void;
+
+    // Backup tab
+    backupList: BackupArchive[] | null;
+    backupListLoading: boolean;
+    backupListError: ExtractedApiError | null;
+    backupTotalSizeBytes: number;
+    refetchBackups: () => Promise<void>;
+    manualBackupRunning: boolean;
+    handleRunManualBackup: () => Promise<void>;
+    handleDownloadArchive: (archiveId: string) => Promise<void>;
+    verifyingArchiveId: string | null;
+    handleVerifyArchive: (archiveId: string) => Promise<void>;
+    deleteConfirmId: string | null;
+    setDeleteConfirmId: (id: string | null) => void;
+
+    // Vote handlers
+    handleRequestDelete: (archiveId: string) => Promise<void>;
+    handleVoteDelete: (archiveId: string) => Promise<void>;
+    handleCancelDeleteRequest: (archiveId: string) => Promise<void>;
+}
 
 /**
  * Business logic, state, and data for the Data Purge & Restore feature.
  *
- * @returns {object} See individual property JSDoc inline below for shape;
- *   the hook exposes: scope catalogue + selection, the 5-step purge
- *   stepper, and the restore panel state/handlers.
+ * @returns Scope catalogue + selection, the 5-step purge stepper, the restore
+ *   panel and backup-tab state/handlers.
  */
-export const useDataPurge = () => {
+export const useDataPurge = (): UseDataPurgeResult => {
     // ── Tab ───────────────────────────────────────────────────────────────────
-    const [activeTab, setActiveTab] = useState("purge");
-    const handleTabChange = useCallback((tabId) => setActiveTab(tabId), []);
+    const [activeTab, setActiveTab] = useState<string>("purge");
+    const handleTabChange = useCallback((tabId: string) => setActiveTab(tabId), []);
 
     // ── Scope catalogue (GET /scopes) — manual fetch, never cached. Guarded
     // against React Strict Mode's double-mount effect via initFiredRef
     // (CLAUDE.md §7.1 — useRequest is not used here on purpose: a
     // destructive-purge decision must always see current data, and
     // useRequest's cache TTL would risk showing stale row counts). ─────────
-    const [scopeCatalogue, setScopeCatalogue] = useState(null);
+    const [scopeCatalogue, setScopeCatalogue] = useState<PurgeScopeCatalogue | null>(null);
     const [scopesLoading, setScopesLoading] = useState(true);
-    const [scopesError, setScopesError] = useState(null);
+    const [scopesError, setScopesError] = useState<ExtractedApiError | null>(null);
     const scopesFiredRef = useRef(false);
 
     /** Fetch (or re-fetch) the group catalogue with live row counts. */
@@ -210,10 +317,10 @@ export const useDataPurge = () => {
     }, [refetchScopes]);
 
     // ── Group selection (Purge tab) ──────────────────────────────────────────
-    const [selectedGroups, setSelectedGroups] = useState([]);
+    const [selectedGroups, setSelectedGroups] = useState<string[]>([]);
 
     /** Toggle a group key in/out of the selection. */
-    const toggleGroup = useCallback((group) => {
+    const toggleGroup = useCallback((group: string) => {
         setSelectedGroups((prev) => (prev.includes(group) ? prev.filter((g) => g !== group) : [...prev, group]));
     }, []);
 
@@ -228,7 +335,7 @@ export const useDataPurge = () => {
     // anything is downloaded or deleted.
     const autoIncludedGroupsPreview = (() => {
         if (!scopeCatalogue) return [];
-        const included = new Set();
+        const included = new Set<string>();
         for (const g of scopeCatalogue.groups) {
             if (!selectedGroups.includes(g.group)) continue;
             for (const dep of g.autoIncludes ?? []) {
@@ -246,28 +353,28 @@ export const useDataPurge = () => {
      * each other even if the operator edits the card selection behind the
      * modal (they cannot, since the modal is a portal overlay, but freezing
      * here is cheap insurance). */
-    const [purgeSelection, setPurgeSelection] = useState(EMPTY_PURGE_SELECTION);
+    const [purgeSelection, setPurgeSelection] = useState<PurgeSelection>(EMPTY_PURGE_SELECTION);
 
     // Step 1 — Scope Review
     const [previewLoading, setPreviewLoading] = useState(false);
-    const [previewData, setPreviewData] = useState(null);
-    const [previewError, setPreviewError] = useState(null);
+    const [previewData, setPreviewData] = useState<PurgePreview | null>(null);
+    const [previewError, setPreviewError] = useState<ExtractedApiError | null>(null);
 
     // Step 2 — Backup
     const [backupDownloading, setBackupDownloading] = useState(false);
     const [backupDownloaded, setBackupDownloaded] = useState(false);
-    const [backupError, setBackupError] = useState(null);
-    const [backupToken, setBackupToken] = useState(null);
-    const [backupTokenExpiresAt, setBackupTokenExpiresAt] = useState(null);
+    const [backupError, setBackupError] = useState<ApiErrorView | null>(null);
+    const [backupToken, setBackupToken] = useState<string | null>(null);
+    const [backupTokenExpiresAt, setBackupTokenExpiresAt] = useState<number | null>(null);
     /** Server-issued confirm phrase from the backup response — see file
      * header note on why this (not `previewData.confirmPhrase`) is the
      * authoritative value gating Step 4. */
-    const [purgeConfirmPhrase, setPurgeConfirmPhrase] = useState(null);
+    const [purgeConfirmPhrase, setPurgeConfirmPhrase] = useState<string | null>(null);
 
     // Step 3 — Authorise
     const [adminPassword, setAdminPassword] = useState("");
     const [authorising, setAuthorising] = useState(false);
-    const [authoriseError, setAuthoriseError] = useState(null);
+    const [authoriseError, setAuthoriseError] = useState<ApiErrorView | null>(null);
 
     // Step 4 — Final Confirm
     const [confirmPhraseTyped, setConfirmPhraseTyped] = useState("");
@@ -276,15 +383,15 @@ export const useDataPurge = () => {
 
     // Step 5 — Processing
     const [executing, setExecuting] = useState(false);
-    const [executeResult, setExecuteResult] = useState(null);
-    const [executeError, setExecuteError] = useState(null);
+    const [executeResult, setExecuteResult] = useState<PurgeExecuteReport | null>(null);
+    const [executeError, setExecuteError] = useState<ExtractedApiError | null>(null);
 
     /** True when the resolved scope includes the admin-account table. */
     const requiresLockoutAck = (previewData?.tables ?? []).some((t) => t.table === ADMIN_ACCOUNT_TABLE);
     const confirmPhraseMatches = purgeConfirmPhrase !== null && confirmPhraseTyped.trim() === purgeConfirmPhrase;
     const canExecutePurge = backupDownloaded && !!adminPassword.trim() && confirmPhraseMatches && (!requiresLockoutAck || acknowledgeLockout) && !executing;
 
-    const fetchPreview = useCallback(async (selection) => {
+    const fetchPreview = useCallback(async (selection: PurgeSelection) => {
         setPreviewLoading(true);
         setPreviewError(null);
         try {
@@ -340,7 +447,7 @@ export const useDataPurge = () => {
     }, [executing]);
 
     /** Advance/rewind the purge stepper to an explicit step number. */
-    const advancePurgeStep = useCallback((step) => setPurgeStep(step), []);
+    const advancePurgeStep = useCallback((step: number) => setPurgeStep(step), []);
 
     /**
      * Step 3 → 4 gate. Verifies the typed admin password server-side BEFORE
@@ -358,7 +465,8 @@ export const useDataPurge = () => {
             setPurgeStep(4);
             return true;
         } catch (err) {
-            setAuthoriseError(err);
+            // Raw thrown value (has `.message`); not run through extractApiError — kept as-is.
+            setAuthoriseError(err as Error);
             return false;
         } finally {
             setAuthorising(false);
@@ -370,11 +478,11 @@ export const useDataPurge = () => {
         setBackupError(null);
         try {
             const res = await dataPurgeApi.backup(purgeSelection);
-            const token = res.headers["x-backup-token"];
+            const token = res.headers["x-backup-token"] as string | undefined;
             if (!token) throw new Error("Backup token missing from the server response.");
-            const expiresAtHeader = res.headers["x-backup-token-expires-at"];
-            const confirmPhraseHeader = res.headers["x-confirm-phrase"];
-            const filename = parseFilenameFromContentDisposition(res.headers["content-disposition"], `app-backup_${Date.now()}.zip`);
+            const expiresAtHeader = res.headers["x-backup-token-expires-at"] as string | undefined;
+            const confirmPhraseHeader = res.headers["x-confirm-phrase"] as string | undefined;
+            const filename = parseFilenameFromContentDisposition(res.headers["content-disposition"] as string | undefined, `app-backup_${Date.now()}.zip`);
 
             downloadBlob(res.data, filename);
 
@@ -404,7 +512,8 @@ export const useDataPurge = () => {
         try {
             const res = await dataPurgeApi.execute({
                 scope: purgeSelection,
-                backupToken,
+                // Non-null here: confirmPhraseMatches needs purgeConfirmPhrase, which is set together with the token.
+                backupToken: backupToken as string,
                 adminPassword,
                 confirmPhrase: confirmPhraseTyped.trim(),
                 ...(requiresLockoutAck ? { acknowledgeLockout: true } : {}),
@@ -420,24 +529,24 @@ export const useDataPurge = () => {
     }, [confirmPhraseMatches, adminPassword, requiresLockoutAck, acknowledgeLockout, purgeSelection, backupToken, confirmPhraseTyped]);
 
     // ── Restore panel ────────────────────────────────────────────────────────
-    const [restoreFile, setRestoreFile] = useState(null);
-    const [restoreFileError, setRestoreFileError] = useState(null);
+    const [restoreFile, setRestoreFile] = useState<File | null>(null);
+    const [restoreFileError, setRestoreFileError] = useState<string | null>(null);
     const [restoreShaking, setRestoreShaking] = useState(false);
 
     const [restorePreviewLoading, setRestorePreviewLoading] = useState(false);
-    const [restorePreviewData, setRestorePreviewData] = useState(null);
-    const [restorePreviewError, setRestorePreviewError] = useState(null);
+    const [restorePreviewData, setRestorePreviewData] = useState<RestorePreview | null>(null);
+    const [restorePreviewError, setRestorePreviewError] = useState<ExtractedApiError | null>(null);
 
     const [restoreAdminPassword, setRestoreAdminPassword] = useState("");
     const [restoreConfirmPhraseTyped, setRestoreConfirmPhraseTyped] = useState("");
     const [restoreConfirmShaking, setRestoreConfirmShaking] = useState(false);
 
     const [restoreExecuting, setRestoreExecuting] = useState(false);
-    const [restoreResult, setRestoreResult] = useState(null);
-    const [restoreError, setRestoreError] = useState(null);
+    const [restoreResult, setRestoreResult] = useState<PurgeRestoreReport | null>(null);
+    const [restoreError, setRestoreError] = useState<ExtractedApiError | null>(null);
 
     /** Accepts a dropped/selected `.zip` file, validating type + size (UX pre-check only). */
-    const handleRestoreFile = useCallback((file) => {
+    const handleRestoreFile = useCallback((file: File | null | undefined) => {
         if (!file) return;
         const isZip = file.name?.toLowerCase().endsWith(".zip") || file.type === "application/zip" || file.type === "application/x-zip-compressed";
         if (!isZip) {
@@ -503,7 +612,7 @@ export const useDataPurge = () => {
         setRestoreExecuting(true);
         setRestoreError(null);
         try {
-            const res = await dataPurgeApi.restore(restoreFile, restoreAdminPassword, restoreConfirmPhraseTyped.trim());
+            const res = await dataPurgeApi.restore(restoreFile as File, restoreAdminPassword, restoreConfirmPhraseTyped.trim());
             setRestoreResult(res.data?.data ?? null);
             toast.success(res.data?.message || "Restore completed successfully.");
         } catch (err) {
@@ -526,14 +635,14 @@ export const useDataPurge = () => {
     }, []);
 
     // ── Backup tab ────────────────────────────────────────────────────────
-    const [backupList, setBackupList] = useState(null);
+    const [backupList, setBackupList] = useState<BackupArchive[] | null>(null);
     const [backupListLoading, setBackupListLoading] = useState(false);
-    const [backupListError, setBackupListError] = useState(null);
+    const [backupListError, setBackupListError] = useState<ExtractedApiError | null>(null);
     const [backupTotalSizeBytes, setBackupTotalSizeBytes] = useState(0);
 
     const [manualBackupRunning, setManualBackupRunning] = useState(false);
-    const [verifyingArchiveId, setVerifyingArchiveId] = useState(null);
-    const [deleteConfirmId, setDeleteConfirmId] = useState(null);
+    const [verifyingArchiveId, setVerifyingArchiveId] = useState<string | null>(null);
+    const [deleteConfirmId, setDeleteConfirmId] = useState<string | null>(null);
 
     /** Fetch (or re-fetch) the backup archive list. */
     const refetchBackups = useCallback(async () => {
@@ -566,10 +675,10 @@ export const useDataPurge = () => {
     }, [refetchBackups]);
 
     /** Download a materialised self-contained FULL zip. */
-    const handleDownloadArchive = useCallback(async (archiveId) => {
+    const handleDownloadArchive = useCallback(async (archiveId: string) => {
         try {
             const res = await dataPurgeApi.downloadBackup(archiveId);
-            const filename = parseFilenameFromContentDisposition(res.headers["content-disposition"], `app-backup_${archiveId}.zip`);
+            const filename = parseFilenameFromContentDisposition(res.headers["content-disposition"] as string | undefined, `app-backup_${archiveId}.zip`);
             downloadBlob(res.data, filename);
             toast.success("Backup archive downloaded. This is a self-contained copy regardless of how it was stored.");
         } catch (err) {
@@ -579,7 +688,7 @@ export const useDataPurge = () => {
     }, []);
 
     /** Verify an archive's signature + chain integrity. */
-    const handleVerifyArchive = useCallback(async (archiveId) => {
+    const handleVerifyArchive = useCallback(async (archiveId: string) => {
         setVerifyingArchiveId(archiveId);
         try {
             await dataPurgeApi.verifyBackup(archiveId);
@@ -695,7 +804,7 @@ export const useDataPurge = () => {
 
         // Vote handlers
         handleRequestDelete: useCallback(
-            async (archiveId) => {
+            async (archiveId: string) => {
                 try {
                     const res = await dataPurgeApi.requestDeleteBackup(archiveId);
                     const data = res.data?.data;
@@ -713,7 +822,7 @@ export const useDataPurge = () => {
         ),
 
         handleVoteDelete: useCallback(
-            async (archiveId) => {
+            async (archiveId: string) => {
                 try {
                     const res = await dataPurgeApi.voteDeleteBackup(archiveId);
                     const data = res.data?.data;
@@ -731,7 +840,7 @@ export const useDataPurge = () => {
         ),
 
         handleCancelDeleteRequest: useCallback(
-            async (archiveId) => {
+            async (archiveId: string) => {
                 try {
                     const res = await dataPurgeApi.cancelDeleteRequest(archiveId);
                     toast.success(res.data?.message || "Delete request cancelled.");

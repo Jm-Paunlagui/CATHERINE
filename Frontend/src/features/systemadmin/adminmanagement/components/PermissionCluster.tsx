@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * PermissionCluster.jsx — Compact inline permission-indicator cluster.
  *
@@ -17,10 +16,18 @@
  */
 
 import { Fragment } from "react";
+import type { AdminFlags } from "@/features/systemadmin/adminmanagement/adminmanagement.api";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
-const DOTS = [
+interface PermissionDot {
+    key: keyof AdminFlags;
+    label: string;
+    abbr: string;
+    domain: string;
+}
+
+const DOTS: PermissionDot[] = [
     { key: "canReceiveSrvCrit", label: "Receive Critical Process Alerts", abbr: "SC", domain: "srv" },
     { key: "canReceiveSrvDeps", label: "Receive Dependency Health Alerts", abbr: "SD", domain: "srv" },
     { key: "canReceiveSrvRed", label: "Receive Error Rate / Latency Alerts", abbr: "SR", domain: "srv" },
@@ -29,15 +36,10 @@ const DOTS = [
 
 const DOMAINS = [...new Set(DOTS.map((d) => d.domain))];
 
-/**
- * @param {{ abbr: string, label: string, granted: boolean, muted: boolean }} props
- */
-function PermDot({ abbr, label, granted, muted }) {
+function PermDot({ abbr, label, granted, muted }: { abbr: string; label: string; granted: boolean; muted: boolean }) {
     const tooltipText = `${label} — ${granted ? "granted" : "denied"}`;
 
-    const dotClass = granted
-        ? "bg-(--accent-icon)/90 dark:bg-(--accent-icon)/80 text-(--on-accent-icon-text) border border-(--accent-icon)/40"
-        : "bg-grey-100 dark:bg-grey-800/60 text-grey-400 dark:text-grey-500 border border-grey-300/60 dark:border-grey-600/40";
+    const dotClass = granted ? "bg-(--accent-icon)/90 dark:bg-(--accent-icon)/80 text-(--on-accent-icon-text) border border-(--accent-icon)/40" : "bg-grey-100 dark:bg-grey-800/60 text-grey-400 dark:text-grey-500 border border-grey-300/60 dark:border-grey-600/40";
 
     return (
         <Tooltip content={tooltipText} placement="top">
@@ -50,12 +52,15 @@ function PermDot({ abbr, label, granted, muted }) {
 
 /**
  * Compact permission-dot cluster for inline table display.
- *
- * @param {{ row: object, onClick?: () => void }} props
- *   row — enrichedAdmin row from the list endpoint; onClick — makes it interactive (SUPER_ADMIN only)
- * @returns {JSX.Element}
  */
-export function PermissionCluster({ row, onClick }) {
+export interface PermissionClusterProps {
+    /** enrichedAdmin row from the list endpoint. */
+    row: AdminFlags;
+    /** Makes the cluster interactive (SUPER_ADMIN only). */
+    onClick?: () => void;
+}
+
+export function PermissionCluster({ row, onClick }: PermissionClusterProps) {
     const isInactive = row.isActive === "N";
     const isInteractive = typeof onClick === "function";
 

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * FidelityNoticePanel.jsx — fidelity-loss disclosures.
  *
@@ -19,13 +18,16 @@ import { ExclamationTriangleIcon, KeyIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_FADE_IN_UP } from "@/assets/styles/pre-set-styles";
 import Alert from "@/components/ui/Alert";
 
-/**
- * @param {object} props
- * @param {string[]} props.notes - Fidelity disclosure strings (may be empty).
- * @param {string[]} [props.tablesGettingNewPks] - Restore-only: tables whose identity PK will be regenerated.
- * @param {string} [props.title] - Alert heading override.
- */
-export function FidelityNoticePanel({ notes = [], tablesGettingNewPks = [], title = "Fidelity notice — read before continuing" }) {
+export interface FidelityNoticePanelProps {
+    /** Fidelity disclosure strings (may be empty). */
+    notes?: string[];
+    /** Restore-only: tables whose identity PK will be regenerated. */
+    tablesGettingNewPks?: string[];
+    /** Alert heading override. */
+    title?: string;
+}
+
+export function FidelityNoticePanel({ notes = [], tablesGettingNewPks = [], title = "Fidelity notice — read before continuing" }: FidelityNoticePanelProps) {
     if (notes.length === 0 && tablesGettingNewPks.length === 0) return null;
 
     return (

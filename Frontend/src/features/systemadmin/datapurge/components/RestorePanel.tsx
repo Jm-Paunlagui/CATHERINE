@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * RestorePanel.jsx — dropzone → dry-run preview report → confirm.
  *
@@ -25,6 +24,7 @@ import { faFileZipper, faRotateLeft } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CloudArrowUpIcon, ExclamationTriangleIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useCallback } from "react";
+import type { ReactNode } from "react";
 import { useDropzone } from "react-dropzone";
 import { ANIMATE_FADE_IN_UP, ANIMATE_SCALE_IN, ANIMATE_SHAKE, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
@@ -35,12 +35,13 @@ import Button from "@/components/ui/Button";
 import Spinner from "@/components/ui/Spinner";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { formatCompactNumber, formatDateTime, formatNumber } from "@/utils/formatters";
+import type { UseDataPurgeResult } from "@/features/systemadmin/datapurge/datapurge.hook";
 import { FidelityNoticePanel } from "@/features/systemadmin/datapurge/components/FidelityNoticePanel";
 import { PurgeReportPanel } from "@/features/systemadmin/datapurge/components/PurgeReportPanel";
 import { TamperedRestoreAlert } from "@/features/systemadmin/datapurge/components/TamperedRestoreAlert";
 
 /** Abbreviated row count with the exact figure on hover (see PurgeScopeSelector). */
-const CompactRows = ({ value, withSuffix = false }) => (
+const CompactRows = ({ value, withSuffix = false }: { value: number; withSuffix?: boolean }) => (
     <Tooltip content={`${formatNumber(value)} row${value === 1 ? "" : "s"}`} placement="top">
         <span className="tabular-nums cursor-default">
             {formatCompactNumber(value)}
@@ -49,13 +50,9 @@ const CompactRows = ({ value, withSuffix = false }) => (
     </Tooltip>
 );
 
-/**
- * @param {object} props
- * @param {object} props.hook - Full `useDataPurge()` hook object.
- */
-export function RestorePanel({ hook }) {
+export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
     const onDrop = useCallback(
-        (accepted) => {
+        (accepted: File[]) => {
             const f = accepted[0];
             if (f) hook.handleRestoreFile(f);
         },
@@ -156,7 +153,7 @@ export function RestorePanel({ hook }) {
                 </div>
             )}
 
-            {hook.restorePreviewError && <ApiErrorAlert error={hook.restorePreviewError} onDismiss={null} />}
+            {hook.restorePreviewError && <ApiErrorAlert error={hook.restorePreviewError} />}
 
             {/* ── Pre-flight report ────────────────────────────────────────── */}
             {hook.restorePreviewData && <RestorePreviewReport hook={hook} />}
@@ -166,8 +163,9 @@ export function RestorePanel({ hook }) {
 
 // ─── Pre-flight report + confirm ───────────────────────────────────────────────
 
-function RestorePreviewReport({ hook }) {
+function RestorePreviewReport({ hook }: { hook: UseDataPurgeResult }) {
     const p = hook.restorePreviewData;
+    if (!p) return null;
 
     return (
         <div className={`space-y-4 ${ANIMATE_SCALE_IN}`}>
@@ -281,10 +279,7 @@ function RestorePreviewReport({ hook }) {
     );
 }
 
-/**
- * @param {{ label: string, value: React.ReactNode }} props
- */
-function MetaTile({ label, value }) {
+function MetaTile({ label, value }: { label: string; value: ReactNode }) {
     return (
         <div className="flex flex-col gap-1 p-3 rounded-lg bg-grey-50 dark:bg-(--bg-surface-3) border border-(--color-card-surface-border)">
             <span className="uppercase tracking-wide text-[10px] text-grey-400">{label}</span>

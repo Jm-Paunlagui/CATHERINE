@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * purgeGroupMeta.js — Friendly display metadata for purge group keys.
  *
@@ -14,17 +13,22 @@
  * registers in the backend's PURGE_GROUP_KEYS.
  */
 
-/** @type {Record<string, { label: string, description: string }>} */
-export const GROUP_META = {
+/** Display metadata for one purge group. */
+export interface GroupMeta {
+    label: string;
+    description: string;
+}
+
+export const GROUP_META: Record<string, GroupMeta> = {
     SERVER_: { label: "Server Alerts", description: "Server alert log and acknowledgement records" },
     T_: { label: "Core & Admin", description: "Accounts, admin accounts, and audit logs" },
 };
 
 /**
- * @param {string} group - A purge group key, e.g. `"T_"`.
- * @returns {string} The friendly display label, or the raw key if unknown.
+ * @param group - A purge group key, e.g. `"T_"`.
+ * @returns The friendly display label, or the raw key if unknown.
  */
-export function groupLabel(group) {
+export function groupLabel(group: string): string {
     return GROUP_META[group]?.label ?? group;
 }
 

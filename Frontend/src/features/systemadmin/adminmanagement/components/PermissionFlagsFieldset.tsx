@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * PermissionFlagsFieldset.jsx — Shared permission-flag toggle section.
  *
@@ -20,8 +19,9 @@
 
 import { ShieldCheckIcon } from "@heroicons/react/24/outline";
 import { Toggle } from "@/components/forms/Toggle";
+import type { AdminFlagName, AdminFlagsForm } from "@/features/systemadmin/adminmanagement/adminmanagement.hook";
 
-const NOTIFICATION_FLAGS = [
+const NOTIFICATION_FLAGS: { key: AdminFlagName; label: string; description: string }[] = [
     { key: "canReceiveSrvCrit", label: "Receive Critical Process Alerts", description: "Pool init failures, DB errors, scheduler crashes, unhandled exceptions." },
     { key: "canReceiveSrvDeps", label: "Receive Dependency Health Alerts", description: "Oracle pool saturation/unhealthy and SMTP delivery failures." },
     { key: "canReceiveSrvRed", label: "Receive Error Rate / Latency Alerts", description: "Sustained high error rate or slow route latency." },
@@ -30,10 +30,17 @@ const NOTIFICATION_FLAGS = [
 
 /**
  * A labelled Toggle row for a single permission flag.
- *
- * @param {{ label: string, description?: string, checked: boolean, onChange: Function, color?: string, disabled?: boolean }} props
  */
-function PermissionToggleRow({ label, description, checked, onChange, color = "orange", disabled = false }) {
+interface PermissionToggleRowProps {
+    label: string;
+    description?: string;
+    checked: boolean;
+    onChange: () => void;
+    color?: "accent" | "orange" | "success" | "purple" | "danger";
+    disabled?: boolean;
+}
+
+function PermissionToggleRow({ label, description, checked, onChange, color = "orange", disabled = false }: PermissionToggleRowProps) {
     return (
         <div className="flex items-start justify-between gap-4">
             <div className="flex-1 min-w-0">
@@ -45,20 +52,17 @@ function PermissionToggleRow({ label, description, checked, onChange, color = "o
     );
 }
 
-/**
- * Shared permission-flag fieldset.
- *
- * @param {{
- *   form: Record<string, 'Y'|'N'>,
- *   onToggle: (flagName: string) => void,
- *   showAuditTrail?: boolean,
- *   updatedAt?: string | null,
- *   updatedBy?: string | null,
- *   disabled?: boolean,
- * }} props
- * @returns {JSX.Element}
- */
-export function PermissionFlagsFieldset({ form, onToggle, showAuditTrail = false, updatedAt = null, updatedBy = null, disabled = false }) {
+export interface PermissionFlagsFieldsetProps {
+    form: AdminFlagsForm;
+    onToggle: (flagName: AdminFlagName) => void;
+    showAuditTrail?: boolean;
+    updatedAt?: string | null;
+    updatedBy?: string | null;
+    disabled?: boolean;
+}
+
+/** Shared permission-flag fieldset. */
+export function PermissionFlagsFieldset({ form, onToggle, showAuditTrail = false, updatedAt = null, updatedBy = null, disabled = false }: PermissionFlagsFieldsetProps) {
     return (
         <div className="space-y-4">
             <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-400/8 dark:bg-blue-400/15 border border-blue-400/25">

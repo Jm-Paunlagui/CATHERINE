@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * IntegrityTablePanel — the shared workhorse rendered by every Integrity Center
  * tab. Driven entirely by the hook's ACTIVE table state:
@@ -10,7 +9,6 @@
  * Tampered-only is the default headline view; "Show all rows" switches to the
  * browse mode (offset page with a per-row verdict).
  *
- * @param {{ hook: object }} props
  */
 
 import { faRotateRight } from "@fortawesome/free-solid-svg-icons";
@@ -22,24 +20,27 @@ import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import Pagination from "@/components/ui/Pagination";
 import { Table } from "@/components/ui/Table";
+import type { TableColumn } from "@/components/ui/Table";
+import type { IntegrityRow } from "@/features/systemadmin/integrity/integrity.api";
+import type { UseIntegrityResult } from "@/features/systemadmin/integrity/integrity.hook";
 import { formatDateTime } from "@/utils/formatters";
 import ScopeFilters from "@/features/systemadmin/integrity/components/ScopeFilters";
 import IntegrityBadge from "@/features/systemadmin/integrity/components/shared/IntegrityBadge";
 
-const INTEGRITY_COLUMN = {
+const INTEGRITY_COLUMN: TableColumn<IntegrityRow> = {
     key: "integrity",
     label: "Integrity",
     render: (row) => <IntegrityBadge integrity={row.integrity} />,
 };
 
-export function IntegrityTablePanel({ hook }) {
+export function IntegrityTablePanel({ hook }: { hook: UseIntegrityResult }) {
     const columns = [...hook.columns, INTEGRITY_COLUMN];
     const isTamperMode = hook.mode === "tamper";
 
     // Tamper mode: hook.total IS the scope-wide tampered count. Browse mode:
     // hook.tamperedInScope comes from the backend's cached sweep, so the banner
     // covers the WHOLE scope; page-scoped counting is only the fallback.
-    const tamperedOnPage = (hook.rows ?? []).filter((r) => r.integrity === "TAMPERED").length;
+    const tamperedOnPage = hook.rows.filter((r) => r.integrity === "TAMPERED").length;
     const scopeCount = isTamperMode ? hook.total : hook.tamperedInScope;
     const bannerCount = scopeCount ?? tamperedOnPage;
     const bannerIsScopeWide = scopeCount != null;
@@ -50,7 +51,7 @@ export function IntegrityTablePanel({ hook }) {
 
             {/* ── Controls row: mode toggle · live indicator · re-scan ── */}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <Toggle label="Show all rows" checked={hook.mode === "all"} onChange={(checked) => hook.setMode(checked ? "all" : "tamper")} />
+                <Toggle label="Show all rows" checked={hook.mode === "all"} onChange={(checked: boolean) => hook.setMode(checked ? "all" : "tamper")} />
 
                 {hook.activeIsLive && (
                     <div className="flex items-center gap-2 text-xs">

@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview Backup tab panel — archive list, "Back Up Now", disk usage,
  * and per-archive actions (Download / Verify / Delete).
@@ -14,15 +13,13 @@
  *     the stored archive is incremental.
  *   - Badge variants use only valid names (`green`, `orange`, `red`, `grey`,
  *     `cyan`, `purple`) — an invalid name renders silently grey.
- *
- * @param {object} props
- * @param {object} props.hook - Full `useDataPurge()` hook object.
  */
 
 import { faDownload, faRotateRight, faShieldHalved, faTrashCan } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { CloudArrowUpIcon, ExclamationTriangleIcon, ServerStackIcon } from "@heroicons/react/24/outline";
 import { useEffect, useRef } from "react";
+import type { ReactNode } from "react";
 import { ANIMATE_FADE_IN_UP, FOCUS_RING, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import Alert from "@/components/ui/Alert";
@@ -33,32 +30,30 @@ import Skeleton from "@/components/ui/Skeleton";
 import Spinner from "@/components/ui/Spinner";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { formatCompactNumber, formatDateTime, formatNumber } from "@/utils/formatters";
+import type { UseDataPurgeResult } from "@/features/systemadmin/datapurge/datapurge.hook";
+import type { BackupArchive } from "@/features/systemadmin/datapurge/datapurge.api";
 import { BackupChainBadge } from "@/features/systemadmin/datapurge/components/BackupChainBadge";
 
 /** Formats bytes into a human-readable string. */
-function fmtSize(bytes) {
+function fmtSize(bytes: number | undefined): string {
     if (!bytes) return "0 B";
     const k = 1024;
     const sizes = ["B", "KB", "MB", "GB"];
     const i = Math.floor(Math.log(bytes) / Math.log(k));
-    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i]}`;
+    return `${parseFloat((bytes / Math.pow(k, i)).toFixed(1))} ${sizes[i] ?? ""}`;
 }
 
 /** Trigger label → human-readable. */
-const TRIGGER_LABELS = { SCHEDULED: "Scheduled", MANUAL: "Manual", PURGE: "Pre-purge" };
+const TRIGGER_LABELS: Record<string, string> = { SCHEDULED: "Scheduled", MANUAL: "Manual", PURGE: "Pre-purge" };
 
 /** Abbreviated row count with exact figure on hover. */
-const CompactRows = ({ value }) => (
+const CompactRows = ({ value }: { value: number }) => (
     <Tooltip content={`${formatNumber(value)} row${value === 1 ? "" : "s"}`} placement="top">
         <span className="tabular-nums cursor-default text-black/70 dark:text-white/70">{formatCompactNumber(value)}</span>
     </Tooltip>
 );
 
-/**
- * @param {object} props
- * @param {object} props.hook - Full `useDataPurge()` hook object.
- */
-export function BackupPanel({ hook }) {
+export function BackupPanel({ hook }: { hook: UseDataPurgeResult }) {
     // Fetch backup list on mount (guarded against Strict Mode double-fire).
     // Destructure refetchBackups so the exhaustive-deps lint sees the stable
     // useCallback ref, not the whole hook object.
@@ -112,7 +107,7 @@ export function BackupPanel({ hook }) {
             )}
 
             {/* ── Error ─────────────────────────────────────────────────── */}
-            {hook.backupListError && <ApiErrorAlert error={hook.backupListError} onDismiss={null} />}
+            {hook.backupListError && <ApiErrorAlert error={hook.backupListError} />}
 
             {/* ── Loading skeleton ──────────────────────────────────────── */}
             {/* Archives render as dense multi-column tables — use a table
@@ -148,7 +143,7 @@ export function BackupPanel({ hook }) {
                         <Button
                             variant="danger"
                             onClick={() => {
-                                hook.handleRequestDelete(hook.deleteConfirmId);
+                                if (hook.deleteConfirmId) void hook.handleRequestDelete(hook.deleteConfirmId);
                                 hook.setDeleteConfirmId(null);
                             }}
                         >
@@ -175,20 +170,22 @@ export function BackupPanel({ hook }) {
 
 // ─── Column definitions ───────────────────────────────────────────────────────
 
-const AUTO_COLUMNS = ["takenAt", "trigger", "mode", "tables", "rows", "size", "consistent", "actions"];
-const PURGE_COLUMNS = ["takenAt", "purgedBy", "scope", "tables", "rows", "size", "actions"];
+type ArchiveColumn = "takenAt" | "trigger" | "mode" | "tables" | "rows" | "size" | "consistent" | "actions" | "purgedBy" | "scope";
+
+const AUTO_COLUMNS: ArchiveColumn[] = ["takenAt", "trigger", "mode", "tables", "rows", "size", "consistent", "actions"];
+const PURGE_COLUMNS: ArchiveColumn[] = ["takenAt", "purgedBy", "scope", "tables", "rows", "size", "actions"];
 
 // ─── Shared archive section sub-component ─────────────────────────────────────
 
-/**
- * @param {object} props
- * @param {string} props.title
- * @param {string} props.subtitle
- * @param {Array} props.archives
- * @param {object} props.hook
- * @param {string[]} props.columns
- */
-function ArchiveSection({ title, subtitle, archives, hook, columns }) {
+interface ArchiveSectionProps {
+    title: string;
+    subtitle: string;
+    archives: BackupArchive[];
+    hook: UseDataPurgeResult;
+    columns: ArchiveColumn[];
+}
+
+function ArchiveSection({ title, subtitle, archives, hook, columns }: ArchiveSectionProps) {
     if (archives.length === 0) {
         return (
             <div className="space-y-2">
@@ -198,7 +195,7 @@ function ArchiveSection({ title, subtitle, archives, hook, columns }) {
         );
     }
 
-    const HEADER_MAP = {
+    const HEADER_MAP: Record<ArchiveColumn, string> = {
         takenAt: "Taken At",
         trigger: "Trigger",
         mode: "Mode",
@@ -239,19 +236,19 @@ function ArchiveSection({ title, subtitle, archives, hook, columns }) {
     );
 }
 
-/**
- * @param {object} props
- * @param {object} props.archive
- * @param {object} props.hook
- * @param {string[]} props.columns
- */
-function ArchiveRow({ archive: a, hook, columns }) {
+interface ArchiveRowProps {
+    archive: BackupArchive;
+    hook: UseDataPurgeResult;
+    columns: ArchiveColumn[];
+}
+
+function ArchiveRow({ archive: a, hook, columns }: ArchiveRowProps) {
     const tableCount = a.tables ? Object.keys(a.tables).length : 0;
     const totalRows = a.tables ? Object.values(a.tables).reduce((s, t) => s + (t.rows ?? 0), 0) : 0;
     const vote = a.deleteVote;
     const hasVote = !!vote;
 
-    const CELL = {
+    const CELL: Record<ArchiveColumn, ReactNode> = {
         takenAt: (
             <td key="takenAt" className="p-4 whitespace-nowrap text-black/70 dark:text-white/70">
                 {a.createdAt ? formatDateTime(a.createdAt) : "—"}
@@ -302,7 +299,7 @@ function ArchiveRow({ archive: a, hook, columns }) {
         ),
         scope: (
             <td key="scope" className="p-4 whitespace-nowrap">
-                {a.purgeScope?.groups?.length > 0 ? <span className="text-xs font-mono text-black/70 dark:text-white/70">{a.purgeScope.groups.join(", ")}</span> : <span className="text-xs text-black/50 dark:text-white/50">Full DB</span>}
+                {(a.purgeScope?.groups?.length ?? 0) > 0 ? <span className="text-xs font-mono text-black/70 dark:text-white/70">{a.purgeScope?.groups?.join(", ")}</span> : <span className="text-xs text-black/50 dark:text-white/50">Full DB</span>}
             </td>
         ),
         actions: (
@@ -338,11 +335,8 @@ function ArchiveRow({ archive: a, hook, columns }) {
 
 /**
  * Vote action buttons — shown when a delete request is pending.
- * @param {object} props
- * @param {object} props.archive
- * @param {object} props.hook
  */
-function VoteActions({ archive: a, hook }) {
+function VoteActions({ archive: a, hook }: { archive: BackupArchive; hook: UseDataPurgeResult }) {
     const vote = a.deleteVote;
     if (!vote) return null;
 

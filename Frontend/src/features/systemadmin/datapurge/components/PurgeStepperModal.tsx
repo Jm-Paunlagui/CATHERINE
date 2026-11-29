@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * PurgeStepperModal.jsx — The 5-step purge confirmation flow.
  *
@@ -41,6 +40,8 @@ import Spinner from "@/components/ui/Spinner";
 import Stepper from "@/components/ui/Stepper";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { formatCompactNumber, formatDateTime, formatNumber } from "@/utils/formatters";
+import type { UseDataPurgeResult } from "@/features/systemadmin/datapurge/datapurge.hook";
+import type { PurgePreviewTable } from "@/features/systemadmin/datapurge/datapurge.api";
 import { groupLabel } from "@/features/systemadmin/datapurge/components/shared/purgeGroupMeta";
 import { FidelityNoticePanel } from "@/features/systemadmin/datapurge/components/FidelityNoticePanel";
 import { PurgeReportPanel } from "@/features/systemadmin/datapurge/components/PurgeReportPanel";
@@ -56,24 +57,13 @@ const STEPS = [
 // Re-seeds the demo SUPER_ADMIN (admin / Demo@123) after the admin table is purged.
 const RECOVERY_COMMAND = "cd Backend && bun run db:seed:template";
 
-/**
- * @param {object} props
- * @param {object} props.hook - Full `useDataPurge()` hook object.
- */
-export function PurgeStepperModal({ hook }) {
+export function PurgeStepperModal({ hook }: { hook: UseDataPurgeResult }) {
     if (!hook.purgeModalOpen) return null;
 
     const stepperCurrent = hook.purgeStep - 1; // Stepper is 0-based
 
     return (
-        <Modal
-            open={hook.purgeModalOpen}
-            onClose={hook.closePurgeModal}
-            title="Purge Platform Data"
-            size="xl"
-            variant="danger"
-            footer={<StepFooter hook={hook} />}
-        >
+        <Modal open={hook.purgeModalOpen} onClose={hook.closePurgeModal} title="Purge Platform Data" size="xl" variant="danger" footer={<StepFooter hook={hook} />}>
             <div className="mb-5">
                 <Stepper steps={STEPS} current={stepperCurrent} variant="numbered" orientation="horizontal" />
             </div>
@@ -89,7 +79,7 @@ export function PurgeStepperModal({ hook }) {
 
 // ─── Step 1 — Scope Review ────────────────────────────────────────────────────
 
-function StepScopeReview({ hook }) {
+function StepScopeReview({ hook }: { hook: UseDataPurgeResult }) {
     if (hook.previewLoading) {
         // The real review body is a danger Alert banner followed by grouped
         // table-row lists — mirror that with an alert-height block + text rows,
@@ -103,7 +93,7 @@ function StepScopeReview({ hook }) {
     }
 
     if (hook.previewError) {
-        return <ApiErrorAlert error={hook.previewError} onDismiss={null} />;
+        return <ApiErrorAlert error={hook.previewError} />;
     }
 
     if (!hook.previewData) return null;
@@ -111,10 +101,10 @@ function StepScopeReview({ hook }) {
     const { requestedGroups, autoIncludedGroups, tables, totalRows, confirmPhrase } = hook.previewData;
 
     // Group the resolved table list by their group for display.
-    const byGroup = new Map();
+    const byGroup = new Map<string, PurgePreviewTable[]>();
     for (const t of tables) {
         if (!byGroup.has(t.group)) byGroup.set(t.group, []);
-        byGroup.get(t.group).push(t);
+        byGroup.get(t.group)?.push(t);
     }
 
     return (
@@ -176,7 +166,7 @@ function StepScopeReview({ hook }) {
 
 // ─── Step 2 — Backup ──────────────────────────────────────────────────────────
 
-function StepBackup({ hook }) {
+function StepBackup({ hook }: { hook: UseDataPurgeResult }) {
     return (
         <div className={`space-y-4 ${ANIMATE_SCALE_IN}`}>
             <Alert variant="warning" title="Download required before purge">
@@ -207,7 +197,7 @@ function StepBackup({ hook }) {
 
 // ─── Step 3 — Authorise ───────────────────────────────────────────────────────
 
-function StepAuthorise({ hook }) {
+function StepAuthorise({ hook }: { hook: UseDataPurgeResult }) {
     return (
         <div className={`space-y-4 ${ANIMATE_SCALE_IN}`}>
             <p className="text-sm text-black/60 dark:text-white/60">Enter your admin password to authorise this purge. This is verified server-side and is never stored.</p>
@@ -238,15 +228,13 @@ function StepAuthorise({ hook }) {
 
 // ─── Step 4 — Final Confirm ───────────────────────────────────────────────────
 
-function StepFinalConfirm({ hook }) {
+function StepFinalConfirm({ hook }: { hook: UseDataPurgeResult }) {
     const matches = hook.confirmPhraseMatches;
 
     return (
         <div className={`space-y-4 ${ANIMATE_SCALE_IN}`}>
             <Alert variant="danger" title="Last chance — this cannot be undone">
-                <p className="text-sm mt-1">
-                    Type the exact phrase below to unlock the purge button.
-                </p>
+                <p className="text-sm mt-1">Type the exact phrase below to unlock the purge button.</p>
             </Alert>
 
             {hook.executeError && (
@@ -267,12 +255,7 @@ function StepFinalConfirm({ hook }) {
 
                     <Clipboard value={RECOVERY_COMMAND} label="Recovery command" showCode />
 
-                    <Checkbox
-                        id="purgeAcknowledgeLockout"
-                        label="I understand every admin login will be destroyed, and I have saved the recovery command above."
-                        checked={hook.acknowledgeLockout}
-                        onChange={(e) => hook.setAcknowledgeLockout(e.target.checked)}
-                    />
+                    <Checkbox id="purgeAcknowledgeLockout" label="I understand every admin login will be destroyed, and I have saved the recovery command above." checked={hook.acknowledgeLockout} onChange={(e) => hook.setAcknowledgeLockout(e.target.checked)} />
                 </div>
             )}
 
@@ -284,7 +267,14 @@ function StepFinalConfirm({ hook }) {
                 button + a real onSubmit that still validates). A bare
                 `e.preventDefault()` here was a dead no-op — the shake path
                 was unreachable from the real UI. */}
-            <form className={`space-y-2 ${hook.confirmShaking ? ANIMATE_SHAKE : ""}`} onAnimationEnd={() => hook.setConfirmShaking(false)} onSubmit={(e) => { e.preventDefault(); hook.handleExecutePurge(); }}>
+            <form
+                className={`space-y-2 ${hook.confirmShaking ? ANIMATE_SHAKE : ""}`}
+                onAnimationEnd={() => hook.setConfirmShaking(false)}
+                onSubmit={(e) => {
+                    e.preventDefault();
+                    hook.handleExecutePurge();
+                }}
+            >
                 <p className="text-xs text-black/50 dark:text-white/50 flex items-center gap-2">
                     <ExclamationTriangleIcon className="w-4 h-4 text-danger-400 shrink-0" />
                     Type exactly as shown (case-sensitive).
@@ -293,11 +283,7 @@ function StepFinalConfirm({ hook }) {
                     <code className="text-sm text-grey-100 break-all">{hook.purgeConfirmPhrase ?? "…"}</code>
                 </div>
                 <Input id="purgeConfirmPhrase" name="purgeConfirmPhrase" label="Confirmation phrase" type="text" value={hook.confirmPhraseTyped} onChange={(e) => hook.setConfirmPhraseTyped(e.target.value)} placeholder="Type the confirmation phrase" autoComplete="off" required />
-                {hook.confirmPhraseTyped && (
-                    <span className={`flex items-center gap-1 text-xs ${matches ? "text-success-400" : "text-danger-400"}`}>
-                        {matches ? "✓ Phrase matches" : "✗ Phrase does not match"}
-                    </span>
-                )}
+                {hook.confirmPhraseTyped && <span className={`flex items-center gap-1 text-xs ${matches ? "text-success-400" : "text-danger-400"}`}>{matches ? "✓ Phrase matches" : "✗ Phrase does not match"}</span>}
             </form>
         </div>
     );
@@ -305,7 +291,7 @@ function StepFinalConfirm({ hook }) {
 
 // ─── Step 5 — Processing ──────────────────────────────────────────────────────
 
-function StepProcessing({ hook }) {
+function StepProcessing({ hook }: { hook: UseDataPurgeResult }) {
     if (hook.executing) {
         return (
             <div className={`flex flex-col items-center justify-center gap-4 py-8 ${ANIMATE_SCALE_IN}`}>
@@ -325,7 +311,7 @@ function StepProcessing({ hook }) {
 
 // ─── Step Footer ──────────────────────────────────────────────────────────────
 
-function StepFooter({ hook }) {
+function StepFooter({ hook }: { hook: UseDataPurgeResult }) {
     const step = hook.purgeStep;
 
     return (

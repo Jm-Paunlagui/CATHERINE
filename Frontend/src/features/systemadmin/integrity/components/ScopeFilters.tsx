@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * ScopeFilters — config-driven filter row for the active integrity table.
  *
@@ -9,15 +8,18 @@
  *
  * Receives the whole hook. Never imports the API.
  *
- * @param {{ hook: object }} props
  */
 
 import { Input } from "@/components/forms/Input";
 import { Select } from "@/components/forms/Select";
+import type { UseIntegrityResult } from "@/features/systemadmin/integrity/integrity.hook";
 
-const humanise = (key) => String(key).replace(/([a-z])([A-Z])/g, "$1 $2").replace(/^./, (c) => c.toUpperCase());
+const humanise = (key: string): string =>
+    String(key)
+        .replace(/([a-z])([A-Z])/g, "$1 $2")
+        .replace(/^./, (c) => c.toUpperCase());
 
-export function ScopeFilters({ hook }) {
+export function ScopeFilters({ hook }: { hook: UseIntegrityResult }) {
     const enumKeys = hook.enumKeys ?? [];
     const textKeys = hook.textFilterKeys ?? [];
     if (!hook.hasDateFilter && enumKeys.length === 0 && textKeys.length === 0) return null;
@@ -32,7 +34,7 @@ export function ScopeFilters({ hook }) {
             )}
 
             {enumKeys.map((k) => (
-                <Select key={k} label={humanise(k)} options={[{ value: "", label: `All ${humanise(k)}` }, ...(hook.enumOptions?.[k] ?? [])]} value={hook.filters[k] ?? ""} onChange={(v) => hook.setFilter(k, v)} className="w-48" />
+                <Select key={k} label={humanise(k)} options={[{ value: "", label: `All ${humanise(k)}` }, ...(hook.enumOptions?.[k] ?? [])]} value={hook.filters[k] ?? ""} onChange={(v: string) => hook.setFilter(k, v)} className="w-48" />
             ))}
 
             {textKeys.map((k) => (

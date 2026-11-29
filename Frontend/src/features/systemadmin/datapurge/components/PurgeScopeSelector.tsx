@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * PurgeScopeSelector.jsx — Group cards with per-table row counts and
  * "auto-included by dependency" badges.
@@ -34,6 +33,8 @@ import { Checkbox } from "@/components/forms/Checkbox";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { formatCompactNumber, formatNumber } from "@/utils/formatters";
+import type { UseDataPurgeResult } from "@/features/systemadmin/datapurge/datapurge.hook";
+import type { PurgeScopeGroup } from "@/features/systemadmin/datapurge/datapurge.api";
 import { GROUP_META, groupLabel } from "@/features/systemadmin/datapurge/components/shared/purgeGroupMeta";
 
 /**
@@ -46,13 +47,9 @@ import { GROUP_META, groupLabel } from "@/features/systemadmin/datapurge/compone
  * deliberately keeps `formatNumber` — an operator authorising a deletion must
  * read the exact number of rows, not a rounded one.
  */
-const rowsLabel = (n) => `${formatNumber(n)} row${n === 1 ? "" : "s"}`;
+const rowsLabel = (n: number): string => `${formatNumber(n)} row${n === 1 ? "" : "s"}`;
 
-/**
- * @param {object} props
- * @param {object} props.hook - Full `useDataPurge()` hook object.
- */
-export function PurgeScopeSelector({ hook }) {
+export function PurgeScopeSelector({ hook }: { hook: UseDataPurgeResult }) {
     const { scopeCatalogue, scopesLoading, scopesError, refetchScopes, selectedGroups, toggleGroup, clearSelection, autoIncludedGroupsPreview, openPurgeModal } = hook;
 
     if (scopesLoading && !scopeCatalogue) {
@@ -66,7 +63,7 @@ export function PurgeScopeSelector({ hook }) {
     }
 
     if (scopesError) {
-        return <ApiErrorAlert error={scopesError} onDismiss={null} />;
+        return <ApiErrorAlert error={scopesError} />;
     }
 
     if (!scopeCatalogue || scopeCatalogue.groups.length === 0) {
@@ -79,9 +76,7 @@ export function PurgeScopeSelector({ hook }) {
         <div className={`space-y-4 ${ANIMATE_FADE_IN_UP}`}>
             {/* Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-black/60 dark:text-white/60">
-                    Select one or more groups to purge. Dependent groups are pulled in automatically and shown below — nothing is deleted until you complete the confirmation stepper.
-                </p>
+                <p className="text-sm text-black/60 dark:text-white/60">Select one or more groups to purge. Dependent groups are pulled in automatically and shown below — nothing is deleted until you complete the confirmation stepper.</p>
                 <Button variant="ghost" size="sm" onClick={refetchScopes} disabled={scopesLoading}>
                     <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${scopesLoading ? "animate-spin" : ""}`} />
                     Refresh Counts
@@ -99,7 +94,9 @@ export function PurgeScopeSelector({ hook }) {
             <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) shadow-lg">
                 <div className="flex items-center gap-2 text-sm">
                     <FontAwesomeIcon icon={faLayerGroup} className="text-(--accent-icon)" />
-                    {selectedGroups.length === 0 ? <span className="text-black/50 dark:text-white/50">No groups selected.</span> : (
+                    {selectedGroups.length === 0 ? (
+                        <span className="text-black/50 dark:text-white/50">No groups selected.</span>
+                    ) : (
                         <span className="text-black/80 dark:text-white/80">
                             <span className="font-aumovio-bold">{selectedGroups.length}</span> group{selectedGroups.length !== 1 ? "s" : ""} selected &middot; ~
                             <Tooltip content={rowsLabel(selectedTotalRows)} placement="top">
@@ -125,15 +122,15 @@ export function PurgeScopeSelector({ hook }) {
 
 // ─── Group card ─────────────────────────────────────────────────────────────
 
-/**
- * @param {object} props
- * @param {{ group: string, tables: Array<{table: string, rowCount: number}>, totalRows: number, autoIncludes: string[] }} props.group
- * @param {boolean} props.selected
- * @param {boolean} props.autoIncluded
- * @param {Function} props.onToggle
- * @param {number} props.staggerIndex
- */
-function GroupCard({ group, selected, autoIncluded, onToggle, staggerIndex }) {
+interface GroupCardProps {
+    group: PurgeScopeGroup;
+    selected: boolean;
+    autoIncluded: boolean;
+    onToggle: () => void;
+    staggerIndex: number;
+}
+
+function GroupCard({ group, selected, autoIncluded, onToggle, staggerIndex }: GroupCardProps) {
     const meta = GROUP_META[group.group] ?? { label: group.group, description: "" };
 
     return (

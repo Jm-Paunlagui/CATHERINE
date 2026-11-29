@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * @fileoverview HTTP API layer for the Data Purge & Restore feature.
  * All calls go through httpClient — never direct Axios imports (CWE-352).
@@ -22,11 +21,152 @@
  * they are read-only and expected to be fast.
  */
 
+import type { AxiosResponse } from "axios";
 import httpClient from "@/lib/http/HttpClient";
+import type { ApiSuccess } from "@/types/api";
 
-/**
- * @typedef {{ groups?: string[], tables?: string[] }} PurgeSelection
- */
+/** Selection sent to preview / backup (and as `scope` to execute). */
+export interface PurgeSelection {
+    groups?: string[];
+    tables?: string[];
+}
+
+/** One table inside a scope-catalogue group. */
+export interface PurgeScopeTable {
+    table: string;
+    rowCount: number;
+}
+
+/** One purge group from `GET /scopes`. */
+export interface PurgeScopeGroup {
+    group: string;
+    tables: PurgeScopeTable[];
+    totalRows: number;
+    autoIncludes: string[];
+}
+
+/** `GET /scopes` payload. */
+export interface PurgeScopeCatalogue {
+    groups: PurgeScopeGroup[];
+}
+
+/** One resolved table in the preview closure. */
+export interface PurgePreviewTable {
+    table: string;
+    group: string;
+    rowCount: number;
+}
+
+/** `POST /preview` payload. */
+export interface PurgePreview {
+    requestedGroups: string[];
+    autoIncludedGroups: string[];
+    tables: PurgePreviewTable[];
+    totalRows: number;
+    fidelityNotes: string[];
+    confirmPhrase: string;
+}
+
+/** `POST /execute` body. */
+export interface PurgeExecutePayload {
+    scope: PurgeSelection;
+    backupToken: string;
+    adminPassword: string;
+    confirmPhrase: string;
+    acknowledgeLockout?: boolean;
+}
+
+/** Per-table line of a purge or restore report (fields differ by mode). */
+export interface PurgeReportTable {
+    table: string;
+    deletedCount?: number;
+    insertedCount?: number;
+    hashesResigned?: number;
+    tamperedRowsRestoredUnsigned?: number;
+}
+
+/** Archive metadata embedded in a restore pre-flight / report. */
+export interface PurgeArchiveMeta {
+    createdAt?: string;
+    scopeHash?: string;
+}
+
+/** `POST /execute` payload. */
+export interface PurgeExecuteReport {
+    scopeHash?: string;
+    tables?: string[];
+    totalDeleted?: number;
+    perTable?: PurgeReportTable[];
+    durationMs?: number;
+}
+
+/** `POST /restore` payload. */
+export interface PurgeRestoreReport {
+    kind?: string;
+    tables?: string[];
+    totalInserted?: number;
+    totalResigned?: number;
+    tamperedRowsRestoredUnsigned?: number;
+    perTable?: PurgeReportTable[];
+    durationMs?: number;
+    archiveMeta?: PurgeArchiveMeta;
+    fidelityNotes?: string[];
+}
+
+/** Either report; `PurgeReportPanel` reads the fields its `mode` needs. */
+export type PurgeReport = PurgeExecuteReport & PurgeRestoreReport;
+
+/** Single-subject restore descriptor. */
+export interface RestoreEntity {
+    table: string;
+    keyColumn: string;
+    keyValue: unknown;
+}
+
+/** `POST /restore/preview` payload. */
+export interface RestorePreview {
+    tables: string[];
+    kind: string;
+    entity?: RestoreEntity | null;
+    rowCounts: Record<string, number>;
+    tablesGettingNewPks: string[];
+    fidelityNotes: string[];
+    archiveMeta?: PurgeArchiveMeta;
+}
+
+/** Per-archive vote on a pending delete request. */
+export interface BackupDeleteVote {
+    votesCast: number;
+    votesNeeded: number;
+}
+
+/** One backup archive on disk. */
+export interface BackupArchive {
+    archiveId: string;
+    createdAt?: string;
+    createdBy?: string | number | null;
+    trigger: "SCHEDULED" | "MANUAL" | "PURGE" | string;
+    mode: "FULL" | "INCREMENTAL" | string;
+    chain: { baseArchiveId: string; generation: number } | null;
+    tables?: Record<string, { rows?: number }>;
+    sizeBytes?: number;
+    readConsistent?: boolean;
+    purgeScope?: { groups?: string[] } | null;
+    deleteVote?: BackupDeleteVote | null;
+}
+
+/** `GET /backups` payload. */
+export interface BackupListPayload {
+    archives?: BackupArchive[];
+    totalSizeBytes?: number;
+}
+
+/** Delete / vote payload. */
+export interface BackupVoteResult {
+    autoExecuted?: boolean;
+}
+
+type Res<T> = Promise<AxiosResponse<ApiSuccess<T>>>;
 
 /**
  * @namespace dataPurgeApi
@@ -39,7 +179,7 @@ export const dataPurgeApi = {
      *
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    getScopes: () => httpClient.get("data-purge/scopes"),
+    getScopes: (): Res<PurgeScopeCatalogue> => httpClient.get<ApiSuccess<PurgeScopeCatalogue>>("data-purge/scopes"),
 
     /**
      * Read-only preview — resolves the FK closure, live per-table counts,
@@ -49,7 +189,7 @@ export const dataPurgeApi = {
      * @param {PurgeSelection} selection
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    preview: (selection) => httpClient.post("data-purge/preview", selection),
+    preview: (selection: PurgeSelection): Res<PurgePreview> => httpClient.post<ApiSuccess<PurgePreview>>("data-purge/preview", selection),
 
     /**
      * Credential pre-check for the Authorise step, so a wrong password is
@@ -63,7 +203,7 @@ export const dataPurgeApi = {
      * @param {string} adminPassword
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    authorise: (adminPassword) => httpClient.post("data-purge/authorise", { adminPassword }),
+    authorise: (adminPassword: string): Res<unknown> => httpClient.post<ApiSuccess<unknown>>("data-purge/authorise", { adminPassword }),
 
     /**
      * Streams the backup `.zip` and issues the signed backup token that
@@ -75,8 +215,8 @@ export const dataPurgeApi = {
      * @param {PurgeSelection} selection
      * @returns {Promise<import('axios').AxiosResponse<Blob>>}
      */
-    backup: (selection) =>
-        httpClient.post("data-purge/backup", selection, {
+    backup: (selection: PurgeSelection): Promise<AxiosResponse<Blob>> =>
+        httpClient.post<Blob>("data-purge/backup", selection, {
             responseType: "blob",
             // A full-schema backup genuinely runs longer than the default
             // request budget (HttpClient's global 30s).
@@ -90,8 +230,8 @@ export const dataPurgeApi = {
      * @param {{ scope: PurgeSelection, backupToken: string, adminPassword: string, confirmPhrase: string, acknowledgeLockout?: boolean }} payload
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    execute: (payload) =>
-        httpClient.post("data-purge/execute", payload, {
+    execute: (payload: PurgeExecutePayload): Res<PurgeExecuteReport> =>
+        httpClient.post<ApiSuccess<PurgeExecuteReport>>("data-purge/execute", payload, {
             // A large multi-table DELETE transaction can genuinely take
             // longer than the default request budget.
             timeout: 120_000,
@@ -105,10 +245,10 @@ export const dataPurgeApi = {
      * @param {File} file - The `.zip` backup archive.
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    restorePreview: (file) => {
+    restorePreview: (file: File): Res<RestorePreview> => {
         const formData = new FormData();
         formData.append("file", file);
-        return httpClient.post("data-purge/restore/preview", formData, {
+        return httpClient.post<ApiSuccess<RestorePreview>>("data-purge/restore/preview", formData, {
             headers: { "Content-Type": "multipart/form-data" },
             timeout: 120_000,
         });
@@ -123,12 +263,12 @@ export const dataPurgeApi = {
      * @param {string} confirmPhrase
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    restore: (file, adminPassword, confirmPhrase) => {
+    restore: (file: File, adminPassword: string, confirmPhrase: string): Res<PurgeRestoreReport> => {
         const formData = new FormData();
         formData.append("file", file);
         formData.append("adminPassword", adminPassword);
         formData.append("confirmPhrase", confirmPhrase);
-        return httpClient.post("data-purge/restore", formData, {
+        return httpClient.post<ApiSuccess<PurgeRestoreReport>>("data-purge/restore", formData, {
             headers: { "Content-Type": "multipart/form-data" },
             timeout: 120_000,
         });
@@ -142,7 +282,7 @@ export const dataPurgeApi = {
      *
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    listBackups: () => httpClient.get("data-purge/backups"),
+    listBackups: (): Res<BackupListPayload> => httpClient.get<ApiSuccess<BackupListPayload>>("data-purge/backups"),
 
     /**
      * Triggers a manual full-DB backup to disk ("Back Up Now").
@@ -150,7 +290,7 @@ export const dataPurgeApi = {
      *
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    runManualBackup: () => httpClient.post("data-purge/backups/run", {}, { timeout: 120_000 }),
+    runManualBackup: (): Res<unknown> => httpClient.post<ApiSuccess<unknown>>("data-purge/backups/run", {}, { timeout: 120_000 }),
 
     /**
      * Downloads a materialised self-contained FULL zip for one archive.
@@ -160,8 +300,8 @@ export const dataPurgeApi = {
      * @param {string} archiveId
      * @returns {Promise<import('axios').AxiosResponse<Blob>>}
      */
-    downloadBackup: (archiveId) =>
-        httpClient.get(`data-purge/backups/${encodeURIComponent(archiveId)}/download`, {
+    downloadBackup: (archiveId: string): Promise<AxiosResponse<Blob>> =>
+        httpClient.get<Blob>(`data-purge/backups/${encodeURIComponent(archiveId)}/download`, {
             responseType: "blob",
             timeout: 120_000,
         }),
@@ -173,7 +313,7 @@ export const dataPurgeApi = {
      * @param {string} archiveId
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    verifyBackup: (archiveId) => httpClient.post(`data-purge/backups/${encodeURIComponent(archiveId)}/verify`),
+    verifyBackup: (archiveId: string): Res<unknown> => httpClient.post<ApiSuccess<unknown>>(`data-purge/backups/${encodeURIComponent(archiveId)}/verify`),
 
     // ── Majority-vote delete ──────────────────────────────────────────────
 
@@ -182,21 +322,21 @@ export const dataPurgeApi = {
      * @param {string} archiveId
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    requestDeleteBackup: (archiveId) => httpClient.post(`data-purge/backups/${encodeURIComponent(archiveId)}/delete-request`),
+    requestDeleteBackup: (archiveId: string): Res<BackupVoteResult> => httpClient.post<ApiSuccess<BackupVoteResult>>(`data-purge/backups/${encodeURIComponent(archiveId)}/delete-request`),
 
     /**
      * Casts an approval vote on an existing delete request.
      * @param {string} archiveId
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    voteDeleteBackup: (archiveId) => httpClient.post(`data-purge/backups/${encodeURIComponent(archiveId)}/vote`),
+    voteDeleteBackup: (archiveId: string): Res<BackupVoteResult> => httpClient.post<ApiSuccess<BackupVoteResult>>(`data-purge/backups/${encodeURIComponent(archiveId)}/vote`),
 
     /**
      * Cancels a pending delete request (removes all votes).
      * @param {string} archiveId
      * @returns {Promise<import('axios').AxiosResponse>}
      */
-    cancelDeleteRequest: (archiveId) => httpClient.delete(`data-purge/backups/${encodeURIComponent(archiveId)}/delete-request`),
+    cancelDeleteRequest: (archiveId: string): Res<unknown> => httpClient.delete<ApiSuccess<unknown>>(`data-purge/backups/${encodeURIComponent(archiveId)}/delete-request`),
 };
 
 export default dataPurgeApi;

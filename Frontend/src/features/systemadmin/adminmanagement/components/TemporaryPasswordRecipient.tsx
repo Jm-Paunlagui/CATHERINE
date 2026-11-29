@@ -1,4 +1,3 @@
-// @ts-nocheck — TS-MIGRATION: legacy file, not yet strictly typed. Remove this line when typed (docs/ts-migration.md).
 /**
  * TemporaryPasswordRecipient — where the emailed temporary password goes.
  *
@@ -25,7 +24,19 @@ const MISSING_ADDRESS_COPY = {
     body: "Enter the address the temporary password should be sent to. Add it to the account profile so this is not needed next time.",
 };
 
-export function TemporaryPasswordRecipient({ id, emailHint = null, needsEmail = false, value = "", onChange }) {
+export interface TemporaryPasswordRecipientProps {
+    /** Input id (unique per dialog). */
+    id: string;
+    /** Masked profile address, e.g. "j***@corp.com", or null. */
+    emailHint?: string | null;
+    /** True when the profile has no usable address (or the server said so). */
+    needsEmail?: boolean;
+    /** Typed address. */
+    value?: string;
+    onChange: (value: string) => void;
+}
+
+export function TemporaryPasswordRecipient({ id, emailHint = null, needsEmail = false, value = "", onChange }: TemporaryPasswordRecipientProps) {
     const copy = MISSING_ADDRESS_COPY;
     return (
         <div className="space-y-3">
