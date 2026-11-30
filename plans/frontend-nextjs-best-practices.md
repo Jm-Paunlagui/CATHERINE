@@ -10,6 +10,76 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 **Status legend:** ☐ todo · ◐ in progress · ☑ done · ⏸ blocked / needs decision
 
+## ▶ RESUME HERE (paused 2026-11-30, continue next session)
+
+**Branch** `frontend-nextjs-ts` (PR #22). **Last green merged state:** `cd3d353`.
+Gate at that commit:
+- tsc 0, eslint 0
+- Vitest 108 files / 1482 tests
+- `bun run build` ✓ (88 pages)
+- `test:built` 15/15
+- 0 hidden stream segments on public pages
+- largest CSP header 5123 B
+
+**Done (merged + pushed):**
+- D-1 rename (`*Middleware` → `*Service`)
+- S1: sign-out clears request cache + CSRF token; cross-tab sign-out
+- A1+A2: no global CSR bailout, hydration-safe providers, theme boot script, non-blocking CSRF + boot guard, server-only dictionaries
+- E2E triage: stale specs fixed
+- C1+C2: `error.tsx`, plain prerendered HTML, `next/font/local`
+- V1: icon contrast tokens, `button-contrast` 780/780
+- B1-0: foundations + route-weight baseline
+- B1-DOCS, B1-HOME, B1-HELP
+
+**In flight when paused — B1 batch 2.** Each unit sits in its own worktree branch, as a `wip:` commit with no push. See the "Batch 2 WIP" table below.
+
+To resume one:
+1. `git worktree list`
+2. Re-dispatch `senior-nextjs-engineer` with `isolation: "worktree"` on that branch, or continue it in place.
+3. Its brief is in plan `b1-server-components-plan.md` §5. The same lessons apply:
+   - The worktree may start on `main`: `git reset --hard <base>` if it is clean.
+   - Never import the `DocsPage` barrel from server files.
+   - Set `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline. Never copy or commit a `.env`.
+   - Build before typecheck, so `next-env.d.ts` exists.
+4. Merge in plan order (CHLOG → AUTH → ERR-ART), keeping both sides of adjacent-line conflicts in the shared tests, then run the full gate.
+
+**Next queue, in order:**
+1. B1-ERR-TEXT (after ERR-ART)
+2. B2: protected sentinels for all 9 routes, absent from `out/` HTML and `.txt`
+3. B1-Z: route-weight after-table + `"use client"` boundary metrics
+4. V2: executor for `plans/v2-semantic-text-contrast-plan.md`. Runs after B1 because the files overlap.
+5. C3+C4 as one unit: `typedRoutes` + thin `next/link` in `@/lib/navigation`
+6. P1 perf: first-load JS is ~380–410 KB gzip per route
+7. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
+
+**Open owner sign-offs** (token values only, easy to change):
+- warn icon light `#8c7600` (live)
+- warn text light: A `#665600` or B near-black ink
+- danger text dark `#eaabb6` (pink)
+
+**Follow-ups spawned:**
+- button-constant contrast unit (`DANGER_BUTTON` / `WARNING_BUTTON`)
+- `--status-*-text` audit
+- T-* text-extraction units, listed in the B1 plan
+- S2 backend CSRF IP binding (Backend plan)
+- integrity rows missing `id`
+- datapurge authorise raw Axios message
+
+**Rules carried over:**
+- Every subagent prompt starts by invoking `Frontend:caveman`.
+- Security contract §2a/§2b: never weaken `test/security` or `test/chaos`.
+- I verify every unit myself before committing.
+- Playwright reuses running servers, so kill :5173/:5174 before comparisons.
+
+### Batch 2 WIP
+
+| Unit | Worktree branch | WIP commit | State |
+|---|---|---|---|
+| B1-CHLOG | `wip/b1-chlog` (local `worktree-agent-a217215717d5a7134`) | `f70340c` | i18n modules, heading/fallback, page shell, route, view takes text done. Remaining: components take text, tests, full verification. Unverified. |
+| B1-AUTH | `wip/b1-auth` (local `worktree-agent-a22252d7510dd24b4`) | `12266f3` | i18n (de 4 subtitles × 44 chars), Login/Logout pages + views, key-based validation, routes, test prop adapts done. Login.page.tsx verified free of useAuth/httpClient/csrf/state. Remaining: login.page test, appRouteTable check, full verification (possible ErrorBoundary children type error), check Logo positioning visually. Unverified. |
+| B1-ERR-ART | `wip/b1-err-art` (local `worktree-agent-aed7d8afb6f3e5d47`) | `941f404` | art/* files + errorArt + ErrorRoute.page created, decors moved out. Remaining: wire pages to art props, delete duplicates, routes, errorArt test, byte gate, full verification. Unverified. |
+
+
 ## 0. Hard constraints (do not plan around them, plan within them)
 
 `output: "export"` + IIS means:
@@ -279,3 +349,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-30 | V2 design delivered (plans/v2-semantic-text-contrast-plan.md): ~70 text sites incl. every form error; --{success,warn,danger}-foreground ≥4.6:1, dark runtime-solved. |
 | 2026-11-30 | B1 batch 1 merged: DOCS (3c688ed), HOME (fe3244b), HELP (a58da5b). Gate: 108 files / 1482 tests, build ✓, 0 hidden streams. Note: DocsPage barrel pulls useScrollSpy into server graph → direct imports; largest CSP header 1451 → 5123 B (RSC payload hashes), watch vs 8 KB. |
 | 2026-11-30 | B1 batch 2 (CHLOG, AUTH, ERR-ART) dispatched in worktrees at cd3d353; all three hit the 5-hour usage limit before any edit (worktrees clean). Resumed 04:11 after reset. Next after merge: ERR-TEXT, B2, B1-Z, then V2, C3+C4, P1, gates E1–E4. |
+| 2026-11-30 | PAUSED for the day. Batch 2 WIP committed in worktrees and pushed as wip/b1-chlog, wip/b1-auth, wip/b1-err-art (unverified). Resume section at top of this file. |
