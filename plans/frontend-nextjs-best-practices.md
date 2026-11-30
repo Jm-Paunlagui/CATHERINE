@@ -196,6 +196,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 - ☑ **V1 · Icon-tile glyph contrast (WCAG 1.4.11, I2 ≥ 3:1)** — `senior-uiux-designer` (token proposal) → `senior-react-engineer`. Found once `e2e/button-contrast.spec.ts` tile keys were fixed (`4652d6b`; the old keys never matched, so these tests never ran). `text-success-400`/`text-warn-400` on `bg-*-400/10` ≈ 1.8–1.96:1 in light mode (39 palettes); danger 2.99:1 dark in the-divine / not-enough. 41 tests red. Do not weaken I2.
   - **Design:** [v1-icon-tile-contrast-plan.md](v1-icon-tile-contrast-plan.md) (tokens `--success-icon|--warn-icon|--danger-icon`, light static, dark runtime-solved). Executor waits for C1+C2 (both edit `index.css`). Owner sign-off pending: warn-700 `#8c7600` (olive) look.
 - ☐ **V2 · Semantic TEXT contrast (SC 1.4.3, 4.5:1)** — `senior-uiux-designer` → `senior-react-engineer`. `ALERT_SUCCESS`/`ALERT_WARNING`/`SUCCESS_MESSAGE` (pre-set-styles.ts:283-301) and `text-warn-400` on `bg-warn-400/20` pills across metrics/logs ≈ 1.3–2:1 light. Needs `--{success,warn,danger}-foreground` tokens. Also StatCard raw `text-purple-400`/`text-blue-400` → solved tokens.
+  - **Design:** [v2-semantic-text-contrast-plan.md](v2-semantic-text-contrast-plan.md). Executor waits for B1 merges (shared files). Sign-offs: warn text option A `#665600` vs B ink; dark danger pink `#eaabb6`. Spawns: button-constant contrast unit, `--status-*-text` audit.
 
 ### Wave P — performance
 
@@ -275,3 +276,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-30 | B1+B2 plan delivered (plans/b1-server-components-plan.md, 534 lines). E-1 (metrics replace "use client count drops"), E-2, E-3, E-4 accepted per plan. |
 | 2026-11-30 | V1 done: --success|warn|danger-icon (light static, dark runtime-solved), ICON_TILE_TONE shared map (e2e now measures production classes), phase-2 glyph sweep, CLAUDE.md §2 fixed. E7 min ratios ≥ 3.21. button-contrast spec 780/780. Warn-700 look sign-off still open. |
 | 2026-11-30 | B1-0 done: 5 shared leaves "use client", i18n/server.ts routeLocale, format.ts, async pages in test AppRouter, boundary security test, CLAUDE.md conventions. Baseline (plans/b1-route-weight.md): ~380-410 KB gzip first-load JS on every public route → add P1 perf unit after B1. |
+| 2026-11-30 | V2 design delivered (plans/v2-semantic-text-contrast-plan.md): ~70 text sites incl. every form error; --{success,warn,danger}-foreground ≥4.6:1, dark runtime-solved. |
