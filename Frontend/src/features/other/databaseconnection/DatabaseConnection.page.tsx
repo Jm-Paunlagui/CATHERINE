@@ -1,7 +1,5 @@
-"use client";
-
 /**
- * DatabaseConnection.view.jsx — How CATHERINE connects to a database.
+ * DatabaseConnection.page.tsx — Server Component. How CATHERINE connects to a database.
  *
  * Documents the pluggable data layer: the .env contract, the connection
  * registry in src/config/database.js (buildSimpleConnectString /
@@ -20,8 +18,11 @@ import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
-import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
-import { Callout, CodeBlock, DefRow, DocShell, WhereToGoNext } from "@/components/shared/DocsPage";
+import { Callout } from "@/components/shared/DocsPage/Callout";
+import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
+import { DefRow } from "@/components/shared/DocsPage/DefRow";
+import { DocShell } from "@/components/shared/DocsPage/DocShell";
+import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Badge } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 
@@ -52,7 +53,7 @@ function PieceCard({ icon, file, desc, color }: { icon: IconDefinition; file: st
 }
 
 // ── Main content ──────────────────────────────────────────────────────────────
-function DatabaseConnectionContent() {
+export function DatabaseConnectionPage() {
     return (
         <DocShell sections={SECTIONS}>
             {/* ── Hero ──────────────────────────────────────────────────────────── */}
@@ -429,10 +430,4 @@ await db.withTransaction("appDb", async (conn) => {
     );
 }
 
-export default function DatabaseConnection() {
-    return (
-        <ErrorBoundary>
-            <DatabaseConnectionContent />
-        </ErrorBoundary>
-    );
-}
+export default DatabaseConnectionPage;

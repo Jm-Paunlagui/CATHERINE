@@ -1,7 +1,5 @@
-"use client";
-
 /**
- * CORSSetup.view.jsx — How to configure cross-origin access for CATHERINE.
+ * CORSSetup.page.tsx — Server Component. How to configure cross-origin access for CATHERINE.
  *
  * CATHERINE binds to all interfaces by default — backend HOST=0.0.0.0 and Vite
  * server.host=true — so you reach it at your machine's LAN IP, not localhost.
@@ -18,8 +16,11 @@ import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
-import { Callout, CodeBlock, DefRow, DocShell, WhereToGoNext } from "@/components/shared/DocsPage";
-import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
+import { Callout } from "@/components/shared/DocsPage/Callout";
+import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
+import { DefRow } from "@/components/shared/DocsPage/DefRow";
+import { DocShell } from "@/components/shared/DocsPage/DocShell";
+import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Badge } from "@/components/ui/Badge";
 
 // ── Section registry — drives the "On this page" rail + scroll spy ────────────
@@ -49,7 +50,7 @@ function PointCard({ icon, title, children, color }: { icon: IconDefinition; tit
 }
 
 // ── Main content ──────────────────────────────────────────────────────────────
-function CORSSetupContent() {
+export function CORSSetupPage() {
     return (
         <DocShell sections={SECTIONS}>
             {/* ── Hero ──────────────────────────────────────────────────────────── */}
@@ -262,10 +263,4 @@ CORS_ALLOW_BROAD_PATTERNS=false   # keep false for internet-facing deployments`}
     );
 }
 
-export default function CORSSetup() {
-    return (
-        <ErrorBoundary>
-            <CORSSetupContent />
-        </ErrorBoundary>
-    );
-}
+export default CORSSetupPage;
