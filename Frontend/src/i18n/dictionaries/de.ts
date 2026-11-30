@@ -79,6 +79,12 @@ const de: Dictionary = {
             "/support/runtime": { name: "Laufzeit", description: "Zeitplanung, Backup, Resilienz und Herunterfahren — wie die Serversimulation sie ausführt" },
         },
     },
+    // Machine-drafted German — needs native review.
+    docs: {
+        onThisPage: "Auf dieser Seite",
+        copy: "Kopieren",
+        copied: "Kopiert!",
+    },
     errors: {
         400: { title: "Wie bitte?", subtitle: "Die Anfrage kam völlig unverständlich an. Selbst der Server hat zweimal hingesehen." },
         401: { title: "Zugriff verweigert.", subtitle: "Sie haben keine Berechtigung für diesen Bereich. Bitte melden Sie sich an." },

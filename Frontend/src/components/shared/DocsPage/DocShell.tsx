@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * DocShell — two-column reading shell: an article column and a sticky
  * "On This Page" rail, with an optional full-width header band above both.
@@ -37,6 +39,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useState, type MouseEvent, type ReactNode } from "react";
 
 import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { useOptionalDictionary } from "@/i18n/LocaleProvider";
 import { useScrollSpy, type ScrollSpySection } from "@/components/shared/DocsPage/useScrollSpy";
 
 /**
@@ -112,7 +115,9 @@ export interface DocShellProps {
     children?: ReactNode;
 }
 
-export function DocShell({ sections = [], title = "On This Page", railTop, header = null, className = "", children }: DocShellProps) {
+export function DocShell({ sections = [], title: titleProp, railTop, header = null, className = "", children }: DocShellProps) {
+    const dict = useOptionalDictionary();
+    const title = titleProp ?? dict?.docs.onThisPage ?? "On This Page";
     const resolvedRailTop = railTop ?? RAIL_TOP;
     const activeId = useScrollSpy(sections);
     // Mobile disclosure only — the `lg:block` below always reveals the list on

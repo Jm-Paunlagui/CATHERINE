@@ -11,14 +11,14 @@
 
 | Concern | Where | Rule |
 | --- | --- | --- |
-| Routes | `src/app/[lang]/**/page.tsx` | One thin `page.tsx` per route that renders a feature view. The view file starts with `"use client"`. |
+| Routes | `src/app/[lang]/**/page.tsx` | One thin `page.tsx` per route. It renders a server `<Feature>.page.tsx` (no directive, no hooks; imported only by route `page.tsx` files and tests). Client code lives in `<Feature>.view.tsx` (the hook caller, starts with `"use client"`) or in leaf components that carry their own `"use client"`. A route `page.tsx` is `async` + `routeLocale(params)` (`@/i18n/server`) only when the page needs text; it passes `lang` to a sync `.page.tsx`. Protected groups stay client-only (`.view`). |
 | Access control | `src/app/[lang]/(authenticated\|super-admin\|admin)/layout.tsx` | Route groups wrap `ProtectedRoute` (children-based). Add a protected page by putting it in the right group folder. |
 | Chrome | `src/components/layout/AppShell.tsx` | Navbar/Sidebar/banners; `BARE_ROUTES` / `NAVBAR_ONLY_ROUTES` live in `src/config/routes.ts` (pure, locale-free paths; AppShell re-exports them). |
 | Providers + boot | `src/app/[lang]/layout.tsx`, `src/app/providers/AppProviders.tsx` | `[lang]/layout.tsx` (server) → `LocaleProvider({locale, dict})` → `AppProviders` (telemetry, cross-tab sign-out, `NextNavigationProvider`, `ClientProviderChain` = Theme → Csrf + `CsrfBootRedirect` → Layout → Version → ErrorBoundary → AppShell). **Non-blocking**: no top-level Suspense and no CSRF render gate; the token initialises in the background, every mutation still awaits `ensureTokenReady()`, boot failures redirect from `CsrfBootRedirect`, and `AuthService.isAuth()` waits for the boot to settle. |
 | Navigation | `@/lib/navigation` | **Never import `next/navigation` or `next/link` in app code.** Use `Link`, `NavLink`, `Navigate`, `useNavigate`, `useLocation`, `useSearchParams` from `@/lib/navigation` — same API as React Router. Reads return **locale-free** paths (`"/dashboard"`); writes add the active locale. `useLocation()` has `readSearch()` (call it in effects/handlers), not `search`. `useSearchParams()` is the ONLY reactive query reader and CSR-bails the nearest `<Suspense>` at prerender, so wrap its callers in a local `<Suspense>` (Help, Changelog do). |
 | Hard navigation | `@/lib/navigation/hard` | `hardReplace(appPath)`, `currentAppPath()` — never `window.location.replace("/x")` with a bare path. |
 | Locales | `src/i18n/config.ts` | `LOCALES = ["en-US","en-PH","de"]`, exact BCP 47 tags in the URL. `localizePath`, `splitLocalePath`, `matchLocale`. |
-| Strings | `src/i18n/dictionaries/{en-US,en-PH,de}.ts` | en-US is the source; its shape is the `Dictionary` type, so a missing key in another locale is a compile error. Read with `useDictionary()`; locale with `useLocale()`. Nav wording is keyed by href (`nav.items["/dashboard"]`). **de is machine-drafted — needs native review.** `getDictionary()` / `getAllDictionaries()` are **server-only** (`import "server-only"`): only `[lang]/layout.tsx` and `global-not-found.tsx` import them; client code gets the dictionary through `LocaleProvider` and `useDictionary()`. Client-safe pieces: `@/i18n/types`, `@/i18n/title`. |
+| Strings | `src/i18n/dictionaries/{en-US,en-PH,de}.ts` | en-US is the source; its shape is the `Dictionary` type, so a missing key in another locale is a compile error. Read with `useDictionary()`; locale with `useLocale()`. Nav wording is keyed by href (`nav.items["/dashboard"]`). **de is machine-drafted — needs native review.** **Feature text** (page prose, headings, form copy) does NOT go in the shell dictionary (it would ride in every page's payload): it lives in `src/features/<f>/i18n/{en-US,en-PH,de,index}.ts`, where `index.ts` starts with `import "server-only"` and exports `get<Feature>Text(locale)`. The server `.page.tsx` reads it and passes slices to client islands as props; islands import only `import type { <F>Text } from "@/features/<f>/i18n/en-US"` (enforced by `test/security/client-feature-text-imports.test.ts`). en-US values are the source (byte-identical to the literals they replace); de carries the `⚠ Machine-drafted` header; `{token}` placeholders go through `formatText` (`@/i18n/format`), never `dangerouslySetInnerHTML`. Parity is enforced by `test/unit/i18n/featureTextParity.test.ts`. `getDictionary()` / `getAllDictionaries()` are **server-only** (`import "server-only"`): only `[lang]/layout.tsx` and `global-not-found.tsx` import them; client code gets the dictionary through `LocaleProvider` and `useDictionary()`. Client-safe pieces: `@/i18n/types`, `@/i18n/title`. |
 | Env | `.env` | `NEXT_PUBLIC_*` (was `VITE_*`). Only `NEXT_PUBLIC_` vars reach the browser; they are inlined at build. |
 | Hydration | `src/hooks/useHydrated.ts`, `src/contexts/*/…Store.ts` | Never read storage, `window`, `navigator`, time or random during render: prerender and the first client pass must match. Use an external store with `useSyncExternalStore(subscribe, readClient, readServer)` (Theme, Layout) or gate the value with `useHydrated()` (false until after hydration). Persist only in setters, never in a mount effect. `NEXT_PUBLIC_*` names matching `SECRET\|TOKEN\|KEY\|PASSWORD` fail the build (`build/public-env-guard.ts`). |
 | CSP | `build/verify-export.ts`, `build/csp-origin.ts` | Runs after `next build`: hashes every page's inline scripts into per-page `<location>` CSP blocks in `out/Web.config`, merging the site-wide (root + 404) hashes into each. `connect-src` comes from `build/.csp-origin.json`, written by `next.config.ts` from `NEXT_PUBLIC_API_BASE_URL` in production builds only (gitignored, consumed by verify-export) — never from verify-export's own env. Never add `'unsafe-inline'` / `'unsafe-eval'`. The theme boot script (`src/app/themeBootScript.ts`) is the one static inline script, set in `<head>` of `[lang]/layout.tsx` and `global-not-found.tsx`; it only sets `dataset.theme` from allow-listed storage values and is hashed automatically. Change it only together with a build (`bun run test:built` checks the hash in every location). |
@@ -32,7 +32,7 @@ Rules:
 
 - A page is a static file per locale (`out/de/dashboard/index.html`). No server, no API routes, no Server Actions, no middleware/proxy — static export forbids them.
 - Keep app logic locale-agnostic: compare and store **locale-free** paths (returnTo, lastLocation, BARE_ROUTES). Only `@/lib/navigation` and `localizePath` know about the prefix.
-- New user-facing shell text goes in all three dictionaries. Feature-page text extraction is a follow-up pass.
+- New user-facing shell text goes in all three dictionaries. New feature-page text goes in the feature's `i18n/` modules (see the Strings row), never in the shell dictionary. Pages not yet extracted keep their literals until their T-* unit runs.
 
 ---
 
@@ -209,6 +209,12 @@ These variables are computed per palette by `applyPaletteVars()` in `personalize
 
 ## 3. Feature Development Workflow
 
+### Step 0 — Page shell (`Feature.page.tsx`, server)
+
+Server Component, no directive, no hooks. Renders static markup and the shared server-safe components, reads feature text via `get<Feature>Text(lang)` (sync; `lang: Locale` arrives as a prop from the async route `page.tsx` that called `routeLocale(params)`), and mounts the client island(s) with serializable props only (strings, numbers, plain objects, ReactNode; never functions or icon components). From a `"use client"` module a server file imports components and types only, never calls its functions. A shell that wraps a `useSearchParams()` reader keeps a local `<Suspense>` around that client view (there is no `loading.tsx` and no Suspense in `AppShell`). Static data for a server page lives in `<feature>.content.ts` (a pure function, not a hook).
+
+**Feature text:** `src/features/<f>/i18n/{en-US,en-PH,de,index}.ts` (en-US is the source and defines `<F>Text`; en-PH spreads it; de starts with `/** ⚠ Machine-drafted German — needs native review before release. */`; `index.ts` is `import "server-only"` + `get<F>Text`).
+
 ### Step 1 — API layer (`feature.api.js`)
 
 HTTP calls only. No state, no React. Returns raw Axios response.
@@ -251,9 +257,9 @@ export const useWidget = () => {
 };
 ```
 
-### Step 3 — View (`Feature.view.jsx`)
+### Step 3 — View (`Feature.view.tsx`, client)
 
-Presentation only. Imports hook + components. Never imports API directly.
+Starts with `"use client"`; the one hook caller. Presentation only. Imports hook + components. Never imports API directly.
 
 **Hook-object pattern (mandatory):** Call the hook in one line with no destructuring. Pass the whole hook object to every first-level sub-component as `hook={hook}`. Sub-components receive `{ hook }` and access properties directly (`hook.loading`, `hook.rows`, etc.). Never assemble prop bundles (e.g. `uploadProps`, `listProps`) to spread into children.
 
@@ -927,7 +933,10 @@ src/
 │   └── <feature>/
 │       ├── <feature>.api.js
 │       ├── <feature>.hook.js
-│       ├── <Feature>.view.jsx           ← orchestrator; calls hook, fans out props to tab components
+│       ├── <Feature>.page.tsx           ← server shell (no directive); renders text + islands
+│       ├── <feature>.content.ts         ← static data for a server page (pure fn, not a hook)
+│       ├── i18n/                        ← {en-US,en-PH,de,index}.ts feature text (index is server-only)
+│       ├── <Feature>.view.tsx           ← client orchestrator ("use client"); calls hook, fans out props to tab components
 │       └── components/                  ← add when view exceeds ~400 lines
 │           ├── <TabName>Tab.jsx         ← one file per tab / major section
 │           ├── <ModalName>Modal.jsx     ← one file per modal
@@ -962,6 +971,9 @@ src/
 | ------------------ | ------------------------ | ---------------------------------------- |
 | Component file     | PascalCase + `.tsx`      | `UserCard.tsx`                           |
 | View file          | PascalCase + `.view.tsx` | `Dashboard.view.tsx`                     |
+| Page shell (server) | PascalCase + `.page.tsx` | `Help.page.tsx`                         |
+| Static content     | camelCase + `.content.ts` | `home.content.ts`                      |
+| Feature text       | `i18n/<locale>.ts` + `i18n/index.ts` | `i18n/de.ts`                |
 | Hook file          | camelCase + `.hook.ts`   | `user.hook.ts`                           |
 | API file           | camelCase + `.api.ts`    | `user.api.ts`                            |
 | Utility file       | camelCase + `.ts`        | `formatters.ts`                          |

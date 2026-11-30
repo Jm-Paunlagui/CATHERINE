@@ -197,6 +197,10 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
   - **Design:** [v1-icon-tile-contrast-plan.md](v1-icon-tile-contrast-plan.md) (tokens `--success-icon|--warn-icon|--danger-icon`, light static, dark runtime-solved). Executor waits for C1+C2 (both edit `index.css`). Owner sign-off pending: warn-700 `#8c7600` (olive) look.
 - ☐ **V2 · Semantic TEXT contrast (SC 1.4.3, 4.5:1)** — `senior-uiux-designer` → `senior-react-engineer`. `ALERT_SUCCESS`/`ALERT_WARNING`/`SUCCESS_MESSAGE` (pre-set-styles.ts:283-301) and `text-warn-400` on `bg-warn-400/20` pills across metrics/logs ≈ 1.3–2:1 light. Needs `--{success,warn,danger}-foreground` tokens. Also StatCard raw `text-purple-400`/`text-blue-400` → solved tokens.
 
+### Wave P — performance
+
+- ☐ **P1 · First-load JS ~380–410 KB gzip on every route** (baseline `plans/b1-route-weight.md`) — `senior-performance-engineer` after B1-Z. Find what sits in the shared chunk (exceljs, mermaid, apexcharts, react-markdown, FA, help.data?) and lazy-load route/feature-specific libraries; target and per-route deltas measured with `report:route-weight`.
+
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
 - ☑ **D-1 · Rename `AuthMiddleware` → `AuthService`, `CsrfMiddleware` → `CsrfService`** — owner `senior-react-engineer`. Depends on D6.
@@ -270,3 +274,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-30 | C1+C2 done: [lang]/error.tsx (shared ErrorFallback, reset(), CWE-209 kept); NO loading.tsx (it hid prerendered content behind a streamed Suspense) and AppShell Suspense removed — public pages are now plain visible HTML (0 hidden stream segments; A1 had text present but hidden until JS). next/font/local (400/700), @font-face removed. Gap: 404.html has no font preload (Next limitation; loads via CSS). |
 | 2026-11-30 | B1+B2 plan delivered (plans/b1-server-components-plan.md, 534 lines). E-1 (metrics replace "use client count drops"), E-2, E-3, E-4 accepted per plan. |
 | 2026-11-30 | V1 done: --success|warn|danger-icon (light static, dark runtime-solved), ICON_TILE_TONE shared map (e2e now measures production classes), phase-2 glyph sweep, CLAUDE.md §2 fixed. E7 min ratios ≥ 3.21. button-contrast spec 780/780. Warn-700 look sign-off still open. |
+| 2026-11-30 | B1-0 done: 5 shared leaves "use client", i18n/server.ts routeLocale, format.ts, async pages in test AppRouter, boundary security test, CLAUDE.md conventions. Baseline (plans/b1-route-weight.md): ~380-410 KB gzip first-load JS on every public route → add P1 perf unit after B1. |

@@ -82,6 +82,11 @@ const enUS = {
             "/support/runtime": { name: "Runtime", description: "Scheduling, backup, resilience and shutdown — as the server simulation runs them" },
         } as Record<string, { name: string; description?: string }>,
     },
+    docs: {
+        onThisPage: "On This Page",
+        copy: "Copy",
+        copied: "Copied!",
+    },
     errors: {
         400: { title: "You said what now?", subtitle: "The request arrived garbled beyond comprehension. Even the server looked twice." },
         401: { title: "Access denied.", subtitle: "You don't have clearance for this zone. Credentials, please." },

@@ -26,6 +26,7 @@
         "test:built": "bun --bun vitest run -c vitest.built.config.ts",
         "test:e2e": "playwright test",
         "test:e2e:out": "playwright test -c playwright.out.config.ts",
+        "report:route-weight": "bun build/route-weight.ts",
         "typecheck": "next typegen && tsc --noEmit"
     },
     "dependencies": {

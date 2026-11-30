@@ -10,16 +10,36 @@
  * Route groups "(x)" are stripped from the URL, exactly like Next. Unknown paths
  * redirect to /page-not-found (IIS serves 404.html in production).
  */
-import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
+import { lazy, Suspense, use, type ComponentType, type ReactNode } from "react";
 
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import AppShell from "@/components/layout/AppShell";
+import type { Locale } from "@/i18n/config";
+import { useLocale } from "@/i18n/LocaleProvider";
+import type { LangPageProps } from "@/i18n/server";
 import { Navigate, useLocation } from "@/lib/navigation";
+
+type ServerPage = (props: LangPageProps) => Promise<ReactNode>;
+
+/** Native async functions only: sync pages (e.g. the client [lang]/page.tsx) must never be called as functions. */
+const isAsyncFn = (fn: unknown): fn is ServerPage => Object.prototype.toString.call(fn) === "[object AsyncFunction]";
+
+/** Cache per page+locale so the promise handed to `use()` is stable across re-renders. */
+const rendered = new Map<string, Promise<ReactNode>>();
+function renderServerPage(file: string, Page: ServerPage, lang: Locale): Promise<ReactNode> {
+    const key = `${file}|${lang}`;
+    let p = rendered.get(key);
+    if (!p) {
+        p = Page({ params: Promise.resolve({ lang }) });
+        rendered.set(key, p);
+    }
+    return p;
+}
 
 type Loader = () => Promise<{ default: ComponentType<{ children?: ReactNode }> }>;
 
 const PAGE_PREFIX = "/src/app/[lang]";
-const pages = import.meta.glob<{ default: ComponentType }>("/src/app/\\[lang\\]/**/page.tsx");
+const pages = import.meta.glob<{ default: ComponentType | ServerPage }>("/src/app/\\[lang\\]/**/page.tsx");
 const layouts = import.meta.glob<{ default: ComponentType<{ children?: ReactNode }> }>("/src/app/\\[lang\\]/**/layout.tsx");
 
 interface RouteEntry {
@@ -47,7 +67,19 @@ function buildRoutes(): RouteEntry[] {
             const loader = layouts[key];
             if (loader) layoutLoaders.push(loader);
         }
-        return { path: urlPathOf(dir), file, Page: lazy(load), Layouts: layoutLoaders.map((l) => lazy(l)) };
+        const Page = lazy(async () => {
+            const mod = await load();
+            const P = mod.default;
+            if (!isAsyncFn(P)) return { default: P as ComponentType };
+            // Async server page: resolve it for the active locale (routeLocale reads the same params Next passes).
+            return {
+                default: function ServerPageHost() {
+                    const lang = useLocale();
+                    return <>{use(renderServerPage(file, P, lang))}</>;
+                },
+            };
+        });
+        return { path: urlPathOf(dir), file, Page, Layouts: layoutLoaders.map((l) => lazy(l)) };
     });
 }
 

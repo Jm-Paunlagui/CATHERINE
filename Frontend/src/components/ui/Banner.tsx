@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Banner — Full-width announcement bar.
  *

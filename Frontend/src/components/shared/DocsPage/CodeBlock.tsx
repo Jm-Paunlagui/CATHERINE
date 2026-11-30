@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * CodeBlock.jsx — Copy-to-clipboard code block for documentation pages.
  *
@@ -9,6 +11,7 @@ import { faCheck, faCopy } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useCallback, useState, type ReactNode } from "react";
 import { TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
+import { useOptionalDictionary } from "@/i18n/LocaleProvider";
 
 /**
  * @param {object}   props
@@ -29,6 +32,9 @@ export interface CodeBlockProps {
 }
 
 export function CodeBlock({ children, title, language = "bash" }: CodeBlockProps) {
+    const docs = useOptionalDictionary()?.docs;
+    const copyLabel = docs?.copy ?? "Copy";
+    const copiedLabel = docs?.copied ?? "Copied!";
     const [copied, setCopied] = useState(false);
     const code = typeof children === "string" ? children.trim() : children;
 
@@ -51,7 +57,7 @@ export function CodeBlock({ children, title, language = "bash" }: CodeBlockProps
                     aria-label="Copy code"
                 >
                     <FontAwesomeIcon icon={copied ? faCheck : faCopy} className="w-3 h-3" />
-                    {copied ? "Copied!" : "Copy"}
+                    {copied ? copiedLabel : copyLabel}
                 </button>
             </div>
             {/* Code body */}

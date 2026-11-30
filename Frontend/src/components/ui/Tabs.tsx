@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Tabs — Tabbed content navigation.
  *
