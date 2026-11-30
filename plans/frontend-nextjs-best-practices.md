@@ -154,6 +154,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 ### Wave B — Server Components for public pages (after A1)
 
 - ◐ **B1 · Public feature views → Server Components** — owner `senior-nextjs-engineer-planner` (per-feature plan) → executor(s). The client island strategy is decided per feature by the planner.
+  - **Detailed plan:** [b1-server-components-plan.md](b1-server-components-plan.md) — units B1-0 → {DOCS, HOME, HELP, CHLOG, AUTH, ERR-ART} → ERR-TEXT, B2, B1-Z; deferred T-* text units. E-1..E-4 accepted. B1-0 starts after V1 commits.
   - Static content (home sections, `about/*` docs, help articles, error-page copy) becomes Server Components; interactive parts become small `"use client"` islands (`hook` + interactive sub-components).
   - Respect the three-layer rule (Frontend/CLAUDE.md §3): views that need a hook stay client, and the static shell moves up into a server component.
   - Acceptance:
@@ -267,3 +268,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-30 | A1 committed (46b4749). E2E triage (4652d6b): 4 smart-home + server-lock specs were stale since e19483d/a689304 (fail at 9bcd239 too) — fixed, not weakened; button-contrast tile keys fixed → 41 real contrast failures → V1. Full dev suite: 1932 passed / 41 failed (V1). Started B1 planner, C1+C2 executor, V1 designer. C3+C4 queued after B1. |
 | 2026-11-30 | V1 design delivered (plans/v1-icon-tile-contrast-plan.md). V2 (text contrast 4.5:1) added from V1 findings. |
 | 2026-11-30 | C1+C2 done: [lang]/error.tsx (shared ErrorFallback, reset(), CWE-209 kept); NO loading.tsx (it hid prerendered content behind a streamed Suspense) and AppShell Suspense removed — public pages are now plain visible HTML (0 hidden stream segments; A1 had text present but hidden until JS). next/font/local (400/700), @font-face removed. Gap: 404.html has no font preload (Next limitation; loads via CSS). |
+| 2026-11-30 | B1+B2 plan delivered (plans/b1-server-components-plan.md, 534 lines). E-1 (metrics replace "use client count drops"), E-2, E-3, E-4 accepted per plan. |
