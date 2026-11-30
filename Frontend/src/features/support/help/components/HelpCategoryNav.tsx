@@ -16,6 +16,8 @@ import Badge from "@/components/ui/Badge";
 import { ANIMATE_FADE_IN_UP, ANIM_DELAY_100, BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 import type { UseHelpResult } from "@/features/support/help/help.hook";
+import type { HelpText } from "@/features/support/help/i18n/en-US";
+import { formatText } from "@/i18n/format";
 import { ROLE_TIERS, type HelpCategory } from "@/features/support/help/help.data";
 
 /** Category color → dot bg class. */
@@ -29,14 +31,7 @@ const DOT_COLORS: Readonly<Record<string, string>> = {
     red: "bg-danger-400",
 };
 
-/** Section divider labels by tier boundary. Tier 0 (general) has no divider. */
-const TIER_LABELS: Readonly<Record<number, string>> = {
-    1: "Admin",
-    2: "Super Admin",
-};
-
-/** Fallback divider label for a `roles`-scoped category that omits `roleGroup`. */
-const DEFAULT_ROLE_GROUP_LABEL = "Role-Scoped";
+type NavText = HelpText["body"]["nav"];
 
 /**
  * Group key + divider label for one category. Role-scoped categories
@@ -47,17 +42,18 @@ const DEFAULT_ROLE_GROUP_LABEL = "Role-Scoped";
  * generic group and the second one's rows would print under the first one's
  * name.
  */
-function categoryGroup(cat: HelpCategory): { key: string; label: string | null } {
+function categoryGroup(cat: HelpCategory, text: NavText): { key: string; label: string | null } {
     if (Array.isArray(cat.roles)) {
-        const label = cat.roleGroup ?? DEFAULT_ROLE_GROUP_LABEL;
+        const label = cat.roleGroup ?? text.roleScoped;
         return { key: `roles-${label}`, label };
     }
     const tier = ROLE_TIERS[String(cat.minRole)] ?? 0;
-    return { key: `tier-${tier}`, label: TIER_LABELS[tier] ?? null };
+    const tierLabels: Readonly<Record<number, string>> = { 1: text.tierAdmin, 2: text.tierSuperAdmin };
+    return { key: `tier-${tier}`, label: tierLabels[tier] ?? null };
 }
 
 /** `hook` is the return value of `useHelp()`. */
-export function HelpCategoryNav({ hook }: { hook: UseHelpResult }) {
+export function HelpCategoryNav({ hook, text }: { hook: UseHelpResult; text: NavText }) {
     const { visibleCategories, selectedCategoryId, selectCategory, searchQuery, setSearchQuery, categoryMatchCounts, totalArticleCount, navOpen, setNavOpen } = hook;
 
     const isSearching = !!searchQuery.trim();
@@ -66,15 +62,15 @@ export function HelpCategoryNav({ hook }: { hook: UseHelpResult }) {
     // groups). Derived up front rather than tracked with a mutable cursor
     // inside the map callback — a reassignment there is a render-phase write
     // (react-hooks/immutability) and reads wrong on a re-render.
-    const groups = visibleCategories.map(categoryGroup);
+    const groups = visibleCategories.map((cat) => categoryGroup(cat, text));
 
     return (
-        <nav aria-label="Help categories" className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
+        <nav aria-label={text.landmark} className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
             {/* Header — disclosure toggle on mobile, plain heading on desktop */}
             <button type="button" onClick={() => setNavOpen(!navOpen)} aria-expanded={navOpen} className="w-full flex items-center justify-between gap-2 lg:pointer-events-none">
                 <span className="flex items-center gap-2">
                     <LuCircleHelp className="w-4 h-4 text-(--accent-icon)" strokeWidth={1.75} />
-                    <span className={`text-sm font-semibold ${BASE_COLOR_TEXT}`}>Categories</span>
+                    <span className={`text-sm font-semibold ${BASE_COLOR_TEXT}`}>{text.heading}</span>
                 </span>
                 <FontAwesomeIcon icon={faChevronDown} className={`w-3 h-3 text-grey-400 lg:hidden ${TRANSITION_COLORS} ${navOpen ? "rotate-180" : ""}`} />
             </button>
@@ -82,14 +78,14 @@ export function HelpCategoryNav({ hook }: { hook: UseHelpResult }) {
             <span className="block mt-1 w-10 h-0.5 rounded-full bg-(--accent-icon)" />
 
             <p className={`mt-2 text-xs ${BASE_COLOR_TEXT} opacity-45`}>
-                {totalArticleCount} article{totalArticleCount !== 1 ? "s" : ""} · {visibleCategories.length} categor{visibleCategories.length !== 1 ? "ies" : "y"}
+                {formatText(totalArticleCount === 1 ? text.articleOne : text.articleMany, { count: totalArticleCount })} · {formatText(visibleCategories.length === 1 ? text.categoryOne : text.categoryMany, { count: visibleCategories.length })}
             </p>
 
             {/* Collapsible body */}
             <div className={`${navOpen ? "block" : "hidden"} lg:block`}>
                 {/* Search — AI gradient comet lights up while typing (built into SearchInput). */}
                 <div className="mt-3">
-                    <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder="Search help…" size="sm" debounce={200} />
+                    <SearchInput value={searchQuery} onChange={setSearchQuery} placeholder={text.searchPlaceholder} size="sm" debounce={200} />
                 </div>
 
                 {/* Category list */}
@@ -97,7 +93,7 @@ export function HelpCategoryNav({ hook }: { hook: UseHelpResult }) {
                     {/* "All Categories" option */}
                     <button type="button" onClick={() => selectCategory(null)} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${!selectedCategoryId ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
                         <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${!selectedCategoryId ? "bg-(--accent-icon)" : "bg-grey-300 dark:bg-white/20"}`} />
-                        <span className={`flex-1 text-sm leading-tight ${!selectedCategoryId ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>All Categories</span>
+                        <span className={`flex-1 text-sm leading-tight ${!selectedCategoryId ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>{text.allCategories}</span>
                         {isSearching && (
                             <Badge variant="grey" size="xs" pill>
                                 {totalArticleCount}

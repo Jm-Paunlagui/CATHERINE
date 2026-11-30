@@ -13,7 +13,7 @@ import { NotFoundScreen } from "@/app/providers/NotFoundScreen";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import HomePage from "@/features/home/Home.page";
 import LoginView from "@/features/auth/Login.view";
-import HelpView from "@/features/support/help/Help.view";
+import HelpPage from "@/features/support/help/Help.page";
 import ProtectedRoute from "@/components/routing/ProtectedRoute";
 import DashboardView from "@/features/dashboard/Dashboard.view";
 import { getAllDictionaries } from "@/i18n/dictionaries";
@@ -58,16 +58,17 @@ function expectClean(result: HydrateResult): void {
 }
 
 describe("public prerender → hydration (no mismatch)", () => {
-    it("/de/about/help/ HelpView", async () => {
+    it("/de/about/help/ HelpPage", async () => {
         const element = appTree(
             <>
-                <HelpView />
+                <HelpPage lang="de" />
                 <LayoutProbe />
             </>,
             { locale: "de", url: "/de/about/help/" },
         );
         const html = renderServerHtml(element);
         expect(html).toContain("Hilfecenter");
+        expect(html).toContain("Hilfe");
         active = await hydrateInJsdom(html, element, { url: "/de/about/help/", seed: { local: SEED_LOCAL, session: { app_ver: "9.9.9" } } });
 
         expectClean(active);
@@ -77,8 +78,8 @@ describe("public prerender → hydration (no mismatch)", () => {
     });
 
     it("negative control: tampered server HTML IS reported (the harness can fail)", async () => {
-        const element = appTree(<HelpView />, { locale: "de", url: "/de/about/help/" });
-        const html = renderServerHtml(element).replace("Find answers to common questions about CATHERINE", "TAMPERED SERVER TEXT");
+        const element = appTree(<HelpPage lang="de" />, { locale: "de", url: "/de/about/help/" });
+        const html = renderServerHtml(element).replace("Finden Sie Antworten auf häufige Fragen zu CATHERINE", "TAMPERED SERVER TEXT");
         active = await hydrateInJsdom(html, element, { url: "/de/about/help/", seed: { local: SEED_LOCAL } });
         expect(active.recoverable.length + active.consoleErrors.filter((m) => HYDRATION_RE.test(m)).length).toBeGreaterThan(0);
     });

@@ -163,7 +163,7 @@ describe("German help page prerenders real markup", () => {
         const page = html();
         expect(page).toContain('<html lang="de"');
         expect(page).toContain("<title>Hilfecenter · CATHERINE</title>");
-        expect(page).toMatch(/<h1[^>]*>Help <span[^>]*>Center<\/span><\/h1>/);
+        expect(page).toMatch(/<h1[^>]*>Hilfe<span[^>]*>center<\/span><\/h1>/);
     });
 
     it("is not the loading screen", () => {
