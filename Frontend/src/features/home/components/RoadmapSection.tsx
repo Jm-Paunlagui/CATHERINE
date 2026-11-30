@@ -6,12 +6,12 @@
  */
 
 import { faRocket } from "@fortawesome/free-solid-svg-icons";
-import { Callout } from "@/components/shared/DocsPage";
+import { Callout } from "@/components/shared/DocsPage/Callout";
 import { Badge } from "@/components/ui/Badge";
 import { Timeline } from "@/components/ui/Timeline";
 import { H2 } from "@/components/ui/typography/Heading";
 import { Paragraph } from "@/components/ui/typography/Paragraph";
-import { BADGE_STATUS, type RoadmapItem } from "@/features/home/home.hook";
+import { BADGE_STATUS, type RoadmapItem } from "@/features/home/home.content";
 
 export interface RoadmapSectionProps {
     roadmapItems: RoadmapItem[];

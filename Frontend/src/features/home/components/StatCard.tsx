@@ -14,7 +14,7 @@
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, ICON_TILE_TONE, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Card } from "@/components/ui/Card";
-import type { ThreatStat } from "@/features/home/home.hook";
+import type { ThreatStat } from "@/features/home/home.content";
 
 const ICON_COLORS: Readonly<Record<ThreatStat["color"], string>> = {
     orange: "text-(--accent-icon) bg-orange-400/10 dark:bg-orange-400/15 border-orange-400/20",

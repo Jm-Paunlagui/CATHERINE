@@ -7,7 +7,7 @@
 
 import { Accordion } from "@/components/ui/Accordion";
 import { Badge } from "@/components/ui/Badge";
-import type { FaqItem } from "@/features/home/home.hook";
+import type { FaqItem } from "@/features/home/home.content";
 import { H2 } from "@/components/ui/typography/Heading";
 
 export interface FaqSectionProps {

@@ -14,7 +14,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, BASE_COLOR_TEXT, ICON_TILE_TONE, TITLE_COLOR_TEXT, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
-import type { AttackDemo, AttackSeverity } from "@/features/home/home.hook";
+import type { AttackDemo, AttackSeverity } from "@/features/home/home.content";
 import type { BadgeProps } from "@/components/ui/Badge";
 
 const SEV_COLORS: Readonly<Record<AttackSeverity, NonNullable<BadgeProps["variant"]>>> = {

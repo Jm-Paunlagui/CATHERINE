@@ -11,7 +11,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import { NotFoundScreen } from "@/app/providers/NotFoundScreen";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
-import HomeView from "@/features/home/Home.view";
+import HomePage from "@/features/home/Home.page";
 import LoginView from "@/features/auth/Login.view";
 import HelpView from "@/features/support/help/Help.view";
 import ProtectedRoute from "@/components/routing/ProtectedRoute";
@@ -83,8 +83,8 @@ describe("public prerender → hydration (no mismatch)", () => {
         expect(active.recoverable.length + active.consoleErrors.filter((m) => HYDRATION_RE.test(m)).length).toBeGreaterThan(0);
     });
 
-    it("/en-US/home/ HomeView", async () => {
-        const element = appTree(<HomeView />, { locale: "en-US", url: "/en-US/home/" });
+    it("/en-US/home/ HomePage", async () => {
+        const element = appTree(<HomePage />, { locale: "en-US", url: "/en-US/home/" });
         const html = renderServerHtml(element);
         active = await hydrateInJsdom(html, element, { url: "/en-US/home/", seed: { local: SEED_LOCAL } });
         expectClean(active);

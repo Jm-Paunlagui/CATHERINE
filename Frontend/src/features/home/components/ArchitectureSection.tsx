@@ -12,7 +12,7 @@ import { Stepper } from "@/components/ui/Stepper";
 import { H2, H3 } from "@/components/ui/typography/Heading";
 import { Paragraph } from "@/components/ui/typography/Paragraph";
 import DefenseLayerCard from "@/features/home/components/DefenseLayerCard";
-import type { DefenseLayer } from "@/features/home/home.hook";
+import type { DefenseLayer } from "@/features/home/home.content";
 import type { StepperStep } from "@/components/ui/Stepper";
 
 export interface ArchitectureSectionProps {
