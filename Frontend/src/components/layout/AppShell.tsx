@@ -4,13 +4,13 @@
  * AppShell — the persistent chrome around every page (ex-App.jsx minus <Routes>).
  *
  * Mounted once by src/app/[lang]/layout.tsx, so Navbar/Sidebar/banners survive
- * client-side navigation. Pages arrive as `children`. All path checks use the
+ * client-side navigation. Pages arrive as `children`; their error boundary is the
+ * `[lang]/error.tsx` segment file. All path checks use the
  * LOCALE-FREE pathname from @/lib/navigation, so BARE_ROUTES stays "/auth"-style.
  */
-import { Suspense, useEffect, useRef, type ReactNode } from "react";
+import { useEffect, useRef, type ReactNode } from "react";
 import { ToastContainer } from "react-toastify";
 
-import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import SessionWarningModal from "@/components/feedback/SessionWarningModal";
 import Footer from "@/components/layout/Footer";
 import Navbar from "@/components/layout/Navbar";
@@ -34,14 +34,6 @@ function ScrollToTop({ pathname }: { pathname: string }) {
         window.scrollTo({ top: 0, behavior: "smooth" });
     }, [pathname]);
     return null;
-}
-
-function PageLoader() {
-    return (
-        <div className="flex items-center justify-center min-h-screen">
-            <div className="w-8 h-8 border-4 border-(--accent-foreground) rounded-full animate-spin border-t-transparent" />
-        </div>
-    );
 }
 
 export default function AppShell({ children }: { children: ReactNode }) {
@@ -77,10 +69,13 @@ export default function AppShell({ children }: { children: ReactNode }) {
                     {showSidebar && <Sidebar />}
                     <div ref={scrollRef} id="app-main-scroll" className="flex flex-col flex-1 min-w-0 overflow-y-auto transition-all duration-300">
                         <main className="grow">
-                            {/* Route-level boundary keyed on pathname so navigating away clears the error. */}
-                            <ErrorBoundary key={pathname}>
-                                <Suspense fallback={<PageLoader />}>{children}</Suspense>
-                            </ErrorBoundary>
+                            {/* Route-level errors: src/app/[lang]/error.tsx (Next resets it on navigation). No Suspense and no
+                                [lang]/loading.tsx on purpose: any Suspense boundary here makes the export stream each page into a
+                                `<div hidden>` behind a visible fallback until JS swaps it in. Without one, public pages are real
+                                inline markup; client navigations keep the old page until the next is ready (React transition),
+                                and useSearchParams() readers bring their own local Suspense. The root ErrorBoundary in
+                                AppProviders covers this chrome. */}
+                            {children}
                         </main>
                         {showFooter && <Footer />}
                     </div>

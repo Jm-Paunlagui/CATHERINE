@@ -168,12 +168,12 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave C — Next conventions (after A1; parallel with B)
 
-- ◐ **C1 · `loading.tsx` + `error.tsx` per segment** — owner `senior-nextjs-engineer`.
+- ☑ **C1 · `loading.tsx` + `error.tsx` per segment** — owner `senior-nextjs-engineer`.
   - Add `[lang]/loading.tsx` and `[lang]/error.tsx`, plus group-level ones where the UX differs (protected groups: auth-check loading).
   - `error.tsx` reuses `ErrorBoundary`'s fallback UI and reports to `clientLogger`.
   - Slim `AppShell`: drop its own `Suspense`/`ErrorBoundary` where segment files now cover it. Keep the root boundary for the shell chrome.
   - Acceptance: a thrown render error in a page shows `error.tsx` and "Try again" calls `reset()`; tests for both.
-- ◐ **C2 · `next/font/local`** — owner `senior-nextjs-engineer`.
+- ☑ **C2 · `next/font/local`** — owner `senior-nextjs-engineer`.
   - Move the AUMOVIO Screen `.ttf` files to `next/font/local` in `[lang]/layout.tsx` (with `display: "swap"` and a CSS variable), and remove the `@font-face` rules from `index.css`.
   - Acceptance: fonts preload in `<head>`, no layout shift on first paint, and CSP (`font-src 'self'`) still passes.
 - ☐ **C3 · `typedRoutes`** — owner `senior-nextjs-engineer`. Depends on D1.
@@ -266,3 +266,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-29 | A1+A2 done (executor): provider split, no global CSR bailout, hydration-safe Theme/Layout/Version stores, non-blocking CSRF (`CsrfBootRedirect` + `isAuth` boot guard), static hashed theme script, server-only dictionaries, `NEXT_PUBLIC_*` secret-name guard, built-output tests (`bun run test:built`) and `out/` hydration e2e (`bun run test:e2e:out`). Open: `e2e/server-lock-redirect.spec.ts` is timing-coupled to the old CsrfGate mount time (needs a settle step); 4 `e2e/smart-home.spec.ts` failures pre-exist on `17b989b`. |
 | 2026-11-30 | A1 committed (46b4749). E2E triage (4652d6b): 4 smart-home + server-lock specs were stale since e19483d/a689304 (fail at 9bcd239 too) — fixed, not weakened; button-contrast tile keys fixed → 41 real contrast failures → V1. Full dev suite: 1932 passed / 41 failed (V1). Started B1 planner, C1+C2 executor, V1 designer. C3+C4 queued after B1. |
 | 2026-11-30 | V1 design delivered (plans/v1-icon-tile-contrast-plan.md). V2 (text contrast 4.5:1) added from V1 findings. |
+| 2026-11-30 | C1+C2 done: [lang]/error.tsx (shared ErrorFallback, reset(), CWE-209 kept); NO loading.tsx (it hid prerendered content behind a streamed Suspense) and AppShell Suspense removed — public pages are now plain visible HTML (0 hidden stream segments; A1 had text present but hidden until JS). next/font/local (400/700), @font-face removed. Gap: 404.html has no font preload (Next limitation; loads via CSS). |

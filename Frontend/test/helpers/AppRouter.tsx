@@ -12,6 +12,7 @@
  */
 import { lazy, Suspense, type ComponentType, type ReactNode } from "react";
 
+import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import AppShell from "@/components/layout/AppShell";
 import { Navigate, useLocation } from "@/lib/navigation";
 
@@ -67,11 +68,15 @@ function RouteOutlet() {
 
 /** Drop-in replacement for the removed `<App />`: shell + the route resolved from the memory URL. */
 export default function App() {
+    const { pathname } = useLocation();
     return (
         <AppShell>
-            <Suspense fallback={null}>
-                <RouteOutlet />
-            </Suspense>
+            {/* Stand-in for Next's per-segment error.tsx (reset on navigation) and loading.tsx. */}
+            <ErrorBoundary key={pathname}>
+                <Suspense fallback={null}>
+                    <RouteOutlet />
+                </Suspense>
+            </ErrorBoundary>
         </AppShell>
     );
 }

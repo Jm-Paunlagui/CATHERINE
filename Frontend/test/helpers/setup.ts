@@ -19,8 +19,11 @@
 
 import "@testing-library/jest-dom/vitest";
 import { cleanup } from "@testing-library/react";
-import { afterAll, afterEach, beforeAll } from "vitest";
+import { afterAll, afterEach, beforeAll, vi } from "vitest";
 import { server } from "@test/helpers/msw/server";
+
+// next/font/local is compiled away by Next's SWC loader; under Vitest the raw import throws. Stub the shape app code reads.
+vi.mock("next/font/local", () => ({ default: () => ({ className: "font-stub", variable: "--font-aumovio-stub", style: { fontFamily: "stub" } }) }));
 
 beforeAll(() => {
     server.listen({ onUnhandledRequest: "error" });

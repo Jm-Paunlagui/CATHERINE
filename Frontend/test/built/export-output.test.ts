@@ -169,4 +169,32 @@ describe("German help page prerenders real markup", () => {
     it("is not the loading screen", () => {
         expect(html()).not.toContain("Keeping");
     });
+
+    it("is inline markup: no Suspense fallback, no streamed hidden segment (C1)", () => {
+        const page = html();
+        expect(page).not.toContain("<!--$?-->");
+        expect(page).not.toContain('<div hidden id="S:');
+        expect(page.indexOf("<h1")).toBeGreaterThan(page.indexOf("<main"));
+    });
+});
+
+describe("C2 — AUMOVIO Screen via next/font/local", () => {
+    // 404.html (global-not-found) gets the class + CSS @font-face but Next emits no font preload links for it.
+    it("404.html carries the font class on <html>", () => {
+        expect(read(path.join(OUT, "404.html"))).toMatch(/<html [^>]*class="[^"]*_variable/);
+    });
+
+    it.each(["en-US/home/index.html", "de/about/help/index.html"])("%s preloads both faces same-origin and carries the font class on <html>", (file) => {
+        const page = read(path.join(OUT, file));
+        const preloads = [...page.matchAll(/<link rel="preload" href="([^"]+)" as="font"[^>]*>/g)].map((m) => m[1] ?? "");
+        expect(preloads.filter((h) => h.startsWith("/_next/static/media/AUMOVIOScreen_"))).toHaveLength(2);
+        for (const href of preloads) expect(existsSync(path.join(OUT, href))).toBe(true);
+        expect(page).toMatch(/<html [^>]*class="[^"]*_variable/);
+    });
+
+    it("emits @font-face from the Next CSS only; index.css declares none", () => {
+        const css = allFiles.filter((f) => f.endsWith(".css") && rel(f).startsWith("_next/static/")).map(read).join("\n");
+        expect(css).toMatch(/@font-face\{font-family:aumovio;src:url\(\.\.\/media\/AUMOVIOScreen_Regular/);
+        expect(read(path.resolve(OUT, "../src/assets/styles/index.css"))).not.toContain("@font-face");
+    });
 });

@@ -14,6 +14,7 @@ import type { ReactElement } from "react";
 
 import "@/assets/styles/index.css";
 
+import { aumovio } from "@/app/fonts";
 import GlobalNotFoundApp from "@/app/providers/GlobalNotFoundApp";
 import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
 import { DEFAULT_LOCALE } from "@/i18n/config";
@@ -30,7 +31,7 @@ export const metadata: Metadata = {
 
 export default function GlobalNotFound(): ReactElement {
     return (
-        <html lang={DEFAULT_LOCALE} suppressHydrationWarning>
+        <html lang={DEFAULT_LOCALE} className={aumovio.variable} suppressHydrationWarning>
             <head>
                 <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
             </head>

@@ -12,6 +12,7 @@ import type { ReactNode } from "react";
 import "react-toastify/dist/ReactToastify.css";
 import "@/assets/styles/index.css";
 
+import { aumovio } from "@/app/fonts";
 import AppProviders from "@/app/providers/AppProviders";
 import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
 import { isLocale, LOCALES } from "@/i18n/config";
@@ -46,7 +47,7 @@ export default async function LocaleLayout({ children, params }: LangParams & { 
     if (!isLocale(lang)) notFound();
 
     return (
-        <html lang={lang} suppressHydrationWarning>
+        <html lang={lang} className={aumovio.variable} suppressHydrationWarning>
             <head>
                 {/* Static, CSP-hashed pre-paint theme script (see themeBootScript.ts). */}
                 <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
