@@ -1,7 +1,5 @@
-"use client";
-
 /**
- * GettingStarted.view.jsx — Developer-friendly onboarding page.
+ * GettingStarted.page.tsx — Server Component. Developer-friendly onboarding page.
  *
  * Styled like the Tailwind CSS docs: left sidebar table-of-contents,
  * numbered step cards with code blocks (copy-to-clipboard), and a clean
@@ -15,8 +13,9 @@ import { faArrowRight, faChartBar, faCircleCheck, faShieldHalved, faUserShield }
 import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, ANIM_DELAY_100, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
-import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
-import { CodeBlock, DocShell, WhereToGoNext } from "@/components/shared/DocsPage";
+import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
+import { DocShell } from "@/components/shared/DocsPage/DocShell";
+import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Badge, type BadgeProps } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 
@@ -99,7 +98,7 @@ function TroubleRow({ symptom, fix }: { symptom: ReactNode; fix: ReactNode }) {
 }
 
 // ── Main content ──────────────────────────────────────────────────────────────
-function GettingStartedContent() {
+export function GettingStartedPage() {
     return (
         <DocShell sections={SECTIONS}>
                     {/* ── Hero ──────────────────────────────────────────────────── */}
@@ -605,10 +604,4 @@ cp .env.example .env`}</CodeBlock>
     );
 }
 
-export default function GettingStarted() {
-    return (
-        <ErrorBoundary>
-            <GettingStartedContent />
-        </ErrorBoundary>
-    );
-}
+export default GettingStartedPage;

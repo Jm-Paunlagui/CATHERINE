@@ -1,7 +1,5 @@
-"use client";
-
 /**
- * MiraOrm.view.jsx — Showcase for "Mira ORM", CATHERINE's built-in
+ * MiraOrm.page.tsx — Server Component. Showcase for "Mira ORM", CATHERINE's built-in
  * MongoDB-style Oracle ORM (the oracle-mongo-wrapper).
  *
  * Covers capabilities, a code tour (CRUD → aggregation → transactions →
@@ -18,8 +16,11 @@ import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
-import { Callout, CodeBlock, DefRow, DocShell, WhereToGoNext } from "@/components/shared/DocsPage";
-import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
+import { Callout } from "@/components/shared/DocsPage/Callout";
+import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
+import { DefRow } from "@/components/shared/DocsPage/DefRow";
+import { DocShell } from "@/components/shared/DocsPage/DocShell";
+import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Badge } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 
@@ -74,7 +75,7 @@ function ProsCons({ title, tone, points }: { title: string; tone: "pro" | "con";
 }
 
 // ── Main content ──────────────────────────────────────────────────────────────
-function MiraOrmContent() {
+export function MiraOrmPage() {
     return (
         <DocShell sections={SECTIONS}>
             {/* ── Hero ──────────────────────────────────────────────────────────── */}
@@ -527,10 +528,4 @@ it("inserts and reads back a user", async () => {
     );
 }
 
-export default function MiraOrm() {
-    return (
-        <ErrorBoundary>
-            <MiraOrmContent />
-        </ErrorBoundary>
-    );
-}
+export default MiraOrmPage;

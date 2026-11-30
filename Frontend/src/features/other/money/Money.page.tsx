@@ -1,7 +1,5 @@
-"use client";
-
 /**
- * Money.view.jsx — Reference documentation for CATHERINE's money capability.
+ * Money.page.tsx — Server Component. Reference documentation for CATHERINE's money capability.
  *
  * The template ships a money CAPABILITY, not a money feature: exact-decimal
  * arithmetic (`Money`), an ISO 4217 registry, money-aware row signing,
@@ -23,8 +21,11 @@ import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import type { ReactNode } from "react";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
-import { Callout, CodeBlock, DefRow, DocShell, WhereToGoNext } from "@/components/shared/DocsPage";
-import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
+import { Callout } from "@/components/shared/DocsPage/Callout";
+import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
+import { DefRow } from "@/components/shared/DocsPage/DefRow";
+import { DocShell } from "@/components/shared/DocsPage/DocShell";
+import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Badge } from "@/components/ui/Badge";
 
 // ── Section registry — drives the "On this page" rail + scroll spy ────────────
@@ -55,7 +56,7 @@ function CapabilityCard({ icon, title, children }: { icon: IconDefinition; title
 }
 
 // ── Main content ──────────────────────────────────────────────────────────────
-function MoneyContent() {
+export function MoneyPage() {
     return (
         <DocShell sections={SECTIONS}>
             {/* ── Hero ──────────────────────────────────────────────────────────── */}
@@ -311,10 +312,4 @@ sheet.addRow([exportCurrencyBasis({
     );
 }
 
-export default function Money() {
-    return (
-        <ErrorBoundary>
-            <MoneyContent />
-        </ErrorBoundary>
-    );
-}
+export default MoneyPage;
