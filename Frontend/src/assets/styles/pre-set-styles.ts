@@ -205,6 +205,25 @@ export const BTN_GRADIENT = "bg-linear-to-r from-(--btn-primary-bg) to-(--btn-ac
 export const ICON_TILE = "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border";
 export const ICON_TILE_NEUTRAL = "bg-(--tile-bg) border-(--tile-border)";
 
+/**
+ * Icon-tile tone per family: `badge` = tint fill, `icon` = glyph colour. Palette-adaptive
+ * families use the contrast-solved tokens; semantic families (never palette-shifted) use
+ * --success-icon / --warn-icon / --danger-icon (>= 3:1 on their own /10-/20 tint, icons only
+ * - never text). Literal class strings so Tailwind JIT detects them. Shared by Dashboard,
+ * StatCard, AttackDemoCard and the e2e harness so the contrast spec measures production classes.
+ */
+export const ICON_TILE_TONE = {
+    orange: { badge: "bg-orange-400/10 dark:bg-orange-400/15", icon: "text-(--accent-icon)" },
+    purple: { badge: "bg-purple-400/10 dark:bg-purple-400/15", icon: "text-(--secondary-foreground)" },
+    blue: { badge: "bg-blue-400/10 dark:bg-blue-400/15", icon: "text-(--blue-foreground)" },
+    turquoise: { badge: "bg-turquoise-400/10 dark:bg-turquoise-400/15", icon: "text-(--turquoise-foreground)" },
+    yellow: { badge: "bg-yellow-400/10 dark:bg-yellow-400/15", icon: "text-(--yellow-foreground)" },
+    success: { badge: "bg-success-400/10 dark:bg-success-400/15", icon: "text-(--success-icon)" },
+    danger: { badge: "bg-danger-400/10 dark:bg-danger-400/15", icon: "text-(--danger-icon)" },
+    warn: { badge: "bg-warn-400/10 dark:bg-warn-400/15", icon: "text-(--warn-icon)" },
+    grey: { badge: "bg-grey-400/10 dark:bg-grey-400/15", icon: "text-grey-400" },
+} as const;
+
 // ============================================================================
 // STATUS BADGES
 // ============================================================================

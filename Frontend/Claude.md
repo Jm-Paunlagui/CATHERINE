@@ -156,6 +156,9 @@ These variables are computed per palette by `applyPaletteVars()` in `personalize
 | `--text-accent`       | ≥ 4.5:1 on surface            | Darkened primary                 | Lightened primary               |
 | `--accent-foreground` | ≥ 4.5:1 on white/dark surface | Same as `--text-accent`          | Same as `--text-accent`         |
 | `--accent-icon`       | ≥ 3:1 on white/dark surface   | Slightly lighter than foreground | Slightly darker than foreground |
+| `--success-icon`      | ≥ 3:1 on own /10–/20 tint, worst surface (icons only) | success-700 `#1a703e` | success-400, solved upward per palette |
+| `--warn-icon`         | ≥ 3:1 on own /10–/20 tint, worst surface (icons only) | warn-700 `#8c7600`    | warn-400, solved upward per palette    |
+| `--danger-icon`       | ≥ 3:1 on own /10–/20 tint, worst surface (icons only) | danger-500 `#b82220`  | danger-300, solved upward per palette  |
 | `--nav-active-text`   | ≥ 4.5:1 on nav surface        | Computed active text             | Computed active text            |
 | `--side-active-text`  | ≥ 4.5:1 on sidebar surface    | Computed active text             | Computed active text            |
 | `--accent-on-dark`    | ≥ L 0.3 relative luminance    | —                                | Lightened primary               |
@@ -174,7 +177,8 @@ These variables are computed per palette by `applyPaletteVars()` in `personalize
 > - **Icons** (FontAwesome/Heroicon on a card, header, toolbar, or tinted badge) → `text-(--accent-icon)` (≥ 3:1).
 > - **Inline accent text / numeric values / active tab labels** → `text-(--accent-foreground)` (≥ 4.5:1).
 > - **Accent _backgrounds_, fills, borders, dots, and hover-bg pairs** (`bg-orange-400`, `bg-orange-400/10`, `border-orange-400/20`) stay as-is — only the **foreground colour** on a surface needs the token.
-> - **Semantic status colours** (`success` / `danger` / `warn` / `blue` / `purple`) are not part of the palette and must **not** be swapped — only the accent (orange/primary) family shifts with the user's palette.
+> - **Semantic icons** (success / warn / danger glyphs on a tile, card or inline) → `text-(--success-icon)` / `text-(--warn-icon)` / `text-(--danger-icon)`, never raw `text-*-400` (`text-success-400` is only 2.12:1 on white, `text-warn-400` 1.41:1). Icon tokens are **3:1 only — never use them for text** (text needs 4.5:1; use a `-foreground` token). Share tile classes via `ICON_TILE_TONE` in `pre-set-styles.ts`.
+> - **Palette families.** `applyPaletteVars()` re-shifts the orange/primary, purple/secondary, blue, turquoise and yellow families with the user's palette (blue and purple **are** palette-shifted: use `--blue-foreground` / `--secondary-foreground`). Only `success` / `danger` / `warn` are fixed colours — never swap them for palette tokens; use their `--*-icon` token for glyphs.
 >   The `text-orange-700 dark:text-orange-300` shade-pair pattern is acceptable where already used (it follows the "darkest readable shade" rule), but new code should prefer the tokens.
 
 ### Card surface border token

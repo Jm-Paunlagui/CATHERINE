@@ -104,7 +104,7 @@ function StepConfirmDeletion({ hook }: { hook: UseLogsManagementResult }) {
             >
                 <div className="flex items-start gap-4">
                     <div className="shrink-0 p-2 rounded-full bg-danger-400/15">
-                        <ExclamationTriangleIcon className="w-8 h-8 text-danger-400" />
+                        <ExclamationTriangleIcon className="w-8 h-8 text-(--danger-icon)" />
                     </div>
                     <div className="flex-1 space-y-3">
                         <h2 className="text-base font-aumovio-bold text-danger-400">This action is permanent and irreversible</h2>
@@ -156,7 +156,7 @@ function StepDone({ hook }: { hook: UseLogsManagementResult }) {
     return (
         <div className={`flex flex-col items-center justify-center py-16 gap-4 text-center ${ANIMATE_ENTER_UP} ${staggerDelay(0)}`}>
             <div className={`p-4 rounded-full bg-success-400/15 ${ANIMATE_BOUNCE_IN}`}>
-                <CheckCircleIcon className="w-16 h-16 text-success-400" />
+                <CheckCircleIcon className="w-16 h-16 text-(--success-icon)" />
             </div>
             <div className={`space-y-2 ${ANIMATE_ENTER_UP} ${staggerDelay(1)}`}>
                 <h2 className="text-xl font-aumovio-bold text-black dark:text-white">Deletion Complete</h2>

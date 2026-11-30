@@ -285,7 +285,7 @@ function ArchiveRow({ archive: a, hook, columns }: ArchiveRowProps) {
             <td key="consistent" className="p-4 whitespace-nowrap text-center">
                 {a.readConsistent === false ? (
                     <Tooltip content="Snapshot was torn (ORA-01555 fallback)" placement="top">
-                        <ExclamationTriangleIcon className="w-4 h-4 text-warn-400 inline" />
+                        <ExclamationTriangleIcon className="w-4 h-4 text-(--warn-icon) inline" />
                     </Tooltip>
                 ) : (
                     <span className="text-success-400 text-xs">✓</span>

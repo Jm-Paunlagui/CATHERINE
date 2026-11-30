@@ -246,7 +246,7 @@ function StepFinalConfirm({ hook }: { hook: UseDataPurgeResult }) {
             {hook.requiresLockoutAck && (
                 <div className="p-4 rounded-xl bg-danger-100 dark:bg-danger-400/15 border-2 border-danger-400/60 space-y-3">
                     <div className="flex items-start gap-2">
-                        <FontAwesomeIcon icon={faShieldHalved} className="text-danger-400 mt-1 shrink-0" />
+                        <FontAwesomeIcon icon={faShieldHalved} className="text-(--danger-icon) mt-1 shrink-0" />
                         <div>
                             <p className="text-sm font-aumovio-bold text-danger-600 dark:text-danger-300">This scope includes T_ADMINS_DEV — every admin login will be destroyed</p>
                             <p className="text-xs mt-1 text-danger-600/90 dark:text-danger-300/80">The backup archive is a downloadable file only — with no admin rows left, nobody can log in to upload it back. The command below is the sole recovery path. Read it and keep it before you continue.</p>
@@ -276,7 +276,7 @@ function StepFinalConfirm({ hook }: { hook: UseDataPurgeResult }) {
                 }}
             >
                 <p className="text-xs text-black/50 dark:text-white/50 flex items-center gap-2">
-                    <ExclamationTriangleIcon className="w-4 h-4 text-danger-400 shrink-0" />
+                    <ExclamationTriangleIcon className="w-4 h-4 text-(--danger-icon) shrink-0" />
                     Type exactly as shown (case-sensitive).
                 </p>
                 <div className="p-3 rounded-lg bg-grey-900 dark:bg-black">

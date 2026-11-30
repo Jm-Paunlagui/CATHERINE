@@ -259,7 +259,7 @@ function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, sea
 
             {selectedAccount && (
                 <div className="flex items-center gap-3 p-4 rounded-xl bg-success-100/40 dark:bg-success-400/10 border border-success-400/30">
-                    <ShieldCheckIcon className="w-5 h-5 text-success-400 shrink-0" />
+                    <ShieldCheckIcon className="w-5 h-5 text-(--success-icon) shrink-0" />
                     <div className="flex-1 min-w-0">
                         <p className="text-sm font-aumovio-bold text-black/80 dark:text-white/80 truncate">
                             {selectedAccount.firstName} {selectedAccount.lastName}

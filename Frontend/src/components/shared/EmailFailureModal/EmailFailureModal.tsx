@@ -124,7 +124,7 @@ export function EmailFailureModal({ open, smtpCause, items = [], requestId = nul
                 {/* Own header — Modal renders no `title`, so its header-× never appears. */}
                 <div className="flex items-start gap-3">
                     <div className="p-3 rounded-full bg-danger-100 dark:bg-danger-400/15 shrink-0">
-                        <FontAwesomeIcon icon={faTriangleExclamation} className="text-danger-400 text-lg" />
+                        <FontAwesomeIcon icon={faTriangleExclamation} className="text-(--danger-icon) text-lg" />
                     </div>
                     <div className="min-w-0">
                         <h2 className="text-base font-aumovio-bold text-black/85 dark:text-white/90">Email delivery failed</h2>

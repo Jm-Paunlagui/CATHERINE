@@ -11,7 +11,7 @@
  */
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { ANIMATE_FADE_IN_UP, BASE_COLOR_TEXT, TITLE_COLOR_TEXT, staggerDelay } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_FADE_IN_UP, BASE_COLOR_TEXT, ICON_TILE_TONE, TITLE_COLOR_TEXT, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Badge } from "@/components/ui/Badge";
 import { Card } from "@/components/ui/Card";
 import type { AttackDemo, AttackSeverity } from "@/features/home/home.hook";
@@ -34,8 +34,8 @@ export default function AttackDemoCard({ icon, title, description, severity, cwe
     return (
         <Card variant="elevated" hover className={`${ANIMATE_FADE_IN_UP} ${staggerDelay(index)}`}>
             <div className="flex items-start gap-4">
-                <div className="w-10 h-10 rounded-lg bg-danger-400/10 dark:bg-danger-400/15 border border-danger-400/20 flex items-center justify-center shrink-0">
-                    <FontAwesomeIcon icon={icon} className="w-4 h-4 text-danger-400" />
+                <div className={`w-10 h-10 rounded-lg ${ICON_TILE_TONE.danger.badge} border border-danger-400/20 flex items-center justify-center shrink-0`}>
+                    <FontAwesomeIcon icon={icon} className={`w-4 h-4 ${ICON_TILE_TONE.danger.icon}`} />
                 </div>
 
                 <div className="flex-1 min-w-0">

@@ -232,6 +232,11 @@
     --accent-foreground:  #b82e05;        /* orange-600 — ≥ 4.5:1 on white */
     --accent-icon:        #da3806;        /* orange-500 — ≥ 3:1 on white */
     --on-accent-icon-text: #ffffff;       /* white foreground on #da3806 (~4.6:1) */
+    /* Semantic icon-tile glyphs: >= 3:1 on their own /10-/20 tint, worst light surface.
+       Icons only (WCAG 1.4.11, 3:1) - NEVER use for text. Re-solved per palette by applyPaletteVars(). */
+    --success-icon:       #1a703e;        /* success-700 */
+    --warn-icon:          #8c7600;        /* warn-700 */
+    --danger-icon:        #b82220;        /* danger-500 */
     /* Form-control focus border: DARK in light mode (WCAG 1.4.11) */
     --field-border: var(--color-grey-300);          /* soft resting border, one value for every control (owner) */
     --field-focus-border: var(--accent-icon);       /* palette-solved, >=3:1 on light surfaces */
@@ -400,6 +405,10 @@
     --accent-foreground:  #ff7040;        /* orange-on-dark — ≥ 4.5:1 on dark surface */
     --accent-icon:        #ff7040;        /* same for icons at 3:1 minimum */
     --on-accent-icon-text: #1a1a1a;       /* black foreground on #ff7040 (~7.4:1) */
+    /* Semantic icon-tile glyphs (dark): >= 3:1 on own /10-/20 tint, worst dark surface. Icons only - never text. */
+    --success-icon:       #32cb70;        /* success-400 */
+    --warn-icon:          #ffd600;        /* warn-400 */
+    --danger-icon:        #e27a82;        /* danger-300 */
     /* Form-control focus border: LIGHT in dark mode (WCAG 1.4.11) */
     --field-border: var(--color-grey-500);          /* resting border ≥3:1 on dark surfaces */
     --field-focus-border: var(--accent-icon);       /* palette-solved, lightened >=3:1 on dark surfaces */

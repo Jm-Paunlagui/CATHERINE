@@ -55,7 +55,7 @@ function StepCard({ number, title, children, className = "" }: { number: number 
 function PrereqRow({ name, version, note, required = true }: { name: string; version?: string; note?: ReactNode; required?: boolean }) {
     return (
         <div className={`flex items-start gap-3 p-3 rounded-lg ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
-            <FontAwesomeIcon icon={faCircleCheck} className={`mt-0.5 ${required ? "text-success-400" : "text-grey-400"}`} />
+            <FontAwesomeIcon icon={faCircleCheck} className={`mt-0.5 ${required ? "text-(--success-icon)" : "text-grey-400"}`} />
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                     <span className={`font-semibold text-sm ${TITLE_COLOR_TEXT}`}>{name}</span>

@@ -133,7 +133,7 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
             {/* ── Selected file card ───────────────────────────────────────── */}
             {hook.restoreFile && (
                 <div className={`p-4 rounded-lg bg-success-100/20 dark:bg-success-400/10 border border-success-400/30 flex items-start gap-4 ${ANIMATE_SCALE_IN}`}>
-                    <FontAwesomeIcon icon={faFileZipper} className="text-2xl text-success-400 mt-1 shrink-0" />
+                    <FontAwesomeIcon icon={faFileZipper} className="text-2xl text-(--success-icon) mt-1 shrink-0" />
                     <div className="flex-1 min-w-0">
                         <p className="font-aumovio-bold text-black/85 dark:text-white/85 truncate">{hook.restoreFile.name}</p>
                         <p className="text-sm text-black/50 dark:text-white/50 mt-1">{hook.formatFileSize(hook.restoreFile.size)}</p>
@@ -248,7 +248,7 @@ function RestorePreviewReport({ hook }: { hook: UseDataPurgeResult }) {
                     }}
                 >
                     <p className="text-xs text-black/50 dark:text-white/50 flex items-center gap-2">
-                        <ExclamationTriangleIcon className="w-4 h-4 text-danger-400 shrink-0" />
+                        <ExclamationTriangleIcon className="w-4 h-4 text-(--danger-icon) shrink-0" />
                         Type exactly as shown (case-sensitive).
                     </p>
                     <div className="p-3 rounded-lg bg-grey-900 dark:bg-black">

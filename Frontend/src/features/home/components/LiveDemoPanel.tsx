@@ -153,7 +153,7 @@ function ResponseDisplay({ result, scenario }: { result: ProbeResult; scenario: 
         <div className={`${ANIMATE_FADE_IN_UP} space-y-4`}>
             {/* Verdict banner */}
             <div className={`flex items-center gap-3 p-4 rounded-xl border ${isBlocked ? "bg-danger-400/5 dark:bg-danger-400/8 border-danger-400/20" : "bg-success-400/5 dark:bg-success-400/8 border-success-400/20"}`}>
-                <FontAwesomeIcon icon={isBlocked ? faShieldHalved : faCircleCheck} className={`w-5 h-5 ${isBlocked ? "text-danger-400" : "text-success-400"}`} />
+                <FontAwesomeIcon icon={isBlocked ? faShieldHalved : faCircleCheck} className={`w-5 h-5 ${isBlocked ? "text-(--danger-icon)" : "text-(--success-icon)"}`} />
 
                 <div className="flex-1">
                     <p className={`text-sm font-aumovio-bold ${isBlocked ? "text-danger-400" : "text-success-400"}`}>{isBlocked ? "🛡️ Request Blocked by Middleware" : "✅ Request Passed Through"}</p>

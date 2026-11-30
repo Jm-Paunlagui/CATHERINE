@@ -10,7 +10,7 @@
 import { ArrowsRightLeftIcon, BoltIcon, CpuChipIcon, ExclamationTriangleIcon, SignalIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_ENTER_UP, HOVER_LIFT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import Badge from "@/components/ui/Badge";
-import { PILL_BASE, badgeCls, getAvailabilityStyle, getErrorRateStyle, getHeapPctStyle, getLagStyle, getLatencyStyle, textCls } from "@/features/systemadmin/metrics/metricsStyles";
+import { PILL_BASE, badgeCls, getAvailabilityStyle, getErrorRateStyle, getHeapPctStyle, getLagStyle, getLatencyStyle, iconCls, textCls } from "@/features/systemadmin/metrics/metricsStyles";
 import TrafficChartsSection from "@/features/systemadmin/logsmanagement/components/TrafficChartsSection";
 import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
@@ -80,7 +80,7 @@ export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook
             sub: worst ? worst.route : "no traffic yet",
             valueCls: textCls(latencyStyle),
             badgeCls: badgeCls(latencyStyle),
-            iconCls: textCls(latencyStyle),
+            iconCls: iconCls(latencyStyle),
         },
         {
             icon: ArrowsRightLeftIcon,
@@ -98,7 +98,7 @@ export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook
             sub: `${serverErrors} server errors · 4xx ${formatPct(clientErrorRate)}`,
             valueCls: textCls(errorStyle),
             badgeCls: badgeCls(errorStyle),
-            iconCls: textCls(errorStyle),
+            iconCls: iconCls(errorStyle),
         },
         {
             icon: CpuChipIcon,
@@ -107,7 +107,7 @@ export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook
             sub: `event-loop lag ${elLag}ms`,
             valueCls: textCls(heapStyle),
             badgeCls: badgeCls(heapStyle),
-            iconCls: textCls(heapStyle),
+            iconCls: iconCls(heapStyle),
         },
     ];
 

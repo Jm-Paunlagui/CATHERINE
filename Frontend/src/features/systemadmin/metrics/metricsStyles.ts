@@ -20,6 +20,22 @@ export function textCls(style: string): string {
 }
 
 /**
+ * Icon-glyph colour for a style string. Semantic -400 text classes map to the contrast-solved
+ * --success-icon / --warn-icon / --danger-icon tokens (>= 3:1 on the badge tint, icons only -
+ * never text); anything else falls back to textCls(). Literal class strings for Tailwind JIT.
+ *
+ * @param {string} style - A "bg-X/opacity text-X" class string
+ * @returns {string} Icon colour class
+ */
+export function iconCls(style: string): string {
+    const t = textCls(style);
+    if (t === "text-success-400") return "text-(--success-icon)";
+    if (t === "text-warn-400") return "text-(--warn-icon)";
+    if (t === "text-danger-400") return "text-(--danger-icon)";
+    return t;
+}
+
+/**
  * Maps every text-* token produced by the style helpers to a MetricCard-style
  * icon badge class (background + border). All class names are literal strings
  * so Tailwind JIT detects and compiles them — never construct border-* dynamically.

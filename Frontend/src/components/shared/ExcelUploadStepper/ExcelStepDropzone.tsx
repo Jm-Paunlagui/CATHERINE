@@ -180,7 +180,7 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
             {/* File info card */}
             {uploadFile && (
                 <div className="p-4 rounded-lg bg-success-100/20 dark:bg-success-400/10 border border-success-400/30 flex items-start gap-4">
-                    <FontAwesomeIcon icon={faFileExcel} className="text-2xl text-success-400 mt-1 shrink-0" />
+                    <FontAwesomeIcon icon={faFileExcel} className="text-2xl text-(--success-icon) mt-1 shrink-0" />
                     <div className="flex-1 min-w-0">
                         <p className="font-aumovio-bold text-black/85 dark:text-white/85 truncate">{uploadFile.name}</p>
                         <p className="text-sm text-black/50 dark:text-white/50 mt-1">
@@ -203,7 +203,7 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
 
                         {!parseError && !headersMissing.length && parsedRows.length > 0 && (
                             <div className="mt-2 flex items-center gap-2">
-                                <FontAwesomeIcon icon={hasDuplicates ? faExclamationTriangle : faCheckCircle} className={hasDuplicates ? "text-warn-400" : "text-success-400"} />
+                                <FontAwesomeIcon icon={hasDuplicates ? faExclamationTriangle : faCheckCircle} className={hasDuplicates ? "text-(--warn-icon)" : "text-(--success-icon)"} />
                                 <span className={`text-sm font-aumovio-bold ${hasDuplicates ? "text-warn-500 dark:text-warn-400" : "text-success-400"}`}>
                                     {parsedRows.length} row{parsedRows.length !== 1 ? "s" : ""} read
                                     {hasDuplicates ? ` · ${(parsedDuplicates?.length ?? 0)} duplicate value${parsedDuplicates.length !== 1 ? "s" : ""} detected` : " · no duplicates found"}
@@ -213,7 +213,7 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
 
                         {!parseError && !headersMissing.length && parsedRows.length === 0 && !fileError && uploadFile && (
                             <div className="mt-2 flex items-center gap-2">
-                                <FontAwesomeIcon icon={faCheckCircle} className="text-success-400" />
+                                <FontAwesomeIcon icon={faCheckCircle} className="text-(--success-icon)" />
                                 <span className="text-sm font-aumovio-bold text-success-400">File ready for verification</span>
                             </div>
                         )}

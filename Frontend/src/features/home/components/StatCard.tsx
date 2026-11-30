@@ -12,14 +12,14 @@
  */
 
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { ANIMATE_FADE_IN_UP, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_FADE_IN_UP, ICON_TILE_TONE, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Card } from "@/components/ui/Card";
 import type { ThreatStat } from "@/features/home/home.hook";
 
 const ICON_COLORS: Readonly<Record<ThreatStat["color"], string>> = {
     orange: "text-(--accent-icon) bg-orange-400/10 dark:bg-orange-400/15 border-orange-400/20",
     purple: "text-purple-400 bg-purple-400/10 dark:bg-purple-400/15 border-purple-400/20",
-    danger: "text-danger-400 bg-danger-400/10 dark:bg-danger-400/15 border-danger-400/20",
+    danger: `${ICON_TILE_TONE.danger.icon} ${ICON_TILE_TONE.danger.badge} border-danger-400/20`,
     blue: "text-blue-400 bg-blue-400/10 dark:bg-blue-400/15 border-blue-400/20",
 };
 

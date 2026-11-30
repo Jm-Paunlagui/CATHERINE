@@ -80,7 +80,7 @@ function StepBackup({ hook }: { hook: UseAdminManagementResult }) {
             </div>
 
             <div className="p-3 rounded-lg bg-danger-100/40 dark:bg-danger-400/10 border border-danger-400/25 flex items-start gap-3">
-                <LockClosedIcon className="w-4 h-4 mt-1 text-danger-400 shrink-0" />
+                <LockClosedIcon className="w-4 h-4 mt-1 text-(--danger-icon) shrink-0" />
                 <p className="text-xs text-danger-600 dark:text-danger-300">
                     This archive contains this admin's <span className="font-aumovio-bold">password hash (argon2)</span> and <span className="font-aumovio-bold">integrity signature</span> — treat it as credential material. Never share, log, or email it. Upload it only to the Data Purge &amp; Restore restore flow if recovery is ever needed.
                 </p>
@@ -160,7 +160,7 @@ function StepProcessing({ hook }: { hook: UseAdminManagementResult }) {
         const isDelete = hook.revokeActionResult.intent === "delete";
         return (
             <div className={`flex flex-col items-center justify-center gap-4 py-8 ${ANIMATE_BOUNCE_IN}`}>
-                <CheckCircleIcon className="w-14 h-14 text-success-400" />
+                <CheckCircleIcon className="w-14 h-14 text-(--success-icon)" />
                 <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/85">{isDelete ? "Admin record permanently deleted." : "Access revoked successfully."}</p>
                 <p className="text-xs text-black/40 dark:text-white/40 text-center max-w-xs">{isDelete ? "The record has been removed from the admin table." : "IS_ACTIVE and every permission flag are now 'N'. Login and token refresh are both blocked immediately."}</p>
             </div>

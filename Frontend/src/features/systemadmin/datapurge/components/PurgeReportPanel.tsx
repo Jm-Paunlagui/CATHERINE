@@ -87,7 +87,7 @@ export function PurgeReportPanel({ mode, report }: PurgeReportPanelProps) {
     return (
         <div className={`space-y-4 ${ANIMATE_FADE_IN_UP}`}>
             <div className={`flex flex-col items-center justify-center gap-3 py-6 ${ANIMATE_BOUNCE_IN}`}>
-                <CheckCircleIcon className="w-14 h-14 text-success-400" />
+                <CheckCircleIcon className="w-14 h-14 text-(--success-icon)" />
                 <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/85">{isRestore ? "Restore completed successfully." : "Purge completed successfully."}</p>
                 <p className="text-xs text-black/40 dark:text-white/40 text-center max-w-md">An audit log entry has been written to T_AUDIT_LOGS{isRestore ? "" : ", and an ops alert email has been sent"}.</p>
             </div>

@@ -22,7 +22,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import "../../src/assets/styles/index.css";
-import { ICON_TILE, ICON_TILE_NEUTRAL } from "../../src/assets/styles/pre-set-styles";
+import { ICON_TILE, ICON_TILE_NEUTRAL, ICON_TILE_TONE } from "../../src/assets/styles/pre-set-styles";
 import { ThemeProvider } from "../../src/contexts/theme/ThemeContext";
 import Button from "../../src/components/ui/Button";
 import Card from "../../src/components/ui/Card";
@@ -34,14 +34,15 @@ const HEADER_ICON = "text-(--accent-icon)";
 const METRIC_TILE_SHELL = ICON_TILE;
 const CARD_CHROME = "rounded-xl p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm";
 
-// Palette-adaptive families use the contrast-safe --*-foreground icon tokens; semantic ones stay fixed.
+// Production tone classes (ICON_TILE_TONE) so the spec measures what ships; the harness keeps its
+// own testid keys ("accent" = the orange/primary family).
 const METRIC_COLOR = {
-    accent: { badge: "bg-orange-400/10 dark:bg-orange-400/15", icon: "text-(--accent-icon)" },
-    purple: { badge: "bg-purple-400/10 dark:bg-purple-400/15", icon: "text-(--secondary-foreground)" },
-    blue: { badge: "bg-blue-400/10 dark:bg-blue-400/15", icon: "text-(--blue-foreground)" },
-    success: { badge: "bg-success-400/10 dark:bg-success-400/15", icon: "text-success-400" },
-    danger: { badge: "bg-danger-400/10 dark:bg-danger-400/15", icon: "text-danger-400" },
-    warn: { badge: "bg-warn-400/10 dark:bg-warn-400/15", icon: "text-warn-400" },
+    accent: ICON_TILE_TONE.orange,
+    purple: ICON_TILE_TONE.purple,
+    blue: ICON_TILE_TONE.blue,
+    success: ICON_TILE_TONE.success,
+    danger: ICON_TILE_TONE.danger,
+    warn: ICON_TILE_TONE.warn,
 };
 
 const cell = { padding: 24, display: "inline-flex" };

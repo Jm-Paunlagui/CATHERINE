@@ -565,6 +565,49 @@ export function computeSurfaceForContrast(colors: PaletteColors, isDark: boolean
     return worstCaseSurface(levels, isDark);
 }
 
+/** Alpha of the deepest semantic icon-tile tint in use (warn /20). */
+export const ICON_TILE_ALPHA = 0.2;
+/** 3.0 + headroom for 8-bit rounding (same margin as BTN_TARGET_BORDER). */
+export const ICON_TILE_TARGET = 3.3;
+
+/**
+ * Semantic families are never palette-shifted, so their icon glyph needs its own
+ * solved token. `anchor` = the fixed -400 tint hue; `light` / `dark` = static
+ * starting shades (success-700 / warn-700 / danger-500 and success-400 / warn-400 /
+ * danger-300) that the solver only ever moves AWAY from the tile fill.
+ */
+export const SEMANTIC_ICON_ANCHORS = {
+    success: { anchor: "#32cb70", light: "#1a703e", dark: "#32cb70" },
+    warn: { anchor: "#ffd600", light: "#8c7600", dark: "#ffd600" },
+    danger: { anchor: "#d82822", light: "#b82220", dark: "#e27a82" },
+} as const;
+
+export type SemanticIconFamily = keyof typeof SEMANTIC_ICON_ANCHORS;
+
+/**
+ * Pure solver for --success-icon / --warn-icon / --danger-icon. Each glyph is
+ * >= ICON_TILE_TARGET:1 against its own -400 tint (alpha ICON_TILE_ALPHA, the
+ * deepest in use) composited over the palette's worst-case surface, which also
+ * guarantees it on the bare surface and on every shallower tint.
+ * Security: CWE-20 n/a (internal constants only). Big-O: O(1) (3 families, bounded L-step loop).
+ *
+ * @param {PaletteColors} colors
+ * @param {boolean} isDark
+ * @param {string|null} [paletteId=null]
+ * @returns {Record<"success"|"warn"|"danger", string>} hex per family
+ */
+export function computeSemanticIcons(colors: PaletteColors, isDark: boolean, paletteId: string | null = null): Record<SemanticIconFamily, string> {
+    const surface = computeSurfaceForContrast(colors, isDark, paletteId);
+    const out = {} as Record<SemanticIconFamily, string>;
+    for (const family of Object.keys(SEMANTIC_ICON_ANCHORS) as SemanticIconFamily[]) {
+        const s = SEMANTIC_ICON_ANCHORS[family];
+        const fill = mix(surface, s.anchor, ICON_TILE_ALPHA);
+        const start = isDark ? s.dark : s.light;
+        out[family] = getContrastRatio(start, fill) >= ICON_TILE_TARGET ? start : isDark ? lightenToContrast(start, fill, ICON_TILE_TARGET) : darkenToContrast(start, fill, ICON_TILE_TARGET);
+    }
+    return out;
+}
+
 /**
  * Worst-case reference surface for text/icon contrast: the surface level a
  * foreground can sit on that gives it the LEAST contrast (lightest level in dark
@@ -824,6 +867,11 @@ export function applyPaletteVars(colors: PaletteColors, isDark: boolean = false,
     root.style.setProperty("--side-hover-border", hoverBorder);
     root.style.setProperty("--accent-foreground", accentForeground);
     root.style.setProperty("--accent-icon", accentIcon);
+    // Semantic icon-tile glyphs (success/warn/danger are never palette-shifted).
+    const semanticIcons = computeSemanticIcons(colors, isDark, paletteId);
+    for (const family of Object.keys(semanticIcons) as SemanticIconFamily[]) {
+        root.style.setProperty(`--${family}-icon`, semanticIcons[family]);
+    }
     // Binary white/black foreground for a solid --accent-icon fill (e.g. Access
     // Control permission chips). Computed against accentIcon itself, NOT primary —
     // --on-accent-text is wrong here because accentIcon is a lightness-adjusted
@@ -1106,6 +1154,9 @@ export function clearPaletteVars() {
         "--side-hover-border",
         "--accent-foreground",
         "--accent-icon",
+        "--success-icon",
+        "--warn-icon",
+        "--danger-icon",
         "--color-card-surface-border",
         "--side-purple-text",
         "--side-purple-bg",

@@ -109,7 +109,7 @@ export function VerifyStatusBadge({ status, excluded, conflictReason, reason }: 
     if (status === "Retain") {
         return (
             <Badge variant="grey" size="sm" pill title="Already exists in the database — no changes needed, will be skipped on save">
-                <FontAwesomeIcon icon={faCheckCircle} className="mr-1 text-success-400" />
+                <FontAwesomeIcon icon={faCheckCircle} className="mr-1 text-(--success-icon)" />
                 Retained
             </Badge>
         );

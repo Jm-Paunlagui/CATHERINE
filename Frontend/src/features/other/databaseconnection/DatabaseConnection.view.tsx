@@ -210,7 +210,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
                         ["Graceful shutdown", "closeAll() drains every pool on process exit."],
                     ].map(([k, v]) => (
                         <li key={k} className="flex gap-2.5">
-                            <FontAwesomeIcon icon={faCircleCheck} className="text-success-400 mt-1 w-3.5 h-3.5 shrink-0" />
+                            <FontAwesomeIcon icon={faCircleCheck} className="text-(--success-icon) mt-1 w-3.5 h-3.5 shrink-0" />
                             <span>
                                 <strong className={TITLE_COLOR_TEXT}>{k}</strong> — {v}
                             </span>

@@ -4,6 +4,8 @@
 
 import type { MetricAlert } from "@/features/systemadmin/metrics/metrics.api";
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
+import { faCheck } from "@fortawesome/free-solid-svg-icons";
+import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useMemo } from "react";
 import { ANIMATE_ENTER_UP, ANIM_DELAY_0 } from "@/assets/styles/pre-set-styles";
 import Button from "@/components/ui/Button";
@@ -139,7 +141,7 @@ function ActiveAlertsTab({ hook, onViewLogs }: { hook: UseMetricsResult; onViewL
             {alerts.length === 0 ? (
                 <div className="py-16 text-center">
                     <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-success-400/10 mb-3">
-                        <span className="text-success-400 font-bold text-sm">OK</span>
+                        <FontAwesomeIcon icon={faCheck} className="text-(--success-icon)" aria-hidden />
                     </div>
                     <p className="text-grey-500 dark:text-grey-400 text-sm">All clear</p>
                 </div>

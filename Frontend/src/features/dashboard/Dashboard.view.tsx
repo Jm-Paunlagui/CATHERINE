@@ -20,7 +20,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import type { ReactNode } from "react";
 import { useNavigate } from "@/lib/navigation";
-import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, ANIM_DELAY_100, ANIM_DELAY_200, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, ANIM_DELAY_100, ANIM_DELAY_200, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, ICON_TILE_TONE, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import { NAV_GROUPS } from "@/components/layout/config/nav.config";
 import { Skeleton } from "@/components/ui/Skeleton";
@@ -35,21 +35,21 @@ const ROLE_LABELS: Readonly<Record<Role, string>> = {
 
 // Map nav-group accent colours → dashboard card icon colour + tint, keeping the
 // dashboard palette aligned with the sidebar group accents (60/30/10 rule).
-// Palette-adaptive families (orange/purple/blue/turquoise/yellow) use the
-// contrast-safe --*-foreground icon tokens (\u22653:1 on the card surface in both
-// modes) instead of the raw -400 anchor, which was never contrast-checked and
-// rendered dark/wrong on vivid palettes (e.g. Ruby Punch #ff466e). Semantic
-// families (success/danger/warn/grey) stay on their fixed anchors by design.
+// Tones come from the shared ICON_TILE_TONE (pre-set-styles): palette-adaptive
+// families use the contrast-safe --*-foreground / --accent-icon tokens and the
+// semantic families (never palette-shifted) use --success-icon / --warn-icon /
+// --danger-icon, all >= 3:1 on their own tint in both themes (WCAG 1.4.11).
+const toGroup = (t: { readonly icon: string; readonly badge: string }): { color: string; bg: string } => ({ color: t.icon, bg: t.badge });
 const GROUP_COLOR = {
-    orange: { color: "text-(--accent-icon)", bg: "bg-orange-400/10 dark:bg-orange-400/15" },
-    purple: { color: "text-(--secondary-foreground)", bg: "bg-purple-400/10 dark:bg-purple-400/15" },
-    blue: { color: "text-(--blue-foreground)", bg: "bg-blue-400/10 dark:bg-blue-400/15" },
-    turquoise: { color: "text-(--turquoise-foreground)", bg: "bg-turquoise-400/10 dark:bg-turquoise-400/15" },
-    yellow: { color: "text-(--yellow-foreground)", bg: "bg-yellow-400/10 dark:bg-yellow-400/15" },
-    success: { color: "text-success-400", bg: "bg-success-400/10 dark:bg-success-400/15" },
-    danger: { color: "text-danger-400", bg: "bg-danger-400/10 dark:bg-danger-400/15" },
-    warn: { color: "text-warn-400", bg: "bg-warn-400/10 dark:bg-warn-400/15" },
-    grey: { color: "text-grey-400", bg: "bg-grey-400/10 dark:bg-grey-400/15" },
+    orange: toGroup(ICON_TILE_TONE.orange),
+    purple: toGroup(ICON_TILE_TONE.purple),
+    blue: toGroup(ICON_TILE_TONE.blue),
+    turquoise: toGroup(ICON_TILE_TONE.turquoise),
+    yellow: toGroup(ICON_TILE_TONE.yellow),
+    success: toGroup(ICON_TILE_TONE.success),
+    danger: toGroup(ICON_TILE_TONE.danger),
+    warn: toGroup(ICON_TILE_TONE.warn),
+    grey: toGroup(ICON_TILE_TONE.grey),
 };
 const DEFAULT_GROUP_COLOR = GROUP_COLOR.grey;
 
