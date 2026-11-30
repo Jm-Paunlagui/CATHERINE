@@ -6,6 +6,7 @@ import { screen, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import LogoutView from "@/features/auth/Logout.view";
+import { getAuthText } from "@/features/auth/i18n";
 import AuthService from "@/lib/auth/AuthService";
 import { loginAs } from "@test/helpers/auth";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
@@ -18,7 +19,7 @@ afterEach(() => hardReplace.mockClear());
 describe("Logout view", () => {
     it("clears the session hint and ends with hardReplace('/auth')", async () => {
         loginAs();
-        renderWithProviders(<LogoutView />, { route: "/user/logout" });
+        renderWithProviders(<LogoutView text={getAuthText("en-US").logout} />, { route: "/user/logout" });
         expect(screen.getByText(/signing out/i)).toBeInTheDocument();
 
         await waitFor(() => expect(hardReplace).toHaveBeenCalledWith("/auth"));

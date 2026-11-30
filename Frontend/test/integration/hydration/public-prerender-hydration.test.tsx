@@ -12,7 +12,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { NotFoundScreen } from "@/app/providers/NotFoundScreen";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import HomePage from "@/features/home/Home.page";
-import LoginView from "@/features/auth/Login.view";
+import LoginPage from "@/features/auth/Login.page";
 import HelpPage from "@/features/support/help/Help.page";
 import ProtectedRoute from "@/components/routing/ProtectedRoute";
 import DashboardView from "@/features/dashboard/Dashboard.view";
@@ -92,8 +92,8 @@ describe("public prerender → hydration (no mismatch)", () => {
         expect(active.document.documentElement.dataset.theme).toBe("dark");
     });
 
-    it("/de/auth/ LoginView (random subtitle is applied after hydration)", async () => {
-        const element = appTree(<LoginView />, { locale: "de", url: "/de/auth/" });
+    it("/de/auth/ LoginPage (random subtitle is applied after hydration)", async () => {
+        const element = appTree(<LoginPage lang="de" />, { locale: "de", url: "/de/auth/" });
         const html = renderServerHtml(element);
         active = await hydrateInJsdom(html, element, { url: "/de/auth/", seed: { local: SEED_LOCAL } });
         expectClean(active);
