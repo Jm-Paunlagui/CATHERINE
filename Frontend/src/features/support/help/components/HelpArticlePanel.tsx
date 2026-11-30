@@ -15,6 +15,8 @@ import { ANIMATE_FADE_IN, ANIMATE_FADE_IN_UP, ANIM_DELAY_100, BASE_COLOR_BG, BAS
 
 import type { UseHelpResult } from "@/features/support/help/help.hook";
 import { HelpArticleCard } from "@/features/support/help/components/HelpArticleCard";
+import type { HelpText } from "@/features/support/help/i18n/en-US";
+import { formatText } from "@/i18n/format";
 
 /** Category color → timeline dot bg class. */
 const DOT_COLORS: Readonly<Record<string, string>> = {
@@ -28,7 +30,7 @@ const DOT_COLORS: Readonly<Record<string, string>> = {
 };
 
 /** `hook` is the return value of `useHelp()`. */
-export function HelpArticlePanel({ hook }: { hook: UseHelpResult }) {
+export function HelpArticlePanel({ hook, text }: { hook: UseHelpResult; text: HelpText["body"]["panel"] }) {
     const { isLoading, filteredCategories, searchQuery, selectedCategoryId, expandedArticleId, toggleArticle, clearFilters, matchCount, suggestion, applySuggestion } = hook;
 
     // ── Loading skeleton ──────────────────────────────────────────────────────
@@ -60,10 +62,10 @@ export function HelpArticlePanel({ hook }: { hook: UseHelpResult }) {
                 <MagnifyingGlassIcon className="w-10 h-10 mx-auto text-grey-300 dark:text-grey-600 mb-3" />
                 {trimmed ? (
                     <>
-                        <p className={`${BASE_COLOR_TEXT} opacity-70`}>Sorry, we couldn&apos;t find anything for &ldquo;{trimmed}&rdquo;.</p>
+                        <p className={`${BASE_COLOR_TEXT} opacity-70`}>{formatText(text.noResults, { query: trimmed })}</p>
                         {suggestion && (
                             <p className={`mt-2 text-sm ${BASE_COLOR_TEXT} opacity-60`}>
-                                Did you mean{" "}
+                                {text.didYouMean}{" "}
                                 <button type="button" onClick={applySuggestion} className="font-semibold text-orange-400 hover:text-orange-500 dark:hover:text-orange-300 underline underline-offset-2 transition-colors">
                                     {suggestion}
                                 </button>
@@ -72,11 +74,11 @@ export function HelpArticlePanel({ hook }: { hook: UseHelpResult }) {
                         )}
                     </>
                 ) : (
-                    <p className={`${BASE_COLOR_TEXT} opacity-60`}>No articles available.</p>
+                    <p className={`${BASE_COLOR_TEXT} opacity-60`}>{text.empty}</p>
                 )}
                 {(trimmed || selectedCategoryId) && (
                     <Button variant="ghost" size="sm" className="mt-4" onClick={clearFilters}>
-                        Clear filters
+                        {text.clearFilters}
                     </Button>
                 )}
             </div>
@@ -92,7 +94,7 @@ export function HelpArticlePanel({ hook }: { hook: UseHelpResult }) {
             {/* Search results summary */}
             {searchQuery.trim() && (
                 <p className={`text-sm ${BASE_COLOR_TEXT} opacity-55`}>
-                    {matchCount} result{matchCount !== 1 ? "s" : ""} for &ldquo;{searchQuery.trim()}&rdquo;
+                    {formatText(matchCount === 1 ? text.resultOne : text.resultMany, { count: matchCount, query: searchQuery.trim() })}
                 </p>
             )}
 

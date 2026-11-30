@@ -37,6 +37,7 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import HelpView from "@/features/support/help/Help.view";
+import { getHelpText } from "@/features/support/help/i18n";
 import { loginAs, logoutUser } from "@test/helpers/auth";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { invalidateCache } from "@/hooks/useRequest";
@@ -53,7 +54,7 @@ function nav() {
 
 /** Mount the real Help Center at its real route and wait for the skeleton to clear. */
 async function renderHelp() {
-    const utils = renderWithProviders(<HelpView />, { route: "/about/help" });
+    const utils = renderWithProviders(<HelpView text={getHelpText("en-US").body} />, { route: "/about/help" });
     // The general category always resolves in the rail once loading settles — a
     // reliable "page is ready" anchor regardless of role.
     await waitFor(() => expect(nav().getByText(GENERAL_CATEGORY)).toBeInTheDocument());
