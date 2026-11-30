@@ -28,6 +28,12 @@ import Paragraph from "@/components/ui/typography/Paragraph";
 import Text from "@/components/ui/typography/Text";
 import { RequestIdTag } from "@/components/feedback/RequestIdTag";
 import { consumeErrorPagePayload, type ErrorPagePayload } from "@/utils/storage";
+
+/**
+ * Rounds trig-derived SVG coordinates to 2 decimals. Math.sin/cos may differ in the last ulp between the
+ * server (SSR) and the browser, which prints as a different attribute string and trips a hydration warning.
+ */
+const round2 = (n: number): number => Math.round(n * 100) / 100;
 import AuthService from "@/lib/auth/AuthService";
 import CsrfService from "@/lib/security/CsrfService";
 import { useServiceRecovery } from "@/components/shared/serverStatus/useServiceRecovery";
@@ -772,7 +778,7 @@ function SpaceRightDecor() {
                     <circle cx="55" cy="55" r="5" fill="white" opacity="0.9" />
                     <circle cx="55" cy="55" r="10" fill="url(#sp-galaxy)" opacity="0.3" />
                     {[0, 60, 120, 180, 240, 300].map((deg, i) => (
-                        <circle key={i} cx={55 + 18 * Math.cos((deg * Math.PI) / 180)} cy={55 + 18 * Math.sin((deg * Math.PI) / 180)} r="1.5" fill="white" opacity={0.4 + i * 0.08} />
+                        <circle key={i} cx={round2(55 + 18 * Math.cos((deg * Math.PI) / 180))} cy={round2(55 + 18 * Math.sin((deg * Math.PI) / 180))} r="1.5" fill="white" opacity={0.4 + i * 0.08} />
                     ))}
                 </svg>
             </div>
@@ -1845,10 +1851,10 @@ function TimeLeftDecor() {
                         const angle = i * 30 - 90;
                         const r1 = 62,
                             r2 = 70;
-                        const x1 = 85 + r1 * Math.cos((angle * Math.PI) / 180);
-                        const y1 = 85 + r1 * Math.sin((angle * Math.PI) / 180);
-                        const x2 = 85 + r2 * Math.cos((angle * Math.PI) / 180);
-                        const y2 = 85 + r2 * Math.sin((angle * Math.PI) / 180);
+                        const x1 = round2(85 + r1 * Math.cos((angle * Math.PI) / 180));
+                        const y1 = round2(85 + r1 * Math.sin((angle * Math.PI) / 180));
+                        const x2 = round2(85 + r2 * Math.cos((angle * Math.PI) / 180));
+                        const y2 = round2(85 + r2 * Math.sin((angle * Math.PI) / 180));
                         return <line key={i} x1={x1} y1={y1} x2={x2} y2={y2} stroke="var(--err-orange)" strokeWidth={i % 3 === 0 ? 3 : 1.5} />;
                     })}
                     {/* Hour hand (stopped) */}
@@ -2050,7 +2056,7 @@ function TimeLeftDecor() {
                     <ellipse cx="40" cy="45" rx="36" ry="9" fill="var(--err-wood-dark)" stroke="var(--err-orange)" strokeWidth="1.5" />
                     {/* Shadow rays */}
                     {[0, 20, 40, 60, 80, 100, 120, 140, 160].map((deg, i) => (
-                        <line key={i} x1="40" y1="45" x2={40 + 32 * Math.cos(((deg - 90) * Math.PI) / 180)} y2={45 + 8 * Math.sin(((deg - 90) * Math.PI) / 180)} stroke="var(--err-orange)" strokeWidth="0.8" opacity={0.2 + i * 0.06} />
+                        <line key={i} x1="40" y1="45" x2={round2(40 + 32 * Math.cos(((deg - 90) * Math.PI) / 180))} y2={round2(45 + 8 * Math.sin(((deg - 90) * Math.PI) / 180))} stroke="var(--err-orange)" strokeWidth="0.8" opacity={0.2 + i * 0.06} />
                     ))}
                     {/* Gnomon */}
                     <path d="M40 8 L40 45 L70 45" fill="none" stroke="var(--err-warn-soft)" strokeWidth="2" strokeLinecap="round" />
@@ -2217,7 +2223,7 @@ function TimeRightDecor() {
                     <circle cx="30" cy="42" r="18" fill="var(--err-chrome-2)" />
                     {Array.from({ length: 12 }, (_, i) => {
                         const a = ((i * 30 - 90) * Math.PI) / 180;
-                        return <circle key={i} cx={30 + 15 * Math.cos(a)} cy={42 + 15 * Math.sin(a)} r={i % 3 === 0 ? 2 : 1} fill="var(--err-orange)" opacity={i % 3 === 0 ? 0.8 : 0.4} />;
+                        return <circle key={i} cx={round2(30 + 15 * Math.cos(a))} cy={round2(42 + 15 * Math.sin(a))} r={i % 3 === 0 ? 2 : 1} fill="var(--err-orange)" opacity={i % 3 === 0 ? 0.8 : 0.4} />;
                     })}
                     <line
                         x1="30"
@@ -2387,8 +2393,8 @@ function CircuitLeftDecor() {
                 <svg width="60" height="130" viewBox="0 0 60 130" fill="none" opacity="0.5">
                     {Array.from({ length: 9 }, (_, i) => {
                         const y = 8 + i * 14;
-                        const x1 = 8 + Math.sin(i * 0.8) * 22;
-                        const x2 = 52 - Math.sin(i * 0.8) * 22;
+                        const x1 = round2(8 + Math.sin(i * 0.8) * 22);
+                        const x2 = round2(52 - Math.sin(i * 0.8) * 22);
                         return (
                             <g key={i}>
                                 <circle cx={x1} cy={y} r="4" fill={i % 2 === 0 ? "var(--err-danger)" : "var(--err-danger-strong)"} opacity="0.8" />
@@ -3850,7 +3856,7 @@ function SealLeftDecor() {
                     <path d="M55 55 L95 95 M95 55 L55 95" stroke="var(--err-danger-soft)" strokeWidth="4" strokeLinecap="round" style={{ animation: "err-pulse-op 2s ease-in-out infinite" }} />
                     {/* Wax edge texture */}
                     {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg, i) => (
-                        <ellipse key={i} cx={75 + 62 * Math.cos((deg * Math.PI) / 180)} cy={75 + 62 * Math.sin((deg * Math.PI) / 180)} rx="5" ry="3" fill="var(--err-orange)" opacity="0.6" transform={`rotate(${deg}, ${75 + 62 * Math.cos((deg * Math.PI) / 180)}, ${75 + 62 * Math.sin((deg * Math.PI) / 180)})`} />
+                        <ellipse key={i} cx={round2(75 + 62 * Math.cos((deg * Math.PI) / 180))} cy={round2(75 + 62 * Math.sin((deg * Math.PI) / 180))} rx="5" ry="3" fill="var(--err-orange)" opacity="0.6" transform={`rotate(${deg}, ${round2(75 + 62 * Math.cos((deg * Math.PI) / 180))}, ${round2(75 + 62 * Math.sin((deg * Math.PI) / 180))})`} />
                     ))}
                 </svg>
             </div>

@@ -233,8 +233,11 @@ test.describe("2. error-page home link — 6-case matrix", () => {
         await mockApi(page, { user: buildUser("ADMIN") });
         await seedStorage(page, { signedIn: true });
         await visitProtectedPage(page);
-        await page.goto(L("/some/route/that/does/not/exist")); // router catch-all → /page-not-found
-        await expect(page).toHaveURL(urlEnds("/page-not-found"));
+        // Unknown path: app/global-not-found.tsx (a689304) renders the 404 IN PLACE — no redirect to /page-not-found.
+        await page.goto(L("/some/route/that/does/not/exist"));
+        await expect(page).toHaveURL(urlEnds("/some/route/that/does/not/exist"));
+        await expect(page.getByText("Lost in the void.")).toBeVisible();
+        await expect(homeLink(page, /beam me home/i)).toHaveAttribute("href", L(PROTECTED_PAGE));
         await homeLink(page, /beam me home/i).click();
         await expect(page).toHaveURL(`${APP_ORIGIN}${L(PROTECTED_PAGE)}`);
     });
@@ -288,7 +291,7 @@ test.describe("3. signed-in user at /auth goes back to where they left off", () 
         const api = await mockApi(page, { user: null });
         await page.goto(L("/auth"));
         await expect(page.getByRole("button", { name: /sign in|log in/i }).first()).toBeVisible();
-        await expect(page).toHaveURL(/\/auth$/);
+        await expect(page).toHaveURL(urlEnds("/auth"));
         expect(api.calls).not.toContain("GET auth/me"); // no session hint → no verification request
     });
 });
@@ -296,8 +299,8 @@ test.describe("3. signed-in user at /auth goes back to where they left off", () 
 /* ─── 4. 440 / 498 still go to /auth ───────────────────────────────────────────────────────────── */
 test.describe("4. 440 / 498 end the session and lead to /auth", () => {
     const CASES = [
-        { code: 440, route: /\/login-timeout$/, label: /sign in again/i },
-        { code: 498, route: /\/invalid-token$/, label: /get a fresh token/i },
+        { code: 440, route: urlEnds("/login-timeout"), label: /sign in again/i },
+        { code: 498, route: urlEnds("/invalid-token"), label: /get a fresh token/i },
     ];
 
     for (const { code, route, label } of CASES) {
@@ -310,10 +313,16 @@ test.describe("4. 440 / 498 end the session and lead to /auth", () => {
             await page.goto(L("/auth"));
             await expect(page).toHaveURL(`${APP_ORIGIN}${L(PROTECTED_PAGE)}`);
 
-            // The session dies mid-use.
+            // The session dies mid-use. Park the tab first: the still-live page would otherwise hit the failing
+            // endpoints itself and hard-redirect to the takeover page while goto() is in flight (ERR_ABORTED).
+            // sessionStorage survives within the tab, so the signed-in hint and last location are kept.
+            await page.goto("about:blank");
             api.handlers[PROTECTED_DATA] = () => ({ status: code, body: fail(code, "Session ended", "Your session ended.") });
             api.handlers["auth/me"] = () => ({ status: code, body: fail(code, "Session ended", "Your session ended.") });
-            await page.goto(L(`${PROTECTED_PAGE}?again=1`));
+            // The app then hard-redirects to the takeover page as soon as the 440/498 lands, which can still
+            // abort a load-waiting goto. Resolve at "commit", then wait for the final URL.
+            await page.goto(L(`${PROTECTED_PAGE}?again=1`), { waitUntil: "commit" });
+            await page.waitForURL(route);
             await expect(page).toHaveURL(route);
 
             const link = homeLink(page, label);
@@ -322,9 +331,9 @@ test.describe("4. 440 / 498 end the session and lead to /auth", () => {
             expect(await page.evaluate((k: string) => sessionStorage.getItem(k), LAST_LOCATION_KEY)).toBeNull();
 
             await link.click();
-            await expect(page).toHaveURL(/\/auth$/);
+            await expect(page).toHaveURL(urlEnds("/auth"));
             await expect(page.getByRole("button", { name: /sign in|log in/i }).first()).toBeVisible();
-            await expect(page).toHaveURL(/\/auth$/); // not bounced to the old last page
+            await expect(page).toHaveURL(urlEnds("/auth")); // not bounced to the old last page
         });
 
         test(`${code} page link is /auth even for a signed-in hint with a safe returnTo`, async ({ page }) => {

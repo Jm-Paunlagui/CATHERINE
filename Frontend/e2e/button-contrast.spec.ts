@@ -33,7 +33,7 @@
  *  I2  icon glyph vs tile fill >= 3:1.
  *  I3  owner direction for non-semantic (neutral / palette-accent) tiles:
  *      the carrying boundary is lighter than the surface in dark mode,
- *      darker in light mode. Semantic tiles (green/red/amber) report I3 but
+ *      darker in light mode. Semantic tiles (success/danger/warn) report I3 but
  *      do not assert it.
  *
  * ── Colour sources ──────────────────────────────────────────────────────
@@ -753,8 +753,9 @@ test.describe("buttons", () => {
 
 // ─── Icon tiles (harness) ─────────────────────────────────────────────────
 
-const TILE_KEYS = ["header", "orange", "blue", "green", "purple", "red", "amber", "grey"];
-const SEMANTIC_TILES = new Set(["green", "red", "amber"]);
+// header + one tile per METRIC_COLOR key in e2e/fixtures/button-harness.tsx
+const TILE_KEYS = ["header", "accent", "blue", "purple", "success", "danger", "warn"];
+const SEMANTIC_TILES = new Set(["success", "danger", "warn"]);
 
 interface TileMeasure {
     error?: undefined;

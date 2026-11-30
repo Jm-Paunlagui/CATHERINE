@@ -13,7 +13,7 @@
  * on WHEN detection happens, so the spec asserts the countdown's shape and its rate (≈30 s elapsed → ≈30 s
  * fewer), not an absolute number.
  *
- * CsrfGate (main.jsx) still hard-navigates to the 523 page for a boot-time outage, so the mock lets CSRF
+ * CsrfBootRedirect still hard-navigates to the 523 page for a boot-time outage, so the mock lets CSRF
  * init succeed before the outage starts.
  */
 import { expect, test, type Page, type Route } from "@playwright/test";
@@ -99,9 +99,14 @@ test("outage: lock + countdown → SPA redirect to 523 → Continue returns to t
     await page.clock.pauseAt(new Date("2026-10-25T10:00:30Z"));
 
     // 1. The API disappears. The idle readiness watch notices within 10 s; the banner needs 3 s more.
+    // The app mounts before the CSRF token resolves (non-blocking boot), and the aborted probe's reply lands in
+    // REAL time, after a single large runFor() has already spent the fake clock — the 3 s banner timer would then
+    // never be armed inside it. Advance the fake clock in small steps until the banner appears instead.
     state.down = true;
-    await page.clock.runFor(15_000);
-    await expect(page.getByTestId("server-status-countdown")).toBeVisible();
+    await expect(async () => {
+        await page.clock.runFor(1_000);
+        await expect(page.getByTestId("server-status-countdown")).toBeVisible({ timeout: 200 });
+    }).toPass({ timeout: 20_000 });
 
     // 2. Locked: html switch set, controls inert, the theme toggle is not.
     await expect(page.locator("html")).toHaveAttribute("data-server-locked", "");
