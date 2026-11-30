@@ -73,6 +73,13 @@ To resume one:
 
 ### Batch 2 WIP
 
+Remaining steps per unit (from agent stop reports):
+- **CHLOG:** run `plans/b1-wip/chlog-components-text.py` (verify first) → write `test/unit/features/changelog.page.test.tsx` (signed-out: no New Entry/Release/modals; de heading "Versionsverlauf"; static `<Suspense` + no "use client") → full verification + §8 greps + `hidden id="S:"` on out/de/about/changelog.
+- **AUTH:** write `test/unit/features/login.page.test.tsx` → check appRouteTable stubs → typecheck (possible ErrorBoundary children type) → vitest incl. auth/smartHome.perf/security/featureTextParity → build + test:built + `grep -c Benutzername out/de/auth/index.html` → read e2e smart-home text assertions → visually check top-left Logo position.
+- **ERR-ART:** run `plans/b1-wip/err-art-rewire.py` (verify first) → 523 keeps its own illustration + ServerRightDecor → 8 route pages to `<ErrorRoutePage code View />` (keep component name + pageMetadata) → `test/unit/views/errorArt.test.tsx` → full verification, security/chaos diff empty, byte gate vs `plans/b1-wip/err-art-route-weight.before.json` (+15% on jsGzip+htmlB; baseline jsGzip 405339, htmlB 29160–51564).
+- Batch 2 agents also hit: sandbox refuses long compound bash — use Write for scripts.
+
+
 | Unit | Worktree branch | WIP commit | State |
 |---|---|---|---|
 | B1-CHLOG | `wip/b1-chlog` (local `worktree-agent-a217215717d5a7134`) | `f70340c` | i18n modules, heading/fallback, page shell, route, view takes text done. Remaining: components take text, tests, full verification. Unverified. |
@@ -350,3 +357,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-30 | B1 batch 1 merged: DOCS (3c688ed), HOME (fe3244b), HELP (a58da5b). Gate: 108 files / 1482 tests, build ✓, 0 hidden streams. Note: DocsPage barrel pulls useScrollSpy into server graph → direct imports; largest CSP header 1451 → 5123 B (RSC payload hashes), watch vs 8 KB. |
 | 2026-11-30 | B1 batch 2 (CHLOG, AUTH, ERR-ART) dispatched in worktrees at cd3d353; all three hit the 5-hour usage limit before any edit (worktrees clean). Resumed 04:11 after reset. Next after merge: ERR-TEXT, B2, B1-Z, then V2, C3+C4, P1, gates E1–E4. |
 | 2026-11-30 | PAUSED for the day. Batch 2 WIP committed in worktrees and pushed as wip/b1-chlog, wip/b1-auth, wip/b1-err-art (unverified). Resume section at top of this file. |
+| 2026-11-30 | Batch 2 resume notes saved: plans/b1-wip/ (UNRUN, UNTESTED scripts — read before running with `python3 -I` from Frontend/: chlog-components-text.py adds `text` props to ChangelogForm/DateJourneyNav/DateJourneyPanel/ReleaseControl; err-art-rewire.py wires `art?: ErrorArt` into ClientErrorResponses pages) + ERR-ART byte-gate baseline JSON. State: CHLOG tsc fails until components take `text`; ERR-ART tsc fails until rewire (ClientErrorResponses 4145→1125 lines, references moved art); AUTH code done, untested. |
