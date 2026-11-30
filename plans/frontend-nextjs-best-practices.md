@@ -193,6 +193,8 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 ### Wave V — accessibility findings
 
 - ☐ **V1 · Icon-tile glyph contrast (WCAG 1.4.11, I2 ≥ 3:1)** — `senior-uiux-designer` (token proposal) → `senior-react-engineer`. Found once `e2e/button-contrast.spec.ts` tile keys were fixed (`4652d6b`; the old keys never matched, so these tests never ran). `text-success-400`/`text-warn-400` on `bg-*-400/10` ≈ 1.8–1.96:1 in light mode (39 palettes); danger 2.99:1 dark in the-divine / not-enough. 41 tests red. Do not weaken I2.
+  - **Design:** [v1-icon-tile-contrast-plan.md](v1-icon-tile-contrast-plan.md) (tokens `--success-icon|--warn-icon|--danger-icon`, light static, dark runtime-solved). Executor waits for C1+C2 (both edit `index.css`). Owner sign-off pending: warn-700 `#8c7600` (olive) look.
+- ☐ **V2 · Semantic TEXT contrast (SC 1.4.3, 4.5:1)** — `senior-uiux-designer` → `senior-react-engineer`. `ALERT_SUCCESS`/`ALERT_WARNING`/`SUCCESS_MESSAGE` (pre-set-styles.ts:283-301) and `text-warn-400` on `bg-warn-400/20` pills across metrics/logs ≈ 1.3–2:1 light. Needs `--{success,warn,danger}-foreground` tokens. Also StatCard raw `text-purple-400`/`text-blue-400` → solved tokens.
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
@@ -263,3 +265,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-29 | Owner: "stick to the plan" → A1-Q1 yes, Q2 no, Q3 yes, Q4 yes. A1 executor dispatched (runs alone). |
 | 2026-11-29 | A1+A2 done (executor): provider split, no global CSR bailout, hydration-safe Theme/Layout/Version stores, non-blocking CSRF (`CsrfBootRedirect` + `isAuth` boot guard), static hashed theme script, server-only dictionaries, `NEXT_PUBLIC_*` secret-name guard, built-output tests (`bun run test:built`) and `out/` hydration e2e (`bun run test:e2e:out`). Open: `e2e/server-lock-redirect.spec.ts` is timing-coupled to the old CsrfGate mount time (needs a settle step); 4 `e2e/smart-home.spec.ts` failures pre-exist on `17b989b`. |
 | 2026-11-30 | A1 committed (46b4749). E2E triage (4652d6b): 4 smart-home + server-lock specs were stale since e19483d/a689304 (fail at 9bcd239 too) — fixed, not weakened; button-contrast tile keys fixed → 41 real contrast failures → V1. Full dev suite: 1932 passed / 41 failed (V1). Started B1 planner, C1+C2 executor, V1 designer. C3+C4 queued after B1. |
+| 2026-11-30 | V1 design delivered (plans/v1-icon-tile-contrast-plan.md). V2 (text contrast 4.5:1) added from V1 findings. |
