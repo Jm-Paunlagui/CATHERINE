@@ -153,7 +153,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave B — Server Components for public pages (after A1)
 
-- ☐ **B1 · Public feature views → Server Components** — owner `senior-nextjs-engineer-planner` (per-feature plan) → executor(s). The client island strategy is decided per feature by the planner.
+- ◐ **B1 · Public feature views → Server Components** — owner `senior-nextjs-engineer-planner` (per-feature plan) → executor(s). The client island strategy is decided per feature by the planner.
   - Static content (home sections, `about/*` docs, help articles, error-page copy) becomes Server Components; interactive parts become small `"use client"` islands (`hook` + interactive sub-components).
   - Respect the three-layer rule (Frontend/CLAUDE.md §3): views that need a hook stay client, and the static shell moves up into a server component.
   - Acceptance:
@@ -168,12 +168,12 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave C — Next conventions (after A1; parallel with B)
 
-- ☐ **C1 · `loading.tsx` + `error.tsx` per segment** — owner `senior-nextjs-engineer`.
+- ◐ **C1 · `loading.tsx` + `error.tsx` per segment** — owner `senior-nextjs-engineer`.
   - Add `[lang]/loading.tsx` and `[lang]/error.tsx`, plus group-level ones where the UX differs (protected groups: auth-check loading).
   - `error.tsx` reuses `ErrorBoundary`'s fallback UI and reports to `clientLogger`.
   - Slim `AppShell`: drop its own `Suspense`/`ErrorBoundary` where segment files now cover it. Keep the root boundary for the shell chrome.
   - Acceptance: a thrown render error in a page shows `error.tsx` and "Try again" calls `reset()`; tests for both.
-- ☐ **C2 · `next/font/local`** — owner `senior-nextjs-engineer`.
+- ◐ **C2 · `next/font/local`** — owner `senior-nextjs-engineer`.
   - Move the AUMOVIO Screen `.ttf` files to `next/font/local` in `[lang]/layout.tsx` (with `display: "swap"` and a CSS variable), and remove the `@font-face` rules from `index.css`.
   - Acceptance: fonts preload in `<head>`, no layout shift on first paint, and CSP (`font-src 'self'`) still passes.
 - ☐ **C3 · `typedRoutes`** — owner `senior-nextjs-engineer`. Depends on D1.
@@ -189,6 +189,10 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 - ☑ **S1** request cache + cross-tab sign-out (see §2b) — `senior-react-engineer`.
 - ☐ **S3** folded into A1 (theme script rules + tamper test).
 - ☐ **S2** Backend CSRF session binding — tracked for a Backend plan, not here.
+
+### Wave V — accessibility findings
+
+- ☐ **V1 · Icon-tile glyph contrast (WCAG 1.4.11, I2 ≥ 3:1)** — `senior-uiux-designer` (token proposal) → `senior-react-engineer`. Found once `e2e/button-contrast.spec.ts` tile keys were fixed (`4652d6b`; the old keys never matched, so these tests never ran). `text-success-400`/`text-warn-400` on `bg-*-400/10` ≈ 1.8–1.96:1 in light mode (39 palettes); danger 2.99:1 dark in the-divine / not-enough. 41 tests red. Do not weaken I2.
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
@@ -258,3 +262,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-29 | A1+A2 plan delivered (plans/a1-server-rendering-plan.md): no top-level Suspense, useSyncExternalStore-based hydration-safe providers, CsrfGate replaced by CsrfBootRedirect + boot-ordering guard in isAuth, static hashed theme script, server-only dictionaries, BARE_ROUTES to src/config/routes.ts. Awaiting A1-Q1..Q4. |
 | 2026-11-29 | Owner: "stick to the plan" → A1-Q1 yes, Q2 no, Q3 yes, Q4 yes. A1 executor dispatched (runs alone). |
 | 2026-11-29 | A1+A2 done (executor): provider split, no global CSR bailout, hydration-safe Theme/Layout/Version stores, non-blocking CSRF (`CsrfBootRedirect` + `isAuth` boot guard), static hashed theme script, server-only dictionaries, `NEXT_PUBLIC_*` secret-name guard, built-output tests (`bun run test:built`) and `out/` hydration e2e (`bun run test:e2e:out`). Open: `e2e/server-lock-redirect.spec.ts` is timing-coupled to the old CsrfGate mount time (needs a settle step); 4 `e2e/smart-home.spec.ts` failures pre-exist on `17b989b`. |
+| 2026-11-30 | A1 committed (46b4749). E2E triage (4652d6b): 4 smart-home + server-lock specs were stale since e19483d/a689304 (fail at 9bcd239 too) — fixed, not weakened; button-contrast tile keys fixed → 41 real contrast failures → V1. Full dev suite: 1932 passed / 41 failed (V1). Started B1 planner, C1+C2 executor, V1 designer. C3+C4 queued after B1. |
