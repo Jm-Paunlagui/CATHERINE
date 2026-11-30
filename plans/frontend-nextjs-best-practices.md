@@ -52,10 +52,10 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 | ID | Question | Planner note | Status |
 |---|---|---|---|
-| A1-Q1 | Help/changelog pages have English headings today (text extraction is later). Accept revised acceptance: `lang="de"`, German title + nav, real (English) h1, search-dependent body client-rendered? | Tracker wording asked for German body text, which does not exist yet. | ⏸ owner |
-| A1-Q2 | Extend the pre-paint script to also set an allow-listed `data-layout` (sidebar/top) to avoid a layout swap for users whose saved layout differs from the default? | Widens S3 slightly (still allow-listed, no echo). | ⏸ owner + security |
-| A1-Q3 | Allow-list `NEXT_PUBLIC_HRIS_FORGOT_PASSWORD_URL` in the secret-name build check (it is a URL but matches `PASSWORD`)? | Needed or the build fails. | ⏸ owner |
-| A1-Q4 | Add devDependency `/jsdom` for the server-render + hydrate test harness? (Alternative: rely on the Playwright `out/` spec only.) | Harness gives fast unit-level hydration checks. | ⏸ owner |
+| A1-Q1 | Help/changelog pages have English headings today (text extraction is later). Accept revised acceptance: `lang="de"`, German title + nav, real (English) h1, search-dependent body client-rendered? | Tracker wording asked for German body text, which does not exist yet. | ☑ yes (plan default) |
+| A1-Q2 | Extend the pre-paint script to also set an allow-listed `data-layout` (sidebar/top) to avoid a layout swap for users whose saved layout differs from the default? | Widens S3 slightly (still allow-listed, no echo). | ☒ no — not in plan; layout swap accepted for now |
+| A1-Q3 | Allow-list `NEXT_PUBLIC_HRIS_FORGOT_PASSWORD_URL` in the secret-name build check (it is a URL but matches `PASSWORD`)? | Needed or the build fails. | ☑ yes |
+| A1-Q4 | Add devDependency `/jsdom` for the server-render + hydrate test harness? (Alternative: rely on the Playwright `out/` spec only.) | Harness gives fast unit-level hydration checks. | ☑ yes |
 
 ## 2a. Security contract — must hold after EVERY unit (non-regression vs the React/Vite app on `main`)
 
@@ -256,3 +256,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-29 | Security review (§2b): no Critical/High; S1 (Medium, CWE-524 request cache survives sign-out), S2 (Low, backend CSRF IP binding), S3 (Low, theme-script rules) added; per-unit CSRF/storage/prerender requirements + enhancements list. |
 | 2026-11-29 | S1 done: clearRequestCache + epoch guard (late in-flight responses never cached after signout), signout clears CSRF token, logout hard-navigates, cross-tab sign-out listener. Follow-up for A1: move BARE_ROUTES/isBareRoute out of AppShell into a pure config module (lib must not import components). |
 | 2026-11-29 | A1+A2 plan delivered (plans/a1-server-rendering-plan.md): no top-level Suspense, useSyncExternalStore-based hydration-safe providers, CsrfGate replaced by CsrfBootRedirect + boot-ordering guard in isAuth, static hashed theme script, server-only dictionaries, BARE_ROUTES to src/config/routes.ts. Awaiting A1-Q1..Q4. |
+| 2026-11-29 | Owner: "stick to the plan" → A1-Q1 yes, Q2 no, Q3 yes, Q4 yes. A1 executor dispatched (runs alone). |
