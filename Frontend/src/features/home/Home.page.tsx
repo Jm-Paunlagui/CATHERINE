@@ -1,7 +1,5 @@
-"use client";
-
 /**
- * Home.view.jsx — Project Catherine landing page.
+ * Home.page.tsx — Project Catherine landing page.
  *
  * Inspired by Anthropic's Project Glasswing announcement page, adapted to the
  * Aumovio Design System v3.1. A long-form, section-based narrative page that
@@ -10,13 +8,13 @@
  * Uses the DocShell layout (left article + right "On this page" rail) for
  * consistent documentation-style navigation with scroll-spy.
  *
- * Architecture: pure view — all data lives in the hook, section-level rendering
- * is extracted into sibling components/ folder. Each component receives data
- * via props — none import the hook or API files directly.
+ * Architecture: Server Component (no directive, no hooks) — all data comes from
+ * home.content.ts, section-level rendering is extracted into the sibling
+ * components/ folder. The only client island is the live security demo.
  */
 
-import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
-import { DocShell, WhereToGoNext } from "@/components/shared/DocsPage";
+import { DocShell } from "@/components/shared/DocsPage/DocShell";
+import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Banner } from "@/components/ui/Banner";
 import { Divider } from "@/components/ui/typography/Divider";
 import { H2 } from "@/components/ui/typography/Heading";
@@ -30,14 +28,14 @@ import RoadmapSection from "@/features/home/components/RoadmapSection";
 import SecurityDemoSection from "@/features/home/components/SecurityDemoSection";
 import SourcesSection from "@/features/home/components/SourcesSection";
 import TechStackSection from "@/features/home/components/TechStackSection";
-import { useHome } from "@/features/home/home.hook";
+import { getHomeContent } from "@/features/home/home.content";
 
 // ─────────────────────────────────────────────────────────────────────────────
-// Main view — composes section components with data from the hook
+// Main view — composes section components with static content
 // ─────────────────────────────────────────────────────────────────────────────
 
-function HomeContent() {
-    const { sections, announcement, threatStats, attackDemos, defenseLayers, middlewareSteps, roadmapItems, faqItems, nextLinks } = useHome();
+export function HomePage() {
+    const { sections, announcement, threatStats, attackDemos, defenseLayers, middlewareSteps, roadmapItems, faqItems, nextLinks } = getHomeContent();
 
     return (
         <>
@@ -110,10 +108,4 @@ function HomeContent() {
     );
 }
 
-export default function HomeView() {
-    return (
-        <ErrorBoundary>
-            <HomeContent />
-        </ErrorBoundary>
-    );
-}
+export default HomePage;

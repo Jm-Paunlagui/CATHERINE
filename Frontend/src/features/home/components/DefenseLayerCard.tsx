@@ -14,7 +14,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, BASE_COLOR_TEXT, TITLE_COLOR_TEXT, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Card } from "@/components/ui/Card";
 import { List } from "@/components/ui/typography/List";
-import type { DefenseLayer } from "@/features/home/home.hook";
+import type { DefenseLayer } from "@/features/home/home.content";
 
 const COLORS: Readonly<Record<DefenseLayer["color"], string>> = {
     orange: "border-orange-400/20 bg-orange-400/5 dark:bg-orange-400/8",

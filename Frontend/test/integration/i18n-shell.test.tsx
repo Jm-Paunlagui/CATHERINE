@@ -15,7 +15,7 @@ import { server } from "@test/helpers/msw/server";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { vi } from "vitest";
 
-vi.mock("@/features/home/Home.view", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("home/Home") }));
+vi.mock("@/features/home/Home.page", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("home/Home") }));
 
 beforeEach(() => {
     localStorage.setItem("aumovio-layout", "top");

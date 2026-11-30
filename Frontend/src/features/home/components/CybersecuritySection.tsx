@@ -6,12 +6,12 @@
  */
 
 import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
-import { Callout } from "@/components/shared/DocsPage";
+import { Callout } from "@/components/shared/DocsPage/Callout";
 import { Badge } from "@/components/ui/Badge";
 import { H2 } from "@/components/ui/typography/Heading";
 import { Paragraph } from "@/components/ui/typography/Paragraph";
 import StatCard from "@/features/home/components/StatCard";
-import type { ThreatStat } from "@/features/home/home.hook";
+import type { ThreatStat } from "@/features/home/home.content";
 
 export interface CybersecuritySectionProps {
     threatStats: ThreatStat[];

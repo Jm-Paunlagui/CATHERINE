@@ -9,22 +9,19 @@
  */
 
 import { faCircleCheck } from "@fortawesome/free-solid-svg-icons";
-import { Callout } from "@/components/shared/DocsPage";
+import { Callout } from "@/components/shared/DocsPage/Callout";
 import { Badge } from "@/components/ui/Badge";
 import { H2, H3 } from "@/components/ui/typography/Heading";
 import { Paragraph } from "@/components/ui/typography/Paragraph";
-import { useSecurityDemo } from "@/features/home/securityDemo.hook";
 import AttackDemoCard from "@/features/home/components/AttackDemoCard";
-import LiveDemoPanel from "@/features/home/components/LiveDemoPanel";
-import type { AttackDemo } from "@/features/home/home.hook";
+import type { AttackDemo } from "@/features/home/home.content";
+import SecurityDemoView from "@/features/home/SecurityDemo.view";
 
 export interface SecurityDemoSectionProps {
     attackDemos: AttackDemo[];
 }
 
 export default function SecurityDemoSection({ attackDemos }: SecurityDemoSectionProps) {
-    const demo = useSecurityDemo();
-
     return (
         <section id="security-demo" className="scroll-mt-24 mb-16">
             <div className="flex items-center gap-3 mb-2">
@@ -51,7 +48,7 @@ export default function SecurityDemoSection({ attackDemos }: SecurityDemoSection
                 Don't take our word for it — fire real attack payloads against the running Catherine backend and see the actual middleware responses. Select a scenario, hit <strong>Fire Request</strong>, and watch the SecurityFilterMiddleware block it in real time.
             </Paragraph>
 
-            <LiveDemoPanel {...demo} />
+            <SecurityDemoView />
 
             <div className="mt-8" />
 

@@ -195,7 +195,7 @@ legacy file that already passed strict unchanged.
 - [x] `src/features/auth/roleRedirect.ts`
 - [x] `src/features/dashboard/Dashboard.view.tsx`
 - [x] `src/features/dashboard/dashboard.hook.ts`
-- [x] `src/features/home/Home.view.tsx`
+- [x] `src/features/home/Home.page.tsx`
 - [x] `src/features/home/components/ArchitectureSection.tsx`
 - [x] `src/features/home/components/AttackDemoCard.tsx`
 - [x] `src/features/home/components/BenchmarksSection.tsx`
