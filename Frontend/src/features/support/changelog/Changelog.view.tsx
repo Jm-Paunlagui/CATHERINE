@@ -13,56 +13,34 @@
 
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { Suspense } from "react";
 
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import Button from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
-import Skeleton from "@/components/ui/Skeleton";
 
-import { ANIMATE_FADE_IN_UP, ANIMATE_PAGE_ENTER, ANIM_DELAY_0, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, TITLE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";
 
+import { ChangelogHeading } from "@/features/support/changelog/components/ChangelogHeading";
 import { ChangelogForm } from "@/features/support/changelog/components/ChangelogForm";
 import { DateJourneyNav } from "@/features/support/changelog/components/DateJourneyNav";
 import { DateJourneyPanel } from "@/features/support/changelog/components/DateJourneyPanel";
 import { ReleaseControl } from "@/features/support/changelog/components/ReleaseControl";
 import { useChangelog } from "@/features/support/changelog/changelog.hook";
+import type { ChangelogText } from "@/features/support/changelog/i18n/en-US";
 
-/** Static heading: prerendered into the HTML (also the Suspense fallback). */
-function ChangelogHeading() {
-    return (
-        <div>
-            <h1 className={`text-3xl font-extrabold ${TITLE_COLOR_TEXT}`}>
-                Version <span className={GRADIENT_COLOR_TEXT}>History</span>
-            </h1>
-            <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-70`}>What&apos;s changed in this release</p>
-        </div>
-    );
-}
-
-/** Prerendered fallback: static heading + skeleton until the search-param dependent content hydrates. */
-function ChangelogFallback() {
-    return (
-        <div className="p-4 md:p-6 font-aumovio space-y-8" aria-busy="true">
-            <ChangelogHeading />
-            <Skeleton variant="list" lines={5} />
-        </div>
-    );
-}
-
-function ChangelogContent() {
+function ChangelogContent({ text }: { text: ChangelogText }) {
     const hook = useChangelog();
 
     return (
         <div className="p-4 md:p-6 font-aumovio space-y-8">
             {/* ── Header ──────────────────────────────────────────────────── */}
             <div className={`flex flex-wrap items-start justify-between gap-4 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
-                <ChangelogHeading />
+                <ChangelogHeading text={text.heading} />
                 {hook.isSuperAdmin && (
                     <Button variant="primary" size="sm" onClick={hook.openCreate} disabled={!hook.releaseState?.drafts?.content}>
                         <FontAwesomeIcon icon={faPlus} className="mr-1.5 w-3.5 h-3.5" />
-                        New Entry
+                        {text.actions.newEntry}
                     </Button>
                 )}
             </div>
@@ -71,15 +49,15 @@ function ChangelogContent() {
             {!hook.createOpen && !hook.editTarget && !hook.deleteTarget && <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} />}
 
             {/* ── Release control (SUPER_ADMIN) ────────────────────────────── */}
-            <ReleaseControl hook={hook} />
+            <ReleaseControl hook={hook} text={text.release} />
 
             {/* ── Journey: rail (right on desktop) + selected-date panel ────── */}
             {/* DOM order is nav-then-panel so the mobile stack reads "browse,   */}
             {/* then read"; flex-row-reverse flips it to panel-left on desktop.  */}
             <div className="flex flex-col lg:flex-row-reverse lg:items-start gap-4 lg:gap-8">
-                <DateJourneyNav hook={hook} />
+                <DateJourneyNav hook={hook} text={text.nav} />
                 <div className="flex-1 min-w-0">
-                    <DateJourneyPanel hook={hook} />
+                    <DateJourneyPanel hook={hook} text={text.panel} />
                 </div>
             </div>
 
@@ -90,62 +68,62 @@ function ChangelogContent() {
             <Modal
                 open={hook.createOpen}
                 onClose={hook.closeCreate}
-                title="New Changelog Entry"
+                title={text.modals.createTitle}
                 footer={
                     <>
                         <Button variant="ghost" onClick={hook.closeCreate} disabled={hook.saving}>
-                            Cancel
+                            {text.actions.cancel}
                         </Button>
                         <Button variant="primary" loading={hook.saving} onClick={hook.handleCreate}>
-                            Create Entry
+                            {text.actions.create}
                         </Button>
                     </>
                 }
             >
                 <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
-                <ChangelogForm form={hook.form} onChange={hook.handleFormChange} />
+                <ChangelogForm form={hook.form} onChange={hook.handleFormChange} text={text.form} />
             </Modal>
 
             {/* ── Edit modal ───────────────────────────────────────────────── */}
             <Modal
                 open={!!hook.editTarget}
                 onClose={hook.closeEdit}
-                title="Edit Changelog Entry"
+                title={text.modals.editTitle}
                 footer={
                     <>
                         <Button variant="ghost" onClick={hook.closeEdit} disabled={hook.saving}>
-                            Cancel
+                            {text.actions.cancel}
                         </Button>
                         <Button variant="primary" loading={hook.saving} onClick={hook.handleUpdate}>
-                            Save Changes
+                            {text.actions.save}
                         </Button>
                     </>
                 }
             >
                 <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
-                <ChangelogForm form={hook.form} onChange={hook.handleFormChange} />
+                <ChangelogForm form={hook.form} onChange={hook.handleFormChange} text={text.form} />
             </Modal>
 
             {/* ── Delete confirm modal ─────────────────────────────────────── */}
             <Modal
                 open={!!hook.deleteTarget}
                 onClose={hook.closeDelete}
-                title="Delete Entry"
+                title={text.modals.deleteTitle}
                 variant="danger"
                 footer={
                     <>
                         <Button variant="ghost" onClick={hook.closeDelete} disabled={hook.deleting}>
-                            Cancel
+                            {text.actions.cancel}
                         </Button>
                         <Button variant="danger" loading={hook.deleting} onClick={hook.handleDelete}>
-                            Delete
+                            {text.actions.delete}
                         </Button>
                     </>
                 }
             >
                 <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
                 <p className={`text-sm ${BASE_COLOR_TEXT}`}>
-                    Are you sure you want to permanently delete <span className="font-semibold">&ldquo;{hook.deleteTarget?.title}&rdquo;</span>? This action cannot be undone.
+                    {text.modals.deleteLead}<span className="font-semibold">&ldquo;{hook.deleteTarget?.title}&rdquo;</span>{text.modals.deleteTail}
                 </p>
             </Modal>
         </div>
@@ -154,14 +132,11 @@ function ChangelogContent() {
 
 // ── Export ────────────────────────────────────────────────────────────────────
 
-export default function ChangelogView() {
+/** Client island. `text` is the server-read feature text slice (props only; never imports the server loader). */
+export default function ChangelogView({ text }: { text: ChangelogText }) {
     return (
-        <div className={ANIMATE_PAGE_ENTER}>
-            <ErrorBoundary>
-                <Suspense fallback={<ChangelogFallback />}>
-                    <ChangelogContent />
-                </Suspense>
-            </ErrorBoundary>
-        </div>
+        <ErrorBoundary>
+            <ChangelogContent text={text} />
+        </ErrorBoundary>
     );
 }
