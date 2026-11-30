@@ -5,6 +5,7 @@ import { screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { NotFoundScreen } from "@/app/providers/NotFoundScreen";
+import { getAllDictionaries } from "@/i18n/dictionaries";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 afterEach(() => {
@@ -15,7 +16,7 @@ afterEach(() => {
 
 describe("NotFoundScreen", () => {
     it("renders the German 404 for a /de/ URL", () => {
-        renderWithProviders(<NotFoundScreen />, { initialEntries: ["/de/nope/"] });
+        renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} />, { initialEntries: ["/de/nope/"] });
         expect(screen.getByText("Im Nirgendwo verloren.")).toBeInTheDocument();
         expect(screen.getByRole("heading", { name: /404/ })).toBeInTheDocument();
         expect(document.documentElement.lang).toBe("de");
@@ -26,20 +27,20 @@ describe("NotFoundScreen", () => {
     });
 
     it("renders en-PH copy for an /en-PH/ URL", () => {
-        renderWithProviders(<NotFoundScreen />, { initialEntries: ["/en-PH/x/"] });
+        renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} />, { initialEntries: ["/en-PH/x/"] });
         expect(document.documentElement.lang).toBe("en-PH");
         expect(screen.getByText("Lost in the void.")).toBeInTheDocument();
     });
 
     it("falls back to navigator.languages when the URL has no locale", () => {
         vi.spyOn(navigator, "languages", "get").mockReturnValue(["de-AT"]);
-        renderWithProviders(<NotFoundScreen />, { initialEntries: ["/nope/"] });
+        renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} />, { initialEntries: ["/nope/"] });
         expect(document.documentElement.lang).toBe("de");
     });
 
     it("falls back to en-US for an unsupported browser language", () => {
         vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
-        renderWithProviders(<NotFoundScreen />, { initialEntries: ["/nope/"] });
+        renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} />, { initialEntries: ["/nope/"] });
         expect(document.documentElement.lang).toBe("en-US");
     });
 });

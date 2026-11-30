@@ -26,17 +26,18 @@ import { OUTAGE_ROUTE } from "@/components/shared/serverStatus/outageRoute";
 let handledEpisodeId = 0;
 
 /**
- * @param {{ shouldRedirect: boolean, onOutageRoute: boolean, pathname: string, search: string }} args
+ * @param {{ shouldRedirect: boolean, onOutageRoute: boolean, pathname: string, readSearch: () => string }} args
  * @returns {void}
  */
 export interface UseOutageRedirectArgs {
     shouldRedirect: boolean;
     onOutageRoute: boolean;
     pathname: string;
-    search: string;
+    /** Query reader, called inside the effect (never in render). */
+    readSearch: () => string;
 }
 
-export function useOutageRedirect({ shouldRedirect, onOutageRoute, pathname, search }: UseOutageRedirectArgs): void {
+export function useOutageRedirect({ shouldRedirect, onOutageRoute, pathname, readSearch }: UseOutageRedirectArgs): void {
     const navigate = useNavigate();
     useEffect(() => {
         if (!shouldRedirect) return;
@@ -44,9 +45,9 @@ export function useOutageRedirect({ shouldRedirect, onOutageRoute, pathname, sea
         if (episode.id === 0 || episode.id === handledEpisodeId) return;
         handledEpisodeId = episode.id;
         if (onOutageRoute) return;
-        handOffErrorPagePayload({ code: 523, title: null, message: null, requestId: null, retryAfter: null, returnTo: returnToFor(pathname, search) });
+        handOffErrorPagePayload({ code: 523, title: null, message: null, requestId: null, retryAfter: null, returnTo: returnToFor(pathname, readSearch()) });
         navigate(OUTAGE_ROUTE, { replace: true });
-    }, [shouldRedirect, onOutageRoute, pathname, search, navigate]);
+    }, [shouldRedirect, onOutageRoute, pathname, readSearch, navigate]);
 }
 
 /** Test-only: forgets which episode was handled. */

@@ -10,6 +10,7 @@
 import { LockClosedIcon, UserIcon } from "@heroicons/react/24/outline";
 import { useEffect, useState } from "react";
 import type { ChangeEvent, FormEvent } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { Navigate } from "@/lib/navigation";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
@@ -27,7 +28,7 @@ import Paragraph from "@/components/ui/typography/Paragraph";
 import Text from "@/components/ui/typography/Text";
 import { useAuth } from "@/features/auth/auth.hook";
 import { hasSessionHint, resolveSignedInDestination } from "@/features/auth/signedInDestination";
-import { pickSignInSubtitle } from "@/features/auth/signInSubtitles";
+import { pickSignInSubtitle, SIGN_IN_SUBTITLES } from "@/features/auth/signInSubtitles";
 
 const APP_NAME = process.env.NEXT_PUBLIC_APP_NAME || "App";
 
@@ -46,7 +47,11 @@ export default function LoginView() {
     const [countdown, setCountdown] = useState(0);
     // Chosen once per mount via a lazy initializer so the greeting stays stable
     // across re-renders (typing, countdown ticks) but differs every visit.
-    const [signInSubtitle] = useState(pickSignInSubtitle);
+    // The random pick differs from the prerendered HTML, so the first client pass shows the fixed
+    // first line and the latched pick applies right after hydration (no mismatch).
+    const hydrated = useHydrated();
+    const [latchedSubtitle] = useState(pickSignInSubtitle);
+    const signInSubtitle = hydrated ? latchedSubtitle : SIGN_IN_SUBTITLES[0];
 
     // Already signed in (valid session) → back to where they left off, or their role page, instead of
     // a login form they have already cleared. The form still renders meanwhile, so a stale hint costs

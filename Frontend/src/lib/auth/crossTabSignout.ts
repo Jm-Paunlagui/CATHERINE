@@ -10,7 +10,7 @@
  * Security note: CWE-524 / CWE-613; no tokens or PII are read or logged.
  */
 
-import { isBareRoute } from "@/components/layout/AppShell";
+import { isBareRoute } from "@/config/routes";
 import { clearRequestCache } from "@/hooks/useRequest";
 import AuthService from "@/lib/auth/AuthService";
 import { currentAppPath, hardReplace } from "@/lib/navigation/hard";

@@ -14,6 +14,7 @@ import { readFileSync } from "node:fs";
 import type { NextConfig } from "next";
 
 import { writeCspOriginArtefact } from "./build/csp-origin";
+import { findSecretLikePublicEnvNames } from "./build/public-env-guard";
 
 const pkg = JSON.parse(readFileSync(new URL("./package.json", import.meta.url), "utf8")) as { version: string };
 
@@ -42,7 +43,19 @@ function assertApiBaseUrl(): void {
     }
 }
 
+/**
+ * NEXT_PUBLIC_* is inlined into the browser bundle. A name that looks like a secret
+ * (SECRET/TOKEN/KEY/PASSWORD) is almost certainly a mistake — fail in every NODE_ENV.
+ */
+function assertNoSecretLikePublicEnv(): void {
+    const hits = findSecretLikePublicEnvNames(Object.keys(process.env));
+    if (hits.length > 0) {
+        throw new Error(`NEXT_PUBLIC_* is inlined into the browser bundle; these names look like secrets: ${hits.join(", ")}`);
+    }
+}
+
 assertApiBaseUrl();
+assertNoSecretLikePublicEnv();
 
 // Single source of truth for the IIS CSP connect-src origin: Next has loaded .env.production
 // by now, verify-export (separate Bun process, no .env.production) reads this artefact.

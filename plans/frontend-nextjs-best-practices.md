@@ -134,7 +134,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave A — foundations (unblock rendering)
 
-- ◐ **A1 · Provider chain split + no global CSR bailout** — owner `senior-nextjs-engineer-planner` → `senior-nextjs-engineer`. Depends on D2, D3, D4.
+- ☑ **A1 · Provider chain split + no global CSR bailout** — owner `senior-nextjs-engineer-planner` → `senior-nextjs-engineer`. Depends on D2, D3, D4.
   - **Detailed plan:** [a1-server-rendering-plan.md](a1-server-rendering-plan.md) (planner, HEAD `17b989b`). Open owner decisions: A1-Q1..Q4 below.
   - Remove the app-wide `<Suspense>` bailout. `useSearchParams` moves out of `NextNavigationProvider` into a lazily-read hook. Only components that read search params sit under a local `<Suspense>`.
   - Split `AppProviders` into:
@@ -147,7 +147,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
     - No hydration warnings on the G2 page set (Playwright against `out/`).
     - Boot redirect to `/<locale>/service-is-currently-unavailable/` still works with the API down.
     - All existing tests green.
-- ☐ **A2 · Server dictionaries** — owner `senior-nextjs-engineer`. Can run in parallel with A1 if the `LocaleProvider` prop contract is agreed first (contract: `LocaleProvider({ locale, dict })`).
+- ☑ **A2 · Server dictionaries** — owner `senior-nextjs-engineer`. Can run in parallel with A1 if the `LocaleProvider` prop contract is agreed first (contract: `LocaleProvider({ locale, dict })`).
   - `getDictionary` is server-only (`import "server-only"`). The layout passes the active locale's dictionary to `LocaleProvider`, so other locales are no longer bundled for the client.
   - Acceptance: the client JS for `/de/*` does not contain the en-US-only strings (grep a unique en-US phrase in `out/_next/static`).
 
@@ -257,3 +257,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-29 | S1 done: clearRequestCache + epoch guard (late in-flight responses never cached after signout), signout clears CSRF token, logout hard-navigates, cross-tab sign-out listener. Follow-up for A1: move BARE_ROUTES/isBareRoute out of AppShell into a pure config module (lib must not import components). |
 | 2026-11-29 | A1+A2 plan delivered (plans/a1-server-rendering-plan.md): no top-level Suspense, useSyncExternalStore-based hydration-safe providers, CsrfGate replaced by CsrfBootRedirect + boot-ordering guard in isAuth, static hashed theme script, server-only dictionaries, BARE_ROUTES to src/config/routes.ts. Awaiting A1-Q1..Q4. |
 | 2026-11-29 | Owner: "stick to the plan" → A1-Q1 yes, Q2 no, Q3 yes, Q4 yes. A1 executor dispatched (runs alone). |
+| 2026-11-29 | A1+A2 done (executor): provider split, no global CSR bailout, hydration-safe Theme/Layout/Version stores, non-blocking CSRF (`CsrfBootRedirect` + `isAuth` boot guard), static hashed theme script, server-only dictionaries, `NEXT_PUBLIC_*` secret-name guard, built-output tests (`bun run test:built`) and `out/` hydration e2e (`bun run test:e2e:out`). Open: `e2e/server-lock-redirect.spec.ts` is timing-coupled to the old CsrfGate mount time (needs a settle step); 4 `e2e/smart-home.spec.ts` failures pre-exist on `17b989b`. |

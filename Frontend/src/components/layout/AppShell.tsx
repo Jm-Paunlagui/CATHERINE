@@ -19,27 +19,12 @@ import SidebarHeader from "@/components/layout/SidebarHeader";
 import { HelpAssistant } from "@/components/shared/HelpAssistant";
 import { ServerLockGuard, ServerStatusBanner, ServerStatusWatch } from "@/components/shared/serverStatus";
 import Breadcrumb from "@/components/ui/Breadcrumb";
+import { isBareRoute, isNavbarOnlyRoute } from "@/config/routes";
 import { useLayout } from "@/contexts/layout/LayoutContext";
 import { useScrollportHeightVar } from "@/hooks/useScrollportHeightVar";
 import { useLocation } from "@/lib/navigation";
 
-/** Routes rendered without navbar/sidebar/breadcrumb/footer. Locale-free. */
-export const BARE_ROUTES: readonly string[] = ["/auth", "/", "/user/logout", "/unauthorized", "/login-timeout", "/invalid-token", "/bad-request", "/page-not-found", "/too-many-requests", "/service-is-currently-unavailable", "/signature-mismatch", "/auth/change-password"];
-
-/** Routes that get the navbar even in sidebar layout. Empty in the template. */
-export const NAVBAR_ONLY_ROUTES: readonly string[] = [];
-
-function matches(routes: readonly string[], pathname: string): boolean {
-    return routes.some((r) => pathname === r || pathname.startsWith(`${r}/`));
-}
-
-export function isBareRoute(pathname: string): boolean {
-    return matches(BARE_ROUTES, pathname);
-}
-
-export function isNavbarOnlyRoute(pathname: string): boolean {
-    return matches(NAVBAR_ONLY_ROUTES, pathname);
-}
+export { BARE_ROUTES, NAVBAR_ONLY_ROUTES, isBareRoute, isNavbarOnlyRoute } from "@/config/routes";
 
 const BREADCRUMB_LABELS: Readonly<Record<string, string>> = {};
 

@@ -20,7 +20,9 @@ export function Footer() {
                 </div>
 
                 {/* Copyright */}
-                <p className={`text-xs ${BASE_COLOR_TEXT}`}>© {year} Aumovio. All rights reserved.</p>
+                <p className={`text-xs ${BASE_COLOR_TEXT}`} suppressHydrationWarning>
+                    © {year} Aumovio. All rights reserved.
+                </p>
 
                 {/* Optional links */}
                 <div className="flex gap-4">

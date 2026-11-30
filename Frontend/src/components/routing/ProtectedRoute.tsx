@@ -26,7 +26,7 @@ import { useEffect, useState, type ReactNode } from "react";
 
 import LoadingScreen from "@/components/layout/LoadingScreen";
 import AuthService from "@/lib/auth/AuthService";
-import { Navigate, useLocation } from "@/lib/navigation";
+import { Navigate, useLocation, useSearchParams } from "@/lib/navigation";
 import type { ApiErrorBody, AuthUser, Role } from "@/types/auth";
 import { recordLastLocation } from "@/utils/lastLocation";
 
@@ -39,18 +39,26 @@ export interface ProtectedRouteProps {
 
 type GuardStatus = "checking" | "allowed" | "denied";
 
+/**
+ * Records the last page this user was ALLOWED onto (utils/lastLocation), so "home" from an error page and a
+ * signed-in visit to "/" or "/auth" return them here. Re-runs on every path or query change: the guard's layout
+ * does not remount between sibling pages. Rendered only once `status === "allowed"` (post-effect, client only),
+ * so its reactive `useSearchParams()` never runs during prerender and cannot CSR-bail the page.
+ */
+function RecordLastLocation({ userId }: { userId: string | number }): null {
+    const { pathname } = useLocation();
+    const [params] = useSearchParams();
+    const qs = params.toString();
+    useEffect(() => {
+        recordLastLocation(qs ? `${pathname}?${qs}` : pathname, userId);
+    }, [pathname, qs, userId]);
+    return null;
+}
+
 export default function ProtectedRoute({ role = null, check = null, redirectTo = "/unauthorized", children }: ProtectedRouteProps) {
     const [status, setStatus] = useState<GuardStatus>("checking");
     const [serverError, setServerError] = useState<ApiErrorBody | null>(null);
     const [verifiedUserId, setVerifiedUserId] = useState<string | number | null>(null);
-    const { pathname, search } = useLocation();
-
-    // Remember the last page this user was ALLOWED onto, so "home" from an error page and a
-    // signed-in visit to "/" or "/auth" return them here (utils/lastLocation). Re-runs on every
-    // child-route change: the guard's layout does not remount between sibling pages.
-    useEffect(() => {
-        if (status === "allowed" && verifiedUserId != null) recordLastLocation(`${pathname}${search}`, verifiedUserId);
-    }, [status, verifiedUserId, pathname, search]);
 
     useEffect(() => {
         let cancelled = false;
@@ -84,5 +92,10 @@ export default function ProtectedRoute({ role = null, check = null, redirectTo =
 
     if (status === "checking") return <LoadingScreen />;
     if (status === "denied") return <Navigate to={redirectTo} replace state={serverError ? { _serverError: serverError } : undefined} />;
-    return <>{children}</>;
+    return (
+        <>
+            {verifiedUserId != null && <RecordLastLocation userId={verifiedUserId} />}
+            {children}
+        </>
+    );
 }

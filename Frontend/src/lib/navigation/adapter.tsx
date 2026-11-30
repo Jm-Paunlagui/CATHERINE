@@ -16,8 +16,11 @@ import { clearNavigationState, setNavigationState } from "./state";
 export interface NavigationAdapter {
     /** Full browser pathname, locale included: "/de/dashboard/". */
     pathname: string;
-    /** Current query string without "?". */
-    search: string;
+    /**
+     * Current query string WITHOUT "?", read at CALL time. For effects and event handlers only,
+     * never during render: render-time reads must go through `useAdapterQuery()` (reactive).
+     */
+    readQuery(): string;
     push(href: string): void;
     replace(href: string): void;
     back(): void;
@@ -29,18 +32,33 @@ export interface NavigationAdapter {
 
 const NavigationContext = createContext<NavigationAdapter | null>(null);
 
+/** Memory adapter only: carries the reactive query to `useAdapterQuery` (not exported from the package index). */
+const MemoryQueryContext = createContext<string | null>(null);
+
+/**
+ * Reactive query string (no "?"). Under Next this reads next/navigation `useSearchParams`, which
+ * CSR-bails the nearest <Suspense> during static prerender: every caller needs a LOCAL <Suspense>
+ * around the reader. The memory adapter (tests) answers from `MemoryQueryContext` instead.
+ */
+export function useAdapterQuery(): string {
+    const memory = useContext(MemoryQueryContext);
+    const next = useNextSearchParams();
+    return memory ?? next?.toString() ?? "";
+}
+
 export function useNavigationAdapter(): NavigationAdapter {
     const ctx = useContext(NavigationContext);
     if (!ctx) throw new Error("useNavigationAdapter: no NavigationProvider mounted (NextNavigationProvider in app, MemoryNavigationProvider in tests).");
     return ctx;
 }
 
-/** Production adapter backed by the Next.js App Router. Needs a <Suspense> ancestor (useSearchParams). */
+/**
+ * Production adapter backed by the Next.js App Router. No Suspense needed: it never calls
+ * `useSearchParams` (only `useAdapterQuery` does), so it does not bail the tree out of prerender.
+ */
 export function NextNavigationProvider({ children }: { children: ReactNode }) {
     const router = useRouter();
     const pathname = usePathname() ?? "/";
-    const params = useNextSearchParams();
-    const search = params?.toString() ?? "";
 
     // Browser back/forward buttons bypass back(); drop one-shot state on any history traversal.
     useEffect(() => {
@@ -51,7 +69,7 @@ export function NextNavigationProvider({ children }: { children: ReactNode }) {
     const value = useMemo<NavigationAdapter>(
         () => ({
             pathname,
-            search,
+            readQuery: () => window.location.search.replace(/^\?/, ""),
             push: (href) => router.push(href),
             replace: (href) => router.replace(href),
             back: () => {
@@ -60,7 +78,7 @@ export function NextNavigationProvider({ children }: { children: ReactNode }) {
             },
             prefetch: (href) => router.prefetch(href),
         }),
-        [router, pathname, search],
+        [router, pathname],
     );
     return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>;
 }
@@ -110,8 +128,12 @@ export function MemoryNavigationProvider({
         setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
     }, []);
 
-    const value = useMemo<NavigationAdapter>(() => ({ pathname, search, push, replace, back, action, prefetch: onPrefetch }), [pathname, search, push, replace, back, action, onPrefetch]);
-    return <NavigationContext.Provider value={value}>{children}</NavigationContext.Provider>;
+    const value = useMemo<NavigationAdapter>(() => ({ pathname, readQuery: () => search, push, replace, back, action, prefetch: onPrefetch }), [pathname, search, push, replace, back, action, onPrefetch]);
+    return (
+        <NavigationContext.Provider value={value}>
+            <MemoryQueryContext.Provider value={search}>{children}</MemoryQueryContext.Provider>
+        </NavigationContext.Provider>
+    );
 }
 
 /** True when a NavigationProvider is mounted (react-router `useInRouterContext` equivalent). */

@@ -7,6 +7,7 @@ import userEvent from "@testing-library/user-event";
 import type { ReactNode } from "react";
 import { describe, expect, it, vi } from "vitest";
 
+import { getDictionary } from "@/i18n/dictionaries";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { Link, MemoryNavigationProvider, NavLink, useLocation, useUrlLocale } from "@/lib/navigation";
 
@@ -20,7 +21,7 @@ function Locale() {
 
 function harness(ui: ReactNode, { onPrefetch, entries = ["/de/home/"] }: { onPrefetch?: (href: string) => void; entries?: string[] } = {}) {
     return render(
-        <LocaleProvider locale="de">
+        <LocaleProvider locale="de" dict={getDictionary("de")}>
             <MemoryNavigationProvider initialEntries={entries} onPrefetch={onPrefetch}>
                 {ui}
                 <Where />

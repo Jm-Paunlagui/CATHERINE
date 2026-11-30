@@ -3,7 +3,7 @@
  *
  * - `@/` and `@test/` aliases mirror tsconfig paths.
  * - `pool: "forks"` + `fileParallelism: false`: module-scoped singletons
- *   (HttpClient, CsrfMiddleware, AuthMiddleware's cache) would otherwise race
+ *   (HttpClient, CsrfService, AuthService's cache) would otherwise race
  *   across workers and produce order-dependent failures.
  * - NEXT_PUBLIC_* values are set in `test.env`, the same names Next inlines at build.
  */
@@ -21,6 +21,8 @@ export default defineConfig({
         alias: {
             "@test": fileURLToPath(new URL("./test", import.meta.url)),
             "@": fileURLToPath(new URL("./src", import.meta.url)),
+            // `server-only` is resolved by Next's bundler in the app; Vitest needs the no-op build.
+            "server-only": fileURLToPath(new URL("./node_modules/next/dist/compiled/server-only/empty.js", import.meta.url)),
         },
     },
     test: {
@@ -35,6 +37,7 @@ export default defineConfig({
         fileParallelism: false,
         css: false,
         include: ["test/**/*.test.{ts,tsx}"],
+        exclude: ["**/node_modules/**", "test/built/**"],
         coverage: {
             provider: "v8",
             reporter: ["text", "html"],

@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * LayoutContext — Controls the application shell layout.
  *
@@ -5,14 +7,16 @@
  *   "top"     → Traditional sticky top navbar
  *   "sidebar" → Collapsible left sidebar + slim top bar
  *
- * User preference is persisted to localStorage under LAYOUT_KEY.
- * Falls back to VITE_LAYOUT_MODE env var, then "sidebar".
+ * User preference is persisted to localStorage (layoutStore) by the setters only.
+ * Falls back to NEXT_PUBLIC_LAYOUT_MODE, then "sidebar". Prerender + hydration use that env default.
  */
 
-import { createContext, useCallback, useContext, useEffect, useState, type Dispatch, type ReactNode, type SetStateAction } from "react";
+import { createContext, useCallback, useContext, useMemo, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
+
+import { getServerLayout, readLayout, subscribeLayout, writeLayout, type LayoutMode } from "@/contexts/layout/layoutStore";
 
 /** Shell layout mode. */
-export type LayoutMode = "top" | "sidebar";
+export type { LayoutMode };
 
 /** Value exposed by LayoutContext / `useLayout()`. */
 export interface LayoutContextValue {
@@ -26,54 +30,23 @@ export interface LayoutContextValue {
 
 const LayoutContext = createContext<LayoutContextValue | null>(null);
 
-const LAYOUT_KEY = "aumovio-layout";
-const ENV_DEFAULT: LayoutMode = process.env.NEXT_PUBLIC_LAYOUT_MODE === "top" ? "top" : "sidebar";
-
-function loadLayout(): LayoutMode {
-    try {
-        const stored = localStorage.getItem(LAYOUT_KEY);
-        if (stored === "top" || stored === "sidebar") return stored;
-    } catch {
-        /* localStorage unavailable (private mode / SSR) — fall through to default */
-    }
-    return ENV_DEFAULT;
-}
-
 export function LayoutProvider({ children }: { children: ReactNode }) {
-    const [layout, setLayoutState] = useState<LayoutMode>(loadLayout);
+    // Server/hydration pass = the build-time env default; the stored preference applies right after.
+    const layout = useSyncExternalStore(subscribeLayout, readLayout, getServerLayout);
     // Sidebar overlay state — only affects tablet/mobile (< lg).
     // On desktop (lg+), the sidebar is always visible via CSS.
     const [sidebarOpen, setSidebarOpen] = useState(false);
 
-    useEffect(() => {
-        try {
-            localStorage.setItem(LAYOUT_KEY, layout);
-        } catch {
-            /* localStorage unavailable (private mode / SSR) — preference not persisted */
-        }
-    }, [layout]);
-
     const setLayout = useCallback((mode: LayoutMode) => {
-        if (mode === "top" || mode === "sidebar") setLayoutState(mode);
+        if (mode === "top" || mode === "sidebar") writeLayout(mode);
     }, []);
 
     const toggleSidebar = useCallback(() => setSidebarOpen((o) => !o), []);
-    const toggleLayout = useCallback(() => setLayoutState((l) => (l === "top" ? "sidebar" : "top")), []);
+    const toggleLayout = useCallback(() => writeLayout(readLayout() === "top" ? "sidebar" : "top"), []);
 
-    return (
-        <LayoutContext.Provider
-            value={{
-                layout,
-                setLayout,
-                sidebarOpen,
-                setSidebarOpen,
-                toggleSidebar,
-                toggleLayout,
-            }}
-        >
-            {children}
-        </LayoutContext.Provider>
-    );
+    const value = useMemo<LayoutContextValue>(() => ({ layout, setLayout, sidebarOpen, setSidebarOpen, toggleSidebar, toggleLayout }), [layout, setLayout, sidebarOpen, toggleSidebar, toggleLayout]);
+
+    return <LayoutContext.Provider value={value}>{children}</LayoutContext.Provider>;
 }
 
 export function useLayout(): LayoutContextValue {

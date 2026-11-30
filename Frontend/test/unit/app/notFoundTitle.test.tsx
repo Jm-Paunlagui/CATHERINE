@@ -7,6 +7,7 @@ import { afterEach, describe, expect, it } from "vitest";
 
 import { metadata } from "@/app/global-not-found";
 import { NotFoundScreen } from "@/app/providers/NotFoundScreen";
+import { getAllDictionaries } from "@/i18n/dictionaries";
 
 afterEach(() => {
     document.title = "";
@@ -23,7 +24,7 @@ describe("404 title", () => {
         ["/de/nope/", "Seite nicht gefunden · CATHERINE"],
         ["/en-US/nope/", "Page not found · CATHERINE"],
     ])("%s renders the localized <title>", (entry, title) => {
-        renderWithProviders(<NotFoundScreen />, { initialEntries: [entry] });
+        renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} />, { initialEntries: [entry] });
         expect(document.title).toBe(title);
     });
 });

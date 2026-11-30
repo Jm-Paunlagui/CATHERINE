@@ -45,7 +45,7 @@ export interface CsrfErrorResponse {
 /** Error envelope subset the CSRF endpoints may return. */
 export interface CsrfErrorBody {
     requestId?: string | null;
-    error?: { type?: string };
+    error?: { type?: string; details?: unknown };
     [key: string]: unknown;
 }
 
@@ -87,6 +87,9 @@ class CsrfService {
     private _initPromise: Promise<string> | null = null;
     private _refreshPromise: Promise<string> | null = null;
     private _fetchPromise: Promise<string> | null = null;
+
+    // Boot bookkeeping (non-blocking boot): settles true when the boot init produced a token, false when it failed.
+    private _bootPromise: Promise<boolean> | null = null;
     private _refreshTimer: ReturnType<typeof setTimeout> | null = null;
 
     // Retry config
@@ -222,6 +225,33 @@ class CsrfService {
         } finally {
             this._initPromise = null;
         }
+    }
+
+    /**
+     * Boot-time init (CsrfProvider mount). Same result / rejection as `initialize()`, and records the
+     * settle state so `AuthService.isAuth()` can wait for the boot before it issues `auth/me`.
+     * Does NOT gate rendering: HttpClient still awaits `ensureTokenReady()` before every mutation.
+     */
+    async startBoot(): Promise<string> {
+        const pending = this.initialize();
+        this._bootPromise = pending.then(
+            () => true,
+            () => false,
+        );
+        return pending;
+    }
+
+    /**
+     * Null when no boot started in this document; otherwise resolves true (token ready) or false
+     * (boot failed). Never rejects.
+     */
+    whenBootSettled(): Promise<boolean> | null {
+        return this._bootPromise;
+    }
+
+    /** Test-only: forget boot bookkeeping. */
+    _resetBootForTests(): void {
+        this._bootPromise = null;
     }
 
     /**

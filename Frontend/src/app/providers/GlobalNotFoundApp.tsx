@@ -3,26 +3,25 @@
 /**
  * GlobalNotFoundApp — minimal client tree for the global 404 page.
  *
- * Suspense → NextNavigationProvider → ThemeProvider → NotFoundScreen.
- * The Suspense is required (NextNavigationProvider reads useSearchParams); same
- * client-render bailout as AppProviders. ThemeProvider reads localStorage and
- * matchMedia during render, so it must sit BELOW that bailout or the prerender
- * of /_not-found throws. No CSRF, no layout, no version fetch.
+ * NextNavigationProvider → ThemeProvider → NotFoundScreen. No Suspense: the provider reads no
+ * search params and ThemeProvider reads no browser APIs while rendering, so the 404 prerenders
+ * real markup. No CSRF, no layout, no version fetch. All three dictionaries arrive as props
+ * (the locale is only known on the client).
  */
-import { Suspense, type ReactElement } from "react";
+import type { ReactElement } from "react";
 
+import type { Locale } from "@/i18n/config";
+import type { Dictionary } from "@/i18n/types";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import { NextNavigationProvider } from "@/lib/navigation";
 import { NotFoundScreen } from "./NotFoundScreen";
 
-export default function GlobalNotFoundApp(): ReactElement {
+export default function GlobalNotFoundApp({ dictionaries }: { dictionaries: Readonly<Record<Locale, Dictionary>> }): ReactElement {
     return (
-        <Suspense fallback={null}>
-            <NextNavigationProvider>
-                <ThemeProvider>
-                    <NotFoundScreen />
-                </ThemeProvider>
-            </NextNavigationProvider>
-        </Suspense>
+        <NextNavigationProvider>
+            <ThemeProvider>
+                <NotFoundScreen dictionaries={dictionaries} />
+            </ThemeProvider>
+        </NextNavigationProvider>
     );
 }

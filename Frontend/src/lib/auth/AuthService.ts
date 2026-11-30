@@ -16,6 +16,8 @@
 import cookie from "js-cookie";
 import type { ApiErrorBody, AuthUser, UserDisplay } from "@/types/auth";
 import httpClient from "@/lib/http/HttpClient";
+import { isBootErrorRoute } from "@/config/routes";
+import { currentAppPath } from "@/lib/navigation/hard";
 import csrfService from "@/lib/security/CsrfService";
 import { clearRequestCache } from "@/hooks/useRequest";
 import { clearLastLocation } from "@/utils/lastLocation";
@@ -161,12 +163,14 @@ class AuthService {
      *    The flag is a non-sensitive "1" value — it contains no PII (CWE-312).
      * 2. In-memory cache still valid (5 min) → return cached user
      *    (cache is module-scoped and cleared on every page refresh)
-     * 3. Otherwise call GET auth/me — HTTP-only cookie is sent automatically
+     * 3. Wait for the non-blocking CSRF boot to settle. Boot failed → leave storage untouched: on a boot
+     *    error route resolve false; elsewhere never resolve (CsrfBootRedirect is hard-navigating).
+     * 4. Otherwise call GET auth/me — HTTP-only cookie is sent automatically
      *    via withCredentials:true; 401 → clear state and return false.
      *
      * The localStorage entry is only used as a session-exists signal (step 1).
      * All user data (role, username, PII) lives exclusively in _authCache (memory).
-     * The actual session validity is always decided by the server cookie check (step 3).
+     * The actual session validity is always decided by the server cookie check (step 4).
      *
      * @returns {Object|false} user object or false
      */
@@ -194,6 +198,18 @@ class AuthService {
 
         // Verify with backend — HTTP-only cookie is sent automatically
         _pendingAuthRequest = (async () => {
+            // The boot (CSRF init) renders non-blocking, so wait for it to settle first. If it FAILED the
+            // API is unreachable or throttling: `auth/me` would fail too, and the catch below would treat that
+            // as a sign-out (removing the session hint). Instead leave storage alone: on a boot error route
+            // answer "no user" quietly; elsewhere CsrfBootRedirect is hard-navigating, so never resolve.
+            const boot = csrfService.whenBootSettled();
+            if (boot && !(await boot)) {
+                if (isBootErrorRoute(currentAppPath())) {
+                    _pendingAuthRequest = null;
+                    return false;
+                }
+                return new Promise<never>(() => {});
+            }
             try {
                 const response = await httpClient.get("auth/me");
                 const user = (response.data as { data?: AuthUser } | undefined)?.data;

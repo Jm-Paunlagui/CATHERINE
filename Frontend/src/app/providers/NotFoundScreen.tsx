@@ -11,10 +11,11 @@
  */
 import { useEffect, useSyncExternalStore, type ReactElement } from "react";
 
+import { useHydrated } from "@/hooks/useHydrated";
 import { DEFAULT_LOCALE, matchLocale, type Locale } from "@/i18n/config";
-import { getDictionary } from "@/i18n/dictionaries";
-import { LocaleProvider } from "@/i18n/LocaleProvider";
-import { formatPageTitle } from "@/i18n/metadata";
+import { LocaleProvider, useOptionalDictionary } from "@/i18n/LocaleProvider";
+import { formatPageTitle } from "@/i18n/title";
+import type { Dictionary } from "@/i18n/types";
 import { useUrlLocale } from "@/lib/navigation";
 import { PageNotFound } from "@/views/errors/ClientErrorResponses";
 
@@ -22,20 +23,29 @@ const subscribeNever = (): (() => void) => () => {};
 
 const readPreferredLocale = (): Locale => matchLocale(navigator.languages?.length ? navigator.languages : [navigator.language]);
 
+export interface NotFoundScreenProps {
+    /** Dictionaries by locale, supplied by the server (global-not-found). Falls back to an ambient LocaleProvider. */
+    dictionaries?: Readonly<Partial<Record<Locale, Dictionary>>>;
+}
+
 /** Branded 404 body. Needs a NavigationProvider ancestor (Next in prod, Memory in tests). Renders no app chrome. */
-export function NotFoundScreen(): ReactElement {
+export function NotFoundScreen({ dictionaries }: NotFoundScreenProps = {}): ReactElement {
     const urlLocale = useUrlLocale();
-    // Server/prerender snapshot is the default locale; the browser value applies after hydration.
+    const hydrated = useHydrated();
+    // Server/prerender snapshot is the default locale; the URL/browser value applies after hydration
+    // (the URL locale is only known on the client, so reading it in the first pass would mismatch).
     const preferred = useSyncExternalStore(subscribeNever, readPreferredLocale, () => DEFAULT_LOCALE);
-    const locale = urlLocale ?? preferred;
-    const dict = getDictionary(locale);
+    const locale = hydrated ? (urlLocale ?? preferred) : DEFAULT_LOCALE;
+    const ambient = useOptionalDictionary();
+    const dict = dictionaries?.[locale] ?? ambient;
+    if (!dict) throw new Error("NotFoundScreen: no dictionary for the locale (pass `dictionaries` or mount a LocaleProvider).");
 
     useEffect(() => {
         document.documentElement.lang = locale;
     }, [locale]);
 
     return (
-        <LocaleProvider locale={locale}>
+        <LocaleProvider locale={locale} dict={dict}>
             {/* React 19 hoists <title> into <head>; unlike an effect it cannot be overwritten by static metadata. */}
             <title>{formatPageTitle(dict, "/page-not-found")}</title>
             <PageNotFound title={dict.errors[404].title} subtitle={dict.errors[404].subtitle} />

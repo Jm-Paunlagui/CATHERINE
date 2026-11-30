@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * VersionContext — app-wide "current version" resolved from Version History.
  *
@@ -19,6 +21,7 @@
 
 
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useLocation } from "@/lib/navigation";
 
 import { APP_STAGE, APP_VERSION, parseStageFromVersion, type StageId } from "@/config/appVersion";
@@ -144,9 +147,14 @@ export function VersionProvider({ children }: { children: ReactNode }) {
     // Stage source of truth = the shown version's pre-release tag. When still on
     // the config fallback, defer to the build-time stage so dev builds read
     // "Developer Preview" until the real version resolves.
-    const stage: StageId = resolved ? (parseStageFromVersion(version) ?? "stable") : APP_STAGE;
+    // Prerender and the hydration pass show the build-time values (the cached sessionStorage version
+    // does not exist at build time); the resolved value applies right after hydration.
+    const hydrated = useHydrated();
+    const shownVersion = hydrated ? version : APP_VERSION;
+    const shownResolved = hydrated && resolved;
+    const stage: StageId = shownResolved ? (parseStageFromVersion(shownVersion) ?? "stable") : APP_STAGE;
 
-    return <VersionContext.Provider value={{ version, stage, resolved, refresh }}>{children}</VersionContext.Provider>;
+    return <VersionContext.Provider value={{ version: shownVersion, stage, resolved: shownResolved, refresh }}>{children}</VersionContext.Provider>;
 }
 
 /**

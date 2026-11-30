@@ -3,33 +3,32 @@
 /**
  * AppProviders — the client provider chain + boot logic (ex-main.jsx).
  *
- * Provider chain (outermost → innermost):
- *   LocaleProvider → Suspense → NextNavigationProvider → ThemeProvider → CsrfProvider
- *   → CsrfGate → LayoutProvider → VersionProvider → ErrorBoundary → AppShell
+ * Mounted by src/app/[lang]/layout.tsx INSIDE the server-fed LocaleProvider:
  *
- * The Suspense sits above NextNavigationProvider because it reads useSearchParams();
- * in a static export that marks the subtree client-rendered, which matches the old
- * SPA (CsrfGate shows LoadingScreen until CSRF init resolves anyway).
+ *   LocaleProvider (server props) → AppProviders (telemetry + cross-tab sign-out effects)
+ *     → NextNavigationProvider → ClientProviderChain =
+ *       ThemeProvider → CsrfProvider → <CsrfBootRedirect/> + LayoutProvider → VersionProvider
+ *       → ErrorBoundary → AppShell
+ *
+ * No Suspense and no render gate: NextNavigationProvider never reads search params, so public pages
+ * prerender their real markup; readers of `useSearchParams()` bring their own local <Suspense>.
+ * The CSRF token initialises in the background (CsrfProvider); every mutation still awaits it
+ * (HttpClient → ensureTokenReady) and boot failures redirect from CsrfBootRedirect.
  */
-import { Suspense, useEffect, useState, type ReactNode } from "react";
+import { useEffect, type ReactNode, type ReactElement } from "react";
 
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import AppShell from "@/components/layout/AppShell";
-import LoadingScreen from "@/components/layout/LoadingScreen";
 import { API_BASE_URL } from "@/config/apiBase";
-import { ERROR_PAGE_ROUTES } from "@/constants/httpStatus";
 import { LayoutProvider } from "@/contexts/layout/LayoutContext";
-import { CsrfProvider, useCsrf } from "@/contexts/security/CsrfContext";
+import { CsrfProvider } from "@/contexts/security/CsrfContext";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import { VersionProvider } from "@/contexts/version/VersionContext";
-import type { Locale } from "@/i18n/config";
-import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { startCrossTabSignoutListener } from "@/lib/auth/crossTabSignout";
 import { NextNavigationProvider } from "@/lib/navigation";
-import { currentAppPath, currentAppPathWithSearch, hardReplace } from "@/lib/navigation/hard";
+import { currentAppPath } from "@/lib/navigation/hard";
+import { CsrfBootRedirect } from "./CsrfBootRedirect";
 import { frontendMetrics } from "@/utils/frontendMetrics";
-import { buildThrottlePayload, type ThrottleErrorDetail } from "@/utils/retryAfter";
-import { stashErrorPagePayload } from "@/utils/storage";
 import { initWebVitals } from "@/utils/webVitals";
 
 // ─── Frontend observability bootstrap ─────────────────────────────────────────
@@ -84,78 +83,36 @@ function startTelemetry(): void {
     });
 }
 
-// Minimum time (ms) the LoadingScreen stays visible regardless of CSRF speed.
-const MIN_LOADING_MS = 0;
-
-interface CsrfState {
-    error: unknown;
-    errorDetail: (ThrottleErrorDetail & { status?: number }) | null;
-    isInitialized: boolean;
+/** The client provider chain below the navigation provider. Exported so tests and the hydration harness mount the real chain. */
+export function ClientProviderChain({ children }: { children: ReactNode }): ReactElement {
+    return (
+        <ThemeProvider>
+            <CsrfProvider>
+                <CsrfBootRedirect />
+                <LayoutProvider>
+                    <VersionProvider>
+                        {/* Root boundary — LAST line of defence for the shell itself. */}
+                        <ErrorBoundary>
+                            <AppShell>{children}</AppShell>
+                        </ErrorBoundary>
+                    </VersionProvider>
+                </LayoutProvider>
+            </CsrfProvider>
+        </ThemeProvider>
+    );
 }
 
-/** Gates rendering on CSRF init; routes boot-time failures to the right error page. */
-function CsrfGate({ children }: { children: ReactNode }) {
-    const { error, errorDetail, isInitialized } = useCsrf() as CsrfState;
-    const [minElapsed, setMinElapsed] = useState(false);
-
-    useEffect(() => {
-        const timer = setTimeout(() => setMinElapsed(true), MIN_LOADING_MS);
-        return () => clearTimeout(timer);
-    }, []);
-
-    // Same status map as HttpClient's interceptor, so boot and runtime never disagree.
-    const OUTAGE_ROUTE: string = ERROR_PAGE_ROUTES[523];
-    const THROTTLED_ROUTE: string = ERROR_PAGE_ROUTES[429];
-    const appPath = typeof window === "undefined" ? "" : currentAppPath();
-
-    const onErrorPage = appPath.startsWith(OUTAGE_ROUTE) || appPath.startsWith(THROTTLED_ROUTE);
-    const failed = !onErrorPage && Boolean(error) && !isInitialized;
-
-    useEffect(() => {
-        if (!failed) return;
-        // A 429 is a healthy server refusing a burst — count down, never auto-retry.
-        if (errorDetail?.status === 429) {
-            stashErrorPagePayload(buildThrottlePayload(errorDetail, currentAppPathWithSearch()));
-            hardReplace(THROTTLED_ROUTE);
-            return;
-        }
-        // Anything else at boot IS an outage: CSRF init is the first call the app makes.
-        hardReplace(OUTAGE_ROUTE);
-    }, [failed, errorDetail, OUTAGE_ROUTE, THROTTLED_ROUTE]);
-
-    if (onErrorPage) return <>{children}</>;
-    if (failed) return null;
-    if (!isInitialized || !minElapsed) return <LoadingScreen />;
-    return <>{children}</>;
-}
-
-export default function AppProviders({ locale, children }: { locale: Locale; children: ReactNode }) {
+export default function AppProviders({ children }: { children: ReactNode }): ReactElement {
     useEffect(() => {
         startTelemetry();
     }, []);
 
+    // Mounted exactly once per document (AppProviders sits under the root layout).
     useEffect(() => startCrossTabSignoutListener(), []);
 
     return (
-        <LocaleProvider locale={locale}>
-            <Suspense fallback={<LoadingScreen />}>
-                <NextNavigationProvider>
-                    <ThemeProvider>
-                        <CsrfProvider>
-                            <CsrfGate>
-                                <LayoutProvider>
-                                    <VersionProvider>
-                                        {/* Root boundary — LAST line of defence for the shell itself. */}
-                                        <ErrorBoundary>
-                                            <AppShell>{children}</AppShell>
-                                        </ErrorBoundary>
-                                    </VersionProvider>
-                                </LayoutProvider>
-                            </CsrfGate>
-                        </CsrfProvider>
-                    </ThemeProvider>
-                </NextNavigationProvider>
-            </Suspense>
-        </LocaleProvider>
+        <NextNavigationProvider>
+            <ClientProviderChain>{children}</ClientProviderChain>
+        </NextNavigationProvider>
     );
 }

@@ -6,8 +6,8 @@
  * layouts) and the export writes it to out/404.html + out/404/index.html. IIS
  * (ExecuteURL, see public/Web.config) serves that file, with status 404, at any
  * missing path. The locale cannot be known at build time, so it is resolved on the
- * client from the URL (see NotFoundScreen); the prerender is en-US. The title is rendered by NotFoundScreen (hoisted <title>), not static metadata, so it follows the URL locale. No inline
- * <script> here: the CSP stays script-src 'self' + export hashes.
+ * client from the URL (see NotFoundScreen); the prerender is en-US. The title is rendered by NotFoundScreen (hoisted <title>), not static metadata, so it follows the URL locale. The only inline <script> is the static, hashed theme boot script (themeBootScript.ts): the CSP stays
+ * script-src 'self' + export hashes.
  */
 import type { Metadata } from "next";
 import type { ReactElement } from "react";
@@ -15,10 +15,12 @@ import type { ReactElement } from "react";
 import "@/assets/styles/index.css";
 
 import GlobalNotFoundApp from "@/app/providers/GlobalNotFoundApp";
+import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
 import { DEFAULT_LOCALE } from "@/i18n/config";
-import { getDictionary } from "@/i18n/dictionaries";
+import { getAllDictionaries, getDictionary } from "@/i18n/dictionaries";
 import { SITE_ICONS } from "@/i18n/metadata";
 
+const DICTIONARIES = getAllDictionaries();
 const dict = getDictionary(DEFAULT_LOCALE);
 
 export const metadata: Metadata = {
@@ -29,8 +31,11 @@ export const metadata: Metadata = {
 export default function GlobalNotFound(): ReactElement {
     return (
         <html lang={DEFAULT_LOCALE} suppressHydrationWarning>
+            <head>
+                <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+            </head>
             <body>
-                <GlobalNotFoundApp />
+                <GlobalNotFoundApp dictionaries={DICTIONARIES} />
             </body>
         </html>
     );

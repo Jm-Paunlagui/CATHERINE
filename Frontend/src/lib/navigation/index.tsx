@@ -11,6 +11,10 @@
  * BARE_ROUTES, breadcrumbs, returnTo and role redirects therefore keep working
  * on plain "/dashboard"-style paths.
  *
+ * Search params: `useSearchParams()` is the ONLY hook that reads the query reactively, and it is the
+ * only one that needs a local <Suspense> (Next bails the nearest boundary to client rendering during
+ * static prerender). `useLocation()` never reads it in render; use `readSearch()` in effects/handlers.
+ *
  * Prefetch: Link prefetches its route on INTENT only (pointer enter, focus, touch
  * start) via the adapter's optional `prefetch`. No viewport prefetch: IIS serves
  * static files with caching disabled, so every prefetch costs several requests.
@@ -20,7 +24,7 @@ import { useCallback, useEffect, useMemo, type AnchorHTMLAttributes, type MouseE
 
 import { localizePath, splitLocalePath, type Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/LocaleProvider";
-import { useNavigationAdapter } from "./adapter";
+import { useAdapterQuery, useNavigationAdapter } from "./adapter";
 import { beginNavigation, readNavigationState, setNavigationState } from "./state";
 
 export { MemoryNavigationProvider, NextNavigationProvider, useInRouterContext, type MemoryEntry } from "./adapter";
@@ -36,8 +40,8 @@ export function useUrlLocale(): Locale | null {
 export interface AppLocation {
     /** Locale-free path, no trailing slash: "/dashboard". */
     pathname: string;
-    /** "?a=1" or "". */
-    search: string;
+    /** "?a=1" or "" — read at CALL time (effects/handlers only). Reactive reads: `useSearchParams()`. */
+    readSearch(): string;
     hash: string;
     state: unknown;
     /** Active locale segment. */
@@ -49,7 +53,11 @@ export function useLocation(): AppLocation {
     const locale = useLocale();
     const { path } = splitLocalePath(nav.pathname);
     const state = readNavigationState(path);
-    return { pathname: path, search: nav.search ? `?${nav.search}` : "", hash: "", state, locale };
+    const readSearch = useCallback((): string => {
+        const query = nav.readQuery();
+        return query ? `?${query}` : "";
+    }, [nav]);
+    return { pathname: path, readSearch, hash: "", state, locale };
 }
 
 export interface NavigateOptions {
@@ -81,18 +89,20 @@ export function useNavigate(): NavigateFunction {
 type SearchParamsInit = URLSearchParams | Record<string, string> | string;
 export type SetSearchParams = (next: SearchParamsInit | ((prev: URLSearchParams) => SearchParamsInit), options?: { replace?: boolean }) => void;
 
+/** Reactive query params. Under Next this CSR-bails the nearest <Suspense> at prerender: wrap callers in a local <Suspense>. */
 export function useSearchParams(): [URLSearchParams, SetSearchParams] {
     const nav = useNavigationAdapter();
-    const params = useMemo(() => new URLSearchParams(nav.search), [nav.search]);
+    const query = useAdapterQuery();
+    const params = useMemo(() => new URLSearchParams(query), [query]);
     const setParams = useCallback<SetSearchParams>(
         (next, options = {}) => {
-            const resolved = typeof next === "function" ? next(new URLSearchParams(nav.search)) : next;
+            const resolved = typeof next === "function" ? next(new URLSearchParams(query)) : next;
             const qs = new URLSearchParams(resolved).toString();
             const href = `${nav.pathname}${qs ? `?${qs}` : ""}`;
             if (options.replace) nav.replace(href);
             else nav.push(href);
         },
-        [nav],
+        [nav, query],
     );
     return [params, setParams];
 }

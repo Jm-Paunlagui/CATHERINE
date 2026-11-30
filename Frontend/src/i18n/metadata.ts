@@ -1,3 +1,5 @@
+import "server-only";
+
 /**
  * i18n/metadata.ts — pure, server-safe builders for per-locale and per-page
  * <head> metadata. No React, no browser globals: used by the [lang] layout, every
@@ -9,21 +11,15 @@
 import type { Metadata } from "next";
 
 import { DEFAULT_LOCALE, isLocale, LOCALES, localizePath, type Locale } from "./config";
-import { getDictionary, type Dictionary } from "./dictionaries";
+import { getDictionary } from "./dictionaries";
+import { TITLE_SEPARATOR, type PageRoute } from "./title";
+import type { Dictionary } from "./types";
 
-/** Locale-free route with a registered page title. */
-export type PageRoute = keyof Dictionary["meta"]["pages"];
-
-export const TITLE_SEPARATOR = " · ";
+export { formatPageTitle, TITLE_SEPARATOR, type PageRoute } from "./title";
 
 /** Next `title.template` for a locale: "%s · CATHERINE". */
 export function titleTemplate(dict: Dictionary): string {
     return `%s${TITLE_SEPARATOR}${dict.meta.title}`;
-}
-
-/** Full document title for a route, for places the template does not apply. */
-export function formatPageTitle(dict: Dictionary, route: PageRoute): string {
-    return `${dict.meta.pages[route]}${TITLE_SEPARATOR}${dict.meta.title}`;
 }
 
 /**

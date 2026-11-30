@@ -23,7 +23,9 @@
         "test:performance": "bun --bun vitest run test/performance",
         "test:reliability": "bun --bun vitest run test/reliability",
         "test:chaos": "bun --bun vitest run test/chaos",
+        "test:built": "bun --bun vitest run -c vitest.built.config.ts",
         "test:e2e": "playwright test",
+        "test:e2e:out": "playwright test -c playwright.out.config.ts",
         "typecheck": "next typegen && tsc --noEmit"
     },
     "dependencies": {
@@ -66,6 +68,7 @@
         "@testing-library/react": "^16.3.2",
         "@testing-library/user-event": "^14.6.1",
         "@types/js-cookie": "^3.0.6",
+        "@types/jsdom": "^30.0.0",
         "@types/node": "^24",
         "@types/qrcode": "^1.5.6",
         "@types/react": "^19.2.14",

@@ -1,7 +1,9 @@
+"use client";
+
 /**
  * CsrfContext — React context wrapper around CsrfService singleton.
  *
- * Initializes CSRF on app startup and exposes token state for
+ * Starts the CSRF boot in the background on mount (non-blocking: children render immediately) and exposes token state for
  * debug UIs or status displays. HttpClient uses CsrfService
  * directly — you rarely need useCsrf() in feature code.
  */
@@ -54,7 +56,7 @@ export function CsrfProvider({ children }: { children: ReactNode }) {
                 setLoading(true);
                 setError(null);
                 setErrorDetail(null);
-                const token = await csrfService.initialize();
+                const token = await csrfService.startBoot();
                 setCsrfToken(token);
                 setIsInitialized(true);
             } catch (err: unknown) {

@@ -13,7 +13,10 @@ import "react-toastify/dist/ReactToastify.css";
 import "@/assets/styles/index.css";
 
 import AppProviders from "@/app/providers/AppProviders";
+import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
 import { isLocale, LOCALES } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { buildLocaleLayoutMetadata } from "@/i18n/metadata";
 
 export const dynamicParams = false;
@@ -44,8 +47,14 @@ export default async function LocaleLayout({ children, params }: LangParams & { 
 
     return (
         <html lang={lang} suppressHydrationWarning>
+            <head>
+                {/* Static, CSP-hashed pre-paint theme script (see themeBootScript.ts). */}
+                <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
+            </head>
             <body>
-                <AppProviders locale={lang}>{children}</AppProviders>
+                <LocaleProvider locale={lang} dict={getDictionary(lang)}>
+                    <AppProviders>{children}</AppProviders>
+                </LocaleProvider>
             </body>
         </html>
     );

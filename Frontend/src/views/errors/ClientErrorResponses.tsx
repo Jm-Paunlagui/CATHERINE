@@ -15,6 +15,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { NavLink, useLocation } from "@/lib/navigation";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_BOUNCE_IN, ANIMATE_FADE_OUT, ANIMATE_PING, ANIMATE_PULSE, ANIMATE_SPIN, ANIMATE_SCALE_IN, ANIMATE_SCALE_SPRING, ANIM_DELAY_150, FOCUS_RING, staggerDelay } from "@/assets/styles/pre-set-styles";
@@ -200,8 +201,12 @@ export interface ErrorOverrides {
     title: string;
     subtitle: string;
     requestId: string | null;
-    /** The stashed payload, only when it names this page's code. */
+    /** The stashed payload, only when it names this page's code. Null until hydrated (see `latched`). */
     stored: ErrorPagePayload | null;
+    /** False during prerender + the hydration pass; true after. Gate storage-derived output with it. */
+    hydrated: boolean;
+    /** The code-matched payload, UNGATED: available on the first client pass (for state seeds). */
+    latched: ErrorPagePayload | null;
 }
 
 /** Props every exported error page takes. */
@@ -215,13 +220,18 @@ export interface ErrorPageProps {
 function useErrorOverrides(defaultTitle: string, defaultSubtitle: string, titleProp?: string, subtitleProp?: string, pageCode?: number | string | ReadonlySet<number>): ErrorOverrides {
     const state = useLocation().state as ErrorNavState | null | undefined;
 
-    // Lazy initialiser: consuming CLEARS the payload, so this must happen
-    // exactly once per mount, never in the render body.
-    const [stored] = useState<ErrorPagePayload | null>(consumeErrorPagePayload);
+    // Lazy initialiser: consuming CLEARS the payload, so this must happen exactly once per mount,
+    // never in the render body. The latch also survives a hydration recovery re-render (React re-runs
+    // lazy initialisers when it re-renders from the nearest boundary).
+    const hydrated = useHydrated();
+    const [raw] = useState<ErrorPagePayload | null>(consumeErrorPagePayload);
 
     // A payload stashed for a different screen is not this screen's message.
-    const codeMatches = pageCode instanceof Set ? pageCode.has(Number(stored?.code)) : String(stored?.code) === String(pageCode);
-    const payload = stored && pageCode != null && codeMatches ? stored : null;
+    const codeMatches = pageCode instanceof Set ? pageCode.has(Number(raw?.code)) : String(raw?.code) === String(pageCode);
+    const latched = raw && pageCode != null && codeMatches ? raw : null;
+    // The server HTML has no payload (sessionStorage does not exist at build): render without it
+    // through the hydration pass, then apply it, so the first client pass matches.
+    const payload = hydrated ? latched : null;
 
     const serverError = state?._serverError ?? null;
 
@@ -229,7 +239,7 @@ function useErrorOverrides(defaultTitle: string, defaultSubtitle: string, titleP
     const subtitle = firstUsable(state?.subtitle, serverError?.message, payload?.message, subtitleProp) ?? defaultSubtitle;
     const requestId = firstUsable(serverError?.requestId, payload?.requestId);
 
-    return { title, subtitle, requestId, stored: payload };
+    return { title, subtitle, requestId, stored: payload, hydrated, latched };
 }
 
 /**
@@ -241,10 +251,13 @@ function useErrorOverrides(defaultTitle: string, defaultSubtitle: string, titleP
  *   `homeHref` is the PATH, the only part ever written into a DOM href (CWE-598).
  */
 function useSmartHome(returnTo: unknown): { home: string; homeHref: string } {
+    // resolveHomeHref reads the signed-in hint from storage, which the prerender cannot see:
+    // use the signed-out answer ("/") until hydrated so the first client pass matches the HTML.
+    const hydrated = useHydrated();
     return useMemo(() => {
-        const home = resolveHomeHref(returnTo);
+        const home = hydrated ? resolveHomeHref(returnTo) : "/";
         return { home, homeHref: hrefPath(home) };
-    }, [returnTo]);
+    }, [hydrated, returnTo]);
 }
 
 /* ─── Shared layout wrapper ──────────────────────────────────────────────────── */
@@ -3443,6 +3456,8 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, retr
         subtitle,
         requestId: resolvedRequestId,
         stored,
+        hydrated,
+        latched,
     } = useErrorOverrides(
         "Easy there — too many requests.",
         "You've sent more requests than we allow in a short window. Nothing is broken and nothing was lost. Wait for the timer below, then continue.",
@@ -3452,7 +3467,9 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, retr
     );
 
     const requestId = resolvedRequestId ?? requestIdProp ?? null;
-    const [remaining, setRemaining] = useState(() => resolveRetryAfter(retryAfterProp, state, stored));
+    const [remaining, setRemaining] = useState(() => resolveRetryAfter(retryAfterProp, state, latched));
+    // The prerendered countdown has no payload: show the payload-free value through the hydration pass.
+    const shownRemaining = hydrated ? remaining : resolveRetryAfter(retryAfterProp, null, null);
 
     // One interval, cleared on unmount (CWE-362 — never setState after unmount).
     // Counts down to zero and stops; it never fires a request of its own,
@@ -3463,7 +3480,7 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, retr
         return () => clearInterval(id);
     }, [remaining]);
 
-    const expired = remaining <= 0;
+    const expired = shownRemaining <= 0;
     const { home, homeHref } = useSmartHome(stored?.returnTo);
     // A hard navigation BACK to where the user was — never `reload()`: this document IS
     // /too-many-requests, so reloading it only looped the user into the countdown again.
@@ -3489,11 +3506,11 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, retr
                     action that clears this state. */}
                 <div className="p-4 text-center border bg-white/60 dark:bg-white/5 border-(--turquoise-foreground)/20 rounded-xl" aria-live="polite">
                     <p className="mb-1 text-xs tracking-wide uppercase text-grey-500 dark:text-grey-400 font-aumovio">{expired ? "You can try again" : "You can try again in"}</p>
-                    <p className={`font-aumovio-bold tabular-nums text-3xl ${expired ? "text-success-500 dark:text-success-400" : "text-(--turquoise-foreground)"}`}>{expired ? "Ready" : formatCountdown(remaining)}</p>
+                    <p className={`font-aumovio-bold tabular-nums text-3xl ${expired ? "text-success-500 dark:text-success-400" : "text-(--turquoise-foreground)"}`}>{expired ? "Ready" : formatCountdown(shownRemaining)}</p>
                 </div>
 
                 <Button variant="primary" fullWidth disabled={!expired} onClick={handleRetry}>
-                    {expired ? "Try again" : `Please wait — ${formatCountdown(remaining)}`}
+                    {expired ? "Try again" : `Please wait — ${formatCountdown(shownRemaining)}`}
                 </Button>
 
                 <div className="p-4 text-sm text-left border bg-white/60 dark:bg-white/5 border-(--turquoise-foreground)/20 rounded-xl text-grey-600 dark:text-grey-400 font-aumovio">

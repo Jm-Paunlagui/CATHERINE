@@ -38,7 +38,7 @@ import ClientErrorResponses, { type ErrorPageProps, BadRequest, InvalidToken, Lo
 
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const APP_DIR = path.resolve(HERE, "../../../src/app/[lang]");
-const APP_SHELL = path.resolve(HERE, "../../../src/components/layout/AppShell.tsx");
+const ROUTES_MODULE = path.resolve(HERE, "../../../src/config/routes.ts");
 const TEST_ROUTER = path.resolve(HERE, "../../helpers/AppRouter.tsx");
 /** Source of every page.tsx under src/app/[lang], keyed by its route dir ("unauthorized"). */
 const pageSources = () => Object.fromEntries(fs.readdirSync(APP_DIR, { recursive: true }).filter((f) => String(f).endsWith("page.tsx")).map((f) => [String(f).replace(/\/?page\.tsx$/, "").replace(/\(.+?\)\//g, ""), fs.readFileSync(path.join(APP_DIR, String(f)), "utf8")]));
@@ -71,7 +71,7 @@ let pages: Record<string, string>;
 beforeAll(() => {
     pages = pageSources();
     appSource = Object.values(pages).join("\n");
-    shellSource = fs.readFileSync(APP_SHELL, "utf8");
+    shellSource = fs.readFileSync(ROUTES_MODULE, "utf8");
 });
 
 beforeEach(() => {
@@ -202,7 +202,7 @@ describe("ClientErrorResponses — chrome (BARE_ROUTES)", () => {
     let bareRoutes: string[];
     beforeAll(() => {
         const match = shellSource.match(/export const BARE_ROUTES: readonly string\[\] = \[([\s\S]*?)\];/);
-        expect(match, "BARE_ROUTES not found in AppShell.tsx").not.toBeNull();
+        expect(match, "BARE_ROUTES not found in src/config/routes.ts").not.toBeNull();
         const list = present(match?.[1], "BARE_ROUTES array body");
         bareRoutes = [...list.matchAll(/"([^"]+)"/g)].map((m) => present(m[1], "BARE_ROUTES entry"));
         expect(bareRoutes.length).toBeGreaterThan(5);

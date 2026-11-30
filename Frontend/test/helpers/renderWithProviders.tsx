@@ -1,28 +1,21 @@
 /**
- * renderWithProviders.jsx — the canonical render helper.
+ * renderWithProviders — the canonical render helper.
  *
- * Reproduces the REAL provider chain from `src/main.jsx`:
+ * Mirrors `ClientProviderChain` (src/app/providers/AppProviders.tsx) minus
+ * AppShell / ErrorBoundary / CsrfBootRedirect:
  *
- *   Router → ThemeProvider → CsrfProvider → LayoutProvider → VersionProvider
+ *   LocaleProvider → Router → ThemeProvider → CsrfProvider → LayoutProvider → VersionProvider
  *
- * ⚠ That is the chain main.jsx RENDERS. Its own header comment says
- * "BrowserRouter → CsrfProvider → LayoutProvider → VersionProvider → App" and
- * omits ThemeProvider — the comment is stale, the JSX is the contract. Anything
- * calling `useTheme()` would explode under the commented chain.
+ * Substitutions:
+ *   • `MemoryNavigationProvider` for the Next adapter — jsdom has no navigable history, and
+ *     `initialEntries` is how a test lands a component on the route it is rendered at.
+ *   • `LocaleProvider` is fed `getDictionary(locale)` here (tests may import the server-only
+ *     registry through the vitest `server-only` alias); in the app the [lang] layout does it.
+ *   • `<ToastContainer>` mounted as AppShell mounts it, so a toast assertion has somewhere to land.
  *
- * Two deliberate substitutions:
- *   • `MemoryNavigationProvider` for `BrowserRouter` — jsdom has no navigable history, and
- *     `initialEntries` is how a test lands a component on the route it is
- *     actually rendered at.
- *   • `<ToastContainer>` mounted exactly as `App.jsx` mounts it, so a test that
- *     asserts on a toast has somewhere for the toast to land.
- *
- * `CsrfGate` (main.jsx's boot gate) is deliberately NOT reproduced. It only
- * blocks first paint until `csrf/token` resolves, and the default MSW handler
- * resolves that instantly — reproducing it would add an await to every single
- * render for no assertion. Its own branching (429 → throttled screen, anything
- * else → outage screen) is boot-path behaviour that belongs to a reliability
- * suite, not to every component test.
+ * The boot redirect (CsrfBootRedirect) is NOT reproduced: its branching (429 → throttled
+ * screen, anything else → outage screen) belongs to the reliability suite. localStorage
+ * seeding (layout) still precedes the render because the stores read it on every snapshot.
  *
  * All user interaction goes through `@testing-library/user-event`, never
  * `fireEvent`.
@@ -37,6 +30,9 @@ import { LayoutProvider } from "@/contexts/layout/LayoutContext";
 import { CsrfProvider } from "@/contexts/security/CsrfContext";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import { VersionProvider } from "@/contexts/version/VersionContext";
+import type { Locale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 
 /**
  * jsdom implements no `window.matchMedia` at all — not a stub, not a throwing
@@ -110,9 +106,11 @@ export interface RenderWithProvidersOptions extends Omit<RenderOptions, "wrapper
     layout?: "top" | "sidebar";
     withVersion?: boolean;
     withToasts?: boolean;
+    /** Active locale for LocaleProvider (default "en-US"). */
+    locale?: Locale;
 }
 
-export function renderWithProviders(ui: ReactElement, { route = "/", initialEntries, layout, withVersion = true, withToasts = true, ...renderOptions }: RenderWithProvidersOptions = {}): RenderResult {
+export function renderWithProviders(ui: ReactElement, { route = "/", initialEntries, layout, withVersion = true, withToasts = true, locale = "en-US", ...renderOptions }: RenderWithProvidersOptions = {}): RenderResult {
     if (layout === "top" || layout === "sidebar") {
         try {
             localStorage.setItem(LAYOUT_KEY, layout);
@@ -126,16 +124,18 @@ export function renderWithProviders(ui: ReactElement, { route = "/", initialEntr
     function Wrapper({ children }: { children: ReactNode }) {
         const versioned = withVersion ? <VersionProvider>{children}</VersionProvider> : children;
         return (
-            <MemoryNavigationProvider initialEntries={entries}>
-                <ThemeProvider>
-                    <CsrfProvider>
-                        <LayoutProvider>
-                            {versioned}
-                            {withToasts && <ToastContainer position="bottom-right" autoClose={5000} hideProgressBar={false} closeOnClick pauseOnHover draggable theme="colored" className="z-50" />}
-                        </LayoutProvider>
-                    </CsrfProvider>
-                </ThemeProvider>
-            </MemoryNavigationProvider>
+            <LocaleProvider locale={locale} dict={getDictionary(locale)}>
+                <MemoryNavigationProvider initialEntries={entries}>
+                    <ThemeProvider>
+                        <CsrfProvider>
+                            <LayoutProvider>
+                                {versioned}
+                                {withToasts && <ToastContainer position="bottom-right" autoClose={5000} hideProgressBar={false} closeOnClick pauseOnHover draggable theme="colored" className="z-50" />}
+                            </LayoutProvider>
+                        </CsrfProvider>
+                    </ThemeProvider>
+                </MemoryNavigationProvider>
+            </LocaleProvider>
         );
     }
 

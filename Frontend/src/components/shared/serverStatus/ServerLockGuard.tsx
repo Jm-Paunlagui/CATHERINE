@@ -19,9 +19,9 @@ import { useServerLock } from "@/components/shared/serverStatus/useServerLock";
 /** @returns {null} */
 export function ServerLockGuard() {
     const { locked, shouldRedirect } = useServerLock({ tick: false }); // never renders the countdown: no per-second re-render
-    const { pathname, search } = useLocation();
+    const { pathname, readSearch } = useLocation();
     const onOutage = isOutageRoute(pathname);
-    useOutageRedirect({ shouldRedirect, onOutageRoute: onOutage, pathname, search });
+    useOutageRedirect({ shouldRedirect, onOutageRoute: onOutage, pathname, readSearch });
     useLayoutEffect(() => (locked && !onOutage ? applyServerLock(document) : undefined), [locked, onOutage]);
     return null;
 }

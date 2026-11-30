@@ -7,6 +7,7 @@ import { http, HttpResponse } from "msw";
 import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
+import { getDictionary } from "@/i18n/dictionaries";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import App from "@test/helpers/AppRouter";
 import { apiUrl } from "@test/helpers/msw/api";
@@ -22,7 +23,7 @@ beforeEach(() => {
     if (typeof Element.prototype.scrollTo !== "function") Element.prototype.scrollTo = () => {};
 });
 
-const de = (ui: ReactNode) => <LocaleProvider locale="de">{ui}</LocaleProvider>;
+const de = (ui: ReactNode) => <LocaleProvider locale="de" dict={getDictionary("de")}>{ui}</LocaleProvider>;
 
 describe("i18n shell", () => {
     it("/de/home/ resolves the home page and renders German, /de/-prefixed public nav", async () => {

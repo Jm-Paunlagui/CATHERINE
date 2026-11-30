@@ -32,7 +32,7 @@ function legacyFiles(): string[] {
             else if (/\.tsx?$/.test(e.name) && readFileSync(full, "utf8").startsWith(`// ${MARKER}`)) out.push(full);
         }
     };
-    for (const root of ["src", "test", "e2e"]) walk(root);
+    for (const root of ["src", "test", "e2e", "e2e-out"]) walk(root);
     return out;
 }
 
@@ -77,7 +77,7 @@ export default defineConfig([
           ]
         : []) satisfies Linter.Config[]),
     {
-        files: ["*.config.ts", "build/**/*.ts", "e2e/**/*.ts"],
+        files: ["*.config.ts", "build/**/*.ts", "e2e/**/*.ts", "e2e-out/**/*.ts"],
         languageOptions: { globals: { ...globals.node } },
     },
     {

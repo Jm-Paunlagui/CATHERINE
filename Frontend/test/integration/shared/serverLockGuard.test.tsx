@@ -6,7 +6,7 @@
  */
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { StrictMode } from "react";
-import { MemoryNavigationProvider, useLocation, useNavigate } from "@/lib/navigation";
+import { MemoryNavigationProvider, useLocation, useNavigate, useSearchParams } from "@/lib/navigation";
 import { Route, Routes, useNavigationType } from "@test/helpers/memoryRoutes";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
@@ -20,7 +20,9 @@ import { consumeErrorPagePayload, resetErrorPagePayloadCache } from "@/utils/sto
 const OUTAGE = "/service-is-currently-unavailable";
 
 function Where() {
-    const { pathname, search } = useLocation();
+    const { pathname } = useLocation();
+    const qs = useSearchParams()[0].toString();
+    const search = qs ? `?${qs}` : "";
     const type = useNavigationType();
     const navigate = useNavigate();
     return (

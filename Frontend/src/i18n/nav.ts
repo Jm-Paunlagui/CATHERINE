@@ -8,7 +8,7 @@
  */
 import type { ReactNode } from "react";
 
-import type { Dictionary } from "./dictionaries";
+import type { Dictionary } from "./types";
 
 export interface NavLinkConfig {
     name: string;

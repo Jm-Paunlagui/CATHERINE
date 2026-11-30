@@ -44,6 +44,7 @@
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useHydrated } from "@/hooks/useHydrated";
 import { useLocation, useNavigate } from "@/lib/navigation";
 import { AuthService } from "@/lib/auth/AuthService";
 import { HELP_CATEGORIES, ROLE_TIERS } from "@/features/support/help/help.data";
@@ -191,6 +192,8 @@ export function useHelpAssistant(): UseHelpAssistantResult {
     // Initialised straight from storage (lazy initialiser, runs once) so there is
     // no first-paint flash of the hint for a user who has already seen it.
     const [showHint, setShowHint] = useState(() => storage.get(HINT_SEEN_KEY) !== true);
+    // The stored "seen" flag does not exist at prerender: expose the hint only after hydration.
+    const hydrated = useHydrated();
     const hintTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
     // Resolved user role (null on /auth or when unauthenticated → tier 0).
@@ -452,7 +455,7 @@ export function useHelpAssistant(): UseHelpAssistantResult {
         hasQuery,
         isReady,
         hidden,
-        showHint,
+        showHint: hydrated && showHint,
         dismissHint,
         expandedArticleId,
         toggleArticle,

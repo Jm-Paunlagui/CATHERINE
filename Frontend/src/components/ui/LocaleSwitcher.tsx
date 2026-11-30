@@ -55,12 +55,12 @@ export interface LocaleSwitcherProps {
 export function LocaleSwitcher({ tone = "default", onNavigate = (href) => window.location.assign(href) }: LocaleSwitcherProps) {
     const locale = useLocale();
     const dict = useDictionary();
-    const { pathname, search } = useLocation();
+    const { pathname, readSearch } = useLocation();
 
     const handleChange = (e: ChangeEvent<HTMLSelectElement>) => {
         const next = e.target.value;
         if (!isLocale(next) || next === locale) return;
-        onNavigate(hrefForLocale(pathname, search, next));
+        onNavigate(hrefForLocale(pathname, readSearch(), next));
     };
 
     return (

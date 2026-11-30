@@ -42,7 +42,7 @@ describe("LocaleSwitcher", () => {
     it("hard-navigates to the chosen locale and ignores re-selecting the current one", () => {
         const onNavigate = vi.fn();
         render(
-            <LocaleProvider locale="de">
+            <LocaleProvider locale="de" dict={getDictionary("de")}>
                 <MemoryNavigationProvider initialEntries={["/de/dashboard/?tab=2"]}>
                     <LocaleSwitcher onNavigate={onNavigate} />
                 </MemoryNavigationProvider>

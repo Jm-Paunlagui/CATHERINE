@@ -7,17 +7,20 @@ import type { ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import type { Locale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/dictionaries";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { Link, MemoryNavigationProvider, Navigate, NavLink, useInRouterContext, useLocation, useNavigate, useSearchParams, type MemoryEntry } from "@/lib/navigation";
 
 function Where() {
-    const { pathname, search, state } = useLocation();
+    const { pathname, state } = useLocation();
+    const qs = useSearchParams()[0].toString();
+    const search = qs ? `?${qs}` : "";
     return <output data-testid="where">{`${pathname}${search}|${JSON.stringify(state)}`}</output>;
 }
 
 function wrap(ui: ReactNode, { locale = "de", entries = ["/de/home/"] }: { locale?: Locale; entries?: MemoryEntry[] } = {}) {
     return render(
-        <LocaleProvider locale={locale}>
+        <LocaleProvider locale={locale} dict={getDictionary(locale)}>
             <MemoryNavigationProvider initialEntries={entries}>
                 {ui}
                 <Where />

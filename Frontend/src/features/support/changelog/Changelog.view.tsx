@@ -13,11 +13,13 @@
 
 import { faPlus } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Suspense } from "react";
 
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import Button from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import Skeleton from "@/components/ui/Skeleton";
 
 import { ANIMATE_FADE_IN_UP, ANIMATE_PAGE_ENTER, ANIM_DELAY_0, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, TITLE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";
 
@@ -27,6 +29,28 @@ import { DateJourneyPanel } from "@/features/support/changelog/components/DateJo
 import { ReleaseControl } from "@/features/support/changelog/components/ReleaseControl";
 import { useChangelog } from "@/features/support/changelog/changelog.hook";
 
+/** Static heading: prerendered into the HTML (also the Suspense fallback). */
+function ChangelogHeading() {
+    return (
+        <div>
+            <h1 className={`text-3xl font-extrabold ${TITLE_COLOR_TEXT}`}>
+                Version <span className={GRADIENT_COLOR_TEXT}>History</span>
+            </h1>
+            <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-70`}>What&apos;s changed in this release</p>
+        </div>
+    );
+}
+
+/** Prerendered fallback: static heading + skeleton until the search-param dependent content hydrates. */
+function ChangelogFallback() {
+    return (
+        <div className="p-4 md:p-6 font-aumovio space-y-8" aria-busy="true">
+            <ChangelogHeading />
+            <Skeleton variant="list" lines={5} />
+        </div>
+    );
+}
+
 function ChangelogContent() {
     const hook = useChangelog();
 
@@ -34,12 +58,7 @@ function ChangelogContent() {
         <div className="p-4 md:p-6 font-aumovio space-y-8">
             {/* ── Header ──────────────────────────────────────────────────── */}
             <div className={`flex flex-wrap items-start justify-between gap-4 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
-                <div>
-                    <h1 className={`text-3xl font-extrabold ${TITLE_COLOR_TEXT}`}>
-                        Version <span className={GRADIENT_COLOR_TEXT}>History</span>
-                    </h1>
-                    <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-70`}>What&apos;s changed in this release</p>
-                </div>
+                <ChangelogHeading />
                 {hook.isSuperAdmin && (
                     <Button variant="primary" size="sm" onClick={hook.openCreate} disabled={!hook.releaseState?.drafts?.content}>
                         <FontAwesomeIcon icon={faPlus} className="mr-1.5 w-3.5 h-3.5" />
@@ -139,7 +158,9 @@ export default function ChangelogView() {
     return (
         <div className={ANIMATE_PAGE_ENTER}>
             <ErrorBoundary>
-                <ChangelogContent />
+                <Suspense fallback={<ChangelogFallback />}>
+                    <ChangelogContent />
+                </Suspense>
             </ErrorBoundary>
         </div>
     );

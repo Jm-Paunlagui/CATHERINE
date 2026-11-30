@@ -1,0 +1,172 @@
+/**
+ * Built-output gates: run against `out/` after `bun run build` (`bun run test:built`).
+ *
+ *   - the theme boot script is present once per page and its sha256 is in every CSP location
+ *   - every inline script of every page is covered by that page's CSP
+ *   - protected routes ship no protected content and no per-user data in html / RSC .txt
+ *   - the en-US-only dictionary text never reaches client chunks or de pages (A2)
+ *   - German help page: lang, title, real h1, no loading-screen-only body
+ */
+import { createHash } from "node:crypto";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { beforeAll, describe, expect, it } from "vitest";
+
+import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
+
+const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../out");
+const LOCALES = ["en-US", "en-PH", "de"] as const;
+
+/** Strings that exist only in protected views (confirmed by grep of src/). */
+const PROTECTED_SENTINELS = ["Data Purge, Backup", "Access Control"];
+/** Text that exists ONLY in src/i18n/dictionaries/en-US.ts (the meta description). */
+const EN_US_ONLY = "Next.js + Express + Oracle application template";
+const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
+
+function walk(dir: string): string[] {
+    return readdirSync(dir, { withFileTypes: true }).flatMap((e) => {
+        const full = path.join(dir, e.name);
+        return e.isDirectory() ? walk(full) : [full];
+    });
+}
+
+const sha = (body: string): string => `'sha256-${createHash("sha256").update(body, "utf8").digest("base64")}'`;
+const rel = (file: string): string => path.relative(OUT, file).split(path.sep).join("/");
+const read = (file: string): string => readFileSync(file, "utf8");
+
+function unescapeXmlAttr(value: string): string {
+    return value.replaceAll("&lt;", "<").replaceAll("&quot;", '"').replaceAll("&amp;", "&");
+}
+
+let allFiles: string[];
+let htmlFiles: string[];
+let webConfig: string;
+let sitePolicy: string;
+const locationPolicies = new Map<string, string>();
+
+beforeAll(() => {
+    if (!existsSync(path.join(OUT, "Web.config"))) throw new Error("out/Web.config missing — run bun run build first");
+    allFiles = walk(OUT);
+    htmlFiles = allFiles.filter((f) => f.endsWith(".html"));
+    webConfig = read(path.join(OUT, "Web.config"));
+
+    const [head, ...locations] = webConfig.split('<location path="');
+    const siteMatch = /<add name="Content-Security-Policy" value="([^"]*)"/.exec(head ?? "");
+    sitePolicy = unescapeXmlAttr(siteMatch?.[1] ?? "");
+    for (const block of locations) {
+        const loc = block.slice(0, block.indexOf('"'));
+        const m = /<add name="Content-Security-Policy" value="([^"]*)"/.exec(block);
+        if (m?.[1]) locationPolicies.set(loc, unescapeXmlAttr(m[1]));
+    }
+});
+
+describe("theme boot script (D4 / S3)", () => {
+    it("its sha256 is in the site-wide CSP and in EVERY <location> policy", () => {
+        const hash = sha(THEME_BOOT_SCRIPT);
+        expect(sitePolicy).toContain(hash);
+        expect(locationPolicies.size).toBeGreaterThan(50);
+        const missing = [...locationPolicies].filter(([, policy]) => !policy.includes(hash)).map(([loc]) => loc);
+        expect(missing).toEqual([]);
+    });
+
+    it("every locale page and the 404 contain the script exactly once", () => {
+        const needle = `<script>${THEME_BOOT_SCRIPT}</script>`;
+        const pages = htmlFiles.filter((f) => LOCALES.some((l) => rel(f).startsWith(`${l}/`)) || rel(f) === "404.html");
+        expect(pages.length).toBeGreaterThan(80);
+        const wrong = pages.filter((f) => read(f).split(needle).length - 1 !== 1).map(rel);
+        expect(wrong).toEqual([]);
+    });
+
+    it("every inline script of every page is covered by its CSP", () => {
+        const uncovered: string[] = [];
+        for (const file of htmlFiles) {
+            const r = rel(file);
+            const location = r.replace(/\/?index\.html$/, "");
+            const policy = locationPolicies.get(location) ?? sitePolicy;
+            for (const m of read(file).matchAll(INLINE_SCRIPT_RE)) {
+                const body = m[1] ?? "";
+                if (body.length > 0 && !policy.includes(sha(body))) uncovered.push(r);
+            }
+        }
+        expect([...new Set(uncovered)]).toEqual([]);
+    });
+
+    it("no policy allows unsafe-inline / unsafe-eval in script-src", () => {
+        for (const policy of [sitePolicy, ...locationPolicies.values()]) {
+            const scriptSrc = /script-src([^;]*)/.exec(policy)?.[1] ?? "";
+            expect(scriptSrc).not.toContain("unsafe-inline");
+            expect(scriptSrc).not.toContain("unsafe-eval");
+        }
+    });
+});
+
+describe("protected routes ship no protected or per-user content (B2 / §2b)", () => {
+    const PROTECTED_DIRS = ["dashboard", "auth/change-password", "system", "support/dev-docs", "support/architecture", "support/runtime"];
+
+    function protectedPageDirs(): string[] {
+        const dirs: string[] = [];
+        for (const locale of LOCALES) {
+            for (const p of PROTECTED_DIRS) {
+                const dir = path.join(OUT, locale, p);
+                if (!existsSync(dir)) continue;
+                if (p === "system") {
+                    for (const sub of readdirSync(dir, { withFileTypes: true })) if (sub.isDirectory()) dirs.push(path.join(dir, sub.name));
+                } else dirs.push(dir);
+            }
+        }
+        return dirs;
+    }
+
+    it("index.html and RSC .txt contain no protected-view sentinel; index.html is the loading screen", () => {
+        const dirs = protectedPageDirs();
+        expect(dirs.length).toBeGreaterThanOrEqual(21);
+        const leaks: string[] = [];
+        for (const dir of dirs) {
+            const files = readdirSync(dir).filter((f) => f === "index.html" || f.endsWith(".txt"));
+            for (const f of files) {
+                const text = read(path.join(dir, f));
+                for (const s of PROTECTED_SENTINELS) if (text.includes(s)) leaks.push(`${rel(path.join(dir, f))}: ${s}`);
+            }
+            expect(read(path.join(dir, "index.html"))).toContain("Keeping");
+        }
+        expect(leaks).toEqual([]);
+    });
+
+    it("no html / txt carries user data shapes or session storage keys", () => {
+        const patterns = [/\\?"(firstName|lastName|userId|segmentDesc)\\?"\s*:/, /user_display|user_session|session_exp/, /\\?"role\\?"\s*:\s*\\?"(SUPER_ADMIN|ADMIN|USER)\\?"/];
+        const offenders: string[] = [];
+        for (const file of allFiles.filter((f) => /\.(html|txt)$/.test(f))) {
+            const text = read(file);
+            for (const re of patterns) if (re.test(text)) offenders.push(`${rel(file)}: ${re}`);
+        }
+        expect(offenders).toEqual([]);
+    });
+});
+
+describe("A2 — dictionaries are server-only", () => {
+    it("the en-US-only text is absent from every client chunk and every de page", () => {
+        const offenders = allFiles.filter((f) => (rel(f).startsWith("_next/static/") && f.endsWith(".js")) || (rel(f).startsWith("de/") && /\.(html|txt)$/.test(f))).filter((f) => read(f).includes(EN_US_ONLY));
+        expect(offenders.map(rel)).toEqual([]);
+    });
+
+    it("positive control: the en-US home page carries it", () => {
+        expect(read(path.join(OUT, "en-US/home/index.html"))).toContain(EN_US_ONLY);
+    });
+});
+
+describe("German help page prerenders real markup", () => {
+    const html = (): string => read(path.join(OUT, "de/about/help/index.html"));
+
+    it("has lang=de, the German title and the real h1", () => {
+        const page = html();
+        expect(page).toContain('<html lang="de"');
+        expect(page).toContain("<title>Hilfecenter · CATHERINE</title>");
+        expect(page).toMatch(/<h1[^>]*>Help <span[^>]*>Center<\/span><\/h1>/);
+    });
+
+    it("is not the loading screen", () => {
+        expect(html()).not.toContain("Keeping");
+    });
+});
