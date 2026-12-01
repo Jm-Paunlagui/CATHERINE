@@ -217,6 +217,10 @@ export interface ErrorPageProps {
     title?: string;
     /** Overrides the lead paragraph (server text in router state / the stash still wins). */
     subtitle?: string;
+    /** Localized call-to-action label. */
+    cta?: string;
+    /** Localized small caption above the error code. */
+    caption?: string;
     /** Server-rendered decor + illustration (see `@/views/errors/art`). Absent = no art. */
     art?: ErrorArt;
 }
@@ -300,9 +304,11 @@ export interface ErrorLayoutProps {
     statusRegion?: ReactNode;
     /** max-width classes for the lead, divider and children. */
     contentWidth?: string;
+    /** Fallback caption above the error code; `codeLabel` takes precedence. */
+    caption?: string;
 }
 
-function ErrorLayout({ code, title, subtitle, linkTo, linkLabel, accentClass, bgClass, illustration, leftDecor, rightDecor, requestId, children, codeLabel, codeClassName = "", codeKey, actions, statusRegion, contentWidth = "max-w-sm" }: ErrorLayoutProps) {
+function ErrorLayout({ code, title, subtitle, linkTo, linkLabel, accentClass, bgClass, illustration, leftDecor, rightDecor, requestId, children, codeLabel, caption, codeClassName = "", codeKey, actions, statusRegion, contentWidth = "max-w-sm" }: ErrorLayoutProps) {
     useEffect(() => {
         injectKeyframes();
     }, []);
@@ -363,7 +369,7 @@ function ErrorLayout({ code, title, subtitle, linkTo, linkLabel, accentClass, bg
                     {/* Error code — cinematic oversized display */}
                     <div style={{ animation: "err-slide-up .5s .1s ease both", opacity: 0 }}>
                         <Text variant="small" className="block mb-1 tracking-widest text-right uppercase opacity-50 lg:pr-1">
-                            {codeLabel ?? "Error"}
+                            {codeLabel ?? caption ?? "Error"}
                         </Text>
                         <h1 key={codeKey} className={`font-aumovio-bold tracking-tight leading-none select-none text-right ${accentClass} ${codeClassName}`.trim()} style={{ fontSize: "clamp(5rem,12vw,9rem)" }}>
                             {code}
@@ -619,7 +625,7 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
 /* ══════════════════════════════════════════════════════════════════════════════
    400 — Bad Request
    ══════════════════════════════════════════════════════════════════════════════ */
-export function BadRequest({ title: titleProp, subtitle: subtitleProp, art }: ErrorPageProps = {}) {
+export function BadRequest({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides("You said what now?", "The request arrived garbled beyond comprehension. Even the server looked twice.", titleProp, subtitleProp, 400);
     const { homeHref } = useSmartHome(stored?.returnTo);
     return (
@@ -628,7 +634,8 @@ export function BadRequest({ title: titleProp, subtitle: subtitleProp, art }: Er
             title={title}
             subtitle={subtitle}
             linkTo={homeHref}
-            linkLabel="Start fresh"
+            linkLabel={ctaProp ?? "Start fresh"}
+            caption={caption}
             accentClass="text-warn-500 dark:text-warn-400"
             bgClass="bg-gradient-to-br from-white via-warn-50/30 to-yellow-50/20 dark:from-[var(--bg-surface)] dark:via-[var(--bg-surface-2)] dark:to-[var(--bg-surface)]"
             requestId={requestId} illustration={art?.illustration}
@@ -641,25 +648,25 @@ export function BadRequest({ title: titleProp, subtitle: subtitleProp, art }: Er
 /* ══════════════════════════════════════════════════════════════════════════════
    401 — Unauthorized
    ══════════════════════════════════════════════════════════════════════════════ */
-export function Unauthorized({ title: titleProp, subtitle: subtitleProp, art }: ErrorPageProps = {}) {
+export function Unauthorized({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides("Access denied.", "You don't have clearance for this zone. Credentials, please.", titleProp, subtitleProp, 401);
     const { homeHref } = useSmartHome(stored?.returnTo);
-    return <ErrorLayout code="401" title={title} subtitle={subtitle} linkTo={homeHref}  linkLabel="Return to safety" accentClass="text-(--secondary-foreground)" bgClass="bg-gradient-to-br from-white via-purple-50/20 to-white dark:from-[var(--bg-surface)] dark:via-purple-950/30 dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />;
+    return <ErrorLayout code="401" title={title} subtitle={subtitle} linkTo={homeHref} linkLabel={ctaProp ?? "Return to safety"} caption={caption} accentClass="text-(--secondary-foreground)" bgClass="bg-gradient-to-br from-white via-purple-50/20 to-white dark:from-[var(--bg-surface)] dark:via-purple-950/30 dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
    404 — Page Not Found
    ══════════════════════════════════════════════════════════════════════════════ */
-export function PageNotFound({ title: titleProp, subtitle: subtitleProp, art }: ErrorPageProps = {}) {
+export function PageNotFound({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides("Lost in the void.", "This page packed its bags and went exploring. We have no idea where it ended up.", titleProp, subtitleProp, 404);
     const { homeHref } = useSmartHome(stored?.returnTo);
-    return <ErrorLayout code="404" title={title} subtitle={subtitle} linkTo={homeHref}  linkLabel="Beam me home" accentClass="text-(--blue-foreground)" bgClass="bg-gradient-to-br from-white via-blue-50/20 to-white dark:from-[#06080F] dark:via-[#0a1020] dark:to-[#06080F]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />;
+    return <ErrorLayout code="404" title={title} subtitle={subtitle} linkTo={homeHref} linkLabel={ctaProp ?? "Beam me home"} caption={caption} accentClass="text-(--blue-foreground)" bgClass="bg-gradient-to-br from-white via-blue-50/20 to-white dark:from-[#06080F] dark:via-[#0a1020] dark:to-[#06080F]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
    440 — Login Timeout
    ══════════════════════════════════════════════════════════════════════════════ */
-export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp, art }: ErrorPageProps = {}) {
+export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
     const { title, subtitle, requestId } = useErrorOverrides("Time stole your session.", "You were gone a little too long. Your session slipped away while you were distracted.", titleProp, subtitleProp, 440);
 
     useEffect(() => {
@@ -667,13 +674,13 @@ export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp, art }: 
         CsrfService.clearToken();
     }, []);
 
-    return <ErrorLayout code="440" title={title} subtitle={subtitle} linkTo="/auth" linkLabel="Sign in again" accentClass="text-(--accent-foreground)" bgClass="bg-gradient-to-br from-white via-orange-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#180a00] dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />;
+    return <ErrorLayout code="440" title={title} subtitle={subtitle} linkTo="/auth" linkLabel={ctaProp ?? "Sign in again"} caption={caption} accentClass="text-(--accent-foreground)" bgClass="bg-gradient-to-br from-white via-orange-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#180a00] dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />;
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
    498 — Invalid Token
    ══════════════════════════════════════════════════════════════════════════════ */
-export function InvalidToken({ title: titleProp, subtitle: subtitleProp, art }: ErrorPageProps = {}) {
+export function InvalidToken({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
     const { title, subtitle, requestId } = useErrorOverrides("Token corrupted.", "Your access token arrived in pieces. Someone's been tampering — or time ate it.", titleProp, subtitleProp, 498);
 
     useEffect(() => {
@@ -682,7 +689,7 @@ export function InvalidToken({ title: titleProp, subtitle: subtitleProp, art }: 
     }, []);
 
     return (
-        <ErrorLayout code="498" title={title} subtitle={subtitle} linkTo="/auth" linkLabel="Get a fresh token" accentClass="text-danger-400" bgClass="bg-gradient-to-br from-white via-danger-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#160606] dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />
+        <ErrorLayout code="498" title={title} subtitle={subtitle} linkTo="/auth" linkLabel={ctaProp ?? "Get a fresh token"} caption={caption} accentClass="text-danger-400" bgClass="bg-gradient-to-br from-white via-danger-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#160606] dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />
     );
 }
 
@@ -780,7 +787,7 @@ export interface TooManyRequestsProps extends ErrorPageProps {
     requestId?: string | null;
 }
 
-export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, art, retryAfter: retryAfterProp, requestId: requestIdProp }: TooManyRequestsProps = {}) {
+export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art, retryAfter: retryAfterProp, requestId: requestIdProp }: TooManyRequestsProps = {}) {
     const state = useLocation().state as ErrorNavState | null | undefined;
 
     // ONE consumption for the whole screen. `useErrorOverrides` already reads
@@ -831,7 +838,8 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, art,
             title={title}
             subtitle={subtitle}
             linkTo={homeHref}
-            linkLabel="Back to home"
+            linkLabel={ctaProp ?? "Back to home"}
+            caption={caption}
             accentClass="text-(--turquoise-foreground)"
             bgClass="bg-gradient-to-br from-white via-turquoise-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#04161a] dark:to-[var(--bg-surface)]"
             requestId={requestId} illustration={art?.illustration}
@@ -874,7 +882,7 @@ function CooldownSpinner({ className = "" }: { className?: string }) {
 /** 523 content column: wider than the other pages (two status cards + a cadence line) on laptop screens. */
 const SERVICE_CONTENT_WIDTH = "max-w-sm sm:max-w-lg xl:max-w-xl";
 
-export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, art }: ErrorPageProps = {}) {
+export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides(SERVICE_PAGE_COPY.defaultTitle, SERVICE_PAGE_COPY.defaultSubtitle, titleProp, subtitleProp, SERVICE_UNAVAILABLE_PAGE_CODES);
     // Mounting this page IS the outage signal (a takeover hard-navigates so the store starts idle, OR the
     // server-lock guard navigates in-app, with the store already in danger):
@@ -893,6 +901,7 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, a
     const onPrimary = inactive ? undefined : available ? continueToApp : checkNow;
     const helperPath = returnToPathname(returnTo); // PATH only: the query string may carry ids or tokens
     const { homeHref } = useSmartHome(stored?.returnTo);
+    const cta = ctaProp ?? SERVICE_PAGE_COPY.goHome;
 
     const actions = (
         <div className="flex flex-col items-center gap-3 lg:items-start">
@@ -922,7 +931,7 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, a
                 </Button>
             ) : (
                 <Link href={homeHref} variant="muted">
-                    {SERVICE_PAGE_COPY.goHome}
+                    {cta}
                 </Link>
             )}
         </div>
@@ -944,10 +953,11 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, a
             title={available ? SERVICE_PAGE_COPY.availableTitle : title}
             subtitle={available ? SERVICE_PAGE_COPY.availableLead : subtitle}
             linkTo={homeHref}
-            linkLabel={SERVICE_PAGE_COPY.goHome}
+            linkLabel={cta}
             accentClass={available ? "text-(--status-success-text)" : "text-(--secondary-foreground)"}
             bgClass="bg-gradient-to-br from-white via-purple-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#120a1e] dark:to-[var(--bg-surface)]"
             requestId={available ? null : requestId}
+            caption={caption}
             illustration={<ServiceUnavailableIllustration status={status} attempt={meta.attempt} />}
             leftDecor={art?.left}
             rightDecor={<ServerRightDecor recovered={available} />}
@@ -1071,7 +1081,7 @@ function ServiceUnavailableIllustration({ status = "checking", attempt = 0 }: { 
 /* ══════════════════════════════════════════════════════════════════════════════
    422 — Unprocessable Entity (Signature Mismatch)
    ══════════════════════════════════════════════════════════════════════════════ */
-export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, art }: ErrorPageProps = {}) {
+export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
     // Brought onto the shared resolver so all eight screens behave identically.
     // It was the only page that hardcoded its copy outright, which meant a
     // server that explained WHICH signature failed had no way to say so.
@@ -1090,7 +1100,8 @@ export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, ar
             title={title}
             subtitle={subtitle}
             linkTo={homeHref}
-            linkLabel="Start over"
+            linkLabel={ctaProp ?? "Start over"}
+            caption={caption}
             accentClass="text-(--accent-foreground)"
             bgClass="bg-gradient-to-br from-white via-orange-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#180a00] dark:to-[var(--bg-surface)]"
             requestId={requestId} illustration={art?.illustration}

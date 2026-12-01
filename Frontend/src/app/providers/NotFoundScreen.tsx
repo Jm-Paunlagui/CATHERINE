@@ -17,6 +17,7 @@ import { LocaleProvider, useOptionalDictionary } from "@/i18n/LocaleProvider";
 import { formatPageTitle } from "@/i18n/title";
 import type { Dictionary } from "@/i18n/types";
 import { useUrlLocale } from "@/lib/navigation";
+import type { ErrorArt } from "@/views/errors/art/types";
 import { PageNotFound } from "@/views/errors/ClientErrorResponses";
 
 const subscribeNever = (): (() => void) => () => {};
@@ -26,10 +27,11 @@ const readPreferredLocale = (): Locale => matchLocale(navigator.languages?.lengt
 export interface NotFoundScreenProps {
     /** Dictionaries by locale, supplied by the server (global-not-found). Falls back to an ambient LocaleProvider. */
     dictionaries?: Readonly<Partial<Record<Locale, Dictionary>>>;
+    art?: ErrorArt;
 }
 
 /** Branded 404 body. Needs a NavigationProvider ancestor (Next in prod, Memory in tests). Renders no app chrome. */
-export function NotFoundScreen({ dictionaries }: NotFoundScreenProps = {}): ReactElement {
+export function NotFoundScreen({ dictionaries, art }: NotFoundScreenProps = {}): ReactElement {
     const urlLocale = useUrlLocale();
     const hydrated = useHydrated();
     // Server/prerender snapshot is the default locale; the URL/browser value applies after hydration
@@ -48,7 +50,7 @@ export function NotFoundScreen({ dictionaries }: NotFoundScreenProps = {}): Reac
         <LocaleProvider locale={locale} dict={dict}>
             {/* React 19 hoists <title> into <head>; unlike an effect it cannot be overwritten by static metadata. */}
             <title>{formatPageTitle(dict, "/page-not-found")}</title>
-            <PageNotFound title={dict.errors[404].title} subtitle={dict.errors[404].subtitle} />
+            <PageNotFound title={dict.errors[404].title} subtitle={dict.errors[404].subtitle} cta={dict.errors[404].cta} caption={dict.errors.caption} art={art} />
         </LocaleProvider>
     );
 }

@@ -1,3 +1,11 @@
+import { SERVICE_PAGE_COPY } from "@/views/errors/serviceStatus.copy";
+
+const SERVICE_UNAVAILABLE_ERROR_COPY: Readonly<{ title: string; subtitle: string; cta: string }> = {
+    title: SERVICE_PAGE_COPY.defaultTitle,
+    subtitle: SERVICE_PAGE_COPY.defaultSubtitle,
+    cta: SERVICE_PAGE_COPY.goHome,
+};
+
 /**
  * en-US — source-of-truth dictionary. Its shape defines `Dictionary`; every other
  * locale must satisfy that type, so a missing key is a compile error.
@@ -88,10 +96,27 @@ const enUS = {
         copied: "Copied!",
     },
     errors: {
-        400: { title: "You said what now?", subtitle: "The request arrived garbled beyond comprehension. Even the server looked twice." },
-        401: { title: "Access denied.", subtitle: "You don't have clearance for this zone. Credentials, please." },
-        404: { title: "Lost in the void.", subtitle: "This page packed its bags and went exploring. We have no idea where it ended up." },
-        440: { title: "Time stole your session.", subtitle: "You were gone a little too long. Your session slipped away while you were distracted." },
+        caption: "Error",
+        400: { title: "You said what now?", subtitle: "The request arrived garbled beyond comprehension. Even the server looked twice.", cta: "Start fresh" },
+        401: { title: "Access denied.", subtitle: "You don't have clearance for this zone. Credentials, please.", cta: "Return to safety" },
+        404: { title: "Lost in the void.", subtitle: "This page packed its bags and went exploring. We have no idea where it ended up.", cta: "Beam me home" },
+        422: {
+            title: "The seal has been broken.",
+            subtitle: "Your request arrived intact — but the signature doesn't match. The payload may have been altered in transit, or the wrong signing key was used.",
+            cta: "Start over",
+        },
+        429: {
+            title: "Easy there — too many requests.",
+            subtitle: "You've sent more requests than we allow in a short window. Nothing is broken and nothing was lost. Wait for the timer below, then continue.",
+            cta: "Back to home",
+        },
+        440: { title: "Time stole your session.", subtitle: "You were gone a little too long. Your session slipped away while you were distracted.", cta: "Sign in again" },
+        498: {
+            title: "Token corrupted.",
+            subtitle: "Your access token arrived in pieces. Someone's been tampering — or time ate it.",
+            cta: "Get a fresh token",
+        },
+        523: SERVICE_UNAVAILABLE_ERROR_COPY,
     },
 };
 
