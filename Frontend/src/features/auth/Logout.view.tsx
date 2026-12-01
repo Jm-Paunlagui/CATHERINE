@@ -10,8 +10,13 @@ import { useEffect, useRef } from "react";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import { Spinner } from "@/components/ui/Spinner";
 import { useAuth } from "@/features/auth/auth.hook";
+import type { AuthText } from "@/features/auth/i18n/en-US";
 
-export default function LogoutView() {
+export interface LogoutViewProps {
+    text: AuthText["logout"];
+}
+
+export default function LogoutView({ text }: LogoutViewProps) {
     const { logout } = useAuth();
     const hasRun = useRef(false);
 
@@ -23,7 +28,7 @@ export default function LogoutView() {
 
     return (
         <ErrorBoundary>
-            <Spinner fullPage size="lg" label="Signing out…" />
+            <Spinner fullPage size="lg" label={text.signingOut} />
         </ErrorBoundary>
     );
 }

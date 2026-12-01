@@ -17,6 +17,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import ProtectedRoute from "@/components/routing/ProtectedRoute";
 import { ERROR_PAGE_ROUTES } from "@/constants/httpStatus";
 import LoginView from "@/features/auth/Login.view";
+import { getAuthText } from "@/features/auth/i18n";
 import * as smartHome from "@/utils/smartHome";
 import { LAST_LOCATION_KEY, recordLastLocation } from "@/utils/lastLocation";
 import { RETURN_TO_MAX_LENGTH } from "@/utils/returnTo";
@@ -187,7 +188,7 @@ describe("P4 — signed-in redirect request cost", () => {
         recordLastLocation("/dashboard", user.userId);
         renderWithProviders(
             <Routes>
-                <Route path="/auth" element={<LoginView />} />
+                <Route path="/auth" element={<LoginView text={getAuthText("en-US").login} />} />
                 <Route path="/dashboard" element={<div>Dashboard Page</div>} />
             </Routes>,
             { initialEntries: ["/auth"] },
@@ -206,7 +207,7 @@ describe("P4 — signed-in redirect request cost", () => {
         );
         renderWithProviders(
             <Routes>
-                <Route path="/auth" element={<LoginView />} />
+                <Route path="/auth" element={<LoginView text={getAuthText("en-US").login} />} />
             </Routes>,
             { initialEntries: ["/auth"] },
         );
