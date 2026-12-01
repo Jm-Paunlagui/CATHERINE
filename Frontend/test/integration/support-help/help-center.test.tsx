@@ -37,27 +37,36 @@ import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import HelpView from "@/features/support/help/Help.view";
-import { getHelpText } from "@/features/support/help/i18n";
+import { getHelpArticles, getHelpText } from "@/features/support/help/i18n";
+import type { Locale } from "@/i18n/config";
 import { loginAs, logoutUser } from "@test/helpers/auth";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { invalidateCache } from "@/hooks/useRequest";
 
-const SYSTEM_CATEGORY = "Metrics & Observability"; // SUPER_ADMIN-only (roles allow-list)
-const GENERAL_CATEGORY = "Account & Login"; // tier 0, always visible
+/** A category's label in the given locale's server-loaded corpus (the page renders exactly this). */
+function labelOf(locale: Locale, id: string): string {
+    const cat = getHelpArticles(locale).categories.find((c) => c.id === id);
+    if (!cat) throw new Error(`no help category ${id}`);
+    return cat.label;
+}
+
+const SYSTEM_CATEGORY = labelOf("en-US", "metrics-observability"); // SUPER_ADMIN-only (roles allow-list)
+const GENERAL_CATEGORY = labelOf("en-US", "account-login"); // tier 0, always visible
 
 /** The category rail landmark; category labels render in both the rail and the
  * article panel, so all visibility assertions are scoped to the rail to avoid
  * ambiguous multi-match. */
-function nav() {
-    return within(screen.getByRole("navigation", { name: "Help categories" }));
+function nav(locale: Locale = "en-US") {
+    return within(screen.getByRole("navigation", { name: getHelpText(locale).body.nav.landmark }));
 }
 
 /** Mount the real Help Center at its real route and wait for the skeleton to clear. */
-async function renderHelp() {
-    const utils = renderWithProviders(<HelpView text={getHelpText("en-US").body} />, { route: "/about/help" });
+async function renderHelp(locale: Locale = "en-US") {
+    const utils = renderWithProviders(<HelpView text={getHelpText(locale).body} />, { route: "/about/help", locale });
     // The general category always resolves in the rail once loading settles — a
     // reliable "page is ready" anchor regardless of role.
-    await waitFor(() => expect(nav().getByText(GENERAL_CATEGORY)).toBeInTheDocument());
+    const general = labelOf(locale, "account-login");
+    await waitFor(() => expect(nav(locale).getByText(general)).toBeInTheDocument());
     return utils;
 }
 
@@ -139,5 +148,28 @@ describe("Help Center page — furniture, search, and article expansion", () => 
         expect(button).toHaveAttribute("aria-expanded", "false");
         await user.click(button);
         await waitFor(() => expect(button).toHaveAttribute("aria-expanded", "true"));
+    });
+});
+
+describe("Help Center page — active locale (German corpus from the server loader)", () => {
+    beforeEach(() => {
+        invalidateCache();
+    });
+
+    it("renders German category labels, hides System for USER, and searches German copy", async () => {
+        const user = userEvent.setup();
+        loginAs("USER");
+        await renderHelp("de");
+        expect(nav("de").queryByText(GENERAL_CATEGORY)).toBeNull(); // no English label leaks
+        expect(nav("de").queryByText(labelOf("de", "metrics-observability"))).toBeNull();
+
+        await user.type(screen.getByPlaceholderText(getHelpText("de").body.nav.searchPlaceholder), "Sitzung");
+        expect(await screen.findByRole("button", { name: /Warum wurde ich nach Inaktivität abgemeldet\?/ })).toBeInTheDocument();
+    });
+
+    it("shows the German System category to a SUPER_ADMIN", async () => {
+        loginAs("SUPER_ADMIN");
+        await renderHelp("de");
+        await waitFor(() => expect(nav("de").getByText(labelOf("de", "metrics-observability"))).toBeInTheDocument());
     });
 });

@@ -1,7 +1,8 @@
 /**
  * help.hook.js — State, search, category filter, and URL sync for the Help Center.
  *
- * No API layer — content is static. Role-based visibility is resolved from
+ * No API layer — the localised corpus is server-seeded into `HelpArticlesProvider` by the Help
+ * Center route (prerendered, no fetch, no loading state for content). Role-based visibility is resolved from
  * the user object returned by AuthService.isAuth().
  *
  * URL sync:
@@ -14,7 +15,8 @@
 import { useCallback, useEffect, useMemo, useState, type Dispatch, type SetStateAction } from "react";
 import { useSearchParams } from "@/lib/navigation";
 import { AuthService } from "@/lib/auth/AuthService";
-import { HELP_CATEGORIES, ROLE_TIERS, type HelpCategory } from "@/features/support/help/help.data";
+import { ROLE_TIERS, type HelpCategory } from "@/features/support/help/help.data";
+import { useHelpArticles } from "@/features/support/help/helpArticles.context";
 import type { AuthUser } from "@/types/auth";
 import { articleMatches, buildVocabulary, expandSynonyms, findSuggestion, tokenize } from "@/features/support/help/helpSearch";
 import { reportHelpMiss } from "@/features/support/help/helpTelemetry";
@@ -95,6 +97,10 @@ export function useHelp(): UseHelpResult {
     const userTier = ROLE_TIERS[String(user?.role)] ?? 0;
     const userRole = user?.role ?? null;
 
+    // ── Corpus: server-seeded on the Help Center route (HelpArticlesProvider value) ──
+    // Merged once per locale inside the provider. O(C + A).
+    const { categories: allCategories } = useHelpArticles();
+
     // ── Derived: visible categories ───────────────────────────────────────────
     // Two visibility models, in priority order:
     //   1. `roles` — an exact allow-list. Authoritative when present, because a
@@ -102,12 +108,12 @@ export function useHelp(): UseHelpResult {
     //      several roles share tier 0 (see help.data.jsx header).
     //   2. `minRole` — the tier ladder, for everything else.
     const visibleCategories = useMemo(() => {
-        return HELP_CATEGORIES.filter((cat) => {
+        return allCategories.filter((cat) => {
             if (Array.isArray(cat.roles)) return userRole != null && cat.roles.includes(userRole);
             const catTier = ROLE_TIERS[String(cat.minRole)] ?? 0;
             return userTier >= catTier;
         });
-    }, [userTier, userRole]);
+    }, [allCategories, userTier, userRole]);
 
     // ── Derived: filtered articles ────────────────────────────────────────────
     const query = searchQuery.trim().toLowerCase();

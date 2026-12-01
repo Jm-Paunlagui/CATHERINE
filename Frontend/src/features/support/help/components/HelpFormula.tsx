@@ -109,16 +109,32 @@ const EXAMPLE_BADGE_VARIANT: Readonly<Record<string, NonNullable<BadgeProps["var
 /**
  * Renders a worked example with a scenario description and step-by-step values.
  *
- * `variant` colours the "Example" badge: semantic names (success/danger/warn/info)
+ * `variant` colours the example badge: semantic names (success/danger/warn/info)
  * are mapped to Badge's colour keys; unknown values fall back to grey.
+ * `exampleLabel` / `resultLabel` are the localised badge and result-row labels
+ * (supplied by the locale copy — no hard-coded language here).
  */
-export function WorkedExample({ title, variant = "blue", steps, result }: { title: string; variant?: "success" | "danger" | "warn" | "info" | "blue" | "green" | "red" | "purple" | "orange" | "grey"; steps: ReadonlyArray<{ label: string; value: string }>; result?: string }) {
+export function WorkedExample({
+    title,
+    variant = "blue",
+    steps,
+    result,
+    exampleLabel,
+    resultLabel,
+}: {
+    title: string;
+    variant?: "success" | "danger" | "warn" | "info" | "blue" | "green" | "red" | "purple" | "orange" | "grey";
+    steps: ReadonlyArray<{ label: string; value: string }>;
+    result?: string;
+    exampleLabel: string;
+    resultLabel: string;
+}) {
     const badgeVariant = EXAMPLE_BADGE_VARIANT[variant] ?? "grey";
     return (
         <div className={`my-2 rounded-lg ${STANDARD_BORDER} overflow-hidden`}>
             <div className="p-4 bg-grey-50 dark:bg-white/3 flex items-center gap-2">
                 <Badge variant={badgeVariant} size="xs" pill>
-                    Example
+                    {exampleLabel}
                 </Badge>
                 <span className={`text-xs font-semibold ${BASE_COLOR_TEXT} opacity-75`}>{title}</span>
             </div>
@@ -133,7 +149,7 @@ export function WorkedExample({ title, variant = "blue", steps, result }: { titl
                     <>
                         <div className="border-t border-grey-200 dark:border-white/10 my-1.5" />
                         <div className="flex items-center justify-between gap-4 text-xs">
-                            <span className={`font-semibold ${BASE_COLOR_TEXT} opacity-75`}>Result</span>
+                            <span className={`font-semibold ${BASE_COLOR_TEXT} opacity-75`}>{resultLabel}</span>
                             <span className="font-mono font-bold text-(--accent-foreground)">{result}</span>
                         </div>
                     </>

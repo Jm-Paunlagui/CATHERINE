@@ -12,6 +12,9 @@
  *   • `LocaleProvider` is fed `getDictionary(locale)` here (tests may import the server-only
  *     registry through the vitest `server-only` alias); in the app the [lang] layout does it.
  *   • `<ToastContainer>` mounted as AppShell mounts it, so a toast assertion has somewhere to land.
+ *   • `HelpArticlesProvider` SEEDED with `getHelpArticles(locale)` (as the Help Center route seeds it), so a
+ *     component rendered standalone (HelpView, HelpAssistant) has the corpus without a network stub. A real
+ *     AppShell mounted inside still wraps its HelpAssistant in its own LAZY provider.
  *
  * The boot redirect (CsrfBootRedirect) is NOT reproduced: its branching (429 → throttled
  * screen, anything else → outage screen) belongs to the reliability suite. localStorage
@@ -30,6 +33,8 @@ import { LayoutProvider } from "@/contexts/layout/LayoutContext";
 import { CsrfProvider } from "@/contexts/security/CsrfContext";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import { VersionProvider } from "@/contexts/version/VersionContext";
+import { getHelpArticles } from "@/features/support/help/i18n";
+import { HelpArticlesProvider } from "@/features/support/help/helpArticles.context";
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
@@ -129,8 +134,10 @@ export function renderWithProviders(ui: ReactElement, { route = "/", initialEntr
                     <ThemeProvider>
                         <CsrfProvider>
                             <LayoutProvider>
-                                {versioned}
-                                {withToasts && <ToastContainer position="bottom-right" autoClose={5000} hideProgressBar={false} closeOnClick pauseOnHover draggable theme="colored" className="z-50" />}
+                                <HelpArticlesProvider value={getHelpArticles(locale)}>
+                                    {versioned}
+                                    {withToasts && <ToastContainer position="bottom-right" autoClose={5000} hideProgressBar={false} closeOnClick pauseOnHover draggable theme="colored" className="z-50" />}
+                                </HelpArticlesProvider>
                             </LayoutProvider>
                         </CsrfProvider>
                     </ThemeProvider>

@@ -21,6 +21,7 @@ import { ServerLockGuard, ServerStatusBanner, ServerStatusWatch } from "@/compon
 import Breadcrumb from "@/components/ui/Breadcrumb";
 import { isBareRoute, isNavbarOnlyRoute } from "@/config/routes";
 import { useLayout } from "@/contexts/layout/LayoutContext";
+import { HelpArticlesProvider } from "@/features/support/help/helpArticles.context";
 import { useScrollportHeightVar } from "@/hooks/useScrollportHeightVar";
 import { useLocation } from "@/lib/navigation";
 
@@ -82,8 +83,11 @@ export default function AppShell({ children }: { children: ReactNode }) {
                 </div>
                 {!bare && <SessionWarningModal />}
 
-                {/* Global Help Assistant — reachable on EVERY route, including /auth. */}
-                <HelpAssistant />
+                {/* Global Help Assistant — reachable on EVERY route, including /auth. Its article corpus is NOT in the
+                    page payload: the lazy provider loads `/<lang>/help-articles.json` on first open / launcher hover. */}
+                <HelpArticlesProvider>
+                    <HelpAssistant />
+                </HelpArticlesProvider>
             </div>
         </>
     );

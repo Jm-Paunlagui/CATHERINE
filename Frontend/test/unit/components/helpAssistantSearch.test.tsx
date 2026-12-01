@@ -33,17 +33,26 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useHelpAssistant } from "@/components/shared/HelpAssistant/useHelpAssistant";
+import { getHelpArticles } from "@/features/support/help/i18n";
+import { HelpArticlesProvider } from "@/features/support/help/helpArticles.context";
+import type { Locale } from "@/i18n/config";
 import { loginAs } from "@test/helpers/auth";
 import { invalidateCache } from "@/hooks/useRequest";
 
-function wrapper({ children }: { children: ReactNode }) {
-    return <MemoryNavigationProvider>{children}</MemoryNavigationProvider>;
-}
+/** Navigation + the locale's server-loaded Help corpus (what AppShell provides in the app). */
+const wrapperFor = (locale: Locale) =>
+    function wrapper({ children }: { children: ReactNode }) {
+        return (
+            <MemoryNavigationProvider>
+                <HelpArticlesProvider value={getHelpArticles(locale)}>{children}</HelpArticlesProvider>
+            </MemoryNavigationProvider>
+        );
+    };
 
 /** Render the hook logged in as a tier-0 USER and wait until the role resolves. */
-async function renderReady() {
+async function renderReady(locale: Locale = "en-US") {
     loginAs("USER");
-    const view = renderHook(() => useHelpAssistant(), { wrapper });
+    const view = renderHook(() => useHelpAssistant(), { wrapper: wrapperFor(locale) });
     await waitFor(() => expect(view.result.current.isReady).toBe(true));
     return view;
 }
@@ -111,5 +120,16 @@ describe("Help Assistant search — chatbot-like intelligence", function () {
         await waitFor(() => expect(result.current.hasQuery).toBe(true));
         expect(result.current.results).toEqual([]);
         expect(result.current.suggestion).toBeNull();
+    });
+
+    it("searches the ACTIVE locale's corpus — German direct terms hit German articles", async function () {
+        // The synonym/typo engine is English-curated; a localised corpus only promises direct-term hits.
+        const { result } = await renderReady("de");
+        act(() => result.current.setQuery("Passwort"));
+        await waitFor(() => expect(result.current.results.length).toBeGreaterThan(0));
+        const questions = result.current.results.map((r) => r.article.question);
+        expect(questions).toContain("Was passiert, wenn ich zu oft ein falsches Passwort eingebe?");
+        // …and no English copy leaks into the German launcher.
+        expect(questions.some((q) => q.includes("password"))).toBe(false);
     });
 });

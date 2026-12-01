@@ -31,6 +31,10 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import HelpAssistant from "@/components/shared/HelpAssistant/HelpAssistant";
 import { HIDDEN_PATHS, isHiddenPath } from "@/components/shared/HelpAssistant/useHelpAssistant";
+import { getHelpArticles } from "@/features/support/help/i18n";
+import { HelpArticlesProvider } from "@/features/support/help/helpArticles.context";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { loginAs } from "@test/helpers/auth";
 import { invalidateCache } from "@/hooks/useRequest";
 
@@ -40,11 +44,15 @@ const FAB_LABEL = "Open Help Assistant (Ctrl+K)";
 function renderAt(entry: string) {
     loginAs("USER");
     return render(
-        <MemoryNavigationProvider initialEntries={[entry]}>
-            <div id="root">
-                <HelpAssistant />
-            </div>
-        </MemoryNavigationProvider>,
+        <LocaleProvider locale="en-US" dict={getDictionary("en-US")}>
+            <MemoryNavigationProvider initialEntries={[entry]}>
+                <HelpArticlesProvider value={getHelpArticles("en-US")}>
+                    <div id="root">
+                        <HelpAssistant />
+                    </div>
+                </HelpArticlesProvider>
+            </MemoryNavigationProvider>
+        </LocaleProvider>,
     );
 }
 

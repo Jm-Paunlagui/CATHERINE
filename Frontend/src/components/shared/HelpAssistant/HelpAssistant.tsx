@@ -7,14 +7,17 @@
  * unauthenticated /auth screen — opening a searchable panel where a user types
  * a question or keyword and matching Help Center articles surface inline. It
  * reads like a chatbot (ask → answer) but is a deterministic lookup over the
- * same static article corpus the Help Center renders — no model, no network
- * round-trip, no hallucination surface.
+ * same article corpus the Help Center renders — no model, no hallucination
+ * surface. The corpus is NOT in the page payload: the first open (or launcher
+ * hover/focus) loads the static same-origin `/<lang>/help-articles.json` once
+ * per locale; the panel shows a localised loading / error + retry state until
+ * it is ready. The launcher and Ctrl/Cmd+K work before the data arrives.
  *
  * ARCHITECTURE (React specialisation — three-tier sharing model)
  * ──────────────────────────────────────────────────────────────
  * Tier 2 (src/components/shared/) because it is consumed by the global app
  * shell across all features, not by one feature. It owns its own UX and pulls:
- *   - DATA      from features/support/help/help.data      (HELP_CATEGORIES)
+ *   - DATA      from features/support/help/help.data      (metadata + localised corpus via lazy HelpArticlesProvider)
  *   - RENDERING from features/support/help/components      (HelpArticleCard,
  *                                                           AnswerBody)
  *   - STATE     from ./useHelpAssistant                    (search + role gate)
@@ -56,6 +59,8 @@ import { SearchInput } from "@/components/forms/SearchInput";
 import Button from "@/components/ui/Button";
 import Badge from "@/components/ui/Badge";
 import { KBD } from "@/components/ui/KBD";
+import { Spinner } from "@/components/ui/Spinner";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 import { HelpArticleCard } from "@/features/support/help/components/HelpArticleCard";
 import { useHelpAssistant } from "@/components/shared/HelpAssistant/useHelpAssistant";
@@ -106,7 +111,8 @@ const COMET_IDLE_MS = 900;
  */
 export function HelpAssistant() {
     const hook = useHelpAssistant();
-    const { open, openAssistant, closeAssistant, query, setQuery, clearQuery, results, totalMatches, capped, suggestion, applySuggestion, hasQuery, hidden, showHint, dismissHint, expandedArticleId, toggleArticle, goToHelpCenter } = hook;
+    const { open, openAssistant, closeAssistant, query, setQuery, clearQuery, results, totalMatches, capped, suggestion, applySuggestion, hasQuery, hidden, showHint, dismissHint, expandedArticleId, toggleArticle, goToHelpCenter, articlesStatus, loadArticles } = hook;
+    const dict = useDictionary();
 
     const searchRef = useRef<HTMLDivElement | null>(null);
     // The launcher element, so focus can be RESTORED to it when the panel closes
@@ -134,12 +140,14 @@ export function HelpAssistant() {
         // Any deliberate engagement with the FAB (hover or keyboard focus) means
         // the user has DISCOVERED it — retire the one-time hint immediately so it
         // never nags again. Idempotent in the hook, so calling it every hover is
-        // free after the first.
+        // free after the first. Also prefetches the lazily loaded article corpus
+        // (deduped/no-op once ready) so the panel usually opens with data.
         dismissHint();
+        loadArticles();
         if (idleTimer.current) clearTimeout(idleTimer.current);
         setHovering(true);
         setSettling(false);
-    }, [dismissHint]);
+    }, [dismissHint, loadArticles]);
     const endHover = useCallback(() => {
         setHovering(false);
         setSettling(true);
@@ -322,8 +330,27 @@ export function HelpAssistant() {
                                     </div>
                                 )}
 
+                                {/* Corpus still loading (lazy `/<lang>/help-articles.json`) — query kept, results follow. */}
+                                {hasQuery && (articlesStatus === "idle" || articlesStatus === "loading") && (
+                                    <div className={`flex justify-center py-10 ${ANIMATE_FADE_IN}`} role="status" aria-live="polite">
+                                        <Spinner size="md" label={dict.helpAssistant.loading} />
+                                    </div>
+                                )}
+
+                                {/* Corpus failed to load — localised message + retry (re-arms the store). */}
+                                {hasQuery && articlesStatus === "error" && (
+                                    <div className={`flex flex-col items-center text-center py-10 ${ANIMATE_FADE_IN}`} role="alert">
+                                        <p className="text-sm text-black/80 dark:text-white/85 max-w-xs">{dict.helpAssistant.loadError}</p>
+                                        <div className="mt-4">
+                                            <Button variant="ghost" size="sm" onClick={loadArticles}>
+                                                {dict.common.retry}
+                                            </Button>
+                                        </div>
+                                    </div>
+                                )}
+
                                 {/* Results */}
-                                {hasQuery && results.length > 0 && (
+                                {hasQuery && articlesStatus === "ready" && results.length > 0 && (
                                     <div className="space-y-1">
                                         <div className="flex items-center justify-between mb-3">
                                             <p className="text-[11px] text-grey-500 dark:text-white/45">
@@ -349,7 +376,7 @@ export function HelpAssistant() {
                                     close corpus word exists, then a clear-search and a
                                     full-Help-Center fallback so the user is never left
                                     at a dead end. */}
-                                {hasQuery && results.length === 0 && (
+                                {hasQuery && articlesStatus === "ready" && results.length === 0 && (
                                     <div className={`flex flex-col items-center text-center py-10 ${ANIMATE_FADE_IN}`}>
                                         <span className="flex items-center justify-center w-12 h-12 rounded-full bg-grey-100 dark:bg-white/5 text-grey-400 mb-3">
                                             <MagnifyingGlassIcon className="w-6 h-6" />

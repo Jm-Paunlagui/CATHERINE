@@ -16,7 +16,8 @@
  *
  * This suite pins two independent guarantees:
  *   A. `canSee(category, role)` — a faithful re-implementation of the hook's
- *      visibility predicate — mirrors help.data.jsx for EVERY category and EVERY
+ *      visibility predicate — mirrors help.data.tsx's client metadata (role rules
+ *      are NOT locale copy) for EVERY category and EVERY
  *      template role, and every category is accounted for (no unmapped category).
  *   B. ROLE_TIERS knows exactly the template roles, and a real <HelpAssistant />
  *      renders its FAB for every one of them.
@@ -33,7 +34,11 @@ import { MemoryNavigationProvider } from "@/lib/navigation";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 
 import HelpAssistant from "@/components/shared/HelpAssistant/HelpAssistant";
-import { HELP_CATEGORIES, ROLE_TIERS, type HelpCategory } from "@/features/support/help/help.data";
+import { HELP_CATEGORY_META as HELP_CATEGORIES, ROLE_TIERS, type HelpCategoryMeta } from "@/features/support/help/help.data";
+import { getHelpArticles } from "@/features/support/help/i18n";
+import { HelpArticlesProvider } from "@/features/support/help/helpArticles.context";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import type { Role } from "@/types/auth";
 import { loginAs } from "@test/helpers/auth";
 import { invalidateCache } from "@/hooks/useRequest";
@@ -46,7 +51,7 @@ const TEMPLATE_ROLES: Role[] = ["USER", "ADMIN", "SUPER_ADMIN"];
  * (help.hook.js:69-73). A `roles` allow-list is authoritative when present;
  * otherwise the `minRole` tier ladder applies. `role` may be null (unauth).
  */
-function canSee(cat: HelpCategory, role: Role | null): boolean {
+function canSee(cat: HelpCategoryMeta, role: Role | null): boolean {
     if (Array.isArray(cat.roles)) return role != null && cat.roles.includes(role);
     // String(): null/undefined index the "null"/"undefined" tier keys, as the hook does.
     const catTier = ROLE_TIERS[String(cat.minRole)] ?? 0;
@@ -136,9 +141,13 @@ describe("Help Assistant launcher — rendered for every template role", () => {
     it.each(TEMPLATE_ROLES)("renders the FAB for a %s session on an ordinary route", async (role) => {
         loginAs(role);
         render(
-            <MemoryNavigationProvider initialEntries={["/home"]}>
-                <div id="root"><HelpAssistant /></div>
-            </MemoryNavigationProvider>,
+            <LocaleProvider locale="en-US" dict={getDictionary("en-US")}>
+                <MemoryNavigationProvider initialEntries={["/home"]}>
+                    <HelpArticlesProvider value={getHelpArticles("en-US")}>
+                        <div id="root"><HelpAssistant /></div>
+                    </HelpArticlesProvider>
+                </MemoryNavigationProvider>
+            </LocaleProvider>,
         );
         expect(await screen.findByRole("button", { name: FAB_LABEL })).toBeInTheDocument();
     });

@@ -34,17 +34,26 @@ import type { ReactNode } from "react";
 import { beforeEach, describe, expect, it } from "vitest";
 
 import { useHelp, type UseHelpResult } from "@/features/support/help/help.hook";
+import { getHelpArticles } from "@/features/support/help/i18n";
+import { HelpArticlesProvider } from "@/features/support/help/helpArticles.context";
+import type { Locale } from "@/i18n/config";
 import { loginAs } from "@test/helpers/auth";
 import { invalidateCache } from "@/hooks/useRequest";
 
-function wrapper({ children }: { children: ReactNode }) {
-    return <MemoryNavigationProvider initialEntries={["/about/help"]}>{children}</MemoryNavigationProvider>;
-}
+/** Navigation + the locale's server-loaded Help corpus (what AppShell provides in the app). */
+const wrapperFor = (locale: Locale) =>
+    function wrapper({ children }: { children: ReactNode }) {
+        return (
+            <MemoryNavigationProvider initialEntries={["/about/help"]}>
+                <HelpArticlesProvider value={getHelpArticles(locale)}>{children}</HelpArticlesProvider>
+            </MemoryNavigationProvider>
+        );
+    };
 
 /** Render useHelp logged in as a tier-0 USER and wait until auth resolves. */
-async function renderReady() {
+async function renderReady(locale: Locale = "en-US") {
     loginAs("USER");
-    const view = renderHook(() => useHelp(), { wrapper });
+    const view = renderHook(() => useHelp(), { wrapper: wrapperFor(locale) });
     await waitFor(() => expect(view.result.current.isLoading).toBe(false));
     return view;
 }
@@ -110,5 +119,15 @@ describe("Help Center search — parity with the launcher", function () {
         // Nothing in the corpus is within fuzzy range — a misleading suggestion
         // would be worse than none.
         expect(result.current.suggestion).toBeNull();
+    });
+
+    it("filters the ACTIVE locale's corpus — German direct term 'Sitzung' finds the session article", async function () {
+        // The synonym/typo engine is English-curated; a localised corpus only promises direct-term hits.
+        const { result } = await renderReady("de");
+        act(() => result.current.setSearchQuery("Sitzung"));
+        await waitFor(() => expect(result.current.matchCount).toBeGreaterThan(0));
+        expect(questionsOf(result)).toContain("warum wurde ich nach inaktivität abgemeldet?");
+        // Category labels come from the German copy too.
+        expect(result.current.visibleCategories.map((c) => c.label)).not.toContain("Account & Login");
     });
 });

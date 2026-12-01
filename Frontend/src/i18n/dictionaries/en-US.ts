@@ -62,6 +62,10 @@ const enUS = {
     localeSwitcher: {
         label: "Language",
     },
+    helpAssistant: {
+        loading: "Loading help articles…",
+        loadError: "Help articles couldn’t be loaded. Check your connection and try again.",
+    },
     nav: {
         groups: {
             Reference: "Reference",

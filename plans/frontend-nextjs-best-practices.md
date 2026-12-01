@@ -12,9 +12,9 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 ## ▶ RESUME HERE (updated 2026-12-01)
 
-**Branch** `frontend-nextjs-ts` (PR #22). **Latest feature commit:** `f4ba452` (`feat(i18n): localize public pages and UI messages`).
+**Branch** `frontend-nextjs-ts` (PR #22). **Latest commits:** `ac6d375` (S2 backend CSRF session binding), `2d204ca` (i18n-shell test fix), and T-HELP-ARTICLES (option B).
 
-**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS are pushed. T-HELP-ARTICLES is owner-approved; pre-change Help tests and route weights for all three locales are captured, but implementation remains pending.
+**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, T-HELP-ARTICLES, and Backend S2 are complete. P1 analysis is done and its phase-1 fixes are next.
 
 **Done (merged + pushed):**
 - D-1 rename (`*Middleware` → `*Service`)
@@ -27,15 +27,24 @@ strict TypeScript architecture, within the constraints of a **static export serv
 - B1-DOCS, B1-HOME, B1-HELP
 - B1 batch 2 + ERR-TEXT, B2, B1-Z, V2, C3+C4 (`f22a6aa`)
 - T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS (`f4ba452`)
+- S2 backend CSRF session binding (`ac6d375`)
+- T-HELP-ARTICLES, option B (owner choice): the corpus lives in static `out/<lang>/help-articles.json`, lazily fetched by HelpAssistant on first open. Only `about/help` seeds it server-side.
+  - Rejected first version: layout-prop delivery added about 52/57 KB raw HTML to every route.
+  - Net vs pre-change: about −10.9 KB jsGzip on every route, with HTML/RSC unchanged (±150 B). about/help gains about 47/52 KB HTML.
+  - Largest CSP header: 5,613 B.
 
 LocaleSwitcher changes (`682f5cd`, `1c4583f`) are also pushed.
 
-To resume: implement T-HELP-ARTICLES from `b1-server-components-plan.md` §5. The owner approved the narrow `[lang]/layout.tsx`/`AppShell.tsx` data-plumbing exception and payload trade-off. Compare route weights for all three locales against the captured pre-change baseline. Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline; never copy or commit a `.env`.
+To resume: implement P1 phase 1 from the P1 analysis below. Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline; never copy or commit a `.env`.
 
 **Next queue, in order:**
-1. T-HELP-ARTICLES: implement and measure per-route payload changes
-2. P1 perf: first-load JS is ~380–410 KB gzip per route
-3. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
+1. P1 phase 1:
+   - Fix 1: FontAwesome out of shell (−29.5 KB on auth, logout and error routes)
+   - Fix 2: lazy Personalize/Profile modals (~8 KB)
+   - Fix 3: lazy HelpAssistant panel (~6–8 KB)
+   - Fix 4: route-weight `noModule` column
+   - Then D-2 Prettier pass
+2. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
 
 **Open owner sign-offs** (token values only, easy to change):
 - warn icon light `#8c7600` (live)
@@ -43,8 +52,10 @@ To resume: implement T-HELP-ARTICLES from `b1-server-components-plan.md` §5. Th
 **Follow-ups spawned:**
 - button-constant contrast unit (`DANGER_BUTTON` / `WARNING_BUTTON`)
 - `--status-*-text` audit
-- T-HELP-ARTICLES (approved; implementation pending)
-- S2 backend CSRF IP binding (Backend plan)
+- German Help corpus + new `helpAssistant.loading/loadError` strings: machine-drafted, need native review
+- HelpAssistant panel UI copy (starter prompts, "articles found") still English
+- Optional: `csrfService.clearToken()` after login/change-password (S2 already recovers via 403 retry)
+- P1 phase 2: headlessui → in-house menu (~28.8 KB), palettes out of ThemeContext, lazy toastify, FontAwesome → react-icons on content routes, axios → fetch (escalate)
 - integrity rows missing `id`
 - datapurge authorise raw Axios message
 
@@ -177,10 +188,10 @@ Reviewed by `Frontend:senior-cybersecurity-engineer` against the code (Backend +
 
 ### Findings to fix (added as units)
 
-- ☐ **S1 · Medium · CWE-524 — request cache survives sign-out.** `src/hooks/useRequest.ts:71-74` module-level `CACHE`/`IN_FLIGHT` (e.g. `admin-management/list`, staleTime 30 s) are not cleared by `AuthService.signout`, and logout is a soft navigation — on a shared browser the next user in the same tab can be served the previous user's cached responses. Pre-existing in the React app.
+- ☑ **S1 · Medium · CWE-524 — request cache survives sign-out.** `src/hooks/useRequest.ts:71-74` module-level `CACHE`/`IN_FLIGHT` (e.g. `admin-management/list`, staleTime 30 s) are not cleared by `AuthService.signout`, and logout is a soft navigation — on a shared browser the next user in the same tab can be served the previous user's cached responses. Pre-existing in the React app.
   Fix: export `clearRequestCache()` from useRequest; `AuthService.signout()` calls it (plus `csrfService.clearToken()` where the caller does not already); `Logout.view` finishes with a **hard** navigation to `/<locale>/auth/` so every module singleton (HttpClient, CsrfService, caches) resets. Owner `senior-react-engineer`. Tests (security): after signout, `useRequest(key)` refetches (no cached data); in-flight promise not reused across sign-out.
-- ☐ **S2 · Low · CWE-352 (weak binding) — CSRF token bound to client IP.** `Backend/.../CsrfMiddleware.ts:47` `getSessionIdentifier = req.ip`. Users behind one NAT/proxy share the identifier. Backend unit (out of this Frontend plan; track in a Backend plan): bind to the signed refresh-cookie/session id when present, IP fallback.
-- ☐ **S3 · Low · CWE-79 — D4 theme script must not echo storage.** The pre-paint script (A1) may only: read `aumovio-personalize` / `aumovio-theme` in `try/catch`, parse, take the mode, **allow-list** `light|dark|system`, resolve `system` via `matchMedia`, set `document.documentElement.dataset.theme`. No `innerHTML`, no string concatenation into markup, no other keys, no network. Test: tampered storage values (`"<img onerror>"`, `"dark\" onload=\""`, non-JSON) leave `data-theme` as `light|dark` only.
+- ☑ **S2 · Low · CWE-352 (weak binding) — CSRF token bound to client IP.** Done in `ac6d375`: binds to sha256(fid) from the verified signed access cookie, with IP fallback pre-login (`Backend/src/utils/auth/csrfSessionBinding.ts`). `Backend/.../CsrfMiddleware.ts:47` `getSessionIdentifier = req.ip`. Users behind one NAT/proxy share the identifier. Backend unit (out of this Frontend plan; track in a Backend plan): bind to the signed refresh-cookie/session id when present, IP fallback.
+- ☑ **S3 · Low · CWE-79 — D4 theme script must not echo storage.** The pre-paint script (A1) may only: read `aumovio-personalize` / `aumovio-theme` in `try/catch`, parse, take the mode, **allow-list** `light|dark|system`, resolve `system` via `matchMedia`, set `document.documentElement.dataset.theme`. No `innerHTML`, no string concatenation into markup, no other keys, no network. Test: tampered storage values (`"<img onerror>"`, `"dark\" onload=\""`, non-JSON) leave `data-theme` as `light|dark` only.
 
 ### Requirements per new unit (Next.js-specific)
 
@@ -224,8 +235,8 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave B — Server Components for public pages (after A1)
 
-- ☑ **B1 · Public feature views → Server Components** — core units, T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS are complete and pushed. T-HELP-ARTICLES has owner approval and a measured pre-change baseline; implementation remains pending. Details are in the B1 plan. Owner `senior-nextjs-engineer-planner` (per-feature plan) → executor(s). The client island strategy is decided per feature by the planner.
-  - **Detailed plan:** [b1-server-components-plan.md](b1-server-components-plan.md) — units B1-0 → {DOCS, HOME, HELP, CHLOG, AUTH, ERR-ART} → ERR-TEXT, B2, B1-Z; T-HELP-ARTICLES remains pending. E-1..E-4 accepted. B1-0 starts after V1 commits.
+- ☑ **B1 · Public feature views → Server Components**. Core units, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, and T-HELP-ARTICLES (option B: static per-locale JSON plus `about/help` server seed) are complete. Details are in the B1 plan. Owner `senior-nextjs-engineer-planner` (per-feature plan) → executor(s). The client island strategy is decided per feature by the planner.
+  - **Detailed plan:** [b1-server-components-plan.md](b1-server-components-plan.md) — units B1-0 → {DOCS, HOME, HELP, CHLOG, AUTH, ERR-ART} → ERR-TEXT, B2, B1-Z → T-HELP-ARTICLES. E-1..E-4 accepted.
   - Static content (home sections, `about/*` docs, help articles, error-page copy) becomes Server Components; interactive parts become small `"use client"` islands (`hook` + interactive sub-components).
   - Respect the three-layer rule (Frontend/CLAUDE.md §3): views that need a hook stay client, and the static shell moves up into a server component.
   - Acceptance:
@@ -262,7 +273,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 - ☑ **S1** request cache + cross-tab sign-out (see §2b) — `senior-react-engineer`.
 - ☑ **S3** folded into A1 (theme script rules + tamper test).
-- ☐ **S2** Backend CSRF session binding — tracked for a Backend plan, not here.
+- ☑ **S2** Backend CSRF session binding — `ac6d375`.
 
 ### Wave V — accessibility findings
 
@@ -274,7 +285,21 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave P — performance
 
-- ☐ **P1 · First-load JS ~380–410 KB gzip on every route** (baseline `plans/b1-route-weight.md`) — `senior-performance-engineer` after T-HELP-ARTICLES. Find what sits in the shared chunk (exceljs, mermaid, apexcharts, react-markdown, FA, help.data?) and lazy-load route/feature-specific libraries; target and per-route deltas measured with `report:route-weight`.
+- ◐ **P1 · First-load JS on every route** (baseline `plans/b1-route-weight.md`). Analysis done by `senior-performance-engineer`.
+  - **Real modern first-load:** ~336–366 KB gzip. `report:route-weight` also counts a 39 KB `noModule` polyfill. ~137 KB is the Next+React floor.
+  - **Fixes:**
+
+    | Fix | Change | Expected saving |
+    |---|---|---|
+    | 1 | FontAwesome out of shell: dead `EMAIL_NOT_SET` re-export in `pre-set-styles.ts`, Sidebar FA branch, Banner fallback → heroicon | −29.5 KB auth/logout/error routes |
+    | 2 | `next/dynamic` Personalize/Profile modals | ~8 KB |
+    | 3 | Lazy HelpAssistant panel, launcher stays prerendered | ~6–8 KB |
+    | 4 | route-weight `jsGzipModern` column excluding `noModule` | report only |
+
+  - **Phase 1 target:** auth/logout/error ≤ 330 KB (tool), home/docs ≤ 360 KB (tool).
+  - **Phase 2 (follow-ups):** headlessui (~28.8 KB, escalate React), palettes boot, lazy toastify, FA → react-icons on content routes, axios (escalate).
+  - **Acceptance:** identical jsGzip across locales, dashboard not growing, no new inline scripts, CSP header ≤ 8 KB.
+  - T-HELP-ARTICLES already removed `help.data` (−10.9 KB net).
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
@@ -360,3 +385,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-01 | B2 and B1-Z complete and pushed. V2 semantic text contrast complete: common + grade-specific foregrounds preserve pill grades; owner approved `#665600` light warn and `#eaabb6` dark danger anchors. Fixed errored Input placeholder contrast and corrected browser sampling to use unoccupied padding. Focused unit 173/173, browser matrix 80/80, typecheck/build/lint/diff checks pass (`f22a6aa`). |
 | 2026-12-01 | C3+C4 complete and pushed (`f22a6aa`): generated-route-derived `AppPath`, `typedRoutes`, and `next/link` wrapper with native prefetch; safe sanitized return paths retain support. Focused navigation/i18n 42/42, typecheck, changed-file ESLint, build (88 pages), `test:built` 43/43, and export Playwright 20/20 pass. Next: T-HELP-ARTICLES, P1, E1–E4. |
 | 2026-12-01 | Pushed `f4ba452`: T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS complete. T-HELP-ARTICLES is approved with its pre-change tests and three-locale route weights captured; implementation remains pending. |
+| 2026-12-01 | S2 committed (`ac6d375`); Backend `test:security` 856/856 passes. i18n-shell test fixed for the Select-based picker (`2d204ca`). T-HELP-ARTICLES is done with option B (static `/<lang>/help-articles.json`, lazy fetch, `about/help` seed); the layout-prop version was rejected for adding ~52 KB of HTML per route. Frontend 1784/1784; `test:built` 55/55; build 88 pages; CSP header 5,613 B. P1 analysis is done (phase 1 fixes 1–4). |

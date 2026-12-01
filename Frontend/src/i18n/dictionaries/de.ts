@@ -53,6 +53,11 @@ const de: Dictionary = {
     localeSwitcher: {
         label: "Sprache",
     },
+    // ⚠ Machine-drafted — needs native German review before release.
+    helpAssistant: {
+        loading: "Hilfeartikel werden geladen…",
+        loadError: "Die Hilfeartikel konnten nicht geladen werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
+    },
     nav: {
         groups: {
             Reference: "Referenz",

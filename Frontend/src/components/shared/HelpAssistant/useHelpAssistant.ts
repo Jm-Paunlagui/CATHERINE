@@ -48,17 +48,19 @@ import { useHydrated } from "@/hooks/useHydrated";
 import { useLocation, useNavigate } from "@/lib/navigation";
 import type { AppPath } from "@/lib/navigation/types";
 import { AuthService } from "@/lib/auth/AuthService";
-import { HELP_CATEGORIES, ROLE_TIERS } from "@/features/support/help/help.data";
+import { ROLE_TIERS, type HelpArticle, type HelpCategory } from "@/features/support/help/help.data";
+import { useHelpArticles } from "@/features/support/help/helpArticles.context";
+import type { HelpArticlesStatus } from "@/features/support/help/help.types";
 import { buildVocabulary, expandSynonyms, findSuggestion, scoreArticle, tokenize } from "@/features/support/help/helpSearch";
 import { reportHelpMiss } from "@/features/support/help/helpTelemetry";
 import { storage } from "@/utils/storage";
 import type { Role } from "@/types/auth";
 
-/** A help category as declared in `help.data`. */
-export type HelpCategoryEntry = (typeof HELP_CATEGORIES)[number];
+/** A help category as assembled from `help.data` metadata + the localised corpus. */
+export type HelpCategoryEntry = HelpCategory;
 
-/** A help article as declared in `help.data`. */
-export type HelpArticleEntry = HelpCategoryEntry["articles"][number];
+/** A help article from the localised corpus. */
+export type HelpArticleEntry = HelpArticle;
 
 /**
  * A flat, ranked article result with its owning category metadata attached so
@@ -167,6 +169,10 @@ export interface UseHelpAssistantResult {
     toggleArticle: (id: string) => void;
     goToHelpCenter: () => void;
     goToArticle: (categoryId: string) => void;
+    /** Load state of the lazily fetched article corpus (`idle` until first open/prefetch). */
+    articlesStatus: HelpArticlesStatus;
+    /** Start / retry the corpus load (prefetch on launcher hover/focus; retry after `error`). */
+    loadArticles: () => void;
 }
 
 /**
@@ -275,13 +281,24 @@ export function useHelpAssistant(): UseHelpAssistantResult {
     }, [hidden]);
 
     // ── Visible categories (role-gated) ─────────────────────────────────────────
+    // Corpus = lazily loaded static `/<lang>/help-articles.json` (HelpArticlesProvider, lazy mode),
+    // already merged with client metadata by the store. Empty until `articlesStatus === "ready"`.
+    const { status: articlesStatus, categories: allCategories, load: loadArticles } = useHelpArticles();
+
+    // Load on first effective open (click, Ctrl/Cmd+K, or programmatic). Idempotent: the store dedupes
+    // in-flight requests and no-ops once ready; after an error it is re-armed only by `loadArticles`
+    // (the panel's retry button) or the next open.
+    useEffect(() => {
+        if (effectiveOpen) loadArticles();
+    }, [effectiveOpen, loadArticles]);
+
     const visibleCategories = useMemo(() => {
-        return HELP_CATEGORIES.filter((cat) => {
+        return allCategories.filter((cat) => {
             if (Array.isArray(cat.roles)) return userRole != null && (cat.roles as readonly string[]).includes(userRole);
             const catTier = tierOf(cat.minRole);
             return userTier >= catTier;
         });
-    }, [userTier, userRole]);
+    }, [allCategories, userTier, userRole]);
 
     // ── Corpus vocabulary (for "did you mean" suggestions) ──────────────────────
     // A deduped set of every meaningful word across the visible article corpus,
@@ -462,6 +479,8 @@ export function useHelpAssistant(): UseHelpAssistantResult {
         toggleArticle,
         goToHelpCenter,
         goToArticle,
+        articlesStatus,
+        loadArticles,
     };
 }
 

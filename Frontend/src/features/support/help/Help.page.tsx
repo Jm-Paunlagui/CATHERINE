@@ -17,7 +17,8 @@ import { HelpBodySkeleton } from "@/features/support/help/components/HelpBodySke
 import { HelpFooter } from "@/features/support/help/components/HelpFooter";
 import { HelpHeader } from "@/features/support/help/components/HelpHeader";
 import HelpView from "@/features/support/help/Help.view";
-import { getHelpText } from "@/features/support/help/i18n";
+import { HelpArticlesProvider } from "@/features/support/help/helpArticles.context";
+import { getHelpArticles, getHelpText } from "@/features/support/help/i18n";
 import type { Locale } from "@/i18n/config";
 
 export function HelpPage({ lang }: { lang: Locale }) {
@@ -27,9 +28,13 @@ export function HelpPage({ lang }: { lang: Locale }) {
         <div className={ANIMATE_PAGE_ENTER}>
             <div className="max-w-6xl mx-auto px-4 py-10 font-aumovio space-y-8">
                 <HelpHeader text={t.header} />
-                <Suspense fallback={<HelpBodySkeleton />}>
-                    <HelpView text={t.body} />
-                </Suspense>
+                {/* Server seed: the only route whose payload carries the article corpus (prerendered). Every
+                    other route's HelpAssistant lazily loads the static /<lang>/help-articles.json instead. */}
+                <HelpArticlesProvider value={getHelpArticles(lang)}>
+                    <Suspense fallback={<HelpBodySkeleton />}>
+                        <HelpView text={t.body} />
+                    </Suspense>
+                </HelpArticlesProvider>
                 <HelpFooter text={t.footer} />
             </div>
         </div>

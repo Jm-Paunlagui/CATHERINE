@@ -33,7 +33,11 @@ function groupModules(mods: Record<string, Mod>): Group[] {
     return [...byDir.values()];
 }
 
-/** Leaf descriptors: `a.b` → string, `a.list[]` → array of strings (union of tokens). */
+/**
+ * Leaf descriptors: `a.b` → string, `a.list[]` → array of strings (union of tokens; length may differ
+ * per locale), `a.items[0].name` → arrays of plain objects flatten index-wise, so every locale must
+ * carry the same number of entries with the same key shape (e.g. the Help article corpus).
+ */
 interface Leaf {
     kind: "string" | "array";
     tokens: string[];
@@ -46,9 +50,14 @@ function tokensOf(s: string): string[] {
     return [...new Set([...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1] as string))].sort();
 }
 
+const isPlainObject = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object" && !Array.isArray(v);
+
 function flatten(value: unknown, prefix = "", out: Map<string, Leaf> = new Map()): Map<string, Leaf> {
     if (typeof value === "string") {
         out.set(prefix, { kind: "string", tokens: tokensOf(value), ok: true, empty: value.trim() === "" });
+    } else if (Array.isArray(value) && value.length >= 1 && value.every(isPlainObject)) {
+        // Homogeneous array of structured objects → index-wise keys.
+        value.forEach((v, i) => flatten(v, `${prefix}[${i}]`, out));
     } else if (Array.isArray(value)) {
         const strings = value.every((v) => typeof v === "string");
         const all = value.filter((v): v is string => typeof v === "string");
@@ -134,5 +143,29 @@ describe("checkGroup (self-check, not vacuous)", () => {
         expect(problems).toEqual(
             expect.arrayContaining(["de:a.list is not a string / non-empty string[]", "de:b has an empty string", "de: extra key c", "de:a.title tokens [] != [name]", "de:c has an empty string"]),
         );
+    });
+
+    describe("arrays of structured objects", () => {
+        const enObj = { items: [{ q: "Why {x}?", tags: ["a", "b"] }, { q: "How?", tags: ["c"] }] };
+
+        it("accepts matching entries index-wise (string-array lengths may differ)", () => {
+            const de = { items: [{ q: "Warum {x}?", tags: ["a"] }, { q: "Wie?", tags: ["c", "d", "e"] }] };
+            expect(checkGroup({ dir: "d", files: { "en-US": enObj, "en-PH": enObj, de } })).toEqual([]);
+        });
+
+        it("reports a missing entry, a missing sub-key, token drift and empty strings per index", () => {
+            const de = { items: [{ q: "Warum?", tags: ["a"], extra: "x" }] };
+            const problems = checkGroup({ dir: "d", files: { "en-US": enObj, "en-PH": enObj, de } });
+            expect(problems).toEqual(expect.arrayContaining(["de: missing key items[1].q", "de: missing key items[1].tags", "de: extra key items[0].extra", "de:items[0].q tokens [] != [x]"]));
+            const blank = { items: [{ q: " ", tags: ["a"] }, { q: "Wie?", tags: ["c"] }] };
+            expect(checkGroup({ dir: "d", files: { "en-US": enObj, "en-PH": enObj, de: blank } })).toEqual(expect.arrayContaining(["de:items[0].q has an empty string"]));
+        });
+
+        it("rejects mixed arrays and non-string leaves", () => {
+            const de = { items: [{ q: "Warum {x}?", tags: ["a"] }, "Wie?"] };
+            expect(checkGroup({ dir: "d", files: { "en-US": enObj, "en-PH": enObj, de } })).toEqual(expect.arrayContaining(["de:items is not a string / non-empty string[]"]));
+            const num = { items: [{ q: 1, tags: ["a"] }, { q: "Wie?", tags: ["c"] }] };
+            expect(checkGroup({ dir: "d", files: { "en-US": enObj, "en-PH": enObj, de: num } })).toEqual(expect.arrayContaining(["de:items[0].q is not a string / non-empty string[]"]));
+        });
     });
 });
