@@ -13,7 +13,6 @@
  */
 import { LanguageIcon } from "@heroicons/react/24/outline";
 
-import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import Select, { type SelectValue } from "@/components/forms/Select";
 import { isLocale, LOCALE_LABELS, LOCALES, localizePath } from "@/i18n/config";
 import { useDictionary, useLocale } from "@/i18n/LocaleProvider";
@@ -21,11 +20,14 @@ import { useLocation } from "@/lib/navigation";
 
 export type LocaleSwitcherTone = "default" | "nav" | "chrome";
 
-// Mirrors ThemeToggle's CYCLE_TONES so the two controls read as one rail.
+const FOCUS = "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50";
+
+// Same tokens as ThemeToggle's CYCLE_TONES + the Personalize button, so the rail reads as one set
+// and follows theme + palette (`--nav-*` / `--chrome-*` are recomputed per palette).
 const TONES: Readonly<Record<LocaleSwitcherTone, string>> = {
-    default: "text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-orange-400/10",
-    nav: "text-grey-500 dark:text-grey-400 hover:text-(--nav-active-text) hover:bg-(--nav-hover-bg)",
-    chrome: "max-lg:text-grey-500 dark:max-lg:text-grey-400 max-lg:hover:text-(--text-accent) max-lg:hover:bg-(--nav-hover-bg) lg:text-(--chrome-to-text) lg:bg-(--chrome-to-glass-bg) lg:hover:bg-(--chrome-to-hover-bg) lg:hover:text-(--chrome-to-hover-text)",
+    default: `${FOCUS} bg-transparent border-transparent text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-(--accent)/10 hover:border-(--accent)/20`,
+    nav: `${FOCUS} bg-transparent border-transparent text-grey-500 dark:text-grey-400 hover:text-(--nav-active-text) hover:bg-(--nav-hover-bg) hover:border-(--accent)/20`,
+    chrome: `${FOCUS} lg:focus-visible:ring-(--chrome-to-ring) max-lg:bg-transparent max-lg:border-transparent max-lg:text-grey-500 dark:max-lg:text-grey-400 max-lg:hover:text-(--text-accent) max-lg:hover:bg-(--nav-hover-bg) max-lg:hover:border-(--accent)/20 lg:text-(--chrome-to-text) lg:bg-(--chrome-to-glass-bg) lg:border-(--chrome-to-glass-border) lg:hover:bg-(--chrome-to-hover-bg) lg:hover:text-(--chrome-to-hover-text)`,
 };
 
 const SAFE_BASE = "https://app.local";
@@ -66,9 +68,18 @@ export function LocaleSwitcher({ tone = "default", onNavigate = (href) => window
     };
 
     return (
-        <div data-lock-exempt data-testid="locale-switcher" className={`inline-flex items-center gap-1.5 rounded-lg ${TONES[tone]} ${TRANSITION_COLORS}`} title={dict.localeSwitcher.label}>
-            <LanguageIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <Select size="sm" options={LOCALE_OPTIONS} value={locale} onChange={handleChange} placeholder="" aria-label={dict.localeSwitcher.label} className="w-40" />
+        <div data-lock-exempt data-testid="locale-switcher" className="inline-flex" title={dict.localeSwitcher.label}>
+            <Select
+                size="sm"
+                options={LOCALE_OPTIONS}
+                value={locale}
+                onChange={handleChange}
+                placeholder=""
+                aria-label={dict.localeSwitcher.label}
+                leftIcon={<LanguageIcon className="w-4 h-4 shrink-0" aria-hidden="true" />}
+                triggerClassName={TONES[tone]}
+                className="w-40"
+            />
         </div>
     );
 }

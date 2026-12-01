@@ -49,6 +49,10 @@ export interface SelectProps {
     className?: string;
     /** Accessible name for the trigger when no visible `label` is rendered. */
     "aria-label"?: string;
+    /** Icon rendered inside the trigger, before the value. */
+    leftIcon?: ReactNode;
+    /** Replaces the trigger's default field surface, border, text and focus classes (e.g. header chrome). `error` styling is not applied. */
+    triggerClassName?: string;
 }
 
 export function Select({
@@ -69,6 +73,8 @@ export function Select({
     /** Extra classes for the ROOT wrapper (sizing/spacing of the whole control). */
     className = "",
     "aria-label": ariaLabel,
+    leftIcon,
+    triggerClassName,
 }: SelectProps) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
@@ -152,7 +158,7 @@ export function Select({
                     onClick={() => (multiple ? handleMultiToggle(o.value) : handleSingle(o.value))}
                     className={`flex items-center justify-between cursor-pointer font-aumovio-bold
                         ${TRANSITION_COLORS} ${itemSz}
-                        ${isActive ? "bg-orange-400 text-(--on-accent-text)" : "text-black/70 dark:text-white/70 hover:bg-orange-400/10 hover:text-(--accent-foreground)"}`}
+                        ${isActive ? "bg-(--accent) text-(--on-accent-text)" : "text-black/70 dark:text-white/70 hover:bg-(--accent)/10 hover:text-(--accent-foreground)"}`}
                 >
                     <span>{o.label}</span>
                     {multiple && isActive && <CheckIcon className="w-3.5 h-3.5 shrink-0" />}
@@ -182,22 +188,28 @@ export function Select({
                     onClick={handleToggleOpen}
                     className={`w-full flex items-center justify-between gap-2 pl-3 pr-2.5 ${roundedSz} border
                         font-aumovio cursor-pointer ${TRANSITION_COLORS} ${triggerSz}
-                        bg-white dark:bg-(--bg-surface-2) ${FIELD_FOCUS_VISIBLE}
                         disabled:opacity-50 disabled:cursor-not-allowed
                         ${
-                            error
-                                ? open
-                                    ? `${FIELD_OPEN_ERROR} text-black/85 dark:text-white/85`
-                                    : `${FIELD_BORDER_ERROR} text-black/85 dark:text-white/85`
-                                : open
-                                  ? `${FIELD_OPEN} text-(--accent-foreground)`
-                                  : `${FIELD_BORDER} text-black/85 dark:text-white/85 hover:border-(--field-focus-border) hover:text-(--accent-foreground)`
+                            triggerClassName
+                                ? triggerClassName
+                                : `bg-white dark:bg-(--bg-surface-2) ${FIELD_FOCUS_VISIBLE} ${
+                                      error
+                                          ? open
+                                              ? `${FIELD_OPEN_ERROR} text-black/85 dark:text-white/85`
+                                              : `${FIELD_BORDER_ERROR} text-black/85 dark:text-white/85`
+                                          : open
+                                            ? `${FIELD_OPEN} text-(--accent-foreground)`
+                                            : `${FIELD_BORDER} text-black/85 dark:text-white/85 hover:border-(--field-focus-border) hover:text-(--accent-foreground)`
+                                  }`
                         }`}
                 >
-                    <span id={valueId} className={`truncate ${labelSz} ${!hasValue ? "text-black/40 dark:text-white/40" : "font-aumovio-bold"}`}>{triggerLabel ?? placeholder}</span>
+                    <span className="flex items-center gap-1.5 min-w-0">
+                        {leftIcon}
+                        <span id={valueId} className={`truncate ${labelSz} ${!hasValue ? "text-black/40 dark:text-white/40" : "font-aumovio-bold"}`}>{triggerLabel ?? placeholder}</span>
+                    </span>
                     <ChevronDownIcon
                         className={`${chevronSz} shrink-0 ${TRANSITION_COLORS}
-                            ${open ? "rotate-180 text-(--accent-foreground)" : "text-grey-400"}`}
+                            ${open ? "rotate-180" : ""} ${triggerClassName ? "opacity-80" : open ? "text-(--accent-foreground)" : "text-grey-400"}`}
                     />
                 </button>
 
@@ -220,7 +232,7 @@ export function Select({
                                             setOpen(false);
                                         }}
                                         className={`flex items-center cursor-pointer italic ${TRANSITION_COLORS} ${itemSz}
-                                        text-black/35 dark:text-white/35 hover:bg-orange-400/10 hover:text-(--accent-foreground)`}
+                                        text-black/35 dark:text-white/35 hover:bg-(--accent)/10 hover:text-(--accent-foreground)`}
                                     >
                                         {placeholder}
                                     </li>
