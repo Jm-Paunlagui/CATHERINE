@@ -48,11 +48,13 @@ describe("LocaleSwitcher", () => {
                 </MemoryNavigationProvider>
             </LocaleProvider>,
         );
-        const select = screen.getByRole("combobox", { name: "Sprache" });
-        expect(select).toHaveValue("de");
-        fireEvent.change(select, { target: { value: "de" } });
+        const trigger = screen.getByRole("button", { name: "Sprache" });
+        expect(trigger).toHaveTextContent("Deutsch");
+        fireEvent.click(trigger);
+        fireEvent.click(screen.getByText("Deutsch", { selector: "li span[lang]" }));
         expect(onNavigate).not.toHaveBeenCalled();
-        fireEvent.change(select, { target: { value: "en-US" } });
+        fireEvent.click(trigger);
+        fireEvent.click(screen.getByText("English (US)"));
         expect(onNavigate).toHaveBeenCalledWith("/en-US/dashboard/?tab=2");
     });
 });

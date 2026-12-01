@@ -3,18 +3,18 @@
 /**
  * LocaleSwitcher — compact language picker for the Navbar / SidebarHeader rail.
  *
- * A native <select> (keyboard + screen-reader behaviour for free) over a globe
- * icon, styled to sit beside ThemeToggle. Switching does a HARD navigation to the
- * same page under the new locale: every locale is a separate pre-rendered HTML
- * document with its own <html lang> and dictionary, so a full load is the honest
- * transition and drops nothing the user typed into a URL.
+ * Uses the design-system `Select` so the menu matches every other picker. Switching
+ * does a HARD navigation to the same page under the new locale: every locale is a
+ * separate pre-rendered HTML document with its own <html lang> and dictionary, so a
+ * full load is the honest transition and drops nothing the user typed into a URL.
  *
- * `data-lock-exempt`: a local-only action, usable during an outage (see ServerLockGuard).
+ * `data-lock-exempt` on the wrapper covers the trigger and the (non-portaled) option
+ * list: a local-only action, usable during an outage (see ServerLockGuard).
  */
 import { LanguageIcon } from "@heroicons/react/24/outline";
-import type { ChangeEvent } from "react";
 
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import Select, { type SelectValue } from "@/components/forms/Select";
 import { isLocale, LOCALE_LABELS, LOCALES, localizePath } from "@/i18n/config";
 import { useDictionary, useLocale } from "@/i18n/LocaleProvider";
 import { useLocation } from "@/lib/navigation";
@@ -29,6 +29,8 @@ const TONES: Readonly<Record<LocaleSwitcherTone, string>> = {
 };
 
 const SAFE_BASE = "https://app.local";
+
+const LOCALE_OPTIONS = LOCALES.map((l) => ({ value: l, label: <span lang={l}>{LOCALE_LABELS[l]}</span> }));
 
 /**
  * Same page under another locale: "/de/about/help/?category=x".
@@ -57,24 +59,17 @@ export function LocaleSwitcher({ tone = "default", onNavigate = (href) => window
     const dict = useDictionary();
     const { pathname, readSearch } = useLocation();
 
-    const handleChange = (e: ChangeEvent<HTMLSelectElement>) => {
-        const next = e.target.value;
-        if (!isLocale(next) || next === locale) return;
-        onNavigate(hrefForLocale(pathname, readSearch(), next));
+    const handleChange = (next: SelectValue) => {
+        const value = String(next);
+        if (!isLocale(value) || value === locale) return;
+        onNavigate(hrefForLocale(pathname, readSearch(), value));
     };
 
     return (
-        <label data-lock-exempt className={`relative inline-flex items-center gap-1 pl-2 pr-1 py-1.5 rounded-lg cursor-pointer ${TONES[tone]} ${TRANSITION_COLORS}`} title={dict.localeSwitcher.label}>
+        <div data-lock-exempt data-testid="locale-switcher" className={`inline-flex items-center gap-1.5 rounded-lg ${TONES[tone]} ${TRANSITION_COLORS}`} title={dict.localeSwitcher.label}>
             <LanguageIcon className="w-4 h-4 shrink-0" aria-hidden="true" />
-            <span className="sr-only">{dict.localeSwitcher.label}</span>
-            <select data-lock-exempt data-testid="locale-switcher" value={locale} onChange={handleChange} className="bg-transparent text-xs font-aumovio-bold uppercase tracking-wide outline-none cursor-pointer focus-visible:ring-2 focus-visible:ring-(--accent) rounded">
-                {LOCALES.map((l) => (
-                    <option key={l} value={l} lang={l} className="text-black normal-case">
-                        {LOCALE_LABELS[l]}
-                    </option>
-                ))}
-            </select>
-        </label>
+            <Select size="sm" options={LOCALE_OPTIONS} value={locale} onChange={handleChange} placeholder="" aria-label={dict.localeSwitcher.label} className="w-40" />
+        </div>
     );
 }
 

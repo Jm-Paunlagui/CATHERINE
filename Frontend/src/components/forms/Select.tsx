@@ -47,6 +47,8 @@ export interface SelectProps {
     fixed?: boolean;
     /** Extra classes for the ROOT wrapper. */
     className?: string;
+    /** Accessible name for the trigger when no visible `label` is rendered. */
+    "aria-label"?: string;
 }
 
 export function Select({
@@ -66,6 +68,7 @@ export function Select({
     fixed = false,
     /** Extra classes for the ROOT wrapper (sizing/spacing of the whole control). */
     className = "",
+    "aria-label": ariaLabel,
 }: SelectProps) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
@@ -174,6 +177,7 @@ export function Select({
                     name={name}
                     type="button"
                     aria-labelledby={label ? `${labelId} ${valueId}` : undefined}
+                    aria-label={label ? undefined : ariaLabel}
                     disabled={disabled}
                     onClick={handleToggleOpen}
                     className={`w-full flex items-center justify-between gap-2 pl-3 pr-2.5 ${roundedSz} border
