@@ -1,9 +1,7 @@
-import { SERVICE_PAGE_COPY } from "@/views/errors/serviceStatus.copy";
-
 const SERVICE_UNAVAILABLE_ERROR_COPY: Readonly<{ title: string; subtitle: string; cta: string }> = {
-    title: SERVICE_PAGE_COPY.defaultTitle,
-    subtitle: SERVICE_PAGE_COPY.defaultSubtitle,
-    cta: SERVICE_PAGE_COPY.goHome,
+    title: "Service Unavailable",
+    subtitle: "This is usually caused by a temporary network issue, server restart, or the application service being unavailable.",
+    cta: "Go to home",
 };
 
 /**

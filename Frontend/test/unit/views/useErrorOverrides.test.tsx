@@ -27,6 +27,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { _resetServerStatusForTests } from "@/utils/serverStatus";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { ERROR_PAGE_PAYLOAD_KEY, consumeErrorPagePayload, handOffErrorPagePayload, resetErrorPagePayloadCache, stashErrorPagePayload } from "@/utils/storage";
+import { getErrorServiceText } from "@/views/errors/i18n";
 import { type ErrorPageProps, BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
 
 interface ErrorPageEntry {
@@ -50,7 +51,7 @@ const PAGES: ErrorPageEntry[] = [
 
 /** Renders a screen with optional router state, mimicking a soft navigation. */
 function renderPage(Component: ComponentType<ErrorPageProps>, props: ErrorPageProps = {}, state?: unknown) {
-    return renderWithProviders(<Component {...props} />, {
+    return renderWithProviders(<Component {...props} serviceText={props.serviceText ?? getErrorServiceText("en-US")} />, {
         initialEntries: [{ pathname: "/err", state }],
     });
 }
@@ -323,7 +324,7 @@ describe("useErrorOverrides — ACCURATE: the right message, once", () => {
         stashErrorPagePayload({ code: 429, title: "Stable", message: "Stays put.", requestId: null, retryAfter: "90" });
 
         const { rerender } = renderPage(TooManyRequests);
-        rerender(<TooManyRequests />);
+        rerender(<TooManyRequests serviceText={getErrorServiceText("en-US")} />);
 
         // Read in the render body instead of a lazy initialiser, the payload
         // would be consumed on the first render and gone on the next.

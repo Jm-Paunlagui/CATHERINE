@@ -9,7 +9,7 @@
  *   elapsed), so it fills continuously. Props only: it never imports the hook or the API;
  *   `ServiceUnavailable` (ClientErrorResponses.jsx) owns `useServiceRecovery` and hands `status` + `meta`.
  *
- *   All text comes from `serviceStatus.copy.js` (frozen, never server text). Colours are design
+ *   All text arrives as localized static props (never server response text). Colours are design
  *   tokens with light/dark parity (the --status-* / --accent vars flip with the theme). Motion uses the
  *   Aumovio animation presets and stops under prefers-reduced-motion (`motion-reduce:*!`).
  *
@@ -25,7 +25,7 @@ import type { ProbeMeta } from "@/components/shared/serverStatus/useServerStatus
 import type { ServerStatusCause } from "@/utils/serverStatus";
 import { ArrowPathIcon, CheckCircleIcon, CircleStackIcon, ExclamationTriangleIcon, SignalSlashIcon, WifiIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_BOUNCE_IN, ANIMATE_GRADIENT, ANIMATE_SPIN_SLOW, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
-import { SERVICE_CADENCE_COPY, type ServiceStatusKey, SERVICE_STATUS_COPY, SERVICE_STATUS_TEST_IDS, formatClock, formatDownFor } from "@/views/errors/serviceStatus.copy";
+import { type ServiceCadenceText, type ServiceStatusKey, type ServiceStatusText, SERVICE_STATUS_TEST_IDS, formatCadenceLine, formatClock, formatDownFor, formatServiceStatus } from "@/views/errors/serviceStatus.copy";
 
 const NO_MOTION = "motion-reduce:animate-none!";
 
@@ -61,12 +61,13 @@ export interface ServiceStatusPanelProps {
     /** Who is down; with `status="danger"` it picks the database copy. */
     cause?: ServerStatusCause | null;
     meta: ProbeMeta;
+    statusText: ServiceStatusText;
+    cadenceText: ServiceCadenceText;
 }
 
-export function ServiceStatusPanel({ status, meta, cause = null }: ServiceStatusPanelProps) {
+export function ServiceStatusPanel({ status, meta, statusText, cadenceText, cause = null }: ServiceStatusPanelProps) {
     const key = status === "danger" && cause === "database" ? "databaseDanger" : status;
     const card = CARD[key] ?? CARD.checking;
-    const copy = SERVICE_STATUS_COPY[key] ?? SERVICE_STATUS_COPY.checking;
     const showMeta = status === "unavailable" || status === "database" || status === "restarting" || status === "danger" || status === "offline";
     const showBar = status === "checking" || status === "unavailable" || status === "database" || status === "restarting";
     const { Icon } = card;
@@ -94,8 +95,9 @@ export function ServiceStatusPanel({ status, meta, cause = null }: ServiceStatus
         return () => clearTimeout(id);
     }, [showMeta, nextProbeAt]);
 
-    const title = typeof copy.cardTitle === "function" ? copy.cardTitle(formatClock(meta.recoveredAt || now)) : copy.cardTitle;
-    const body = typeof copy.cardBody === "function" ? copy.cardBody(formatDownFor(meta.recoveredAt - meta.firstAt)) : copy.cardBody;
+    const copy = formatServiceStatus(statusText, key, formatClock(meta.recoveredAt || now), formatDownFor(meta.recoveredAt - meta.firstAt, cadenceText));
+    const title = copy.cardTitle;
+    const body = copy.cardBody;
 
     const hasProbe = meta.lastProbeAt > 0;
     // `now` can trail a just-settled probe by < 1 s; never count from before the probe settled.
@@ -109,7 +111,9 @@ export function ServiceStatusPanel({ status, meta, cause = null }: ServiceStatus
     const offset = round.key === meta.lastProbeAt ? round.offset : 0;
     // Reduced-motion fallback (the animation is off): a static fill at the real fraction, stepped per tick.
     const fraction = Math.min(1, Math.max(0, (at - meta.lastProbeAt) / span));
-    const cadence = inFlight ? SERVICE_CADENCE_COPY.lineChecking({ time: formatClock(meta.lastProbeAt), attempt: meta.attempt }) : SERVICE_CADENCE_COPY.line({ time: formatClock(meta.lastProbeAt), attempt: meta.attempt, seconds: secondsLeft });
+    const cadence = inFlight
+        ? formatCadenceLine(cadenceText.lineChecking, { time: formatClock(meta.lastProbeAt), attempt: meta.attempt })
+        : formatCadenceLine(cadenceText.line, { time: formatClock(meta.lastProbeAt), attempt: meta.attempt, seconds: secondsLeft });
 
     return (
         <div data-testid={SERVICE_STATUS_TEST_IDS.panel} data-service-status={status} className={`p-4 mt-4 text-sm text-left border border-l-4 rounded-xl border-(--color-card-surface-border) bg-white/60 dark:bg-white/5 font-aumovio ${card.stripe} ${TRANSITION_COLORS}`}>
@@ -123,7 +127,7 @@ export function ServiceStatusPanel({ status, meta, cause = null }: ServiceStatus
 
             {showMeta && (
                 <p data-testid={SERVICE_STATUS_TEST_IDS.check} aria-live="off" className="mt-3 text-xs text-grey-600 dark:text-grey-400">
-                    {hasProbe ? cadence : SERVICE_CADENCE_COPY.waiting}
+                    {hasProbe ? cadence : cadenceText.waiting}
                 </p>
             )}
 

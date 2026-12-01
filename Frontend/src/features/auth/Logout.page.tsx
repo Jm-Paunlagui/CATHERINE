@@ -10,7 +10,8 @@ import { getAuthText } from "@/features/auth/i18n";
 import type { Locale } from "@/i18n/config";
 
 export function LogoutPage({ lang }: { lang: Locale }) {
-    return <LogoutView text={getAuthText(lang).logout} />;
+    const text = getAuthText(lang);
+    return <LogoutView text={text.logout} hookText={text.hook} />;
 }
 
 export default LogoutPage;

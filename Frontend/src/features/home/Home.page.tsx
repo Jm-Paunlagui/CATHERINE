@@ -18,6 +18,7 @@ import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Banner } from "@/components/ui/Banner";
 import { Divider } from "@/components/ui/typography/Divider";
 import { H2 } from "@/components/ui/typography/Heading";
+import type { Locale } from "@/i18n/config";
 import ArchitectureSection from "@/features/home/components/ArchitectureSection";
 import BenchmarksSection from "@/features/home/components/BenchmarksSection";
 import CybersecuritySection from "@/features/home/components/CybersecuritySection";
@@ -29,13 +30,15 @@ import SecurityDemoSection from "@/features/home/components/SecurityDemoSection"
 import SourcesSection from "@/features/home/components/SourcesSection";
 import TechStackSection from "@/features/home/components/TechStackSection";
 import { getHomeContent } from "@/features/home/home.content";
+import { getHomeText } from "@/features/home/i18n";
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Main view — composes section components with static content
 // ─────────────────────────────────────────────────────────────────────────────
 
-export function HomePage() {
-    const { sections, announcement, threatStats, attackDemos, defenseLayers, middlewareSteps, roadmapItems, faqItems, nextLinks } = getHomeContent();
+export function HomePage({ lang }: { lang: Locale }) {
+    const text = getHomeText(lang);
+    const { sections, announcement, threatStats, attackDemos, defenseLayers, middlewareSteps, roadmapItems, faqItems, nextLinks } = getHomeContent(text);
 
     return (
         <>
@@ -44,63 +47,63 @@ export function HomePage() {
                 second sticky bar pinned to the same top-0 paints over it (it is
                 later in the DOM), which is what this used to do. Let it scroll
                 away instead — the Navbar is the only thing that stays pinned. */}
-            <Banner variant="promo" dismissible>
-                Project Catherine — An open-source cybersecurity-hardened web application template for the AI era.
+            <Banner variant="promo" dismissible dismissLabel={text.bannerDismiss}>
+                {text.banner}
             </Banner>
 
             {/* ── Hero ────────────────────────────────────────────────── */}
-            <HeroSection announcement={announcement} />
+            <HeroSection announcement={announcement} text={text.hero} />
 
             {/* ── Article body (DocShell provides "On this page" rail) ─ */}
             <DocShell sections={sections}>
                 {/* §1 — Introduction */}
-                <IntroductionSection />
+                <IntroductionSection text={text.introduction} />
 
                 <Divider variant="gradient" spacing="lg" />
 
                 {/* §2 — Cybersecurity in the Age of AI */}
-                <CybersecuritySection threatStats={threatStats} />
+                <CybersecuritySection threatStats={threatStats} text={text.cybersecurity} statSourcePrefix={text.statSourcePrefix} />
 
                 <Divider variant="gradient" spacing="lg" />
 
                 {/* §3 — Catherine Security Demo */}
-                <SecurityDemoSection attackDemos={attackDemos} />
+                <SecurityDemoSection attackDemos={attackDemos} text={text.securityDemo} liveDemoText={text.liveDemo} />
 
                 <Divider variant="gradient" spacing="lg" />
 
                 {/* §4 — Architecture & Defense Layers */}
-                <ArchitectureSection middlewareSteps={middlewareSteps} defenseLayers={defenseLayers} />
+                <ArchitectureSection middlewareSteps={middlewareSteps} defenseLayers={defenseLayers} text={text.architecture} />
 
                 <Divider variant="gradient" spacing="lg" />
 
                 {/* §5 — Technology Stack */}
-                <TechStackSection />
+                <TechStackSection text={text.techStack} />
 
                 <Divider variant="gradient" spacing="lg" />
 
                 {/* §6 — Security Coverage */}
-                <BenchmarksSection />
+                <BenchmarksSection text={text.benchmarks} />
 
                 <Divider variant="gradient" spacing="lg" />
 
                 {/* §7 — Plans for Project Catherine */}
-                <RoadmapSection roadmapItems={roadmapItems} />
+                <RoadmapSection roadmapItems={roadmapItems} text={text.roadmap} badgeStatus={text.badgeStatus} />
 
                 <Divider variant="gradient" spacing="lg" />
 
                 {/* §8 — FAQ */}
-                <FaqSection faqItems={faqItems} />
+                <FaqSection faqItems={faqItems} text={text.faq} />
 
                 <Divider variant="gradient" spacing="lg" />
 
                 {/* §9 — Sources & References */}
-                <SourcesSection />
+                <SourcesSection text={text.sources} />
 
                 <Divider variant="gradient" spacing="lg" />
 
                 {/* §10 — Where to Go Next */}
                 <section id="next" className="scroll-mt-24 mb-8">
-                    <H2 className="mb-6">Where to Go Next</H2>
+                    <H2 className="mb-6">{text.next.title}</H2>
                     <WhereToGoNext items={nextLinks} />
                 </section>
             </DocShell>

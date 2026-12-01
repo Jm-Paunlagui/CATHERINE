@@ -13,8 +13,8 @@ import { Datepicker } from "@/components/ui/Datepicker";
 import { BASE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";
 
 import type { ChangelogFormState, ChangelogFormField } from "@/features/support/changelog/changelog.hook";
-import { TYPE_OPTIONS } from "@/features/support/changelog/components/shared/changelogMeta";
-import type { ChangelogText } from "@/features/support/changelog/i18n/en-US";
+import { typeOptions } from "@/features/support/changelog/components/shared/changelogMeta";
+import type { ChangelogText, ChangelogTypeLabels } from "@/features/support/changelog/i18n/en-US";
 
 /**
  * Parses a "YYYY-MM-DD" string to a local Date (avoids UTC midnight shift).
@@ -32,13 +32,14 @@ export interface ChangelogFormProps {
     form: ChangelogFormState;
     onChange: (field: ChangelogFormField, value: string) => void;
     text: ChangelogText["form"];
+    typeLabels: ChangelogTypeLabels;
 }
 
-export function ChangelogForm({ form, onChange, text }: ChangelogFormProps) {
+export function ChangelogForm({ form, onChange, text, typeLabels }: ChangelogFormProps) {
     return (
         <div className="space-y-4">
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                <Select label={text.type} options={TYPE_OPTIONS} value={form.type} onChange={(v) => onChange("type", v)} fixed />
+                <Select label={text.type} options={typeOptions(typeLabels)} value={form.type} onChange={(v) => onChange("type", v)} fixed />
                 <Datepicker label={text.displayDate} value={parseDateString(form.displayDate)} onChange={(date) => onChange("displayDate", date ? `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}-${String(date.getDate()).padStart(2, "0")}` : "")} placeholder={text.datePlaceholder} />
             </div>
             <Input label={text.version} name="version" value={form.version} onChange={(e) => onChange("version", e.target.value)} required />

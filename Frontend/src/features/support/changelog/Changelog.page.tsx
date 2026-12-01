@@ -24,7 +24,7 @@ export function ChangelogPage({ lang }: { lang: Locale }) {
     return (
         <div className={ANIMATE_PAGE_ENTER}>
             <Suspense fallback={<ChangelogFallback text={t.heading} />}>
-                <ChangelogView text={t} />
+                <ChangelogView text={t} hookText={t.hook} typeLabels={t.typeLabels} />
             </Suspense>
         </div>
     );

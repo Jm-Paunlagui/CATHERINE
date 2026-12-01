@@ -22,7 +22,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 import type { UseChangelogResult } from "@/features/support/changelog/changelog.hook";
-import type { ChangelogText } from "@/features/support/changelog/i18n/en-US";
+import type { ChangelogText, ChangelogTypeLabels } from "@/features/support/changelog/i18n/en-US";
 import { formatText } from "@/i18n/format";
 import { formatDisplayDate, formatRailDate, formatRailWeekday, typeMeta, type DateGroup } from "@/features/support/changelog/components/shared/changelogMeta";
 
@@ -30,7 +30,7 @@ import { formatDisplayDate, formatRailDate, formatRailWeekday, typeMeta, type Da
  * One date row in the rail.
  *
  */
-function DateRailItem({ group, active, onSelect, text }: { group: DateGroup; active: boolean; onSelect: (date: string) => void; text: ChangelogText["nav"] }) {
+function DateRailItem({ group, active, onSelect, text, typeLabels }: { group: DateGroup; active: boolean; onSelect: (date: string) => void; text: ChangelogText["nav"]; typeLabels: ChangelogTypeLabels }) {
     const ref = useRef<HTMLButtonElement>(null);
 
     // Keep the active date in view when the selection changes from OUTSIDE the
@@ -63,7 +63,7 @@ function DateRailItem({ group, active, onSelect, text }: { group: DateGroup; act
                 {/* Type dots — a glanceable summary of what shipped that day */}
                 <span className="flex items-center gap-1 shrink-0">
                     {group.types.slice(0, 4).map((t) => (
-                        <span key={t} title={typeMeta(t).label} className={`w-1.5 h-1.5 rounded-full ${typeMeta(t).dotColor}`} />
+                    <span key={t} title={typeMeta(t, typeLabels).label} className={`w-1.5 h-1.5 rounded-full ${typeMeta(t, typeLabels).dotColor}`} />
                     ))}
                 </span>
 
@@ -74,7 +74,7 @@ function DateRailItem({ group, active, onSelect, text }: { group: DateGroup; act
 }
 
 /** The date-wise journey rail. */
-export function DateJourneyNav({ hook, text }: { hook: UseChangelogResult; text: ChangelogText["nav"] }) {
+export function DateJourneyNav({ hook, text, typeLabels }: { hook: UseChangelogResult; text: ChangelogText["nav"]; typeLabels: ChangelogTypeLabels }) {
     const { dateGroups, filteredDateGroups, selectedDate, selectDate, dateQuery, setDateQuery, navOpen, setNavOpen, loading } = hook;
 
     // Year → its groups, preserving the newest-first order of the filtered list.
@@ -134,7 +134,7 @@ export function DateJourneyNav({ hook, text }: { hook: UseChangelogResult; text:
                                         {/* Vertical connector behind the dots — the "journey" line */}
                                         <ul className="relative space-y-1 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-grey-200 dark:before:bg-white/10">
                                             {groups.map((group) => (
-                                                <DateRailItem key={group.date} group={group} active={group.date === selectedDate} onSelect={selectDate} text={text} />
+                                                <DateRailItem key={group.date} group={group} active={group.date === selectedDate} onSelect={selectDate} text={text} typeLabels={typeLabels} />
                                             ))}
                                         </ul>
                                     </div>

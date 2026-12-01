@@ -82,11 +82,13 @@ export interface BannerProps {
     contained?: boolean;
     className?: string;
     iconClassName?: string;
+    /** Accessible label for the dismiss control. */
+    dismissLabel?: string;
     /** "status": dark soft treatment + palette hairline (server reachability banners). */
     tone?: "status";
 }
 
-export function Banner({ variant = "promo", sticky = false, dismissible = true, onDismiss, actions = [], icon: Icon, children, contained = true, className = "", iconClassName = "", tone }: BannerProps) {
+export function Banner({ variant = "promo", sticky = false, dismissible = true, onDismiss, actions = [], icon: Icon, children, contained = true, className = "", iconClassName = "", dismissLabel = "Dismiss banner", tone }: BannerProps) {
     const [visible, setVisible] = useState(true);
     if (!visible) return null;
 
@@ -121,7 +123,7 @@ export function Banner({ variant = "promo", sticky = false, dismissible = true, 
                             ),
                         )}
                         {dismissible && (
-                            <button onClick={dismiss} aria-label="Dismiss banner" className={`${TRANSITION_OPACITY} opacity-80 hover:opacity-100`}>
+                            <button onClick={dismiss} aria-label={dismissLabel} className={`${TRANSITION_OPACITY} opacity-80 hover:opacity-100`}>
                                 <XMarkIcon className="w-4 h-4" />
                             </button>
                         )}

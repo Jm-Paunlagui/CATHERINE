@@ -15,6 +15,7 @@ import { hardReplace } from "@/lib/navigation/hard";
 import { parseRetryAfterSeconds } from "@/utils/retryAfter";
 import { authApi } from "@/features/auth/auth.api";
 import { getLandingPath } from "@/features/auth/roleRedirect";
+import type { AuthHookText } from "@/features/auth/i18n/en-US";
 import { apiErrorOf, httpStatusOf } from "@/types/api";
 
 /** Form credentials. The view uses `username`; it maps to the backend `userId`. */
@@ -38,7 +39,8 @@ export interface UseAuthResult {
 
 const SESSION_TIMEOUT_MS = parseInt(process.env.NEXT_PUBLIC_SESSION_TIMEOUT_MS ?? String(30 * 60 * 1000), 10);
 
-export const useAuth = (): UseAuthResult => {
+/** Authentication state and actions, with localized fallback feedback supplied by the view. */
+export const useAuth = (hookText: AuthHookText): UseAuthResult => {
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState<ExtractedApiError | null>(null);
     const [integrityError, setIntegrityError] = useState(false);
@@ -101,19 +103,19 @@ export const useAuth = (): UseAuthResult => {
                 // the system default password or when the server explicitly
                 // requires a password change on this session.
                 if (user?.requiresPasswordChange) {
-                    toast.info("Please change your password before continuing.");
+                    toast.info(hookText.passwordChangeRequired);
                     navigate("/auth/change-password");
                 } else {
                     // Explicit redirectPath (deep link) wins; otherwise land on the
                     // role's home page from the ROLE_LANDING_PATHS map.
                     navigate(redirectPath || getLandingPath(user?.role));
                 }
-                toast.success(response.data?.message || "Welcome!");
+                toast.success(response.data?.message || hookText.loginSuccess);
                 return true;
             } catch (err: unknown) {
                 const body = apiErrorOf(err);
                 const status = httpStatusOf(err);
-                const message = body?.message || (err instanceof Error ? err.message : "") || "We couldn't sign you in. Please try again.";
+                const message = body?.message || (err instanceof Error ? err.message : "") || hookText.loginFailed;
                 const errorType = body?.error?.type;
                 setError(extractApiError(err, message));
                 if (status === 422 && errorType === "DataIntegrityError") {
@@ -142,7 +144,7 @@ export const useAuth = (): UseAuthResult => {
                 setLoading(false);
             }
         },
-        [navigate],
+        [hookText.loginFailed, hookText.loginSuccess, hookText.passwordChangeRequired, navigate],
     );
 
     /**
@@ -157,10 +159,10 @@ export const useAuth = (): UseAuthResult => {
         }
 
         AuthService.signout(); // also clears CSRF token + request cache
-        toast.success("Signed out");
+        toast.success(hookText.logoutSuccess);
         // HARD navigation: resets every module singleton (CWE-524).
         hardReplace("/auth");
-    }, []);
+    }, [hookText.logoutSuccess]);
 
     const clearRateLimit = useCallback(() => {
         setRateLimitSeconds(null);

@@ -27,7 +27,7 @@ import Text from "@/components/ui/typography/Text";
 import { useAuth } from "@/features/auth/auth.hook";
 import type { NavigationPath } from "@/lib/navigation/types";
 import { hasSessionHint, resolveSignedInDestination } from "@/features/auth/signedInDestination";
-import type { AuthText } from "@/features/auth/i18n/en-US";
+import type { AuthHookText, AuthText } from "@/features/auth/i18n/en-US";
 import { pickSignInSubtitle } from "@/features/auth/signInSubtitles";
 import { formatText } from "@/i18n/format";
 
@@ -45,10 +45,11 @@ type LocalError = "" | "username" | "password";
 
 export interface LoginViewProps {
     text: AuthText["login"];
+    hookText: AuthHookText;
 }
 
-export default function LoginView({ text }: LoginViewProps) {
-    const { loading, error, integrityError, login, rateLimitSeconds, clearRateLimit, accountLocked } = useAuth();
+export default function LoginView({ text, hookText }: LoginViewProps) {
+    const { loading, error, integrityError, login, rateLimitSeconds, clearRateLimit, accountLocked } = useAuth(hookText);
     const [form, setForm] = useState({ username: "", password: "" });
     const [errorEffect, setErrorEffect] = useState(false);
     const [localError, setLocalError] = useState<LocalError>("");

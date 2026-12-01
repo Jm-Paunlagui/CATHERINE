@@ -17,6 +17,7 @@ import { faBug, faCodeBranch, faFileLines, faFlagCheckered, faFlask, faGears, fa
 
 import type { BadgeProps } from "@/components/ui/Badge";
 import type { ChangelogEntry, ChangelogType } from "@/features/support/changelog/changelog.api";
+import type { ChangelogTypeLabels } from "@/features/support/changelog/i18n/en-US";
 
 /** Display metadata for one changelog entry type. */
 export interface TypeMetaEntry {
@@ -53,14 +54,22 @@ export const TYPE_META: Readonly<Record<ChangelogType, TypeMetaEntry>> = {
     release: { badge: "green", icon: faFlagCheckered, label: "Release", dotColor: "bg-success-400" },
 };
 
-export const TYPE_OPTIONS: Array<{ value: string; label: string }> = Object.entries(TYPE_META).map(([value, { label }]) => ({ value, label }));
+/** Type selector options with labels supplied by the active feature locale. */
+export function typeOptions(labels: ChangelogTypeLabels): Array<{ value: string; label: string }> {
+    return Object.keys(TYPE_META).map((value) => ({
+        value,
+        label: labels[value as ChangelogType] ?? TYPE_META[value as ChangelogType].label,
+    }));
+}
 
 /**
  * Type metadata for an entry, falling back to `feat` for an unknown type so a
  * future backend type never renders an undefined badge.
  */
-export function typeMeta(type: string): TypeMetaEntry {
-    return (TYPE_META as Readonly<Record<string, TypeMetaEntry | undefined>>)[type] ?? TYPE_META.feat;
+export function typeMeta(type: string, labels: ChangelogTypeLabels): TypeMetaEntry {
+    const meta = Object.hasOwn(TYPE_META, type) ? TYPE_META[type as ChangelogType] : TYPE_META.feat;
+    const label = Object.hasOwn(labels, type) ? labels[type as ChangelogType] : labels.feat;
+    return { ...meta, label: label ?? meta.label };
 }
 
 // ── Date formatting ───────────────────────────────────────────────────────────
@@ -130,13 +139,13 @@ export function buildDateGroups(entries: readonly ChangelogEntry[] | null | unde
  * date that shipped it, not just dates whose label matches.
  *
  */
-export function filterDateGroups(groups: DateGroup[], query: string): DateGroup[] {
+export function filterDateGroups(groups: DateGroup[], query: string, labels: ChangelogTypeLabels): DateGroup[] {
     const q = query.trim().toLowerCase();
     if (!q) return groups;
     return groups.filter((g) => {
         if (g.date.includes(q) || formatDisplayDate(g.date).toLowerCase().includes(q)) return true;
         return g.entries.some((e) =>
-            [e.version, e.title, e.message, typeMeta(e.type).label].some((field) =>
+            [e.version, e.title, e.message, typeMeta(e.type, labels).label].some((field) =>
                 String(field ?? "")
                     .toLowerCase()
                     .includes(q),

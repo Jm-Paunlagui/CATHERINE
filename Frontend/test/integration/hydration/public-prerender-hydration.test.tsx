@@ -21,6 +21,7 @@ import { MemoryNavigationProvider } from "@/lib/navigation";
 import { useLayout } from "@/contexts/layout/LayoutContext";
 import { ALL_ROLES } from "@/types/auth";
 import { resetErrorPagePayloadCache } from "@/utils/storage";
+import { getErrorServiceText } from "@/views/errors/i18n";
 import { ServiceUnavailable, TooManyRequests } from "@/views/errors/ClientErrorResponses";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
@@ -85,7 +86,7 @@ describe("public prerender → hydration (no mismatch)", () => {
     });
 
     it("/en-US/home/ HomePage", async () => {
-        const element = appTree(<HomePage />, { locale: "en-US", url: "/en-US/home/" });
+        const element = appTree(<HomePage lang="en-US" />, { locale: "en-US", url: "/en-US/home/" });
         const html = renderServerHtml(element);
         active = await hydrateInJsdom(html, element, { url: "/en-US/home/", seed: { local: SEED_LOCAL } });
         expectClean(active);
@@ -100,7 +101,7 @@ describe("public prerender → hydration (no mismatch)", () => {
     });
 
     it("/de/too-many-requests/ with a stashed payload: countdown and title come from the payload AFTER hydration", async () => {
-        const element = appTree(<TooManyRequests />, { locale: "de", url: "/de/too-many-requests/" });
+        const element = appTree(<TooManyRequests serviceText={getErrorServiceText("de")} />, { locale: "de", url: "/de/too-many-requests/" });
         const html = renderServerHtml(element);
         const payload = JSON.stringify({ code: 429, title: "Payload throttle title", message: null, requestId: null, retryAfter: 90, returnTo: "/dashboard" });
         resetErrorPagePayloadCache(); // the memo was filled (null) by the server pass
@@ -113,7 +114,7 @@ describe("public prerender → hydration (no mismatch)", () => {
     });
 
     it("/de/service-is-currently-unavailable/", async () => {
-        const element = appTree(<ServiceUnavailable />, { locale: "de", url: "/de/service-is-currently-unavailable/" });
+        const element = appTree(<ServiceUnavailable serviceText={getErrorServiceText("de")} />, { locale: "de", url: "/de/service-is-currently-unavailable/" });
         const html = renderServerHtml(element);
         const payload = JSON.stringify({ code: 523, title: null, message: null, requestId: null, retryAfter: null, returnTo: "/dashboard" });
         resetErrorPagePayloadCache();

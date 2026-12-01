@@ -23,6 +23,12 @@ const de: AuthText = {
         submit: { idle: "Anmelden", busy: "Anmeldung läuft…", lockedOut: "Gesperrt — {time}", accountLocked: "Konto gesperrt" },
     },
     logout: { signingOut: "Abmeldung läuft…" },
+    hook: {
+        passwordChangeRequired: "Bitte ändern Sie Ihr Passwort, bevor Sie fortfahren.",
+        loginSuccess: "Willkommen!",
+        loginFailed: "Wir konnten Sie nicht anmelden. Bitte versuchen Sie es erneut.",
+        logoutSuccess: "Abgemeldet",
+    },
 };
 
 export default de;

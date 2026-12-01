@@ -19,7 +19,8 @@ afterEach(() => hardReplace.mockClear());
 describe("Logout view", () => {
     it("clears the session hint and ends with hardReplace('/auth')", async () => {
         loginAs();
-        renderWithProviders(<LogoutView text={getAuthText("en-US").logout} />, { route: "/user/logout" });
+        const text = getAuthText("en-US");
+        renderWithProviders(<LogoutView text={text.logout} hookText={text.hook} />, { route: "/user/logout" });
         expect(screen.getByText(/signing out/i)).toBeInTheDocument();
 
         await waitFor(() => expect(hardReplace).toHaveBeenCalledWith("/auth"));

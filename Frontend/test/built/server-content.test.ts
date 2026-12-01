@@ -19,36 +19,36 @@ const PUBLIC_CONTENT_SENTINELS = [
         route: "about/money",
         output: "en-US/about/money/index.html",
         source: "features/other/money/Money.page.tsx",
-        sentinel: "0.1 + 0.2 === 0.30000000000000004.",
+        sentinel: "Serialises as a STRING everywhere, never a number.",
     },
     {
         route: "about/getting-started",
         output: "en-US/about/getting-started/index.html",
-        source: "features/other/gettingstarted/GettingStarted.page.tsx",
+        source: "features/other/gettingstarted/i18n/en-US.ts",
         sentinel: "A production-grade full-stack starter with",
     },
     {
         route: "about/mira-orm",
         output: "en-US/about/mira-orm/index.html",
-        source: "features/other/miraorm/MiraOrm.page.tsx",
+        source: "features/other/miraorm/i18n/en-US.ts",
         sentinel: "You write familiar JavaScript; Mira generates parameterised Oracle SQL.",
     },
     {
         route: "home",
         output: "en-US/home/index.html",
-        source: "features/home/Home.page.tsx",
+        source: "features/home/i18n/en-US.ts",
         sentinel: "An open-source cybersecurity-hardened web application template for the AI era.",
     },
     {
         route: "about/cors-setup",
         output: "en-US/about/cors-setup/index.html",
-        source: "features/other/corssetup/CORSSetup.page.tsx",
+        source: "features/other/corssetup/i18n/en-US.ts",
         sentinel: "all network interfaces",
     },
     {
         route: "about/database-connection",
         output: "en-US/about/database-connection/index.html",
-        source: "features/other/databaseconnection/DatabaseConnection.page.tsx",
+        source: "features/other/databaseconnection/i18n/en-US.ts",
         sentinel: "The backend has a small, pluggable data layer:",
     },
     {
@@ -71,6 +71,9 @@ const DE_HEADING_PAGES = [
     { route: "de/login-timeout", output: "de/login-timeout/index.html", heading: "Die Zeit hat Ihre Sitzung gestohlen." },
     { route: "de/invalid-token", output: "de/invalid-token/index.html", heading: "Token beschädigt." },
     { route: "de/service-is-currently-unavailable", output: "de/service-is-currently-unavailable/index.html", heading: "Dienst nicht verfügbar" },
+    { route: "de/about/database-connection", output: "de/about/database-connection/index.html", heading: "Verbinden Sie CATHERINE mit Ihrer Datenbank" },
+    { route: "de/about/mira-orm", output: "de/about/mira-orm/index.html", heading: "Warum ich Mira verwende" },
+    { route: "de/home", output: "de/home/index.html", heading: "Cybersicherheit im Zeitalter der KI" },
 ] as const;
 
 function walk(dir: string): string[] {

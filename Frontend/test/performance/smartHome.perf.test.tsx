@@ -23,6 +23,7 @@ import { LAST_LOCATION_KEY, recordLastLocation } from "@/utils/lastLocation";
 import { RETURN_TO_MAX_LENGTH } from "@/utils/returnTo";
 import { _resetServerStatusForTests } from "@/utils/serverStatus";
 import { resetErrorPagePayloadCache, stashErrorPagePayload } from "@/utils/storage";
+import { getErrorServiceText } from "@/views/errors/i18n";
 import { TooManyRequests } from "@/views/errors/ClientErrorResponses";
 import AuthService from "@/lib/auth/AuthService";
 import { loginAs } from "@test/helpers/auth";
@@ -88,7 +89,7 @@ describe("P2 — 429 page render budget", () => {
 
         renderWithProviders(
             <Profiler id="429" onRender={() => (commits += 1)}>
-                <TooManyRequests />
+                <TooManyRequests serviceText={getErrorServiceText("en-US")} />
             </Profiler>,
             { initialEntries: [ERROR_PAGE_ROUTES[429]], withVersion: false }, // no StrictMode wrapper in renderWithProviders: commits are counted exactly
         );
@@ -188,7 +189,7 @@ describe("P4 — signed-in redirect request cost", () => {
         recordLastLocation("/dashboard", user.userId);
         renderWithProviders(
             <Routes>
-                <Route path="/auth" element={<LoginView text={getAuthText("en-US").login} />} />
+                <Route path="/auth" element={<LoginView text={getAuthText("en-US").login} hookText={getAuthText("en-US").hook} />} />
                 <Route path="/dashboard" element={<div>Dashboard Page</div>} />
             </Routes>,
             { initialEntries: ["/auth"] },
@@ -207,7 +208,7 @@ describe("P4 — signed-in redirect request cost", () => {
         );
         renderWithProviders(
             <Routes>
-                <Route path="/auth" element={<LoginView text={getAuthText("en-US").login} />} />
+                <Route path="/auth" element={<LoginView text={getAuthText("en-US").login} hookText={getAuthText("en-US").hook} />} />
             </Routes>,
             { initialEntries: ["/auth"] },
         );

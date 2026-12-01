@@ -26,6 +26,7 @@ import { httpStatusOf } from "@/types/api";
 import type { AuthUser } from "@/types/auth";
 import { changelogApi, type ChangelogEntry, type ChangelogPayload, type ReleaseDraft, type ReleaseState, type WhatChangedItem } from "@/features/support/changelog/changelog.api";
 import { buildDateGroups, filterDateGroups, type DateGroup } from "@/features/support/changelog/components/shared/changelogMeta";
+import type { ChangelogHookText, ChangelogTypeLabels } from "@/features/support/changelog/i18n/en-US";
 
 /** Create / edit form state — all text; parsed to a payload by `buildPayload`. */
 export interface ChangelogFormState {
@@ -154,9 +155,11 @@ export function parseWhatChanged(text: string | null | undefined): WhatChangedIt
 
 /**
  * State, server data, modals and form logic for the Version History page.
+ * @param hookText localized fallback messages for hook feedback
+ * @param typeLabels localized changelog-type labels used during date filtering
  * @returns the hook object consumed by the Changelog view and its components
  */
-export function useChangelog(): UseChangelogResult {
+export function useChangelog(hookText: ChangelogHookText, typeLabels: ChangelogTypeLabels): UseChangelogResult {
     const [entries, setEntries] = useState<ChangelogEntry[]>([]);
     const [loading, setLoading] = useState(true);
     const [user, setUser] = useState<AuthUser | null>(null);
@@ -241,11 +244,11 @@ export function useChangelog(): UseChangelogResult {
             }
             setEntries(res.data?.data ?? []);
         } catch (err: unknown) {
-            setApiError(extractApiError(err, "Failed to load version history."));
+            setApiError(extractApiError(err, hookText.loadFailed));
         } finally {
             setLoading(false);
         }
-    }, []);
+    }, [hookText.loadFailed]);
 
     // Release state is SUPER_ADMIN-only; non-admins never call it. Failures are
     // swallowed so the page still works without the Release Control.
@@ -273,7 +276,7 @@ export function useChangelog(): UseChangelogResult {
 
     const dateGroups = useMemo(() => buildDateGroups(entries), [entries]);
     const dateKeys = useMemo(() => dateGroups.map((g) => g.date), [dateGroups]);
-    const filteredDateGroups = useMemo(() => filterDateGroups(dateGroups, dateQuery), [dateGroups, dateQuery]);
+    const filteredDateGroups = useMemo(() => filterDateGroups(dateGroups, dateQuery, typeLabels), [dateGroups, dateQuery, typeLabels]);
 
     // Reconcile the selection against whatever dates currently exist. Runs on
     // every list change: first load, after a create/update/delete refetch, and
@@ -375,7 +378,7 @@ export function useChangelog(): UseChangelogResult {
         try {
             const payload = buildPayload(form);
             const res = await changelogApi.create(payload);
-            toast.success(res.data?.message ?? "Entry created.");
+            toast.success(res.data?.message ?? hookText.createSuccess);
             // Land the journey on the day just written, not wherever it was.
             pendingDateRef.current = payload.displayDate;
             await fetchEntries();
@@ -383,11 +386,11 @@ export function useChangelog(): UseChangelogResult {
             refreshVersionBadge?.();
             closeCreate();
         } catch (err: unknown) {
-            setApiError(extractApiError(err, "Failed to create entry."));
+            setApiError(extractApiError(err, hookText.createFailed));
         } finally {
             setSaving(false);
         }
-    }, [form, fetchEntries, fetchReleaseState, refreshVersionBadge, closeCreate]);
+    }, [form, fetchEntries, fetchReleaseState, refreshVersionBadge, closeCreate, hookText.createFailed, hookText.createSuccess]);
 
     // ── Edit ──────────────────────────────────────────────────────────────────
     const openEdit = useCallback((entry: ChangelogEntry) => {
@@ -417,7 +420,7 @@ export function useChangelog(): UseChangelogResult {
         try {
             const payload = buildPayload(form);
             const res = await changelogApi.update(editTarget.id, payload);
-            toast.success(res.data?.message ?? "Entry updated.");
+            toast.success(res.data?.message ?? hookText.updateSuccess);
             // Follow the entry if its displayDate was moved to another day.
             pendingDateRef.current = payload.displayDate;
             await fetchEntries();
@@ -425,11 +428,11 @@ export function useChangelog(): UseChangelogResult {
             refreshVersionBadge?.();
             closeEdit();
         } catch (err: unknown) {
-            setApiError(extractApiError(err, "Failed to update entry."));
+            setApiError(extractApiError(err, hookText.updateFailed));
         } finally {
             setSaving(false);
         }
-    }, [editTarget, form, fetchEntries, fetchReleaseState, refreshVersionBadge, closeEdit]);
+    }, [editTarget, form, fetchEntries, fetchReleaseState, refreshVersionBadge, closeEdit, hookText.updateFailed, hookText.updateSuccess]);
 
     // ── Delete ────────────────────────────────────────────────────────────────
     const openDelete = useCallback((entry: ChangelogEntry) => {
@@ -446,17 +449,17 @@ export function useChangelog(): UseChangelogResult {
         setDeleting(true);
         try {
             const res = await changelogApi.delete(deleteTarget.id);
-            toast.success(res.data?.message ?? "Entry deleted.");
+            toast.success(res.data?.message ?? hookText.deleteSuccess);
             await fetchEntries();
             await fetchReleaseState();
             refreshVersionBadge?.();
             closeDelete();
         } catch (err: unknown) {
-            setApiError(extractApiError(err, "Failed to delete entry."));
+            setApiError(extractApiError(err, hookText.deleteFailed));
         } finally {
             setDeleting(false);
         }
-    }, [deleteTarget, fetchEntries, fetchReleaseState, refreshVersionBadge, closeDelete]);
+    }, [deleteTarget, fetchEntries, fetchReleaseState, refreshVersionBadge, closeDelete, hookText.deleteFailed, hookText.deleteSuccess]);
 
     // ── Form helpers ──────────────────────────────────────────────────────────
     // Stage is no longer chosen here — it is owned by the Release Control and

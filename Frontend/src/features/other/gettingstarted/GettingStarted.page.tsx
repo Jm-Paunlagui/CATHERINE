@@ -18,21 +18,11 @@ import { DocShell } from "@/components/shared/DocsPage/DocShell";
 import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Badge, type BadgeProps } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
+import { rich } from "@/i18n/rich";
+import type { Locale } from "@/i18n/config";
+import { getGettingStartedText } from "@/features/other/gettingstarted/i18n";
 
-// ── Section registry — drives the "On this page" rail + scroll spy ────────────
-const SECTIONS = [
-    { id: "overview", label: "Overview" },
-    { id: "prerequisites", label: "Prerequisites" },
-    { id: "quick-start", label: "Quick Start (Demo)" },
-    { id: "backend-setup", label: "Backend Setup" },
-    { id: "secrets", label: "Generate Secrets" },
-    { id: "database", label: "Database Setup" },
-    { id: "frontend-setup", label: "Frontend Setup" },
-    { id: "running", label: "Running the App" },
-    { id: "demo-accounts", label: "Demo Accounts" },
-    { id: "features", label: "Features to Explore" },
-    { id: "troubleshooting", label: "Troubleshooting" },
-];
+const OPTIONAL_PREREQUISITES = new Set(["instantClient", "sqlClient"]);
 
 // ── Numbered step card ────────────────────────────────────────────────────────
 function StepCard({ number, title, children, className = "" }: { number: number | string; title: ReactNode; children: ReactNode; className?: string }) {
@@ -51,7 +41,7 @@ function StepCard({ number, title, children, className = "" }: { number: number 
 }
 
 // ── Prerequisite row ──────────────────────────────────────────────────────────
-function PrereqRow({ name, version, note, required = true }: { name: string; version?: string; note?: ReactNode; required?: boolean }) {
+function PrereqRow({ name, version, note, required = true, optionalLabel }: { name: string; version?: string; note?: ReactNode; required?: boolean; optionalLabel: string }) {
     return (
         <div className={`flex items-start gap-3 p-3 rounded-lg ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
             <FontAwesomeIcon icon={faCircleCheck} className={`mt-0.5 ${required ? "text-(--success-icon)" : "text-grey-400"}`} />
@@ -65,7 +55,7 @@ function PrereqRow({ name, version, note, required = true }: { name: string; ver
                     )}
                     {!required && (
                         <Badge variant="grey" size="xs">
-                            Optional
+                            {optionalLabel}
                         </Badge>
                     )}
                 </div>
@@ -98,60 +88,58 @@ function TroubleRow({ symptom, fix }: { symptom: ReactNode; fix: ReactNode }) {
 }
 
 // ── Main content ──────────────────────────────────────────────────────────────
-export function GettingStartedPage() {
+export function GettingStartedPage({ lang }: { lang: Locale }) {
+    const t = getGettingStartedText(lang);
+    const sections = [
+        { id: "overview", label: t.sections.overview },
+        { id: "prerequisites", label: t.sections.prerequisites },
+        { id: "quick-start", label: t.sections.quickStart },
+        { id: "backend-setup", label: t.sections.backendSetup },
+        { id: "secrets", label: t.sections.secrets },
+        { id: "database", label: t.sections.database },
+        { id: "frontend-setup", label: t.sections.frontendSetup },
+        { id: "running", label: t.sections.running },
+        { id: "demo-accounts", label: t.sections.demoAccounts },
+        { id: "features", label: t.sections.features },
+        { id: "troubleshooting", label: t.sections.troubleshooting },
+    ];
     return (
-        <DocShell sections={SECTIONS}>
+        <DocShell sections={sections}>
                     {/* ── Hero ──────────────────────────────────────────────────── */}
                     <header id="overview" className={`mb-12 scroll-mt-24 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
-                        <p className="text-xs font-bold uppercase tracking-widest text-(--accent-foreground) mb-2">Getting Started</p>
+                        <p className="text-xs font-bold uppercase tracking-widest text-(--accent-foreground) mb-2">{t.hero.kicker}</p>
                         <h1 className={`text-4xl sm:text-5xl font-extrabold tracking-tight ${TITLE_COLOR_TEXT}`}>
-                            Set up the <span className={GRADIENT_COLOR_TEXT}>CATHERINE</span> Template
+                            {t.hero.titleLead} <span className={GRADIENT_COLOR_TEXT}>CATHERINE</span> {t.hero.titleSuffix}
                         </h1>
                         <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>
-                            A production-grade full-stack starter with <strong>React 19 + Vite + Tailwind v4</strong> on the frontend and <strong>Node.js + Express 5 + OracleDB</strong> on the backend — complete with JWT auth, RBAC, audit logging, an observability dashboard, admin management, and version history.
+                            {rich(t.hero.summary)}
                         </p>
                         <div className="flex flex-wrap gap-2 mt-5">
-                            <Badge variant="orange" size="sm">
-                                Express 5
-                            </Badge>
-                            <Badge variant="blue" size="sm">
-                                React 19
-                            </Badge>
-                            <Badge variant="purple" size="sm">
-                                Tailwind v4
-                            </Badge>
-                            <Badge variant="green" size="sm">
-                                Argon2id
-                            </Badge>
-                            <Badge variant="cyan" size="sm">
-                                OracleDB
-                            </Badge>
-                            <Badge variant="amber" size="sm">
-                                JWT + RBAC
-                            </Badge>
+                            <Badge variant="orange" size="sm">{t.hero.badges[0]}</Badge>
+                            <Badge variant="blue" size="sm">{t.hero.badges[1]}</Badge>
+                            <Badge variant="purple" size="sm">{t.hero.badges[2]}</Badge>
+                            <Badge variant="green" size="sm">{t.hero.badges[3]}</Badge>
+                            <Badge variant="cyan" size="sm">{t.hero.badges[4]}</Badge>
+                            <Badge variant="amber" size="sm">{t.hero.badges[5]}</Badge>
                         </div>
                     </header>
 
                     {/* ── Prerequisites ─────────────────────────────────────────── */}
                     <section id="prerequisites" className={`mb-14 scroll-mt-24 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
-                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>Prerequisites</h2>
+                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>{t.prerequisites.title}</h2>
                         <div className="grid gap-3 sm:grid-cols-2">
-                            <PrereqRow name="Bun" version="1.4+" note="Runtime, package manager and test runner for both frontend and backend." />
-                            <PrereqRow name="Oracle Database" version="12c+" note="Oracle XE 21c is ideal for local dev. Not needed in Demo Mode." />
-                            <PrereqRow name="Oracle Instant Client" version="23.x" note="Required for node-oracledb Thick mode. Not needed in Demo Mode." required={false} />
-                            <PrereqRow name="Git" version="Any" note="To clone the repository." />
-                            <PrereqRow name="SQL Client" version="Any" note="SQL Developer or SQLcl to run the schema scripts." required={false} />
+                            {Object.entries(t.prerequisites.items).map(([key, item]) => <PrereqRow key={item.name} {...item} required={!OPTIONAL_PREREQUISITES.has(key)} optionalLabel={t.labels.optional} />)}
                         </div>
                     </section>
 
                     {/* ── Quick Start (Demo Mode) ──────────────────────────────── */}
                     <section id="quick-start" className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>Quick Start — Demo Mode</h2>
+                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.quickStart.title}</h2>
                         <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                            Want to see the template in action <strong>without setting up a database</strong>? Demo Mode runs the entire app with in-memory fixtures — same auth flow, same audit logs, same UI.
+                            {rich(t.quickStart.intro)}
                         </p>
 
-                        <StepCard number={1} title="Clone & install">
+                        <StepCard number={1} title={t.quickStart.steps.clone}>
                             <CodeBlock title="Terminal">{`git clone https://github.com/Jm-Paunlagui/CATHERINE.git
 cd CATHERINE`}</CodeBlock>
                             <CodeBlock title="Terminal — Backend">{`cd Backend
@@ -160,50 +148,50 @@ bun install`}</CodeBlock>
 bun install`}</CodeBlock>
                         </StepCard>
 
-                        <StepCard number={2} title="Create .env files">
-                            <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>Copy the example files and generate the required secrets.</p>
+                        <StepCard number={2} title={t.quickStart.steps.env}>
+                            <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>{t.quickStart.copyExamples}</p>
                             <CodeBlock title="Terminal — Backend">{`cd Backend
 cp .env.example .env`}</CodeBlock>
-                            <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>Generate each secret (run this command once per secret):</p>
+                            <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>{t.quickStart.generateEachSecret}</p>
                             <CodeBlock title="Terminal">{`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`}</CodeBlock>
                             <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                                Set these in <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">Backend/.env</code>:
+                                {t.quickStart.setThese} <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">Backend/.env</code>:
                             </p>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left">
                                     <thead>
                                         <tr className="border-b border-grey-300/30 dark:border-grey-700/30">
-                                            <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Variable</th>
-                                            <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Purpose</th>
+                                            <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.quickStart.variable}</th>
+                                            <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.quickStart.purpose}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <EnvRow name="JWT_SECRET" purpose="Signs/verifies access + refresh JWTs." />
-                                        <EnvRow name="CSRF_SECRET" purpose="Double-submit CSRF token secret." />
-                                        <EnvRow name="COOKIE_SECRET" purpose="Signs HTTP-only cookies (≥32 chars)." />
-                                        <EnvRow name="ARGON2_PEPPER" purpose="Server-side pepper for password hashes (≥32 chars)." />
-                                        <EnvRow name="DATA_SIGNING_SECRET" purpose="HMAC key for tamper-evident admin row signatures." />
-                                        <EnvRow name="CHANGELOG_ENCRYPTION_KEY" purpose="AES-256-GCM key for encrypted changelog (64-hex)." />
+                                        <EnvRow name="JWT_SECRET" purpose={t.quickStart.envRows.jwt} />
+                                        <EnvRow name="CSRF_SECRET" purpose={t.quickStart.envRows.csrf} />
+                                        <EnvRow name="COOKIE_SECRET" purpose={t.quickStart.envRows.cookie} />
+                                        <EnvRow name="ARGON2_PEPPER" purpose={t.quickStart.envRows.pepper} />
+                                        <EnvRow name="DATA_SIGNING_SECRET" purpose={t.quickStart.envRows.signing} />
+                                        <EnvRow name="CHANGELOG_ENCRYPTION_KEY" purpose={t.quickStart.envRows.changelog} />
                                     </tbody>
                                 </table>
                             </div>
                         </StepCard>
 
-                        <StepCard number={3} title="Enable Demo Mode">
+                        <StepCard number={3} title={t.quickStart.steps.demo}>
                             <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                                Add this line to <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">Backend/.env</code>:
+                                {t.quickStart.addLine} <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">Backend/.env</code>:
                             </p>
                             <CodeBlock title="Backend/.env">{`DEMO_MODE=true`}</CodeBlock>
                         </StepCard>
 
-                        <StepCard number={4} title="Start both servers">
+                        <StepCard number={4} title={t.quickStart.steps.servers}>
                             <Tabs
                                 variant="pill"
                                 size="sm"
                                 tabs={[
                                     {
                                         id: "two-terminals",
-                                        label: "Two terminals",
+                                        label: t.quickStart.terminals,
                                         content: (
                                             <div className="space-y-3 mt-4">
                                                 <CodeBlock title="Terminal 1 — Backend">{`cd Backend && bun run start`}</CodeBlock>
@@ -213,7 +201,7 @@ cp .env.example .env`}</CodeBlock>
                                     },
                                     {
                                         id: "concurrently",
-                                        label: "Concurrently",
+                                        label: t.quickStart.concurrently,
                                         content: (
                                             <div className="mt-4">
                                                 <CodeBlock title="Terminal (from root)">{`# Install concurrently globally first:
@@ -227,32 +215,32 @@ concurrently "cd Backend && bun run start" "cd Frontend && bun run dev"`}</CodeB
                             />
                         </StepCard>
 
-                        <StepCard number={5} title="Open the app">
+                        <StepCard number={5} title={t.quickStart.steps.open}>
                             <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                                Open <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">http://192.168.0.193:5173</code> — your machine's LAN IP. CATHERINE binds to <code className="font-mono text-xs">0.0.0.0</code>, so use the IP, not localhost (see the <strong>CORS Setup</strong> guide). Log in with the demo credentials below to see the full observability dashboard, admin management, and changelog — all running without a database.
+                                {t.quickStart.openMachine} <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">http://192.168.0.193:5173</code>{rich(t.quickStart.openMachineRest, { codeClassName: "font-mono text-xs" })}
                             </p>
                         </StepCard>
                     </section>
 
                     {/* ── Backend Setup (Full) ─────────────────────────────────── */}
                     <section id="backend-setup" className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>Backend Setup</h2>
-                        <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>For production or when you need a real database, follow these steps instead of Demo Mode.</p>
+                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.backend.title}</h2>
+                        <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{t.backend.intro}</p>
 
-                        <StepCard number={1} title="Install dependencies">
+                        <StepCard number={1} title={t.backend.steps.install}>
                             <CodeBlock title="Terminal">{`cd Backend
 bun install`}</CodeBlock>
                         </StepCard>
 
-                        <StepCard number={2} title="Create your .env">
+                        <StepCard number={2} title={t.backend.steps.env}>
                             <CodeBlock title="Terminal">{`cp .env.example .env
 # Windows PowerShell:
 # Copy-Item .env.example .env`}</CodeBlock>
                         </StepCard>
 
-                        <StepCard number={3} title="Configure the database connection">
+                        <StepCard number={3} title={t.backend.steps.database}>
                             <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                                Set these in <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">Backend/.env</code>:
+                                {t.backend.setThese} <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">Backend/.env</code>:
                             </p>
                             <CodeBlock title="Backend/.env">{`DB_TYPE=oracle
 DB_HOST=localhost
@@ -271,9 +259,9 @@ HOST=0.0.0.0`}</CodeBlock>
 
                     {/* ── Generate Secrets ──────────────────────────────────────── */}
                     <section id="secrets" className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>Generate Secrets</h2>
+                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.secrets.title}</h2>
                         <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                            Several secrets must be <strong>≥ 32 characters</strong> and unique. Generate each with:
+                            {rich(t.secrets.intro)}
                         </p>
                         <CodeBlock title="Terminal">{`node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"`}</CodeBlock>
 
@@ -281,42 +269,41 @@ HOST=0.0.0.0`}</CodeBlock>
                             <table className="w-full text-left">
                                 <thead>
                                     <tr className="border-b border-grey-300/30 dark:border-grey-700/30">
-                                        <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Variable</th>
-                                        <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Purpose</th>
+                                        <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.secrets.variable}</th>
+                                        <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.secrets.purpose}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
-                                    <EnvRow name="JWT_SECRET" purpose="Signs/verifies access + refresh JWTs." />
-                                    <EnvRow name="CSRF_SECRET" purpose="Double-submit CSRF token secret." />
-                                    <EnvRow name="COOKIE_SECRET" purpose="Signs HTTP-only cookies (≥32 chars)." />
-                                    <EnvRow name="ARGON2_PEPPER" purpose="Server-side pepper mixed into every password hash (≥32 chars). Rotating this invalidates all hashes." />
-                                    <EnvRow name="DATA_SIGNING_SECRET" purpose="HMAC key for tamper-evident SYSSIGNATURE on admin rows. Rotating invalidates all signatures." />
-                                    <EnvRow name="CHANGELOG_ENCRYPTION_KEY" purpose="AES-256-GCM key for the encrypted changelog file (64-hex chars)." />
+                                    <EnvRow name="JWT_SECRET" purpose={t.secrets.rows.jwt} />
+                                    <EnvRow name="CSRF_SECRET" purpose={t.secrets.rows.csrf} />
+                                    <EnvRow name="COOKIE_SECRET" purpose={t.secrets.rows.cookie} />
+                                    <EnvRow name="ARGON2_PEPPER" purpose={t.secrets.rows.pepper} />
+                                    <EnvRow name="DATA_SIGNING_SECRET" purpose={t.secrets.rows.signing} />
+                                    <EnvRow name="CHANGELOG_ENCRYPTION_KEY" purpose={t.secrets.rows.changelog} />
                                 </tbody>
                             </table>
                         </div>
 
                         <div className={`mt-6 p-4 rounded-xl border border-warn-400/30 bg-warn-400/5`}>
-                            <p className={`text-sm font-semibold text-(--warn-foreground)`}>⚠ Important</p>
+                            <p className={`text-sm font-semibold text-(--warn-foreground)`}>{t.secrets.important}</p>
                             <p className={`text-sm mt-1 ${BASE_COLOR_TEXT} opacity-75`}>
-                                Rotating <code className="font-mono text-xs">ARGON2_PEPPER</code> invalidates all password hashes. Rotating <code className="font-mono text-xs">DATA_SIGNING_SECRET</code> invalidates all admin row signatures. Treat them like encryption keys.
+                                {rich(t.secrets.warning, { codeClassName: "font-mono text-xs" })}
                             </p>
                         </div>
                     </section>
 
                     {/* ── Database Setup ────────────────────────────────────────── */}
                     <section id="database" className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>Database Setup</h2>
-                        <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>The template ships with a self-contained SQL schema — three tables, no external dependencies. Skip this section if you're using Demo Mode.</p>
+                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.database.title}</h2>
+                        <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{t.database.intro}</p>
 
-                        <h3 className={`text-lg font-bold mb-3 ${TITLE_COLOR_TEXT}`}>Schema at a glance</h3>
+                        <h3 className={`text-lg font-bold mb-3 ${TITLE_COLOR_TEXT}`}>{t.database.glance}</h3>
                         <div className="grid gap-3 sm:grid-cols-3 mb-8">
                             {(
-                                [
-                                { table: "T_USERS_DEV", desc: "Regular end-user accounts with Argon2id password hashes.", color: "blue" },
-                                { table: "T_ADMINS_DEV", desc: "Privileged accounts with RBAC (SUPER_ADMIN / ADMIN / USER) + tamper-evident SYSSIGNATURE.", color: "purple" },
-                                { table: "T_AUDIT_LOGS_DEV", desc: "Per-request audit trail powering the Logging & Observability dashboard.", color: "orange" },
-                            ] satisfies { table: string; desc: string; color: BadgeProps["variant"] }[]
+                                Object.values(t.database.tables).map((table, index) => ({
+                                    ...table,
+                                    color: (["blue", "purple", "orange"] as const)[index],
+                                })) satisfies { table: string; desc: string; color: BadgeProps["variant"] }[]
                             ).map((t) => (
                                 <div key={t.table} className={`p-4 rounded-xl ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
                                     <Badge variant={t.color} size="xs">
@@ -327,7 +314,7 @@ HOST=0.0.0.0`}</CodeBlock>
                             ))}
                         </div>
 
-                        <StepCard number={1} title="Run the schema script">
+                        <StepCard number={1} title={t.database.steps.schema}>
                             <CodeBlock title="SQL*Plus / SQLcl">{`-- Connect as your app schema owner:
 sqlplus APP_USER/APP_PW@//localhost:1521/XEPDB1
 
@@ -335,14 +322,14 @@ sqlplus APP_USER/APP_PW@//localhost:1521/XEPDB1
 @Backend/sql/01_schema.sql`}</CodeBlock>
                         </StepCard>
 
-                        <StepCard number={2} title="Seed sample audit data (optional)">
-                            <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>Fills T_AUDIT_LOGS_DEV with ~200 synthetic rows so the observability dashboard renders charts immediately.</p>
+                        <StepCard number={2} title={t.database.steps.audit}>
+                            <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>{t.database.seedAudit}</p>
                             <CodeBlock title="SQL*Plus / SQLcl">{`@Backend/sql/02_seed_demo.sql`}</CodeBlock>
                         </StepCard>
 
-                        <StepCard number={3} title="Seed demo accounts (Argon2id)">
+                        <StepCard number={3} title={t.database.steps.accounts}>
                             <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                                Creates the <code className="font-mono text-xs">admin</code> and <code className="font-mono text-xs">user</code> accounts with Argon2id-hashed passwords and HMAC-signed admin rows. Must run through the app (not raw SQL).
+                                {rich(t.database.seedAccounts, { codeClassName: "font-mono text-xs" })}
                             </p>
                             <CodeBlock title="Terminal">{`cd Backend
 bun run db:seed:template`}</CodeBlock>
@@ -351,36 +338,36 @@ bun run db:seed:template`}</CodeBlock>
 
                     {/* ── Frontend Setup ────────────────────────────────────────── */}
                     <section id="frontend-setup" className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>Frontend Setup</h2>
+                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.frontend.title}</h2>
 
-                        <StepCard number={1} title="Install & configure">
+                        <StepCard number={1} title={t.frontend.steps.install}>
                             <CodeBlock title="Terminal">{`cd Frontend
 bun install
 cp .env.example .env`}</CodeBlock>
                         </StepCard>
 
-                        <StepCard number={2} title="Set environment variables">
+                        <StepCard number={2} title={t.frontend.steps.variables}>
                             <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                                Key variables in <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">Frontend/.env</code>:
+                                {t.frontend.keyVariables} <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">Frontend/.env</code>:
                             </p>
                             <div className="overflow-x-auto">
                                 <table className="w-full text-left">
                                     <thead>
                                         <tr className="border-b border-grey-300/30 dark:border-grey-700/30">
-                                            <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Variable</th>
-                                            <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Set to</th>
+                                            <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.frontend.variable}</th>
+                                            <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.frontend.setTo}</th>
                                         </tr>
                                     </thead>
                                     <tbody>
-                                        <EnvRow name="VITE_API_BASE_URL" purpose="Backend API base with trailing slash — use your LAN IP, e.g. http://192.168.0.193:2108/api/v1/" />
-                                        <EnvRow name="VITE_APP_NAME" purpose="Display name (default: CATHERINE)." />
-                                        <EnvRow name="VITE_SESSION_TIMEOUT_MS" purpose="Match the backend JWT_EXPIRES_IN (e.g. 1800000 = 30 min)." />
+                                        <EnvRow name="VITE_API_BASE_URL" purpose={t.frontend.envRows.api} />
+                                        <EnvRow name="VITE_APP_NAME" purpose={t.frontend.envRows.name} />
+                                        <EnvRow name="VITE_SESSION_TIMEOUT_MS" purpose={t.frontend.envRows.timeout} />
                                     </tbody>
                                 </table>
                             </div>
                             <div className={`mt-4 p-4 rounded-xl border border-blue-400/30 bg-blue-400/5`}>
                                 <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                                    💡 The example file ships <code className="font-mono text-xs">http://localhost:2108/api/v1/</code> (the backend's default port, plain http) — to reach it from other devices, change it to your machine's LAN IP, e.g. <code className="font-mono text-xs">http://192.168.0.193:2108/api/v1/</code>. Also add your frontend origin (e.g. <code className="font-mono text-xs">http://192.168.0.193:5173</code>) to <code className="font-mono text-xs">CORS_ORIGINS</code> in the backend — see the <strong>CORS Setup</strong> guide.
+                                    {rich(t.frontend.tip, { codeClassName: "font-mono text-xs" })}
                                 </p>
                             </div>
                         </StepCard>
@@ -388,8 +375,8 @@ cp .env.example .env`}</CodeBlock>
 
                     {/* ── Running the App ───────────────────────────────────────── */}
                     <section id="running" className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>Running the App</h2>
-                        <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>Open two terminals:</p>
+                        <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.running.title}</h2>
+                        <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{t.running.intro}</p>
 
                         <CodeBlock title="Terminal 1 — Backend">{`cd Backend && bun run start
 # HOST=0.0.0.0 → reachable at http://192.168.0.193:2108`}</CodeBlock>
@@ -398,25 +385,25 @@ cp .env.example .env`}</CodeBlock>
 # Vite prints the Network URL → http://192.168.0.193:5173`}</CodeBlock>
 
                         <p className={`mt-6 text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                            Both servers bind to <code className="font-mono text-xs">0.0.0.0</code>, so use your machine's <strong>LAN IP</strong> (shown in Vite's <em>Network</em> line), not localhost. Health check: open <code className="text-(--accent-foreground) bg-orange-400/10 px-1.5 py-0.5 rounded text-xs font-mono">http://192.168.0.193:2108/api/v1/health</code> — it should return <code className="font-mono text-xs">{`{ "status": "success" }`}</code>. See the <strong>CORS Setup</strong> guide for details.
+                            {rich(t.running.bodyBefore, { codeClassName: "font-mono text-xs" })}<em>{t.running.network}</em>{rich(t.running.bodyAfter, { codeClassName: "font-mono text-xs" })}
                         </p>
                     </section>
 
                     {/* ── Demo Accounts ─────────────────────────────────────────── */}
                     <section id="demo-accounts" className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>Demo Accounts</h2>
+                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>{t.demoAccounts.title}</h2>
                         <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                            Available in Demo Mode (or after running <code className="font-mono text-xs">bun run db:seed:template</code>):
+                            {t.demoAccounts.intro} <code className="font-mono text-xs">bun run db:seed:template</code>{t.demoAccounts.introEnd}
                         </p>
 
                         <div className="overflow-x-auto rounded-xl border border-grey-200/30 dark:border-grey-700/30">
                             <table className="w-full text-left">
                                 <thead className="bg-grey-50 dark:bg-white/5">
                                     <tr>
-                                        <th className={`px-4 py-3 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Username</th>
-                                        <th className={`px-4 py-3 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Password</th>
-                                        <th className={`px-4 py-3 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Role</th>
-                                        <th className={`px-4 py-3 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Access</th>
+                                        <th className={`px-4 py-3 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.demoAccounts.headers.username}</th>
+                                        <th className={`px-4 py-3 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.demoAccounts.headers.password}</th>
+                                        <th className={`px-4 py-3 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.demoAccounts.headers.role}</th>
+                                        <th className={`px-4 py-3 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.demoAccounts.headers.access}</th>
                                     </tr>
                                 </thead>
                                 <tbody>
@@ -432,7 +419,7 @@ cp .env.example .env`}</CodeBlock>
                                                 SUPER_ADMIN
                                             </Badge>
                                         </td>
-                                        <td className={`px-4 py-3 text-sm ${BASE_COLOR_TEXT} opacity-75`}>Everything: observability, admin mgmt, changelog</td>
+                                        <td className={`px-4 py-3 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{t.demoAccounts.rows.admin}</td>
                                     </tr>
                                     <tr className="border-b border-grey-200/20 dark:border-grey-700/20">
                                         <td className="px-4 py-3">
@@ -446,7 +433,7 @@ cp .env.example .env`}</CodeBlock>
                                                 ADMIN
                                             </Badge>
                                         </td>
-                                        <td className={`px-4 py-3 text-sm ${BASE_COLOR_TEXT} opacity-75`}>Admin management, observability</td>
+                                        <td className={`px-4 py-3 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{t.demoAccounts.rows.manager}</td>
                                     </tr>
                                     <tr>
                                         <td className="px-4 py-3">
@@ -460,7 +447,7 @@ cp .env.example .env`}</CodeBlock>
                                                 USER
                                             </Badge>
                                         </td>
-                                        <td className={`px-4 py-3 text-sm ${BASE_COLOR_TEXT} opacity-75`}>Standard user views</td>
+                                        <td className={`px-4 py-3 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{t.demoAccounts.rows.user}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -469,34 +456,30 @@ cp .env.example .env`}</CodeBlock>
 
                     {/* ── Features to Explore ──────────────────────────────────── */}
                     <section id="features" className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>Features to Explore</h2>
+                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>{t.features.title}</h2>
                         <div className="grid gap-4 sm:grid-cols-2">
                             {[
                                 {
                                     icon: faChartBar,
-                                    title: "Logging & Observability",
-                                    desc: "Golden-signal charts, audit log browser, per-request detail, real-time SSE updates, metrics dashboard, and health probes.",
+                                    ...t.features.items.observability,
                                     color: "text-purple-400",
                                     bg: "bg-purple-400/10 dark:bg-purple-400/15",
                                 },
                                 {
                                     icon: faUserShield,
-                                    title: "Admin Management",
-                                    desc: "RBAC user/admin CRUD with tamper-evident SYSSIGNATURE, progressive login lockout, and default-password enforcement.",
+                                    ...t.features.items.admin,
                                     color: "text-(--danger-foreground)",
                                     bg: "bg-danger-400/10 dark:bg-danger-400/15",
                                 },
                                 {
                                     icon: faArrowRight,
-                                    title: "Version History",
-                                    desc: "Encrypted changelog with release-train controls (draft → promote → cut), semver tagging, and a timeline UI.",
+                                    ...t.features.items.history,
                                     color: "text-blue-400",
                                     bg: "bg-blue-400/10 dark:bg-blue-400/15",
                                 },
                                 {
                                     icon: faShieldHalved,
-                                    title: "Security Stack",
-                                    desc: "14-layer middleware: Helmet, CORS, CSRF double-submit, rate limiting, IP filtering, security filter, Argon2id, and HMAC row signing.",
+                                    ...t.features.items.security,
                                     color: "text-(--accent-icon)",
                                     bg: "bg-orange-400/10 dark:bg-orange-400/15",
                                 },
@@ -514,29 +497,29 @@ cp .env.example .env`}</CodeBlock>
 
                     {/* ── Useful Commands ───────────────────────────────────────── */}
                     <section className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>Useful Commands</h2>
+                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>{t.commands.title}</h2>
                         <Tabs
                             variant="pill"
                             size="sm"
                             tabs={[
                                 {
                                     id: "backend-cmds",
-                                    label: "Backend",
+                                    label: t.commands.backend.title,
                                     content: (
                                         <div className="mt-4 overflow-x-auto">
                                             <table className="w-full text-left">
                                                 <thead>
                                                     <tr className="border-b border-grey-300/30 dark:border-grey-700/30">
-                                                        <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Command</th>
-                                                        <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>What it does</th>
+                                                        <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.commands.command}</th>
+                                                        <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.commands.whatItDoes}</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    <EnvRow name="bun run start" purpose="Start the API (bun server.ts)." />
-                                                    <EnvRow name="bun run test" purpose="Run the full test suite." />
-                                                    <EnvRow name="bun run test:unit" purpose="Unit tests only." />
-                                                    <EnvRow name="bun run db:seed:template" purpose="Seed demo admin + user accounts (Argon2id)." />
-                                                    <EnvRow name="bun run build" purpose="Compile a standalone .exe with bun build --compile." />
+                                                    <EnvRow name="bun run start" purpose={t.commands.backend.start} />
+                                                    <EnvRow name="bun run test" purpose={t.commands.backend.test} />
+                                                    <EnvRow name="bun run test:unit" purpose={t.commands.backend.unit} />
+                                                    <EnvRow name="bun run db:seed:template" purpose={t.commands.backend.seed} />
+                                                    <EnvRow name="bun run build" purpose={t.commands.backend.build} />
                                                 </tbody>
                                             </table>
                                         </div>
@@ -544,21 +527,21 @@ cp .env.example .env`}</CodeBlock>
                                 },
                                 {
                                     id: "frontend-cmds",
-                                    label: "Frontend",
+                                    label: t.commands.frontend.title,
                                     content: (
                                         <div className="mt-4 overflow-x-auto">
                                             <table className="w-full text-left">
                                                 <thead>
                                                     <tr className="border-b border-grey-300/30 dark:border-grey-700/30">
-                                                        <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>Command</th>
-                                                        <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>What it does</th>
+                                                        <th className={`py-2 pr-4 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.commands.command}</th>
+                                                        <th className={`py-2 text-xs font-bold uppercase tracking-wider ${TITLE_COLOR_TEXT}`}>{t.commands.whatItDoes}</th>
                                                     </tr>
                                                 </thead>
                                                 <tbody>
-                                                    <EnvRow name="bun run dev" purpose="Vite dev server." />
-                                                    <EnvRow name="bun run build" purpose="Production build." />
-                                                    <EnvRow name="bun run lint" purpose="ESLint." />
-                                                    <EnvRow name="bun run preview" purpose="Preview the production build." />
+                                                    <EnvRow name="bun run dev" purpose={t.commands.frontend.dev} />
+                                                    <EnvRow name="bun run build" purpose={t.commands.frontend.build} />
+                                                    <EnvRow name="bun run lint" purpose={t.commands.frontend.lint} />
+                                                    <EnvRow name="bun run preview" purpose={t.commands.frontend.preview} />
                                                 </tbody>
                                             </table>
                                         </div>
@@ -570,35 +553,30 @@ cp .env.example .env`}</CodeBlock>
 
                     {/* ── Troubleshooting ───────────────────────────────────────── */}
                     <section id="troubleshooting" className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>Troubleshooting</h2>
+                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>{t.troubleshooting.title}</h2>
                         <div className="space-y-3">
-                            <TroubleRow symptom="DPI-1047 / Oracle Client library not found" fix="Install Oracle Instant Client and set ORACLE_INSTANT_CLIENT to its folder in Backend/.env." />
-                            <TroubleRow symptom="[CryptoVault] ARGON2_PEPPER must be ≥ 32 chars" fix={`Generate one with: node -e "console.log(require('crypto').randomBytes(32).toString('hex'))" and set it in Backend/.env.`} />
-                            <TroubleRow symptom="Login works but the app can't call the API (CORS)" fix="Add your frontend origin (e.g. http://192.168.0.193:5173) to CORS_ORIGINS in Backend/.env. See the CORS Setup guide." />
-                            <TroubleRow symptom="Frontend hits the wrong port" fix="Set VITE_API_BASE_URL in Frontend/.env to your backend port (with trailing slash)." />
-                            <TroubleRow symptom="Health check OK but DB calls fail" fix="Check the Oracle service name + credentials in Backend/.env. The pool retries lazily on first request." />
-                            <TroubleRow symptom="Observability dashboard is empty" fix="Run Backend/sql/02_seed_demo.sql, or use Demo Mode (DEMO_MODE=true) which pre-populates 200 audit rows." />
+                            {Object.values(t.troubleshooting.items).map((item) => <TroubleRow key={item.symptom} symptom={item.symptom} fix={item.fix} />)}
                         </div>
                     </section>
 
                     {/* ── Where to go next ──────────────────────────────────────── */}
                     <section className="mb-14 scroll-mt-24">
-                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>Where to Go Next</h2>
+                        <h2 className={`text-2xl font-extrabold mb-6 ${TITLE_COLOR_TEXT}`}>{t.next.title}</h2>
                         <WhereToGoNext
                             items={[
-                                { label: "Database Connection", to: "/about/database-connection", desc: "Configure .env, the connection registry, and the built-in ORM." },
-                                { label: "CORS Setup", to: "/about/cors-setup", desc: "LAN IP access and the CORS_ORIGINS allow-list." },
-                                { code: "Backend/sql/README.md", desc: "The sample database in detail." },
-                                { code: "Backend/CLAUDE.md", desc: "Backend architecture, conventions, and the testing guide." },
-                                { code: "Frontend/CLAUDE.md", desc: "UI component library, design tokens, and feature workflow." },
-                                { code: "Backend/src/utils/oracle-mongo-wrapper/README.md", desc: "The MongoDB-style Oracle API." },
+                                t.next.items.database,
+                                t.next.items.cors,
+                                t.next.items.sql,
+                                t.next.items.backend,
+                                t.next.items.frontend,
+                                t.next.items.orm,
                             ]}
                         />
                     </section>
 
                     {/* ── Footer ────────────────────────────────────────────────── */}
                     <footer className={`pt-8 border-t border-grey-200/30 dark:border-grey-700/30 text-center`}>
-                        <p className={`text-sm ${BASE_COLOR_TEXT} opacity-50`}>CATHERINE Template · Built with Express 5 + React 19 + Tailwind v4</p>
+                        <p className={`text-sm ${BASE_COLOR_TEXT} opacity-50`}>{t.footer}</p>
                     </footer>
         </DocShell>
     );

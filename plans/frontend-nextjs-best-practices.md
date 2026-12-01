@@ -230,7 +230,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave B — Server Components for public pages (after A1)
 
-- ☑ **B1 · Public feature views → Server Components** — core units complete locally; deferred T-* text extraction remains tracked separately. Owner `senior-nextjs-engineer-planner` (per-feature plan) → executor(s). The client island strategy is decided per feature by the planner.
+- ☑ **B1 · Public feature views → Server Components** — core units, T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS are complete locally. T-HELP-ARTICLES has owner approval and a measured pre-change baseline; implementation remains pending. Details are in the B1 plan. Owner `senior-nextjs-engineer-planner` (per-feature plan) → executor(s). The client island strategy is decided per feature by the planner.
   - **Detailed plan:** [b1-server-components-plan.md](b1-server-components-plan.md) — units B1-0 → {DOCS, HOME, HELP, CHLOG, AUTH, ERR-ART} → ERR-TEXT, B2, B1-Z; deferred T-* text units. E-1..E-4 accepted. B1-0 starts after V1 commits.
   - Static content (home sections, `about/*` docs, help articles, error-page copy) becomes Server Components; interactive parts become small `"use client"` islands (`hook` + interactive sub-components).
   - Respect the three-layer rule (Frontend/CLAUDE.md §3): views that need a hook stay client, and the static shell moves up into a server component.

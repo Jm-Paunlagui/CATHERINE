@@ -18,7 +18,7 @@ import { ANIMATE_FADE_IN, ANIMATE_FADE_IN_UP, ANIM_DELAY_100, BASE_COLOR_BG, BAS
 import type { UseChangelogResult } from "@/features/support/changelog/changelog.hook";
 import type { ChangelogEntry as ChangelogEntryData, WhatChangedItem } from "@/features/support/changelog/changelog.api";
 import { StageBadge, VersionBadge } from "@/features/support/changelog/components/shared/ChangelogBadges";
-import type { ChangelogText } from "@/features/support/changelog/i18n/en-US";
+import type { ChangelogText, ChangelogTypeLabels } from "@/features/support/changelog/i18n/en-US";
 import { formatText } from "@/i18n/format";
 import { formatDisplayDate, formatMediumDate, typeMeta } from "@/features/support/changelog/components/shared/changelogMeta";
 
@@ -103,8 +103,8 @@ function WhatChangedSection({ items, text }: { items?: WhatChangedItem[]; text: 
  * Left column: coloured dot + optional vertical connector to the next entry.
  * Right column: version badge, type badge, title, message, disclosure toggle.
  */
-function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete, text }: { entry: ChangelogEntryData; showLine: boolean; isSuperAdmin: boolean; onEdit: (entry: ChangelogEntryData) => void; onDelete: (entry: ChangelogEntryData) => void; text: ChangelogText["panel"] }) {
-    const meta = typeMeta(entry.type);
+function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete, text, typeLabels }: { entry: ChangelogEntryData; showLine: boolean; isSuperAdmin: boolean; onEdit: (entry: ChangelogEntryData) => void; onDelete: (entry: ChangelogEntryData) => void; text: ChangelogText["panel"]; typeLabels: ChangelogTypeLabels }) {
+    const meta = typeMeta(entry.type, typeLabels);
     return (
         <div className="relative flex gap-4">
             {/* Timeline rail: dot + optional connector line */}
@@ -174,7 +174,7 @@ function JourneySteps({ olderDate, newerDate, onSelect, text }: { olderDate: str
 // ── Panel ─────────────────────────────────────────────────────────────────────
 
 /** The selected-date content panel. */
-export function DateJourneyPanel({ hook, text }: { hook: UseChangelogResult; text: ChangelogText["panel"] }) {
+export function DateJourneyPanel({ hook, text, typeLabels }: { hook: UseChangelogResult; text: ChangelogText["panel"]; typeLabels: ChangelogTypeLabels }) {
     const { loading, activeGroup, selectedDate, olderDate, newerDate, selectDate, isSuperAdmin } = hook;
 
     if (loading) {
@@ -224,7 +224,7 @@ export function DateJourneyPanel({ hook, text }: { hook: UseChangelogResult; tex
 
             <div className="pl-1">
                 {activeGroup.entries.map((entry, i) => (
-                    <ChangelogEntry key={entry.id} entry={entry} showLine={i < activeGroup.entries.length - 1} isSuperAdmin={isSuperAdmin} onEdit={hook.openEdit} onDelete={hook.openDelete} text={text} />
+                    <ChangelogEntry key={entry.id} entry={entry} showLine={i < activeGroup.entries.length - 1} isSuperAdmin={isSuperAdmin} onEdit={hook.openEdit} onDelete={hook.openDelete} text={text} typeLabels={typeLabels} />
                 ))}
             </div>
 

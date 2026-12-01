@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from "vitest";
 import { NotFoundScreen } from "@/app/providers/NotFoundScreen";
 import { getAllDictionaries } from "@/i18n/dictionaries";
 import enUS from "@/i18n/dictionaries/en-US";
+import { getErrorServiceText } from "@/views/errors/i18n";
 import { ErrorRoutePage } from "@/views/errors/ErrorRoute.page";
 import { errorArt } from "@/views/errors/art";
 import {
@@ -39,7 +40,8 @@ beforeEach(() => {
 describe("error copy localization", () => {
     it.each(ERROR_PAGES)("keeps $code client defaults aligned with en-US", ({ code, View }) => {
         const copy = enUS.errors[code];
-        renderWithProviders(<View />, { route: "/page-not-found", withVersion: false });
+        const serviceText = code === 429 || code === 523 ? getErrorServiceText("en-US") : undefined;
+        renderWithProviders(<View serviceText={serviceText} />, { route: "/page-not-found", withVersion: false });
 
         expect(screen.getByText(copy.title)).toBeInTheDocument();
         expect(screen.getByText(copy.subtitle)).toBeInTheDocument();
@@ -54,11 +56,24 @@ describe("error copy localization", () => {
             locale: "de",
             withVersion: false,
         });
-
         expect(screen.getByText(copy.title)).toBeInTheDocument();
         expect(screen.getByText(copy.subtitle)).toBeInTheDocument();
         expect(screen.getByRole("link", { name: copy.cta })).toBeInTheDocument();
         expect(screen.getByText(getAllDictionaries().de.errors.caption)).toBeInTheDocument();
+    });
+
+    it.each([429, 523] as const)("passes German extended copy to the %s server route", (code) => {
+        const View = ERROR_PAGES.find((page) => page.code === code)?.View;
+        if (!View) throw new Error(`Missing error view ${code}`);
+        const serviceCopy = getErrorServiceText("de");
+        renderWithProviders(<ErrorRoutePage code={code} lang="de" View={View} />, {
+            route: `/de/${code === 429 ? "too-many-requests" : "service-is-currently-unavailable"}`,
+            locale: "de",
+            withVersion: false,
+        });
+
+        const extended = code === 429 ? serviceCopy.tooManyRequests.waiting.title : serviceCopy.serviceUnavailable.kicker;
+        expect(screen.getByText(extended)).toBeInTheDocument();
     });
 
     it("renders server-provided art on the global 404 screen", () => {

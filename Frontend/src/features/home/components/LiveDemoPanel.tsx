@@ -18,6 +18,7 @@ import Button from "@/components/ui/Button";
 import { Card } from "@/components/ui/Card";
 import type { DemoScenario, ProbeResult } from "@/features/home/securityDemo.api";
 import type { UseSecurityDemoResult } from "@/features/home/securityDemo.hook";
+import type { HomeText } from "@/features/home/i18n/en-US";
 
 /** Category badge colour map */
 const CAT_COLORS: Readonly<Record<string, BadgeProps["variant"]>> = {
@@ -56,7 +57,7 @@ function ScenarioPill({ scenario, isActive, onClick }: { scenario: DemoScenario;
 
 // ── Grouped scenario selector ─────────────────────────────────────────────────
 
-function ScenarioSelector({ scenarios, activeId, setActiveId }: Pick<UseSecurityDemoResult, "scenarios" | "activeId" | "setActiveId">) {
+function ScenarioSelector({ scenarios, activeId, setActiveId, text }: Pick<UseSecurityDemoResult, "scenarios" | "activeId" | "setActiveId"> & { text: HomeText["liveDemo"] }) {
     // Group scenarios by category — O(n), stable order
     const groups = useMemo(() => {
         const map = new Map<string, DemoScenario[]>();
@@ -77,7 +78,7 @@ function ScenarioSelector({ scenarios, activeId, setActiveId }: Pick<UseSecurity
                             {category}
                         </Badge>
                         <span className="text-[10px] text-grey-400">
-                            {items.length} test{items.length > 1 ? "s" : ""}
+                            {items.length} {items.length > 1 ? text.tests : text.test}
                         </span>
                     </div>
 
@@ -94,7 +95,7 @@ function ScenarioSelector({ scenarios, activeId, setActiveId }: Pick<UseSecurity
 
 // ── Request preview ───────────────────────────────────────────────────────────
 
-function RequestPreview({ scenario }: { scenario: DemoScenario }) {
+function RequestPreview({ scenario, text }: { scenario: DemoScenario; text: HomeText["liveDemo"] }) {
     const METHOD_COLORS: Record<string, string> = {
         GET: "text-success-400",
         POST: "text-blue-400",
@@ -113,7 +114,7 @@ function RequestPreview({ scenario }: { scenario: DemoScenario }) {
     return (
         <div className="rounded-xl overflow-hidden border border-grey-700/50 bg-[#0d1117] shadow-lg">
             <div className="flex items-center justify-between px-4 py-2 bg-[#161b22] border-b border-grey-700/40">
-                <span className="text-xs text-grey-400 font-mono">Request Preview</span>
+                <span className="text-xs text-grey-400 font-mono">{text.requestPreview}</span>
                 {scenario.cwe && <span className="text-[10px] font-mono text-purple-400 bg-purple-400/10 px-2 py-0.5 rounded-md border border-purple-400/20">{scenario.cwe}</span>}
             </div>
 
@@ -134,7 +135,7 @@ function RequestPreview({ scenario }: { scenario: DemoScenario }) {
 
                 {bodyPreview && (
                     <div className="text-xs mt-2 pt-2 border-t border-grey-700/30">
-                        <span className="text-grey-500">Body: </span>
+                        <span className="text-grey-500">{text.body} </span>
                         <span className="text-warn-400 break-all">{bodyPreview}</span>
                     </div>
                 )}
@@ -145,7 +146,7 @@ function RequestPreview({ scenario }: { scenario: DemoScenario }) {
 
 // ── Response display ──────────────────────────────────────────────────────────
 
-function ResponseDisplay({ result, scenario }: { result: ProbeResult; scenario: DemoScenario }) {
+function ResponseDisplay({ result, scenario, text }: { result: ProbeResult; scenario: DemoScenario; text: HomeText["liveDemo"] }) {
     const isBlocked = result.blocked;
     const isExpected = (scenario.expect === "block" && isBlocked) || (scenario.expect === "pass" && !isBlocked);
 
@@ -156,8 +157,8 @@ function ResponseDisplay({ result, scenario }: { result: ProbeResult; scenario: 
                 <FontAwesomeIcon icon={isBlocked ? faShieldHalved : faCircleCheck} className={`w-5 h-5 ${isBlocked ? "text-(--danger-icon)" : "text-(--success-icon)"}`} />
 
                 <div className="flex-1">
-                    <p className={`text-sm font-aumovio-bold ${isBlocked ? "text-(--danger-foreground)" : "text-(--success-foreground)"}`}>{isBlocked ? "🛡️ Request Blocked by Middleware" : "✅ Request Passed Through"}</p>
-                    <p className="text-xs text-grey-500 dark:text-grey-400 mt-0.5">{isExpected ? "This is the expected behavior." : "⚠️ Unexpected result — check backend configuration."}</p>
+                    <p className={`text-sm font-aumovio-bold ${isBlocked ? "text-(--danger-foreground)" : "text-(--success-foreground)"}`}>{isBlocked ? text.responseBlocked : text.responsePassed}</p>
+                    <p className="text-xs text-grey-500 dark:text-grey-400 mt-0.5">{isExpected ? text.expected : text.unexpected}</p>
                 </div>
 
                 <div className="text-right shrink-0">
@@ -171,7 +172,7 @@ function ResponseDisplay({ result, scenario }: { result: ProbeResult; scenario: 
             {/* Response headers */}
             <div className="rounded-xl overflow-hidden border border-grey-700/50 bg-[#0d1117] shadow-lg">
                 <div className="px-4 py-2 bg-[#161b22] border-b border-grey-700/40">
-                    <span className="text-xs text-grey-400 font-mono">Response Headers</span>
+                    <span className="text-xs text-grey-400 font-mono">{text.responseHeaders}</span>
                 </div>
 
                 <div className="p-4 font-mono text-xs leading-loose text-grey-300 overflow-x-auto">
@@ -190,9 +191,9 @@ function ResponseDisplay({ result, scenario }: { result: ProbeResult; scenario: 
             {/* Response body */}
             <div className="rounded-xl overflow-hidden border border-grey-700/50 bg-[#0d1117] shadow-lg">
                 <div className="flex items-center justify-between px-4 py-2 bg-[#161b22] border-b border-grey-700/40">
-                    <span className="text-xs text-grey-400 font-mono">Response Body</span>
+                    <span className="text-xs text-grey-400 font-mono">{text.responseBody}</span>
                     <Badge variant={isBlocked ? "red" : "green"} size="xs">
-                        {isBlocked ? "BLOCKED" : "PASSED"}
+                        {isBlocked ? text.blocked : text.passed}
                     </Badge>
                 </div>
 
@@ -209,9 +210,9 @@ function ResponseDisplay({ result, scenario }: { result: ProbeResult; scenario: 
 /**
  * @param props - The full {@link UseSecurityDemoResult} (spread from the hook by the parent).
  */
-export type LiveDemoPanelProps = UseSecurityDemoResult;
+export type LiveDemoPanelProps = UseSecurityDemoResult & { text: HomeText["liveDemo"] };
 
-export default function LiveDemoPanel({ scenarios, activeId, setActiveId, activeScenario, result, loading, runProbe }: LiveDemoPanelProps) {
+export default function LiveDemoPanel({ scenarios, activeId, setActiveId, activeScenario, result, loading, runProbe, text }: LiveDemoPanelProps) {
     const [shakeKey, setShakeKey] = useState(0);
 
     const handleRun = async () => {
@@ -230,17 +231,17 @@ export default function LiveDemoPanel({ scenarios, activeId, setActiveId, active
                 </div>
 
                 <div>
-                    <h3 className={`text-base font-aumovio-bold ${TITLE_COLOR_TEXT}`}>Live Security Demo</h3>
-                    <p className="text-xs text-grey-500 dark:text-grey-400">Fire real requests against the running backend — see actual middleware responses.</p>
+                    <h3 className={`text-base font-aumovio-bold ${TITLE_COLOR_TEXT}`}>{text.title}</h3>
+                    <p className="text-xs text-grey-500 dark:text-grey-400">{text.subtitle}</p>
                 </div>
 
                 <Badge variant="purple" size="xs" dot pill>
-                    Live
+                    {text.live}
                 </Badge>
             </div>
 
             {/* Scenario selector — grouped by category */}
-            <ScenarioSelector scenarios={scenarios} activeId={activeId} setActiveId={setActiveId} />
+            <ScenarioSelector scenarios={scenarios} activeId={activeId} setActiveId={setActiveId} text={text} />
 
             {/* Active scenario description */}
             <div className={`p-4 rounded-xl mb-6 ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
@@ -259,22 +260,22 @@ export default function LiveDemoPanel({ scenarios, activeId, setActiveId, active
             </div>
 
             {/* Request preview */}
-            <RequestPreview scenario={activeScenario} />
+            <RequestPreview scenario={activeScenario} text={text} />
 
             {/* Fire button */}
             <div className="flex items-center gap-4 mt-6">
                 <Button variant={activeScenario.expect === "block" ? "danger" : "primary"} size="md" loading={loading} onClick={handleRun}>
                     {!loading && <FontAwesomeIcon icon={faPlay} className="w-3 h-3" />}
-                    {loading ? "Sending…" : "Fire Request"}
+                    {loading ? text.sending : text.fireRequest}
                 </Button>
 
-                <p className="text-xs text-grey-400">{activeScenario.expect === "block" ? "⚠️ This request will be blocked by the middleware." : "✅ This request should pass through normally."}</p>
+                <p className="text-xs text-grey-400">{activeScenario.expect === "block" ? text.willBeBlocked : text.shouldPass}</p>
             </div>
 
             {/* Response */}
             {result && (
                 <div className="mt-6" key={shakeKey}>
-                    <ResponseDisplay result={result} scenario={activeScenario} />
+                    <ResponseDisplay result={result} scenario={activeScenario} text={text} />
                 </div>
             )}
         </Card>

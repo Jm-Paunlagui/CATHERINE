@@ -76,6 +76,28 @@ const de: ChangelogText = {
         hintRc: "Release Candidate — prüfen und bei Bereitschaft zu Stable schneiden. Ein neuer Fix ist einfach ein neuer Eintrag auf rc.",
         hintDefault: "Befördern, sobald diese Stufe bereit ist. Jede Aktion öffnet einen vorausgefüllten Eintrag, den Sie vor dem Speichern prüfen.",
     },
+    hook: {
+        loadFailed: "Der Versionsverlauf konnte nicht geladen werden.",
+        createSuccess: "Eintrag erstellt.",
+        createFailed: "Der Eintrag konnte nicht erstellt werden.",
+        updateSuccess: "Eintrag aktualisiert.",
+        updateFailed: "Der Eintrag konnte nicht aktualisiert werden.",
+        deleteSuccess: "Eintrag gelöscht.",
+        deleteFailed: "Der Eintrag konnte nicht gelöscht werden.",
+    },
+    typeLabels: {
+        breaking: "Inkompatible Änderung",
+        feat: "Funktion",
+        fix: "Fehlerbehebung",
+        patch: "Patch",
+        perf: "Leistung",
+        refactor: "Refactoring",
+        security: "Sicherheit",
+        test: "Test",
+        docs: "Dokumentation",
+        chore: "Wartung",
+        release: "Release",
+    },
 };
 
 export default de;

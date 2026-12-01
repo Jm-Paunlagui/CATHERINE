@@ -32,6 +32,7 @@ import { afterEach, beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { ERROR_PAGE_ROUTES, TAKEOVER_ROUTE_BY_STATUS } from "@/constants/httpStatus";
+import { getErrorServiceText } from "@/views/errors/i18n";
 import csrfService from "@/lib/security/CsrfService";
 import { resetErrorPagePayloadCache, stashErrorPagePayload } from "@/utils/storage";
 import ClientErrorResponses, { type ErrorPageProps, BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
@@ -51,6 +52,9 @@ const pageSources = () => Object.fromEntries(
         }),
 );
 const PROTECTED_ROUTE_JSX = path.resolve(HERE, "../../../src/components/routing/ProtectedRoute.tsx");
+const localizedPageProps = (code: ErrorRouteCode): Pick<ErrorPageProps, "serviceText"> => (
+    code === "429" || code === "523" ? { serviceText: getErrorServiceText("en-US") } : {}
+);
 
 /** Status code (as the string the `<h1>` renders) that has an ERROR_PAGE_ROUTES entry. */
 type ErrorRouteCode = `${keyof typeof ERROR_PAGE_ROUTES}`;
@@ -111,7 +115,7 @@ describe("ClientErrorResponses — exports", () => {
 
 describe("ClientErrorResponses — rendering", () => {
     it.each(PAGES)("$name renders and shows its own status code ($code)", ({ code, Component }) => {
-        const { container } = renderWithProviders(<Component />, { route: ERROR_PAGE_ROUTES[code] });
+        const { container } = renderWithProviders(<Component {...localizedPageProps(code)} />, { route: ERROR_PAGE_ROUTES[code] });
         // Scoped to the <h1> display, not getByText: the ambient side
         // decorations render loose digits (a falling-code column, a terminal
         // dump), so a document-wide text query matches more than one node.
@@ -119,7 +123,7 @@ describe("ClientErrorResponses — rendering", () => {
     });
 
     it.each(PAGES)("$name offers a way out", ({ code, Component }) => {
-        renderWithProviders(<Component />, { route: ERROR_PAGE_ROUTES[code] });
+        renderWithProviders(<Component {...localizedPageProps(code)} />, { route: ERROR_PAGE_ROUTES[code] });
         // A dead end with no exit is the one thing an error page must never be.
         const links = screen.getAllByRole("link");
         expect(links.length).toBeGreaterThan(0);
@@ -130,21 +134,21 @@ describe("ClientErrorResponses — rendering", () => {
         // All eight, SignatureMismatch included. A screen that hardcodes its
         // copy is a screen the server cannot speak through, and the server is
         // the only party that knows what actually went wrong.
-        renderWithProviders(<Component title="Server said this" subtitle="And explained this" />, { route: ERROR_PAGE_ROUTES[code] });
+        renderWithProviders(<Component {...localizedPageProps(code)} title="Server said this" subtitle="And explained this" />, { route: ERROR_PAGE_ROUTES[code] });
 
         expect(screen.getByText("Server said this")).toBeTruthy();
         expect(screen.getByText("And explained this")).toBeTruthy();
     });
 
     it("TooManyRequests renders a countdown seeded from its prop", () => {
-        renderWithProviders(<TooManyRequests retryAfter={90} />, { route: "/too-many-requests" });
+        renderWithProviders(<TooManyRequests {...localizedPageProps("429")} retryAfter={90} />, { route: "/too-many-requests" });
         // formatCountdown(90) → "1:30". Asserted on the formatted value because
         // that is what the user reads.
         expect(document.body.textContent).toContain("1:30");
     });
 
     it("TooManyRequests falls back to 60s when nothing supplied a delay", () => {
-        renderWithProviders(<TooManyRequests />, { route: "/too-many-requests" });
+        renderWithProviders(<TooManyRequests {...localizedPageProps("429")} />, { route: "/too-many-requests" });
         expect(document.body.textContent).toContain("1:00");
     });
 });
@@ -183,7 +187,7 @@ describe("ClientErrorResponses — the hard-navigation hand-off", () => {
     it("seeds the 429 countdown from the stashed retryAfter", () => {
         stashErrorPagePayload({ code: 429, title: "Too Many Requests", message: "Slow down.", requestId: "test-req-000044", retryAfter: "125" });
 
-        renderWithProviders(<TooManyRequests />, { route: "/too-many-requests" });
+        renderWithProviders(<TooManyRequests {...localizedPageProps("429")} />, { route: "/too-many-requests" });
 
         expect(document.body.textContent).toContain("2:05");
     });
@@ -248,7 +252,7 @@ describe("ClientErrorResponses — reachability", () => {
 
 describe("ClientErrorResponses — dark mode parity", () => {
     it.each(PAGES)("$name paints an explicit dark surface, never inheriting the host background", ({ code, Component }) => {
-        const { container } = renderWithProviders(<Component />, { route: ERROR_PAGE_ROUTES[code] });
+        const { container } = renderWithProviders(<Component {...localizedPageProps(code)} />, { route: ERROR_PAGE_ROUTES[code] });
         const html = container.innerHTML;
         expect(html).toMatch(/dark:(bg|from|via|to)-/);
         expect(html).toMatch(/dark:text-/);

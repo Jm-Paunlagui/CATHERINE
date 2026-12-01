@@ -43,7 +43,15 @@ const text = {
         submit: { idle: "Sign In", busy: "Signing In…", lockedOut: "Locked out — {time}", accountLocked: "Account Locked" },
     },
     logout: { signingOut: "Signing out…" },
+    hook: {
+        passwordChangeRequired: "Please change your password before continuing.",
+        loginSuccess: "Welcome!",
+        loginFailed: "We couldn't sign you in. Please try again.",
+        logoutSuccess: "Signed out",
+    },
 };
 
 export type AuthText = typeof text;
+/** Localized fallback feedback emitted by the authentication hook. */
+export type AuthHookText = typeof text.hook;
 export default text;

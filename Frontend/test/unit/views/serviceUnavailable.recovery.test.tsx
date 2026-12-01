@@ -3,8 +3,8 @@
  * per-state copy and classes, the available swap, the persistent primary
  * button, cooldown, offline, dark parity, illustration semantics.
  *
- * Copy comes from the frozen constants (never from the server); a few literals
- * are asserted too so a silent edit of the constants cannot pass.
+ * Copy comes from static locale props (never from the server response); a few
+ * literals are asserted too so a silent edit of the locale text cannot pass.
  */
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
@@ -14,7 +14,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { serviceRecoveryNavigation } from "@/components/shared/serverStatus";
 import { SERVER_DANGER_AFTER_MS, SERVER_STATUS_KIND as K, _resetServerStatusForTests, reportServerStatus } from "@/utils/serverStatus";
 import { consumeErrorPagePayload, handOffErrorPagePayload, resetErrorPagePayloadCache, stashErrorPagePayload } from "@/utils/storage";
-import { SERVICE_STATUS_COPY, SERVICE_STATUS_TEST_IDS } from "@/views/errors/serviceStatus.copy";
+import { getErrorServiceText } from "@/views/errors/i18n";
+import { SERVICE_STATUS_TEST_IDS } from "@/views/errors/serviceStatus.copy";
 import { type ErrorPageProps, BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
 import { fail } from "@test/helpers/fixtures/contract";
 import { POOL_SECRETS, dbDownBody } from "@test/helpers/fixtures/healthBodies";
@@ -31,7 +32,8 @@ const probe = (resolver: HttpResponseResolver): void => server.use(http.get(apiU
 const setOnline = (v: boolean): Navigator => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => v });
 const panel = () => screen.getByTestId(T.panel);
 const liveRegion = () => document.querySelector('[role="status"][aria-live="polite"]');
-const renderPage = (props: ErrorPageProps = {}) => renderWithProviders(<ServiceUnavailable {...props} />, { initialEntries: ["/service-is-currently-unavailable"] });
+const serviceText = getErrorServiceText("en-US");
+const renderPage = (props: ErrorPageProps = {}) => renderWithProviders(<ServiceUnavailable {...props} serviceText={props.serviceText ?? serviceText} />, { initialEntries: ["/service-is-currently-unavailable"] });
 
 beforeEach(() => {
     _resetServerStatusForTests();
@@ -274,7 +276,7 @@ describe("ServiceUnavailable — available", () => {
 describe("ServiceUnavailable — structure and hygiene", () => {
     it("the other seven pages render no status panel and keep their NavLink button", () => {
         for (const Page of [BadRequest, Unauthorized, PageNotFound, SignatureMismatch, TooManyRequests, LoginTimeOut, InvalidToken]) {
-            const { unmount } = renderWithProviders(<Page />);
+            const { unmount } = renderWithProviders(<Page serviceText={serviceText} />);
             expect(screen.queryByTestId(T.panel)).toBeNull();
             expect(screen.queryByTestId(T.cta)).toBeNull();
             unmount();
@@ -286,7 +288,7 @@ describe("ServiceUnavailable — structure and hygiene", () => {
         probe(never);
         renderPage();
         expect(panel().textContent).not.toMatch(/EVIL/);
-        expect(panel().textContent).toContain(SERVICE_STATUS_COPY.checking.cardTitle);
+        expect(panel().textContent).toContain(serviceText.serviceUnavailable.status.checking.cardTitle);
     });
 
     it("no raw palette-anchor foregrounds (text-purple-*/text-orange-*) anywhere on the page", () => {

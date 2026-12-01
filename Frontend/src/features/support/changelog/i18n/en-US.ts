@@ -74,8 +74,34 @@ const text = {
         hintRc: "Release candidate — review and cut to stable when ready. A new fix is just a new entry at rc.",
         hintDefault: "Promote when this stage is ready. Each action opens a pre-filled entry you review before saving.",
     },
+    hook: {
+        loadFailed: "Failed to load version history.",
+        createSuccess: "Entry created.",
+        createFailed: "Failed to create entry.",
+        updateSuccess: "Entry updated.",
+        updateFailed: "Failed to update entry.",
+        deleteSuccess: "Entry deleted.",
+        deleteFailed: "Failed to delete entry.",
+    },
+    typeLabels: {
+        breaking: "Breaking",
+        feat: "Feature",
+        fix: "Bug Fix",
+        patch: "Patch",
+        perf: "Performance",
+        refactor: "Refactor",
+        security: "Security",
+        test: "Test",
+        docs: "Docs",
+        chore: "Chore",
+        release: "Release",
+    },
 };
 
 export type ChangelogText = typeof text;
+/** Localized fallback feedback emitted by changelog hook actions. */
+export type ChangelogHookText = typeof text.hook;
+/** Localized display names for backend changelog type keys. */
+export type ChangelogTypeLabels = typeof text.typeLabels;
 
 export default text;

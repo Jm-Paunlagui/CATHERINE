@@ -16,6 +16,8 @@
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useHydrated } from "@/hooks/useHydrated";
+import { useDictionary } from "@/i18n/LocaleProvider";
+import { formatText } from "@/i18n/format";
 import { NavLink, useLocation } from "@/lib/navigation";
 import type { NavigationPath } from "@/lib/navigation/types";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
@@ -37,7 +39,8 @@ import { useServiceRecovery } from "@/components/shared/serverStatus/useServiceR
 import { returnToPathname } from "@/utils/returnTo";
 import { homeNavigation, hrefPath, resolveHomeHref } from "@/utils/smartHome";
 import { ServiceStatusPanel } from "@/views/errors/components/ServiceStatusPanel";
-import { SERVICE_PAGE_COPY, SERVICE_STATUS_COPY, SERVICE_STATUS_TEST_IDS, type ServiceStatusKey } from "@/views/errors/serviceStatus.copy";
+import type { ErrorServiceText } from "@/views/errors/i18n";
+import { SERVICE_STATUS_TEST_IDS, type ServiceStatusKey } from "@/views/errors/serviceStatus.copy";
 
 /* ─── Shared keyframe injection ─────────────────────────────────────────────── */
 const KEYFRAMES = `
@@ -224,6 +227,8 @@ export interface ErrorPageProps {
     caption?: string;
     /** Server-rendered decor + illustration (see `@/views/errors/art`). Absent = no art. */
     art?: ErrorArt;
+    /** Extended static locale text for the 429/523 pages; supplied by the server route shell. */
+    serviceText?: ErrorServiceText;
 }
 
 function useErrorOverrides(defaultTitle: string, defaultSubtitle: string, titleProp?: string, subtitleProp?: string, pageCode?: number | string | ReadonlySet<number>): ErrorOverrides {
@@ -788,7 +793,10 @@ export interface TooManyRequestsProps extends ErrorPageProps {
     requestId?: string | null;
 }
 
-export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art, retryAfter: retryAfterProp, requestId: requestIdProp }: TooManyRequestsProps = {}) {
+export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art, serviceText: serviceTextProp, retryAfter: retryAfterProp, requestId: requestIdProp }: TooManyRequestsProps = {}) {
+    if (!serviceTextProp) throw new Error("TooManyRequests requires server-provided localized serviceText.");
+    const errors = useDictionary().errors;
+    const pageCopy = serviceTextProp.tooManyRequests;
     const state = useLocation().state as ErrorNavState | null | undefined;
 
     // ONE consumption for the whole screen. `useErrorOverrides` already reads
@@ -804,8 +812,8 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta:
         hydrated,
         latched,
     } = useErrorOverrides(
-        "Easy there — too many requests.",
-        "You've sent more requests than we allow in a short window. Nothing is broken and nothing was lost. Wait for the timer below, then continue.",
+        errors[429].title,
+        errors[429].subtitle,
         titleProp,
         subtitleProp,
         429,
@@ -839,8 +847,8 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta:
             title={title}
             subtitle={subtitle}
             linkTo={homeHref}
-            linkLabel={ctaProp ?? "Back to home"}
-            caption={caption}
+            linkLabel={ctaProp ?? errors[429].cta}
+            caption={caption ?? errors.caption}
             accentClass="text-(--turquoise-foreground)"
             bgClass="bg-gradient-to-br from-white via-turquoise-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#04161a] dark:to-[var(--bg-surface)]"
             requestId={requestId} illustration={art?.illustration}
@@ -851,20 +859,20 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta:
                 {/* Countdown — the primary content, because waiting is the only
                     action that clears this state. */}
                 <div className="p-4 text-center border bg-white/60 dark:bg-white/5 border-(--turquoise-foreground)/20 rounded-xl" aria-live="polite">
-                    <p className="mb-1 text-xs tracking-wide uppercase text-grey-500 dark:text-grey-400 font-aumovio">{expired ? "You can try again" : "You can try again in"}</p>
-                    <p className={`font-aumovio-bold tabular-nums text-3xl ${expired ? "text-(--success-foreground)" : "text-(--turquoise-foreground)"}`}>{expired ? "Ready" : formatCountdown(shownRemaining)}</p>
+                    <p className="mb-1 text-xs tracking-wide uppercase text-grey-500 dark:text-grey-400 font-aumovio">{expired ? pageCopy.countdown.tryAgain : pageCopy.countdown.tryAgainIn}</p>
+                    <p className={`font-aumovio-bold tabular-nums text-3xl ${expired ? "text-(--success-foreground)" : "text-(--turquoise-foreground)"}`}>{expired ? pageCopy.countdown.ready : formatCountdown(shownRemaining)}</p>
                 </div>
 
                 <Button variant="primary" fullWidth disabled={!expired} onClick={handleRetry}>
-                    {expired ? "Try again" : `Please wait — ${formatCountdown(shownRemaining)}`}
+                    {expired ? pageCopy.countdown.tryAgainAction : formatText(pageCopy.countdown.pleaseWait, { time: formatCountdown(shownRemaining) })}
                 </Button>
 
                 <div className="p-4 text-sm text-left border bg-white/60 dark:bg-white/5 border-(--turquoise-foreground)/20 rounded-xl text-grey-600 dark:text-grey-400 font-aumovio">
-                    <p className="mb-2 font-aumovio-bold text-black/70 dark:text-white/70">While you wait:</p>
+                    <p className="mb-2 font-aumovio-bold text-black/70 dark:text-white/70">{pageCopy.waiting.title}</p>
                     <ul className="space-y-1 list-disc list-inside">
-                        <li>Avoid refreshing — each attempt extends the wait</li>
-                        <li>Close duplicate tabs running the app</li>
-                        <li>If this repeats, tell IT how often it happens</li>
+                        <li>{pageCopy.waiting.avoidRefreshing}</li>
+                        <li>{pageCopy.waiting.closeDuplicateTabs}</li>
+                        <li>{pageCopy.waiting.reportFrequency}</li>
                     </ul>
                 </div>
             </div>
@@ -883,8 +891,12 @@ function CooldownSpinner({ className = "" }: { className?: string }) {
 /** 523 content column: wider than the other pages (two status cards + a cadence line) on laptop screens. */
 const SERVICE_CONTENT_WIDTH = "max-w-sm sm:max-w-lg xl:max-w-xl";
 
-export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
-    const { title, subtitle, requestId, stored } = useErrorOverrides(SERVICE_PAGE_COPY.defaultTitle, SERVICE_PAGE_COPY.defaultSubtitle, titleProp, subtitleProp, SERVICE_UNAVAILABLE_PAGE_CODES);
+export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art, serviceText: serviceTextProp }: ErrorPageProps = {}) {
+    if (!serviceTextProp) throw new Error("ServiceUnavailable requires server-provided localized serviceText.");
+    const errors = useDictionary().errors;
+    const pageCopy = serviceTextProp.serviceUnavailable;
+    const statusText = pageCopy.status;
+    const { title, subtitle, requestId, stored } = useErrorOverrides(errors[523].title, errors[523].subtitle, titleProp, subtitleProp, SERVICE_UNAVAILABLE_PAGE_CODES);
     // Mounting this page IS the outage signal (a takeover hard-navigates so the store starts idle, OR the
     // server-lock guard navigates in-app, with the store already in danger):
     // the hook reports it, joins the single probe loop and latches "available" on the first 200.
@@ -893,7 +905,7 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, c
     // The code the server actually answered with (502/503/504/523); anything else is the page's own 523.
     // No stashed code (opened directly / from the sign-in banner): if the probe found the API up but its
     // database down, that is a 503, not 523 "Origin Unreachable".
-    const fallbackCode = cause === "database" ? SERVICE_PAGE_COPY.databaseCode : SERVICE_PAGE_COPY.defaultCode;
+    const fallbackCode = cause === "database" ? "503" : "523";
     const downCode = stored && SERVICE_UNAVAILABLE_PAGE_CODES.has(Number(stored.code)) ? String(Number(stored.code)) : fallbackCode;
     // Cooldown / offline: the primary button stays a normal focusable button (a natively `disabled` one
     // drops keyboard focus to <body>). It is marked aria-disabled, shows a spinner icon while a check is
@@ -902,7 +914,7 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, c
     const onPrimary = inactive ? undefined : available ? continueToApp : checkNow;
     const helperPath = returnToPathname(returnTo); // PATH only: the query string may carry ids or tokens
     const { homeHref } = useSmartHome(stored?.returnTo);
-    const cta = ctaProp ?? SERVICE_PAGE_COPY.goHome;
+    const cta = ctaProp ?? errors[523].cta;
 
     const actions = (
         <div className="flex flex-col items-center gap-3 lg:items-start">
@@ -918,17 +930,17 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, c
                 aria-disabled={inactive ? "true" : undefined}
                 onClick={onPrimary}
             >
-                {available ? SERVICE_PAGE_COPY.continueLabel : SERVICE_PAGE_COPY.checkAgain}
+                {available ? pageCopy.continueLabel : pageCopy.checkAgain}
             </Button>
             {available && helperPath && (
                 <Text variant="small" className="font-mono text-grey-600 dark:text-grey-400">
-                    {SERVICE_PAGE_COPY.returnsTo(helperPath)}
+                    {formatText(pageCopy.returnsTo, { path: helperPath })}
                 </Text>
             )}
             {/* A button, not a link: the full returnTo (query included) is never written into a DOM href. */}
             {!available && returnTo ? (
                 <Button variant="link" size="sm" onClick={continueToApp}>
-                    {SERVICE_PAGE_COPY.tryAnyway}
+                    {pageCopy.tryAnyway}
                 </Button>
             ) : (
                 <Link href={homeHref} variant="muted">
@@ -941,24 +953,24 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, c
     // The page's single live region: its text only changes when the status does.
     const statusRegion = (
         <div role="status" aria-live="polite" aria-atomic="true" className="sr-only">
-            {SERVICE_STATUS_COPY[status === "danger" && cause === "database" ? "databaseDanger" : status].live}
+            {statusText[status === "danger" && cause === "database" ? "databaseDanger" : status].live}
         </div>
     );
 
     return (
         <ErrorLayout
-            code={available ? SERVICE_PAGE_COPY.availableCode : downCode}
-            codeLabel={available ? SERVICE_PAGE_COPY.availableLabel : SERVICE_PAGE_COPY.downLabel}
+            code={available ? "200" : downCode}
+            codeLabel={available ? pageCopy.availableLabel : pageCopy.downLabel}
             codeKey={available ? "available" : "down"}
             codeClassName={`${ANIMATE_SCALE_IN} motion-reduce:animate-none! motion-reduce:opacity-100! motion-reduce:transform-none!`}
-            title={available ? SERVICE_PAGE_COPY.availableTitle : title}
-            subtitle={available ? SERVICE_PAGE_COPY.availableLead : subtitle}
+            title={available ? pageCopy.availableTitle : title}
+            subtitle={available ? pageCopy.availableLead : subtitle}
             linkTo={homeHref}
             linkLabel={cta}
             accentClass={available ? "text-(--status-success-text)" : "text-(--secondary-foreground)"}
             bgClass="bg-gradient-to-br from-white via-purple-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#120a1e] dark:to-[var(--bg-surface)]"
             requestId={available ? null : requestId}
-            caption={caption}
+            caption={caption ?? errors.caption}
             illustration={<ServiceUnavailableIllustration status={status} attempt={meta.attempt} />}
             leftDecor={art?.left}
             rightDecor={<ServerRightDecor recovered={available} />}
@@ -967,16 +979,16 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, c
             contentWidth={SERVICE_CONTENT_WIDTH}
         >
             {!available && (
-                <p className="text-sm italic text-grey-600 dark:text-grey-400 font-aumovio">{SERVICE_PAGE_COPY.kicker}</p>
+                <p className="text-sm italic text-grey-600 dark:text-grey-400 font-aumovio">{pageCopy.kicker}</p>
             )}
-            <ServiceStatusPanel status={status} meta={meta} cause={cause} />
+            <ServiceStatusPanel status={status} meta={meta} cause={cause} statusText={statusText} cadenceText={pageCopy.cadence} />
             {!available && (
                 <div className="p-4 mt-4 text-sm text-left border bg-white/60 dark:bg-white/5 border-purple-400/20 rounded-xl text-grey-600 dark:text-grey-400 font-aumovio">
-                    <p className="mb-2 font-aumovio-bold text-black/70 dark:text-white/70">If this keeps happening, note:</p>
+                    <p className="mb-2 font-aumovio-bold text-black/70 dark:text-white/70">{pageCopy.incidentNoteTitle}</p>
                     <ul className="space-y-1 list-disc list-inside">
-                        <li>The time it occurred</li>
-                        <li>What you were doing when it happened</li>
-                        <li>Any error messages you saw</li>
+                        <li>{pageCopy.incidentDetails.time}</li>
+                        <li>{pageCopy.incidentDetails.activity}</li>
+                        <li>{pageCopy.incidentDetails.messages}</li>
                     </ul>
                 </div>
             )}

@@ -27,10 +27,16 @@ import { DateJourneyNav } from "@/features/support/changelog/components/DateJour
 import { DateJourneyPanel } from "@/features/support/changelog/components/DateJourneyPanel";
 import { ReleaseControl } from "@/features/support/changelog/components/ReleaseControl";
 import { useChangelog } from "@/features/support/changelog/changelog.hook";
-import type { ChangelogText } from "@/features/support/changelog/i18n/en-US";
+import type { ChangelogHookText, ChangelogText, ChangelogTypeLabels } from "@/features/support/changelog/i18n/en-US";
 
-function ChangelogContent({ text }: { text: ChangelogText }) {
-    const hook = useChangelog();
+interface ChangelogViewProps {
+    text: ChangelogText;
+    hookText: ChangelogHookText;
+    typeLabels: ChangelogTypeLabels;
+}
+
+function ChangelogContent({ text, hookText, typeLabels }: ChangelogViewProps) {
+    const hook = useChangelog(hookText, typeLabels);
 
     return (
         <div className="p-4 md:p-6 font-aumovio space-y-8">
@@ -55,9 +61,9 @@ function ChangelogContent({ text }: { text: ChangelogText }) {
             {/* DOM order is nav-then-panel so the mobile stack reads "browse,   */}
             {/* then read"; flex-row-reverse flips it to panel-left on desktop.  */}
             <div className="flex flex-col lg:flex-row-reverse lg:items-start gap-4 lg:gap-8">
-                <DateJourneyNav hook={hook} text={text.nav} />
+                <DateJourneyNav hook={hook} text={text.nav} typeLabels={typeLabels} />
                 <div className="flex-1 min-w-0">
-                    <DateJourneyPanel hook={hook} text={text.panel} />
+                    <DateJourneyPanel hook={hook} text={text.panel} typeLabels={typeLabels} />
                 </div>
             </div>
 
@@ -81,7 +87,7 @@ function ChangelogContent({ text }: { text: ChangelogText }) {
                 }
             >
                 <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
-                <ChangelogForm form={hook.form} onChange={hook.handleFormChange} text={text.form} />
+                <ChangelogForm form={hook.form} onChange={hook.handleFormChange} text={text.form} typeLabels={typeLabels} />
             </Modal>
 
             {/* ── Edit modal ───────────────────────────────────────────────── */}
@@ -101,7 +107,7 @@ function ChangelogContent({ text }: { text: ChangelogText }) {
                 }
             >
                 <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
-                <ChangelogForm form={hook.form} onChange={hook.handleFormChange} text={text.form} />
+                <ChangelogForm form={hook.form} onChange={hook.handleFormChange} text={text.form} typeLabels={typeLabels} />
             </Modal>
 
             {/* ── Delete confirm modal ─────────────────────────────────────── */}
@@ -133,10 +139,10 @@ function ChangelogContent({ text }: { text: ChangelogText }) {
 // ── Export ────────────────────────────────────────────────────────────────────
 
 /** Client island. `text` is the server-read feature text slice (props only; never imports the server loader). */
-export default function ChangelogView({ text }: { text: ChangelogText }) {
+export default function ChangelogView({ text, hookText, typeLabels }: ChangelogViewProps) {
     return (
         <ErrorBoundary>
-            <ChangelogContent text={text} />
+            <ChangelogContent text={text} hookText={hookText} typeLabels={typeLabels} />
         </ErrorBoundary>
     );
 }

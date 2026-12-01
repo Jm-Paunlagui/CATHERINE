@@ -34,7 +34,7 @@ export function LoginPage({ lang }: { lang: Locale }) {
                 <div className="container h-full mx-auto">
                     <div className="flex items-center justify-center h-full min-h-screen py-8">
                         <div className="w-11/12 md:w-7/12 lg:w-6/12 xl:w-5/12">
-                            <LoginView text={t.login} />
+                            <LoginView text={t.login} hookText={t.hook} />
                         </div>
                     </div>
                 </div>

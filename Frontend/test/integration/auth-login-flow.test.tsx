@@ -51,6 +51,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LayoutProvider } from "@/contexts/layout/LayoutContext";
 import { CsrfProvider } from "@/contexts/security/CsrfContext";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
+import authText from "@/features/auth/i18n/en-US";
 import { useAuth, type UseAuthResult } from "@/features/auth/auth.hook";
 import AuthService from "@/lib/auth/AuthService";
 import csrfService from "@/lib/security/CsrfService";
@@ -133,7 +134,7 @@ function AuthWrapper({ children }: { children: ReactNode }): ReactElement {
 async function renderUseAuth(): Promise<RenderHookResult<UseAuthResult, unknown>> {
     let rendered: RenderHookResult<UseAuthResult, unknown> | undefined;
     await act(async () => {
-        rendered = renderHook(() => useAuth(), { wrapper: AuthWrapper });
+        rendered = renderHook(() => useAuth(authText.hook), { wrapper: AuthWrapper });
     });
     if (!rendered) throw new Error("renderHook did not run inside act()");
     return rendered;
@@ -168,7 +169,7 @@ describe("auth login flow — a rejected sign-in never looks signed-in (unhappy 
         // The hook reports failure to its caller and captures the error…
         expect(outcome).toBe(false);
         await waitFor(() => expect(result.current.loading).toBe(false));
-        expect(result.current.error).toBeTruthy();
+        expect(result.current.error?.message).toBe("Invalid credentials.");
 
         // …and crucially, no session hint was written — the next request must
         // not fast-path as authenticated off a failed login.

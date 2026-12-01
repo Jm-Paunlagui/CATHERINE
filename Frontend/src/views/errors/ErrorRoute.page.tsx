@@ -4,6 +4,7 @@ import { getDictionary } from "@/i18n/dictionaries";
 import { errorArt } from "@/views/errors/art";
 import type { ErrorArtCode } from "@/views/errors/art/types";
 import type { ErrorPageProps } from "@/views/errors/ClientErrorResponses";
+import { getErrorServiceText } from "@/views/errors/i18n";
 
 export interface ErrorRoutePageProps {
     code: ErrorArtCode;
@@ -15,7 +16,8 @@ export interface ErrorRoutePageProps {
 export function ErrorRoutePage({ code, lang, View }: ErrorRoutePageProps) {
     const errors = getDictionary(lang).errors;
     const copy = errors[code];
-    return <View title={copy.title} subtitle={copy.subtitle} cta={copy.cta} caption={errors.caption} art={errorArt(code)} />;
+    const serviceText = code === 429 || code === 523 ? getErrorServiceText(lang) : undefined;
+    return <View title={copy.title} subtitle={copy.subtitle} cta={copy.cta} caption={errors.caption} art={errorArt(code)} serviceText={serviceText} />;
 }
 
 export default ErrorRoutePage;

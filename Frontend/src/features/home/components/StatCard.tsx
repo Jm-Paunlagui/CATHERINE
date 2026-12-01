@@ -26,9 +26,10 @@ const ICON_COLORS: Readonly<Record<ThreatStat["color"], string>> = {
 export interface StatCardProps extends Partial<Pick<ThreatStat, "source" | "sourceUrl" | "color">>, Pick<ThreatStat, "icon" | "value" | "label"> {
     /** Stagger delay index. */
     index?: number;
+    sourcePrefix?: string;
 }
 
-export default function StatCard({ icon, value, label, source, sourceUrl, color = "orange", index = 0 }: StatCardProps) {
+export default function StatCard({ icon, value, label, source, sourceUrl, color = "orange", index = 0, sourcePrefix = "Source:" }: StatCardProps) {
     return (
         <Card variant="glass" hover className={`${ANIMATE_FADE_IN_UP} ${staggerDelay(index)}`}>
             <div className="flex flex-col items-center text-center gap-3 py-2">
@@ -48,7 +49,7 @@ export default function StatCard({ icon, value, label, source, sourceUrl, color 
                             className={`inline-block text-[10px] text-(--accent-foreground) mt-1.5
                                 hover:underline underline-offset-2 font-aumovio ${TRANSITION_SMOOTH}`}
                         >
-                            Source: {source} ↗
+                            {sourcePrefix} {source} ↗
                         </a>
                     )}
                 </div>

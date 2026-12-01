@@ -11,13 +11,15 @@ import { faShieldHalved } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, ANIMATE_FLOAT, ANIMATE_FLOAT_SM, HOVER_LIFT, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { VersionBadge } from "@/components/ui/VersionBadge";
+import type { HomeText } from "@/features/home/i18n/en-US";
 
 export interface HeroSectionProps {
     /** Badge text above the title. */
     announcement: string;
+    text: HomeText["hero"];
 }
 
-export default function HeroSection({ announcement }: HeroSectionProps) {
+export default function HeroSection({ announcement, text }: HeroSectionProps) {
     return (
         <section className="relative w-full overflow-hidden py-20 md:py-28 lg:py-36">
             {/* Gradient background */}
@@ -46,14 +48,14 @@ export default function HeroSection({ announcement }: HeroSectionProps) {
                     className={`text-4xl md:text-5xl lg:text-7xl font-extrabold leading-tight tracking-tight
                         text-(--color-gradient-text) drop-shadow-2xl ${ANIMATE_FADE_IN_UP} ${staggerDelay(1)}`}
                 >
-                    Project Catherine
+                    {text.title}
                 </h1>
 
                 {/* Subtitle */}
-                <p className={`max-w-2xl text-lg md:text-xl leading-relaxed text-(--color-gradient-text)/80 ${ANIMATE_FADE_IN_UP} ${staggerDelay(2)}`}>Securing Critical Web Applications for the AI Era</p>
+                <p className={`max-w-2xl text-lg md:text-xl leading-relaxed text-(--color-gradient-text)/80 ${ANIMATE_FADE_IN_UP} ${staggerDelay(2)}`}>{text.subtitle}</p>
 
                 {/* Author line */}
-                <p className={`text-sm text-(--color-gradient-text)/60 font-aumovio-bold tracking-wide ${ANIMATE_FADE_IN_UP} ${staggerDelay(3)}`}>By John Moises Paunlagui</p>
+                <p className={`text-sm text-(--color-gradient-text)/60 font-aumovio-bold tracking-wide ${ANIMATE_FADE_IN_UP} ${staggerDelay(3)}`}>{text.author}</p>
 
                 {/* CTA buttons */}
                 <div className={`flex gap-4 flex-wrap justify-center mt-4 ${ANIMATE_FADE_IN_UP} ${staggerDelay(4)}`}>
@@ -63,7 +65,7 @@ export default function HeroSection({ announcement }: HeroSectionProps) {
                             bg-white text-(--accent-foreground) hover:bg-orange-50
                             shadow-lg hover:shadow-xl ${TRANSITION_SMOOTH} ${HOVER_LIFT}`}
                     >
-                        Read the Announcement
+                        {text.readAnnouncement}
                     </a>
                     <a
                         href="#security-demo"
@@ -71,7 +73,7 @@ export default function HeroSection({ announcement }: HeroSectionProps) {
                             border-2 border-(--color-gradient-text)/60 text-(--color-gradient-text) hover:bg-(--color-gradient-text)/10
                             ${TRANSITION_SMOOTH} ${HOVER_LIFT}`}
                     >
-                        View Security Demo
+                        {text.viewSecurityDemo}
                     </a>
                 </div>
 
