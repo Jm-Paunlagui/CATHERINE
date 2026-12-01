@@ -142,7 +142,7 @@ export default function LoginView({ text }: LoginViewProps) {
     return (
         <ErrorBoundary>
             {/* Top-left logo — always on dark background image */}
-            <div className="absolute z-50 top-2 left-2">
+            <div className="fixed z-50 top-2 left-2">
                 <Logo variant="white" className="w-auto h-16 md:h-20 lg:h-24" />
             </div>
 
