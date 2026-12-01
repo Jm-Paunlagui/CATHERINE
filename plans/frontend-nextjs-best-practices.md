@@ -26,6 +26,7 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 **B1 batch 2 is merged locally, not pushed:** CHLOG, AUTH, ERR-ART. Per-unit gates passed; see the table below.
 **B1-ERR-TEXT is also merged locally, not pushed:** localized copy now reaches all eight routes and the global 404.
+**Ad-hoc (owner request, not pushed):** `682f5cd` + `1c4583f` — LocaleSwitcher uses design-system `Select`; `Select` selected/hover now `--accent` (palette-aware), opt-in `leftIcon` + `triggerClassName`. 460/460 component/security tests, typecheck clean, verified dark/light × orange/purple in browser.
 
 To resume the next unit:
 1. `git worktree list`
