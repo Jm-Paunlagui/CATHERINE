@@ -31,7 +31,7 @@ describe("i18n shell", () => {
         expect(await screen.findByText("view:home/Home")).toBeInTheDocument();
         const signIn = (await screen.findAllByRole("link", { name: "Anmelden" }))[0];
         expect(signIn).toHaveAttribute("href", "/de/auth/");
-        expect(screen.getByRole("combobox", { name: "Sprache" })).toHaveValue("de");
+        expect(screen.getAllByRole("button", { name: "Sprache" })[0]).toHaveTextContent("Deutsch");
     });
 
     it("/de/ redirects to /de/home/", async () => {
