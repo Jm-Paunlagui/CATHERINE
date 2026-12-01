@@ -23,7 +23,7 @@ describe("NotFoundScreen", () => {
         expect(document.title).toBe("Seite nicht gefunden · CATHERINE");
         expect(document.querySelector("[data-client-error-page]")).not.toBeNull();
         expect(screen.queryByRole("navigation")).toBeNull();
-        expect(screen.getByRole("link", { name: /Beam me home/ }).getAttribute("href")).toMatch(/^\/de\//);
+        expect(screen.getByRole("link", { name: getAllDictionaries().de.errors[404].cta }).getAttribute("href")).toMatch(/^\/de\//);
     });
 
     it("renders en-PH copy for an /en-PH/ URL", () => {

@@ -12,15 +12,16 @@ import type { ReactElement } from "react";
 
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/types";
+import type { ErrorArt } from "@/views/errors/art/types";
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import { NextNavigationProvider } from "@/lib/navigation";
 import { NotFoundScreen } from "./NotFoundScreen";
 
-export default function GlobalNotFoundApp({ dictionaries }: { dictionaries: Readonly<Record<Locale, Dictionary>> }): ReactElement {
+export default function GlobalNotFoundApp({ dictionaries, art }: { dictionaries: Readonly<Record<Locale, Dictionary>>; art?: ErrorArt }): ReactElement {
     return (
         <NextNavigationProvider>
             <ThemeProvider>
-                <NotFoundScreen dictionaries={dictionaries} />
+                <NotFoundScreen dictionaries={dictionaries} art={art} />
             </ThemeProvider>
         </NextNavigationProvider>
     );

@@ -86,10 +86,31 @@ const de: Dictionary = {
         copied: "Kopiert!",
     },
     errors: {
-        400: { title: "Wie bitte?", subtitle: "Die Anfrage kam völlig unverständlich an. Selbst der Server hat zweimal hingesehen." },
-        401: { title: "Zugriff verweigert.", subtitle: "Sie haben keine Berechtigung für diesen Bereich. Bitte melden Sie sich an." },
-        404: { title: "Im Nirgendwo verloren.", subtitle: "Diese Seite hat ihre Koffer gepackt und ist auf Entdeckungsreise gegangen." },
-        440: { title: "Die Zeit hat Ihre Sitzung gestohlen.", subtitle: "Sie waren etwas zu lange weg. Ihre Sitzung ist inzwischen abgelaufen." },
+        caption: "Fehler",
+        400: { title: "Wie bitte?", subtitle: "Die Anfrage kam völlig unverständlich an. Selbst der Server hat zweimal hingesehen.", cta: "Neu starten" },
+        401: { title: "Zugriff verweigert.", subtitle: "Sie haben keine Berechtigung für diesen Bereich. Bitte melden Sie sich an.", cta: "Zurück in Sicherheit" },
+        404: { title: "Im Nirgendwo verloren.", subtitle: "Diese Seite hat ihre Koffer gepackt und ist auf Entdeckungsreise gegangen.", cta: "Bring mich nach Hause" },
+        422: {
+            title: "Das Siegel wurde gebrochen.",
+            subtitle: "Ihre Anfrage kam unversehrt an, aber die Signatur stimmt nicht. Die Nutzdaten wurden möglicherweise unterwegs verändert oder mit dem falschen Schlüssel signiert.",
+            cta: "Erneut versuchen",
+        },
+        429: {
+            title: "Ganz ruhig — zu viele Anfragen.",
+            subtitle: "Sie haben in kurzer Zeit mehr Anfragen gesendet als erlaubt. Es ist nichts kaputt und nichts verloren. Warten Sie auf den Timer und fahren Sie dann fort.",
+            cta: "Zurück zur Startseite",
+        },
+        440: { title: "Die Zeit hat Ihre Sitzung gestohlen.", subtitle: "Sie waren etwas zu lange weg. Ihre Sitzung ist inzwischen abgelaufen.", cta: "Erneut anmelden" },
+        498: {
+            title: "Token beschädigt.",
+            subtitle: "Ihr Zugriffstoken ist nur noch in Teilen angekommen. Vielleicht wurde es manipuliert — oder die Zeit ist abgelaufen.",
+            cta: "Neues Token anfordern",
+        },
+        523: {
+            title: "Dienst nicht verfügbar",
+            subtitle: "Meist liegt eine vorübergehende Netzwerkstörung, ein Serverneustart oder ein Ausfall des Anwendungsdienstes vor.",
+            cta: "Zur Startseite",
+        },
     },
 };
 

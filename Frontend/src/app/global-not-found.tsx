@@ -17,6 +17,7 @@ import "@/assets/styles/index.css";
 import { aumovio } from "@/app/fonts";
 import GlobalNotFoundApp from "@/app/providers/GlobalNotFoundApp";
 import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
+import { errorArt } from "@/views/errors/art";
 import { DEFAULT_LOCALE } from "@/i18n/config";
 import { getAllDictionaries, getDictionary } from "@/i18n/dictionaries";
 import { SITE_ICONS } from "@/i18n/metadata";
@@ -36,7 +37,7 @@ export default function GlobalNotFound(): ReactElement {
                 <script dangerouslySetInnerHTML={{ __html: THEME_BOOT_SCRIPT }} />
             </head>
             <body>
-                <GlobalNotFoundApp dictionaries={DICTIONARIES} />
+                <GlobalNotFoundApp dictionaries={DICTIONARIES} art={errorArt(404)} />
             </body>
         </html>
     );
