@@ -41,7 +41,15 @@ const APP_DIR = path.resolve(HERE, "../../../src/app/[lang]");
 const ROUTES_MODULE = path.resolve(HERE, "../../../src/config/routes.ts");
 const TEST_ROUTER = path.resolve(HERE, "../../helpers/AppRouter.tsx");
 /** Source of every page.tsx under src/app/[lang], keyed by its route dir ("unauthorized"). */
-const pageSources = () => Object.fromEntries(fs.readdirSync(APP_DIR, { recursive: true }).filter((f) => String(f).endsWith("page.tsx")).map((f) => [String(f).replace(/\/?page\.tsx$/, "").replace(/\(.+?\)\//g, ""), fs.readFileSync(path.join(APP_DIR, String(f)), "utf8")]));
+const pageSources = () => Object.fromEntries(
+    fs.readdirSync(APP_DIR, { recursive: true })
+        .filter((file) => String(file).endsWith("page.tsx"))
+        .map((file) => {
+            const relative = String(file).replace(/\\/g, "/");
+            const route = relative.replace(/\/?page\.tsx$/, "").replace(/\(.+?\)\//g, "");
+            return [route, fs.readFileSync(path.join(APP_DIR, String(file)), "utf8")];
+        }),
+);
 const PROTECTED_ROUTE_JSX = path.resolve(HERE, "../../../src/components/routing/ProtectedRoute.tsx");
 
 /** Status code (as the string the `<h1>` renders) that has an ERROR_PAGE_ROUTES entry. */
