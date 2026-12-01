@@ -18,36 +18,38 @@ import { ANIMATE_FADE_IN, ANIMATE_FADE_IN_UP, ANIM_DELAY_100, BASE_COLOR_BG, BAS
 import type { UseChangelogResult } from "@/features/support/changelog/changelog.hook";
 import type { ChangelogEntry as ChangelogEntryData, WhatChangedItem } from "@/features/support/changelog/changelog.api";
 import { StageBadge, VersionBadge } from "@/features/support/changelog/components/shared/ChangelogBadges";
+import type { ChangelogText } from "@/features/support/changelog/i18n/en-US";
+import { formatText } from "@/i18n/format";
 import { formatDisplayDate, formatMediumDate, typeMeta } from "@/features/support/changelog/components/shared/changelogMeta";
 
 // ── Entry sub-components ──────────────────────────────────────────────────────
 
-function AuthorList({ authors, coAuthors }: { authors?: string[]; coAuthors?: string[] }) {
+function AuthorList({ authors, coAuthors, text }: { authors?: string[]; coAuthors?: string[]; text: ChangelogText["panel"] }) {
     if (!authors?.length && !coAuthors?.length) return null;
     return (
         <div className={`flex flex-wrap items-center gap-x-3 gap-y-1 mt-2 text-xs ${BASE_COLOR_TEXT} opacity-45`}>
             {authors && authors.length > 0 && (
                 <span>
-                    <span className="font-semibold opacity-75">By:</span> {authors.join(", ")}
+                    <span className="font-semibold opacity-75">{text.by}</span> {authors.join(", ")}
                 </span>
             )}
             {coAuthors && coAuthors.length > 0 && (
                 <span>
-                    <span className="font-semibold opacity-75">Co-authors:</span> {coAuthors.join(", ")}
+                    <span className="font-semibold opacity-75">{text.coAuthors}</span> {coAuthors.join(", ")}
                 </span>
             )}
         </div>
     );
 }
 
-function EntryActions({ entry, isSuperAdmin, onEdit, onDelete }: { entry: ChangelogEntryData; isSuperAdmin: boolean; onEdit: (entry: ChangelogEntryData) => void; onDelete: (entry: ChangelogEntryData) => void }) {
+function EntryActions({ entry, isSuperAdmin, onEdit, onDelete, text }: { entry: ChangelogEntryData; isSuperAdmin: boolean; onEdit: (entry: ChangelogEntryData) => void; onDelete: (entry: ChangelogEntryData) => void; text: ChangelogText["panel"] }) {
     if (!isSuperAdmin) return null;
     return (
         <div className="flex items-center gap-1 shrink-0">
-            <button onClick={() => onEdit(entry)} aria-label="Edit entry" className="p-2 rounded-lg text-grey-400 hover:text-(--blue-foreground) hover:bg-blue-400/10 transition-colors duration-150">
+            <button onClick={() => onEdit(entry)} aria-label={text.editEntry} className="p-2 rounded-lg text-grey-400 hover:text-(--blue-foreground) hover:bg-blue-400/10 transition-colors duration-150">
                 <FontAwesomeIcon icon={faPen} className="w-3 h-3" />
             </button>
-            <button onClick={() => onDelete(entry)} aria-label="Delete entry" className="p-2 rounded-lg text-grey-400 hover:text-danger-400 hover:bg-danger-400/10 transition-colors duration-150">
+            <button onClick={() => onDelete(entry)} aria-label={text.deleteEntry} className="p-2 rounded-lg text-grey-400 hover:text-danger-400 hover:bg-danger-400/10 transition-colors duration-150">
                 <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
             </button>
         </div>
@@ -59,7 +61,7 @@ function EntryActions({ entry, isSuperAdmin, onEdit, onDelete }: { entry: Change
  * Shows a `▾ N changes` disclosure toggle; expands inline on click.
  * Inspired by GitHub's PR review thread collapse pattern.
  */
-function WhatChangedSection({ items }: { items?: WhatChangedItem[] }) {
+function WhatChangedSection({ items, text }: { items?: WhatChangedItem[]; text: ChangelogText["panel"] }) {
     const [open, setOpen] = useState(false);
     if (!items?.length) return null;
 
@@ -67,7 +69,7 @@ function WhatChangedSection({ items }: { items?: WhatChangedItem[] }) {
         <div className="mt-3">
             <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`inline-flex items-center gap-2 text-xs font-medium ${BASE_COLOR_TEXT} opacity-45 hover:opacity-75 transition-opacity duration-150`}>
                 <FontAwesomeIcon icon={open ? faChevronUp : faChevronDown} className="w-2.5 h-2.5" />
-                {open ? "Hide changes" : `${items.length} change${items.length !== 1 ? "s" : ""}`}
+                {open ? text.hideChanges : formatText(items.length !== 1 ? text.changeMany : text.changeOne, { count: items.length })}
             </button>
 
             {open && (
@@ -101,7 +103,7 @@ function WhatChangedSection({ items }: { items?: WhatChangedItem[] }) {
  * Left column: coloured dot + optional vertical connector to the next entry.
  * Right column: version badge, type badge, title, message, disclosure toggle.
  */
-function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete }: { entry: ChangelogEntryData; showLine: boolean; isSuperAdmin: boolean; onEdit: (entry: ChangelogEntryData) => void; onDelete: (entry: ChangelogEntryData) => void }) {
+function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete, text }: { entry: ChangelogEntryData; showLine: boolean; isSuperAdmin: boolean; onEdit: (entry: ChangelogEntryData) => void; onDelete: (entry: ChangelogEntryData) => void; text: ChangelogText["panel"] }) {
     const meta = typeMeta(entry.type);
     return (
         <div className="relative flex gap-4">
@@ -123,7 +125,7 @@ function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete }: { e
                             {meta.label}
                         </Badge>
                     </div>
-                    <EntryActions entry={entry} isSuperAdmin={isSuperAdmin} onEdit={onEdit} onDelete={onDelete} />
+                    <EntryActions entry={entry} isSuperAdmin={isSuperAdmin} onEdit={onEdit} onDelete={onDelete} text={text} />
                 </div>
 
                 {/* Title */}
@@ -133,10 +135,10 @@ function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete }: { e
                 <p className={`mt-1 text-sm leading-relaxed ${BASE_COLOR_TEXT} opacity-65`}>{entry.message}</p>
 
                 {/* What Changed — collapsed by default */}
-                <WhatChangedSection items={entry.whatChanged} />
+                <WhatChangedSection items={entry.whatChanged} text={text} />
 
                 {/* Authors */}
-                <AuthorList authors={entry.authors} coAuthors={entry.coAuthors} />
+                <AuthorList authors={entry.authors} coAuthors={entry.coAuthors} text={text} />
             </div>
         </div>
     );
@@ -148,14 +150,14 @@ function ChangelogEntry({ entry, showLine, isSuperAdmin, onEdit, onDelete }: { e
  * Older / Newer steppers. `olderDate` walks back in time (further down the
  * rail), `newerDate` walks forward — both are null at the ends of the journey.
  */
-function JourneySteps({ olderDate, newerDate, onSelect }: { olderDate: string | null; newerDate: string | null; onSelect: (date: string) => void }) {
+function JourneySteps({ olderDate, newerDate, onSelect, text }: { olderDate: string | null; newerDate: string | null; onSelect: (date: string) => void; text: ChangelogText["panel"] }) {
     if (!olderDate && !newerDate) return null;
 
     const step = (date: string, direction: "older" | "newer") => (
         <button type="button" onClick={() => onSelect(date)} className={`flex-1 min-w-0 flex items-center gap-3 rounded-xl ${STANDARD_BORDER} p-4 text-left ${TRANSITION_COLORS} hover:bg-grey-100 dark:hover:bg-white/5 ${direction === "newer" ? "flex-row-reverse text-right" : ""}`}>
             <FontAwesomeIcon icon={direction === "older" ? faArrowLeft : faArrowRight} className="w-3 h-3 shrink-0 text-(--accent-icon)" />
             <span className="min-w-0">
-                <span className={`block text-[10px] uppercase tracking-widest ${BASE_COLOR_TEXT} opacity-40`}>{direction === "older" ? "Older" : "Newer"}</span>
+                <span className={`block text-[10px] uppercase tracking-widest ${BASE_COLOR_TEXT} opacity-40`}>{direction === "older" ? text.older : text.newer}</span>
                 <span className={`block text-sm font-medium truncate ${BASE_COLOR_TEXT} opacity-80`}>{formatMediumDate(date)}</span>
             </span>
         </button>
@@ -172,7 +174,7 @@ function JourneySteps({ olderDate, newerDate, onSelect }: { olderDate: string | 
 // ── Panel ─────────────────────────────────────────────────────────────────────
 
 /** The selected-date content panel. */
-export function DateJourneyPanel({ hook }: { hook: UseChangelogResult }) {
+export function DateJourneyPanel({ hook, text }: { hook: UseChangelogResult; text: ChangelogText["panel"] }) {
     const { loading, activeGroup, selectedDate, olderDate, newerDate, selectDate, isSuperAdmin } = hook;
 
     if (loading) {
@@ -204,7 +206,7 @@ export function DateJourneyPanel({ hook }: { hook: UseChangelogResult }) {
         return (
             <div className={`text-center py-20 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
                 <FontAwesomeIcon icon={faLock} className="text-4xl text-grey-300 dark:text-grey-600 mb-3" />
-                <p className={`${BASE_COLOR_TEXT} opacity-60`}>No changelog entries yet.</p>
+                <p className={`${BASE_COLOR_TEXT} opacity-60`}>{text.empty}</p>
             </div>
         );
     }
@@ -216,17 +218,17 @@ export function DateJourneyPanel({ hook }: { hook: UseChangelogResult }) {
             <div>
                 <h2 className={`text-2xl font-bold ${TITLE_COLOR_TEXT}`}>{formatDisplayDate(activeGroup.date)}</h2>
                 <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-55`}>
-                    {activeGroup.count} release{activeGroup.count !== 1 ? "s" : ""} shipped this day
+                    {formatText(activeGroup.count !== 1 ? text.shippedMany : text.shippedOne, { count: activeGroup.count })}
                 </p>
             </div>
 
             <div className="pl-1">
                 {activeGroup.entries.map((entry, i) => (
-                    <ChangelogEntry key={entry.id} entry={entry} showLine={i < activeGroup.entries.length - 1} isSuperAdmin={isSuperAdmin} onEdit={hook.openEdit} onDelete={hook.openDelete} />
+                    <ChangelogEntry key={entry.id} entry={entry} showLine={i < activeGroup.entries.length - 1} isSuperAdmin={isSuperAdmin} onEdit={hook.openEdit} onDelete={hook.openDelete} text={text} />
                 ))}
             </div>
 
-            <JourneySteps olderDate={olderDate} newerDate={newerDate} onSelect={selectDate} />
+            <JourneySteps olderDate={olderDate} newerDate={newerDate} onSelect={selectDate} text={text} />
         </div>
     );
 }

@@ -22,13 +22,15 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 import type { UseChangelogResult } from "@/features/support/changelog/changelog.hook";
+import type { ChangelogText } from "@/features/support/changelog/i18n/en-US";
+import { formatText } from "@/i18n/format";
 import { formatDisplayDate, formatRailDate, formatRailWeekday, typeMeta, type DateGroup } from "@/features/support/changelog/components/shared/changelogMeta";
 
 /**
  * One date row in the rail.
  *
  */
-function DateRailItem({ group, active, onSelect }: { group: DateGroup; active: boolean; onSelect: (date: string) => void }) {
+function DateRailItem({ group, active, onSelect, text }: { group: DateGroup; active: boolean; onSelect: (date: string) => void; text: ChangelogText["nav"] }) {
     const ref = useRef<HTMLButtonElement>(null);
 
     // Keep the active date in view when the selection changes from OUTSIDE the
@@ -54,7 +56,7 @@ function DateRailItem({ group, active, onSelect }: { group: DateGroup; active: b
                 <span className="flex-1 min-w-0">
                     <span className={`block text-sm leading-tight truncate ${active ? `font-semibold text-(--accent-foreground)` : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>{formatRailDate(group.date)}</span>
                     <span className={`block text-[10px] uppercase tracking-wide ${BASE_COLOR_TEXT} opacity-40`}>
-                        {formatRailWeekday(group.date)} · {group.count} release{group.count !== 1 ? "s" : ""}
+                        {formatRailWeekday(group.date)} · {formatText(group.count !== 1 ? text.releaseMany : text.releaseOne, { count: group.count })}
                     </span>
                 </span>
 
@@ -72,7 +74,7 @@ function DateRailItem({ group, active, onSelect }: { group: DateGroup; active: b
 }
 
 /** The date-wise journey rail. */
-export function DateJourneyNav({ hook }: { hook: UseChangelogResult }) {
+export function DateJourneyNav({ hook, text }: { hook: UseChangelogResult; text: ChangelogText["nav"] }) {
     const { dateGroups, filteredDateGroups, selectedDate, selectDate, dateQuery, setDateQuery, navOpen, setNavOpen, loading } = hook;
 
     // Year → its groups, preserving the newest-first order of the filtered list.
@@ -84,18 +86,21 @@ export function DateJourneyNav({ hook }: { hook: UseChangelogResult }) {
     }
 
     return (
-        <nav aria-label="Release notes by date" className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}>
+        <nav aria-label={text.landmark} className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}>
             {/* Header — a disclosure toggle on mobile, a plain heading on desktop */}
             <button type="button" onClick={() => setNavOpen(!navOpen)} aria-expanded={navOpen} className="w-full flex items-center justify-between gap-2 lg:pointer-events-none">
                 <span className="flex items-center gap-2">
                     <FontAwesomeIcon icon={faCalendarDays} className="w-3.5 h-3.5 text-(--accent-icon)" />
-                    <span className={`text-sm font-semibold ${BASE_COLOR_TEXT}`}>Release Notes</span>
+                    <span className={`text-sm font-semibold ${BASE_COLOR_TEXT}`}>{text.heading}</span>
                 </span>
                 <FontAwesomeIcon icon={faChevronDown} className={`w-3 h-3 text-grey-400 lg:hidden ${TRANSITION_COLORS} ${navOpen ? "rotate-180" : ""}`} />
             </button>
             <span className="block mt-1 w-10 h-0.5 rounded-full bg-(--accent-icon)" />
             <p className={`mt-2 text-xs ${BASE_COLOR_TEXT} opacity-45`}>
-                {hook.totalReleases} release{hook.totalReleases !== 1 ? "s" : ""} across {dateGroups.length} date{dateGroups.length !== 1 ? "s" : ""}
+                {formatText(text.tally, {
+                    releases: formatText(hook.totalReleases !== 1 ? text.releaseMany : text.releaseOne, { count: hook.totalReleases }),
+                    dates: formatText(dateGroups.length !== 1 ? text.dateMany : text.dateOne, { count: dateGroups.length }),
+                })}
             </p>
 
             <div className={`${navOpen ? "block" : "hidden"} lg:block`}>
@@ -108,7 +113,7 @@ export function DateJourneyNav({ hook }: { hook: UseChangelogResult }) {
                 ) : (
                     <>
                         <div className="mt-3">
-                            <SearchInput value={dateQuery} onChange={setDateQuery} placeholder="Search date or version…" size="sm" debounce={150} />
+                            <SearchInput value={dateQuery} onChange={setDateQuery} placeholder={text.searchPlaceholder} size="sm" debounce={150} />
                         </div>
 
                         {/* The list below is capped against the MEASURED scrollport
@@ -120,7 +125,7 @@ export function DateJourneyNav({ hook }: { hook: UseChangelogResult }) {
                             cannot stay pinned, which is the "not sticky in top bar mode"
                             report. What is subtracted now is this panel's OWN chrome. */}
                         {filteredDateGroups.length === 0 ? (
-                            <p className={`mt-4 text-xs text-center py-6 ${BASE_COLOR_TEXT} opacity-45`}>No dates match “{dateQuery}”.</p>
+                            <p className={`mt-4 text-xs text-center py-6 ${BASE_COLOR_TEXT} opacity-45`}>{formatText(text.noMatch, { query: dateQuery })}</p>
                         ) : (
                             <div className="mt-3 max-h-[22rem] lg:max-h-[calc(var(--app-scroll-h,100vh)-13rem)] overflow-y-auto pr-1">
                                 {years.map(({ year, groups }) => (
@@ -129,7 +134,7 @@ export function DateJourneyNav({ hook }: { hook: UseChangelogResult }) {
                                         {/* Vertical connector behind the dots — the "journey" line */}
                                         <ul className="relative space-y-1 before:absolute before:left-[11px] before:top-2 before:bottom-2 before:w-px before:bg-grey-200 dark:before:bg-white/10">
                                             {groups.map((group) => (
-                                                <DateRailItem key={group.date} group={group} active={group.date === selectedDate} onSelect={selectDate} />
+                                                <DateRailItem key={group.date} group={group} active={group.date === selectedDate} onSelect={selectDate} text={text} />
                                             ))}
                                         </ul>
                                     </div>
