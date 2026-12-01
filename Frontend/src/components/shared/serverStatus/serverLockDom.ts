@@ -137,4 +137,3 @@ export function applyServerLock(doc: Document = document): () => void {
         doc.documentElement.removeAttribute("data-server-locked");
     };
 }
-

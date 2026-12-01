@@ -62,11 +62,11 @@ export interface UseArchiveReaderResult {
 
 /** Column headers exactly as written by AuditLogService.exportToExcel. */
 const EXCEL_HEADER_TO_KEY: Record<string, ArchiveColumnKey> = {
-    "Date": "CREATED_AT",
+    Date: "CREATED_AT",
     "Request ID": "REQUEST_ID",
-    "Username": "USERNAME",
-    "Method": "METHOD",
-    "Endpoint": "ENDPOINT",
+    Username: "USERNAME",
+    Method: "METHOD",
+    Endpoint: "ENDPOINT",
     "Status Code": "STATUS_CODE",
     "Response Time (ms)": "RESPONSE_TIME_MS",
     "Client IP": "CLIENT_IP",
@@ -299,16 +299,16 @@ export default function useArchiveReader(): UseArchiveReaderResult {
         // workbook without a Status Code column used to match every row on
         // "un", "def", "fine"… because String(undefined) ran first.
         return excelRows.filter((r) =>
-            [r.REQUEST_ID, r.USERNAME, r.METHOD, r.ENDPOINT, r.CLIENT_IP, r.STATUS_CODE]
-                .some((v) => String(v ?? "").toLowerCase().includes(q)),
+            [r.REQUEST_ID, r.USERNAME, r.METHOD, r.ENDPOINT, r.CLIENT_IP, r.STATUS_CODE].some((v) =>
+                String(v ?? "")
+                    .toLowerCase()
+                    .includes(q),
+            ),
         );
     }, [excelRows, search]);
 
     const totalPages = Math.max(1, Math.ceil(filteredRows.length / pageSize));
-    const pageRows = useMemo(
-        () => filteredRows.slice((page - 1) * pageSize, page * pageSize),
-        [filteredRows, page, pageSize],
-    );
+    const pageRows = useMemo(() => filteredRows.slice((page - 1) * pageSize, page * pageSize), [filteredRows, page, pageSize]);
 
     /**
      * Change the archive table's per-page row count. Resets pagination to

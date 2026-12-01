@@ -35,23 +35,7 @@
  * @module help.data
  */
 
-import {
-    LuChartColumn,
-    LuCoins,
-    LuDatabase,
-    LuDatabaseBackup,
-    LuGitBranch,
-    LuHistory,
-    LuLayoutDashboard,
-    LuNetwork,
-    LuPalette,
-    LuRocket,
-    LuScrollText,
-    LuSettings,
-    LuShieldCheck,
-    LuTriangleAlert,
-    LuUserCog,
-} from "react-icons/lu";
+import { LuChartColumn, LuCoins, LuDatabase, LuDatabaseBackup, LuGitBranch, LuHistory, LuLayoutDashboard, LuNetwork, LuPalette, LuRocket, LuScrollText, LuSettings, LuShieldCheck, LuTriangleAlert, LuUserCog } from "react-icons/lu";
 import type { ReactNode } from "react";
 import type { IconType } from "react-icons";
 

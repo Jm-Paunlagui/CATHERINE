@@ -111,9 +111,7 @@ export function ServiceStatusPanel({ status, meta, statusText, cadenceText, caus
     const offset = round.key === meta.lastProbeAt ? round.offset : 0;
     // Reduced-motion fallback (the animation is off): a static fill at the real fraction, stepped per tick.
     const fraction = Math.min(1, Math.max(0, (at - meta.lastProbeAt) / span));
-    const cadence = inFlight
-        ? formatCadenceLine(cadenceText.lineChecking, { time: formatClock(meta.lastProbeAt), attempt: meta.attempt })
-        : formatCadenceLine(cadenceText.line, { time: formatClock(meta.lastProbeAt), attempt: meta.attempt, seconds: secondsLeft });
+    const cadence = inFlight ? formatCadenceLine(cadenceText.lineChecking, { time: formatClock(meta.lastProbeAt), attempt: meta.attempt }) : formatCadenceLine(cadenceText.line, { time: formatClock(meta.lastProbeAt), attempt: meta.attempt, seconds: secondsLeft });
 
     return (
         <div data-testid={SERVICE_STATUS_TEST_IDS.panel} data-service-status={status} className={`p-4 mt-4 text-sm text-left border border-l-4 rounded-xl border-(--color-card-surface-border) bg-white/60 dark:bg-white/5 font-aumovio ${card.stripe} ${TRANSITION_COLORS}`}>

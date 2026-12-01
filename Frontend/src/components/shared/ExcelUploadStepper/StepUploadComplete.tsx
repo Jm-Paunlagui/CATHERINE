@@ -171,12 +171,7 @@ export function StepUploadComplete({ outcome, title, onReset, resetLabel = "Uplo
     // "Completed With Nothing Written" — over a stats grid reading
     // "Inserted 14". The three cases are now disjoint and read off the
     // numbers on screen.
-    const headline =
-        severity === "success"
-            ? `${title} Saved Successfully`
-            : written === 0
-                ? `${title} — Completed With Nothing Written`
-                : `${title} — Completed With Errors`;
+    const headline = severity === "success" ? `${title} Saved Successfully` : written === 0 ? `${title} — Completed With Nothing Written` : `${title} — Completed With Errors`;
 
     return (
         <div className={`space-y-6 ${ANIMATE_FADE_IN_UP}`} data-upload-result="ready" data-upload-feature={outcome.feature} data-upload-severity={severity} data-upload-balanced={String(balanced && fileBalanced)}>
@@ -282,7 +277,9 @@ export function StepUploadComplete({ outcome, title, onReset, resetLabel = "Uplo
 
             {/* Always in the DOM, never painted — the stable scrape target that
                 does not depend on the operator expanding the block above. */}
-            <pre data-upload-json hidden>{json}</pre>
+            <pre data-upload-json hidden>
+                {json}
+            </pre>
 
             {/* Reset */}
             <div className="flex justify-center">

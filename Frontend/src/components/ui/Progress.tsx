@@ -60,13 +60,7 @@ export function Progress({ value = 0, max = 100, variant = "primary", size = "md
         const dash = circ - (pct / 100) * circ;
         const sz = radius * 2 + 20;
         return (
-            <div
-                className="relative inline-flex items-center justify-center font-aumovio"
-                role="progressbar"
-                aria-valuenow={Math.min(max, Math.max(0, value))}
-                aria-valuemin={0}
-                aria-valuemax={max}
-            >
+            <div className="relative inline-flex items-center justify-center font-aumovio" role="progressbar" aria-valuenow={Math.min(max, Math.max(0, value))} aria-valuemin={0} aria-valuemax={max}>
                 <svg width={sz} height={sz} className="-rotate-90" aria-hidden="true">
                     <circle cx={sz / 2} cy={sz / 2} r={radius} fill="none" stroke="var(--ring-track)" strokeWidth="8" />
                     <circle cx={sz / 2} cy={sz / 2} r={radius} fill="none" stroke="#FF4208" strokeWidth="8" strokeDasharray={circ} strokeDashoffset={dash} strokeLinecap="round" style={{ transition: `stroke-dashoffset var(--duration-lazy) var(--ease-decelerate)` }} />

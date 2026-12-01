@@ -7,16 +7,7 @@ import enUS from "@/i18n/dictionaries/en-US";
 import { getErrorServiceText } from "@/views/errors/i18n";
 import { ErrorRoutePage } from "@/views/errors/ErrorRoute.page";
 import { errorArt } from "@/views/errors/art";
-import {
-    BadRequest,
-    InvalidToken,
-    LoginTimeOut,
-    PageNotFound,
-    ServiceUnavailable,
-    SignatureMismatch,
-    TooManyRequests,
-    Unauthorized,
-} from "@/views/errors/ClientErrorResponses";
+import { BadRequest, InvalidToken, LoginTimeOut, PageNotFound, ServiceUnavailable, SignatureMismatch, TooManyRequests, Unauthorized } from "@/views/errors/ClientErrorResponses";
 import { resetErrorPagePayloadCache } from "@/utils/storage";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
@@ -77,10 +68,7 @@ describe("error copy localization", () => {
     });
 
     it("renders server-provided art on the global 404 screen", () => {
-        const { container } = renderWithProviders(
-            <NotFoundScreen dictionaries={getAllDictionaries()} art={errorArt(404)} />,
-            { route: "/de/nope/", locale: "de", withVersion: false },
-        );
+        const { container } = renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} art={errorArt(404)} />, { route: "/de/nope/", locale: "de", withVersion: false });
 
         expect(container.querySelectorAll('.w-72[aria-hidden="true"]')).toHaveLength(2);
         expect(screen.getByRole("link", { name: getAllDictionaries().de.errors[404].cta })).toBeInTheDocument();

@@ -12,8 +12,7 @@ import { useTheme } from "@/contexts/theme/useTheme";
  *             layout, setLayout }}
  */
 export function usePersonalize() {
-    const { mode, setMode, isDark, transparency, setTransparency, palette, setPalette, customColor, setCustomColor } =
-        useTheme();
+    const { mode, setMode, isDark, transparency, setTransparency, palette, setPalette, customColor, setCustomColor } = useTheme();
     const { layout, setLayout } = useLayout();
 
     return { mode, setMode, isDark, transparency, setTransparency, palette, setPalette, customColor, setCustomColor, layout, setLayout };

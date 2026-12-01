@@ -5,12 +5,7 @@ const de: AuthText = {
     login: {
         title: "Anmelden bei {app}",
         // Every entry is exactly 44 characters so the card never reflows.
-        subtitles: [
-            "Willkommen zurück! Bitte melden Sie sich an.",
-            "Willkommen zurück! Melden Sie sich jetzt an.",
-            "Hallo wieder! Bitte melden Sie sich jetzt an",
-            "Schön, dass Sie da sind! Bitte hier anmelden",
-        ],
+        subtitles: ["Willkommen zurück! Bitte melden Sie sich an.", "Willkommen zurück! Melden Sie sich jetzt an.", "Hallo wieder! Bitte melden Sie sich jetzt an", "Schön, dass Sie da sind! Bitte hier anmelden"],
         username: { label: "Benutzername", placeholder: "Benutzername oder USER-ID", required: "Benutzername ist erforderlich" },
         password: { label: "Passwort", placeholder: "Passwort", required: "Passwort ist erforderlich" },
         rateLimit: { title: "Zu viele Anmeldeversuche", body: "Bitte warten Sie {time}, bevor Sie es erneut versuchen." },

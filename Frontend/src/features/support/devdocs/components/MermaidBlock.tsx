@@ -186,7 +186,6 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
         // `isDark` belongs here — see condition 2 in the file header.
     }, [code, isDark, domId, renderKey]);
 
-
     const fresh = result.key === renderKey;
 
     // ── Viewport ─────────────────────────────────────────────────────────────
@@ -259,9 +258,7 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
     if (fresh && result.failed) {
         return (
             <div className="my-4">
-                <p className="text-xs mb-1 text-black/50 dark:text-white/50">
-                    This diagram could not be rendered. Its source is shown instead.
-                </p>
+                <p className="text-xs mb-1 text-black/50 dark:text-white/50">This diagram could not be rendered. Its source is shown instead.</p>
                 <pre className="p-3 overflow-x-auto text-xs rounded-lg bg-grey-100 dark:bg-(--bg-surface-3) text-black/80 dark:text-white/80">
                     <code>{code}</code>
                 </pre>
@@ -281,22 +278,14 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
         );
     }
 
-    const ctrl =
-        "p-1.5 rounded-md text-black/70 dark:text-white/70 hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent";
+    const ctrl = "p-1.5 rounded-md text-black/70 dark:text-white/70 hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent";
 
     return (
         <div className="relative my-4">
             {/* Always present rather than revealed on hover: a touch screen has
                 no hover, and a control nobody can find is not a control. */}
             <div className="absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-lg p-0.5 border bg-grey-100/90 border-grey-300/60 dark:bg-(--bg-surface-3)/90 dark:border-white/10 backdrop-blur">
-                <button
-                    type="button"
-                    onClick={togglePan}
-                    aria-label={panMode ? "Disable pan mode" : "Enable pan mode"}
-                    aria-pressed={panMode}
-                    title={panMode ? "Pan mode on — drag to move" : "Pan mode off"}
-                    className={`${ctrl} ${panMode ? "bg-(--accent-icon)/20 text-(--accent-foreground)" : ""}`}
-                >
+                <button type="button" onClick={togglePan} aria-label={panMode ? "Disable pan mode" : "Enable pan mode"} aria-pressed={panMode} title={panMode ? "Pan mode on — drag to move" : "Pan mode off"} className={`${ctrl} ${panMode ? "bg-(--accent-icon)/20 text-(--accent-foreground)" : ""}`}>
                     <LuHand size={15} />
                 </button>
                 <button type="button" onClick={() => zoom(-ZOOM_STEP)} disabled={viewFor.scale <= ZOOM_MIN} aria-label="Zoom out" title="Zoom out" className={ctrl}>
@@ -305,14 +294,7 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
                 <button type="button" onClick={() => zoom(ZOOM_STEP)} disabled={viewFor.scale >= ZOOM_MAX} aria-label="Zoom in" title="Zoom in" className={ctrl}>
                     <LuZoomIn size={15} />
                 </button>
-                <button
-                    type="button"
-                    onClick={reset}
-                    disabled={viewFor.scale === 1 && viewFor.x === 0 && viewFor.y === 0}
-                    aria-label="Reset zoom and position"
-                    title="Reset"
-                    className={ctrl}
-                >
+                <button type="button" onClick={reset} disabled={viewFor.scale === 1 && viewFor.x === 0 && viewFor.y === 0} aria-label="Reset zoom and position" title="Reset" className={ctrl}>
                     <LuMaximize size={15} />
                 </button>
             </div>
@@ -321,14 +303,7 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
                 Pan ON: overflow clipped and dragging moves the diagram.
                 Allowing both at once makes them fight — the drag scrolls the
                 container and moves the transform at the same time. */}
-            <div
-                className={panMode ? "overflow-hidden touch-none" : "overflow-x-auto"}
-                style={panMode ? { cursor: dragging ? "grabbing" : "grab" } : undefined}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={endDrag}
-                onPointerCancel={endDrag}
-            >
+            <div className={panMode ? "overflow-hidden touch-none" : "overflow-x-auto"} style={panMode ? { cursor: dragging ? "grabbing" : "grab" } : undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
                 <div
                     role="img"
                     aria-label="Diagram"
@@ -348,11 +323,7 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
                 />
             </div>
 
-            {viewFor.scale !== 1 && (
-                <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded text-[10px] tabular-nums bg-grey-100/90 text-black/60 dark:bg-(--bg-surface-3)/90 dark:text-white/60">
-                    {Math.round(viewFor.scale * 100)}%
-                </span>
-            )}
+            {viewFor.scale !== 1 && <span className="absolute bottom-2 right-2 px-1.5 py-0.5 rounded text-[10px] tabular-nums bg-grey-100/90 text-black/60 dark:bg-(--bg-surface-3)/90 dark:text-white/60">{Math.round(viewFor.scale * 100)}%</span>}
         </div>
     );
 }

@@ -8,15 +8,7 @@
  */
 
 import { describe, expect, it } from "vitest";
-import {
-    PALETTES,
-    SEMANTIC_ICON_ANCHORS,
-    computeSemanticIcons,
-    computeSurfaceForContrast,
-    getContrastRatio,
-    type PaletteColors,
-    type SemanticIconFamily,
-} from "@/features/personalize/personalize.palettes";
+import { PALETTES, SEMANTIC_ICON_ANCHORS, computeSemanticIcons, computeSurfaceForContrast, getContrastRatio, type PaletteColors, type SemanticIconFamily } from "@/features/personalize/personalize.palettes";
 
 const ALPHAS = [0.1, 0.15, 0.2] as const;
 const FAMILIES = Object.keys(SEMANTIC_ICON_ANCHORS) as SemanticIconFamily[];

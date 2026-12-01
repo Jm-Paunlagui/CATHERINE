@@ -108,12 +108,15 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         document.documentElement.setAttribute("data-transparency", transparency ? "on" : "off");
     }, [hydrated, transparency]);
 
-    const setMode = useCallback<Dispatch<SetStateAction<ThemeMode>>>((action) => {
-        const cur = readThemePrefs();
-        const nextMode = resolveAction(action, cur.mode);
-        const next = { ...cur, mode: nextMode };
-        commitAppearance(next, nextMode === "system" ? system : nextMode);
-    }, [commitAppearance, system]);
+    const setMode = useCallback<Dispatch<SetStateAction<ThemeMode>>>(
+        (action) => {
+            const cur = readThemePrefs();
+            const nextMode = resolveAction(action, cur.mode);
+            const next = { ...cur, mode: nextMode };
+            commitAppearance(next, nextMode === "system" ? system : nextMode);
+        },
+        [commitAppearance, system],
+    );
     const setTransparency = useCallback<Dispatch<SetStateAction<boolean>>>((action) => update((cur) => ({ ...cur, transparency: resolveAction(action, cur.transparency) })), []);
     const toggle = useCallback((): void => {
         const cur = readThemePrefs();
@@ -121,14 +124,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
         const next = { ...cur, mode: nextMode };
         commitAppearance(next, nextMode === "system" ? system : nextMode);
     }, [commitAppearance, system]);
-    const setPalette = useCallback((id: string) => {
-        const cur = readThemePrefs();
-        commitAppearance({ ...cur, palette: id }, cur.mode === "system" ? system : cur.mode);
-    }, [commitAppearance, system]);
-    const setCustomColor = useCallback((hex: string | null) => {
-        const cur = readThemePrefs();
-        commitAppearance({ ...cur, customColor: hex }, cur.mode === "system" ? system : cur.mode);
-    }, [commitAppearance, system]);
+    const setPalette = useCallback(
+        (id: string) => {
+            const cur = readThemePrefs();
+            commitAppearance({ ...cur, palette: id }, cur.mode === "system" ? system : cur.mode);
+        },
+        [commitAppearance, system],
+    );
+    const setCustomColor = useCallback(
+        (hex: string | null) => {
+            const cur = readThemePrefs();
+            commitAppearance({ ...cur, customColor: hex }, cur.mode === "system" ? system : cur.mode);
+        },
+        [commitAppearance, system],
+    );
 
     const value = useMemo<ThemeContextValue>(
         () => ({

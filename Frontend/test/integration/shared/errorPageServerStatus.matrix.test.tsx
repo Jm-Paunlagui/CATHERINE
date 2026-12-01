@@ -90,11 +90,7 @@ describe("523 page in App — matrix gap fill", () => {
         const go = vi.spyOn(serviceRecoveryNavigation, "go").mockImplementation(() => {});
         const user = userEvent.setup();
         window.history.replaceState(null, "", "/system/data-purge?tab=2");
-        server.use(
-            http.get(apiUrl("matrix/report"), () =>
-                HttpResponse.json({ ...fail("Database unavailable.", 503, { type: "DatabaseUnavailableError" }), requestId: "REQ-MATRIX-503" }, { status: 503, headers: { "x-request-id": "REQ-MATRIX-503" } }),
-            ),
-        );
+        server.use(http.get(apiUrl("matrix/report"), () => HttpResponse.json({ ...fail("Database unavailable.", 503, { type: "DatabaseUnavailableError" }), requestId: "REQ-MATRIX-503" }, { status: 503, headers: { "x-request-id": "REQ-MATRIX-503" } })));
         await expect(httpClient.get("matrix/report")).rejects.toBeTruthy();
         expect(httpClient._navigate).toHaveBeenCalledWith(ROUTE);
         window.history.replaceState(null, "", ROUTE); // the hard navigation itself

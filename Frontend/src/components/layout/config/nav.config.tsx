@@ -113,12 +113,7 @@ const DEV_DOCS_ITEM: NavLinkConfig = { name: "Dev Docs", href: "/support/dev-doc
 const SUPPORT_GROUP_ADMIN: NavGroupConfig = { ...SUPPORT_GROUP, items: [...SUPPORT_GROUP.items, DEV_DOCS_ITEM] };
 const SUPPORT_GROUP_SUPER_ADMIN: NavGroupConfig = {
     ...SUPPORT_GROUP,
-    items: [
-        ...SUPPORT_GROUP.items,
-        DEV_DOCS_ITEM,
-        { name: "Architecture", href: "/support/architecture", icon: icon(LuNetwork), description: "Interactive system map and request flows" },
-        { name: "Runtime", href: "/support/runtime", icon: icon(LuServerCog), description: "Scheduling, backup, resilience and shutdown — as the server simulation runs them" },
-    ],
+    items: [...SUPPORT_GROUP.items, DEV_DOCS_ITEM, { name: "Architecture", href: "/support/architecture", icon: icon(LuNetwork), description: "Interactive system map and request flows" }, { name: "Runtime", href: "/support/runtime", icon: icon(LuServerCog), description: "Scheduling, backup, resilience and shutdown — as the server simulation runs them" }],
 };
 
 // ── Role-based nav groups ─────────────────────────────────────────────────────
@@ -130,4 +125,3 @@ export const NAV_GROUPS: Readonly<Record<Role, NavGroupConfig[]>> = {
 
     SUPER_ADMIN: [REFERENCE_GROUP, SYSTEM_GROUP, SUPPORT_GROUP_SUPER_ADMIN],
 };
-

@@ -19,8 +19,7 @@
  * (SameSite ignores ports); a different HOSTNAME would silently drop them.
  */
 
-const _raw =
-    process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:2108/api/v1/";
+const _raw = process.env.NEXT_PUBLIC_API_BASE_URL || "http://localhost:2108/api/v1/";
 
 /** Backend API base URL — normalised to always end with a trailing slash. */
 export const API_BASE_URL = _raw.endsWith("/") ? _raw : `${_raw}/`;

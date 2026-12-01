@@ -101,9 +101,7 @@ export default function DevDocsView() {
                 <div className={`flex flex-wrap items-start justify-between gap-4 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
                     <div>
                         <h1 className={`text-xl font-bold ${BASE_COLOR_TEXT}`}>Developer Documentation</h1>
-                        <p className={`text-sm ${BASE_COLOR_TEXT} opacity-60`}>
-                            Internal architecture reference. Administrators only.
-                        </p>
+                        <p className={`text-sm ${BASE_COLOR_TEXT} opacity-60`}>Internal architecture reference. Administrators only.</p>
                     </div>
                 </div>
 
@@ -128,19 +126,14 @@ export default function DevDocsView() {
                                     <span className="font-medium opacity-100">{selectedMeta.title}</span>
                                 </nav>
                                 <div className="ml-auto">
-                                    <FreshnessBadge
-                                        freshness={doc?.freshness ?? selectedMeta?.freshness}
-                                        docCommittedAt={doc?.docCommittedAt ?? selectedMeta?.docCommittedAt}
-                                        sourceCommittedAt={doc?.sourceCommittedAt ?? selectedMeta?.sourceCommittedAt}
-                                    />
+                                    <FreshnessBadge freshness={doc?.freshness ?? selectedMeta?.freshness} docCommittedAt={doc?.docCommittedAt ?? selectedMeta?.docCommittedAt} sourceCommittedAt={doc?.sourceCommittedAt ?? selectedMeta?.sourceCommittedAt} />
                                 </div>
                             </div>
                         )}
 
                         {doc?.freshness === "SUSPECT" && (
                             <Alert variant="warning" title="This document may be behind the code" className="mb-4">
-                                Last updated {doc.docCommittedAt ?? "—"}; the code it describes changed on{" "}
-                                {doc.sourceCommittedAt ?? "—"}. Verify against the source before relying on it.
+                                Last updated {doc.docCommittedAt ?? "—"}; the code it describes changed on {doc.sourceCommittedAt ?? "—"}. Verify against the source before relying on it.
                             </Alert>
                         )}
 
@@ -193,11 +186,7 @@ export default function DevDocsView() {
                                                     <a
                                                         href={`#${item.id}`}
                                                         aria-current={item.id === activeId ? "location" : undefined}
-                                                        className={`block truncate border-l-2 pl-2 -ml-2 ${TRANSITION_COLORS} ${
-                                                            item.id === activeId
-                                                                ? "border-(--accent-icon) text-(--accent-foreground) font-aumovio-bold opacity-100"
-                                                                : `border-transparent ${BASE_COLOR_TEXT} opacity-70 hover:opacity-100 hover:text-(--accent-foreground)`
-                                                        }`}
+                                                        className={`block truncate border-l-2 pl-2 -ml-2 ${TRANSITION_COLORS} ${item.id === activeId ? "border-(--accent-icon) text-(--accent-foreground) font-aumovio-bold opacity-100" : `border-transparent ${BASE_COLOR_TEXT} opacity-70 hover:opacity-100 hover:text-(--accent-foreground)`}`}
                                                     >
                                                         {item.text}
                                                     </a>

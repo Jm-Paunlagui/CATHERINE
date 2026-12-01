@@ -187,7 +187,14 @@ function contrast(a: Rgb, b: Rgb): number {
 function over([r, g, b, a = 1]: [number, number, number, number?], [br, bg, bb]: Rgb): Rgb {
     return [Math.round(r * a + br * (1 - a)), Math.round(g * a + bg * (1 - a)), Math.round(b * a + bb * (1 - a))];
 }
-const hex = (c: readonly number[] | null): string | null => (c ? "#" + c.slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("") : null);
+const hex = (c: readonly number[] | null): string | null =>
+    c
+        ? "#" +
+          c
+              .slice(0, 3)
+              .map((v) => v.toString(16).padStart(2, "0"))
+              .join("")
+        : null;
 // `b[i] ?? NaN` keeps the original semantics: a missing channel compares false.
 const sameRgb = (a: readonly number[], b: readonly number[]): boolean => a.slice(0, 3).every((v, i) => Math.abs(v - (b[i] ?? NaN)) <= 2);
 const r2 = (n: number | null | undefined): number | null => (n === null || n === undefined || !Number.isFinite(n) ? null : Math.round(n * 100) / 100);
@@ -422,10 +429,15 @@ async function snapshot(page: Page, sel: string): Promise<Snapshot | ProbeError>
     const shot = present(png, "screenshot");
     const [surface = null, fillL = null, fillR = null, fillTop = null] = points;
     const fills = [fillL, fillR, fillTop].filter((p): p is Rgb => Boolean(p));
-    const { cores } = await samplePng(page, shot, [], [
-        { rect: measured.textRect, ref: fillL },
-        { rect: measured.iconRect, ref: fillL },
-    ]);
+    const { cores } = await samplePng(
+        page,
+        shot,
+        [],
+        [
+            { rect: measured.textRect, ref: fillL },
+            { rect: measured.iconRect, ref: fillL },
+        ],
+    );
     return { ...measured, surface, fills, fillL, labelCore: cores[0] ?? null, iconCore: cores[1] ?? null };
 }
 
@@ -699,11 +711,7 @@ test.describe("buttons", () => {
                     const enabledLabel = md._rest.labelCore;
                     const disabledLabel = dis.labelCore;
                     const d1Diff = enabledLabel && disabledLabel ? contrast(enabledLabel, disabledLabel) : 0;
-                    const sameExceptOpacity =
-                        JSON.stringify(dis.color) === JSON.stringify(md._rest.color) &&
-                        JSON.stringify(dis.bg) === JSON.stringify(md._rest.bg) &&
-                        JSON.stringify(dis.borderColor) === JSON.stringify(md._rest.borderColor) &&
-                        dis.opacity !== md._rest.opacity;
+                    const sameExceptOpacity = JSON.stringify(dis.color) === JSON.stringify(md._rest.color) && JSON.stringify(dis.bg) === JSON.stringify(md._rest.bg) && JSON.stringify(dis.borderColor) === JSON.stringify(md._rest.borderColor) && dis.opacity !== md._rest.opacity;
                     const disabledMechanism = `${sameExceptOpacity ? "opacity-only" : "opacity+colour"} (opacity ${dis.opacity}${dis.filter && dis.filter !== "none" ? `, filter ${dis.filter}` : ""}, cursor ${dis.cursor})`;
                     const d1 = atLeast(md.t1Rest, TEXT_MIN) && d1Diff >= D1_DIFF_MIN;
 

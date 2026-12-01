@@ -17,14 +17,12 @@ const text = {
         kicker: "Getting Started",
         titleLead: "CORS",
         titleSuffix: "Setup",
-        summary:
-            "CATHERINE binds to **all network interfaces** by default — so you reach it at your machine's **LAN IP**, not `localhost`. This page shows how to wire the frontend, the API base URL, and the backend's `CORS_ORIGINS` so the browser is allowed to talk to the API.",
+        summary: "CATHERINE binds to **all network interfaces** by default — so you reach it at your machine's **LAN IP**, not `localhost`. This page shows how to wire the frontend, the API base URL, and the backend's `CORS_ORIGINS` so the browser is allowed to talk to the API.",
         badges: ["HOST=0.0.0.0", "Vite host: true", "Credentialed CORS", "CWE-942 guarded"],
     },
     lanIp: {
         title: "Use Your LAN IP, Not localhost",
-        intro:
-            "Both servers bind to `0.0.0.0` (every interface), so the app is reachable from other devices on your network at your machine's IP — e.g. frontend `http://192.168.0.193:5173`, API `http://192.168.0.193:2108`. `localhost` only works on the host machine itself.",
+        intro: "Both servers bind to `0.0.0.0` (every interface), so the app is reachable from other devices on your network at your machine's IP — e.g. frontend `http://192.168.0.193:5173`, API `http://192.168.0.193:2108`. `localhost` only works on the host machine itself.",
         cards: {
             backend: {
                 title: "Backend — HOST=0.0.0.0",
@@ -44,8 +42,7 @@ const text = {
         viteOutputTitle: "bun run dev — Vite output",
         lookupTitle: "Look it up directly",
         calloutTitle: "Your IP may change",
-        callout:
-            "A DHCP-assigned LAN IP can change on reconnect. For a stable address, set a static IP or a DHCP reservation on your router, then use that everywhere below.",
+        callout: "A DHCP-assigned LAN IP can change on reconnect. For a stable address, set a static IP or a DHCP reservation on your router, then use that everywhere below.",
     },
     configure: {
         title: "Configure CORS for Your IP",
@@ -53,22 +50,15 @@ const text = {
         frontendStep: "1 — Point the frontend at the API IP",
         frontendEnvTitle: "Frontend/.env",
         backendStep: "2 — Allow the frontend origin on the backend",
-        origins:
-            "`CORS_ORIGINS` is a comma-separated allow-list of **browser origins** (scheme + host + port, no path). Add the IP origin you actually load the app from.",
+        origins: "`CORS_ORIGINS` is a comma-separated allow-list of **browser origins** (scheme + host + port, no path). Add the IP origin you actually load the app from.",
         backendEnvTitle: "Backend/.env",
         restartTitle: "Restart after editing .env",
-        restart:
-            "Env vars are read at startup. Restart the backend (and the Vite dev server for `VITE_*` changes) after editing.",
+        restart: "Env vars are read at startup. Restart the backend (and the Vite dev server for `VITE_*` changes) after editing.",
     },
     resolve: {
         title: "How an Origin Is Resolved",
         intro: "`CorsMiddleware` checks each request's `Origin` header in order:",
-        decisions: [
-            "No `Origin` header (same-origin requests, curl, server-to-server) → **allowed**.",
-            "Origin is listed in `CORS_ORIGINS` → **allowed**.",
-            "Origin matches a dynamic pattern (below) → **allowed**.",
-            "Otherwise → **blocked** and logged (`CORS: origin blocked — …`).",
-        ],
+        decisions: ["No `Origin` header (same-origin requests, curl, server-to-server) → **allowed**.", "Origin is listed in `CORS_ORIGINS` → **allowed**.", "Origin matches a dynamic pattern (below) → **allowed**.", "Otherwise → **blocked** and logged (`CORS: origin blocked — …`)."],
         patternsTitle: "Dynamic patterns",
         patterns: {
             loopback: { name: "localhost · 127.0.0.1", value: "Loopback — always allowed (any port), in every environment." },
@@ -82,8 +72,7 @@ const text = {
             },
         },
         developmentTitle: "In development, your LAN IP just works",
-        development:
-            "With `NODE_ENV=development`, the `192.168.x.x` pattern already allows `http://192.168.0.193:5173` without touching `CORS_ORIGINS`. You still add it explicitly for production (next section).",
+        development: "With `NODE_ENV=development`, the `192.168.x.x` pattern already allows `http://192.168.0.193:5173` without touching `CORS_ORIGINS`. You still add it explicitly for production (next section).",
     },
     allowed: {
         title: "Allowed Methods & Headers",
@@ -99,8 +88,7 @@ const text = {
     },
     production: {
         title: "Production Hardening",
-        intro:
-            "In production the broad private-network patterns are a risk (**CWE-942: Permissive Cross-domain Policy**) — an attacker on the same network segment could otherwise be trusted. So:",
+        intro: "In production the broad private-network patterns are a risk (**CWE-942: Permissive Cross-domain Policy**) — an attacker on the same network segment could otherwise be trusted. So:",
         items: {
             disableBroadPatterns: {
                 title: "NODE_ENV=production disables broad patterns",
@@ -117,8 +105,7 @@ const text = {
         },
         envTitle: "Backend/.env (production)",
         wildcardTitle: "Never use a wildcard with credentials",
-        wildcard:
-            "Because `credentials: true`, the API echoes the specific allowed origin — it must never be `*`. Always allow-list exact origins in production.",
+        wildcard: "Because `credentials: true`, the API echoes the specific allowed origin — it must never be `*`. Always allow-list exact origins in production.",
     },
     troubleshooting: {
         title: "Troubleshooting",

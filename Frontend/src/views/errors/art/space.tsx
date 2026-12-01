@@ -65,15 +65,17 @@ export function SpaceLeftDecor() {
 
             {/* Constellation */}
             <svg className="absolute" style={{ left: 60, top: "48%" }} width="130" height="110" viewBox="0 0 130 110" fill="none">
-                {([
-                    [12, 22],
-                    [54, 10],
-                    [84, 42],
-                    [62, 74],
-                    [18, 62],
-                    [96, 82],
-                    [48, 48],
-                ] as const).map(([x, y], i) => (
+                {(
+                    [
+                        [12, 22],
+                        [54, 10],
+                        [84, 42],
+                        [62, 74],
+                        [18, 62],
+                        [96, 82],
+                        [48, 48],
+                    ] as const
+                ).map(([x, y], i) => (
                     <circle
                         key={i}
                         cx={x}
@@ -194,11 +196,13 @@ export function SpaceLeftDecor() {
             </div>
 
             {/* Space debris / small rocks */}
-            {([
-                [14, "95%", 8],
-                [55, "97%", 5],
-                [80, "93%", 6],
-            ] as const).map(([left, top, size], i) => (
+            {(
+                [
+                    [14, "95%", 8],
+                    [55, "97%", 5],
+                    [80, "93%", 6],
+                ] as const
+            ).map(([left, top, size], i) => (
                 <div
                     key={i}
                     className="absolute"
@@ -523,15 +527,17 @@ export function SpaceRightDecor() {
             {/* Star cluster */}
             <div className="absolute" style={{ right: 5, top: "80%" }}>
                 <svg width="90" height="50" viewBox="0 0 90 50" fill="none">
-                    {([
-                        [15, 25, 4],
-                        [30, 10, 3],
-                        [50, 30, 5],
-                        [65, 15, 3],
-                        [75, 38, 4],
-                        [40, 42, 3],
-                        [10, 40, 2],
-                    ] as const).map(([cx, cy, r], i) => (
+                    {(
+                        [
+                            [15, 25, 4],
+                            [30, 10, 3],
+                            [50, 30, 5],
+                            [65, 15, 3],
+                            [75, 38, 4],
+                            [40, 42, 3],
+                            [10, 40, 2],
+                        ] as const
+                    ).map(([cx, cy, r], i) => (
                         <circle
                             key={i}
                             cx={cx}
@@ -574,14 +580,16 @@ export function SpaceRightDecor() {
 export function PageNotFoundIllustration() {
     return (
         <div className="relative flex items-center justify-center" style={{ width: 220, height: 220 }}>
-            {([
-                [20, 30],
-                [180, 20],
-                [40, 160],
-                [190, 150],
-                [100, 10],
-                [160, 90],
-            ] as const).map(([cx, cy], i) => (
+            {(
+                [
+                    [20, 30],
+                    [180, 20],
+                    [40, 160],
+                    [190, 150],
+                    [100, 10],
+                    [160, 90],
+                ] as const
+            ).map(([cx, cy], i) => (
                 <div
                     key={i}
                     className="absolute bg-blue-400 rounded-full"

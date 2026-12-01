@@ -120,29 +120,17 @@ export const useDevDocs = (): UseDevDocsResult => {
     }, [selectedId, sections, setSelectedId]);
 
     // ── Document ─────────────────────────────────────────────────────────────
-    const {
-        data: docData,
-        loading: docLoading,
-        error: docError,
-    } = useRequest<DevDocContent | null>(
-        selectedId ? `devdocs/doc/${selectedId}` : null,
-        () => (selectedId ? devDocsApi.getDoc(selectedId) : Promise.resolve(null)).then((r) => (r ? (r.data?.data ?? null) : null)),
-        { staleTime: 300_000, enabled: !!selectedId },
-    );
+    const { data: docData, loading: docLoading, error: docError } = useRequest<DevDocContent | null>(selectedId ? `devdocs/doc/${selectedId}` : null, () => (selectedId ? devDocsApi.getDoc(selectedId) : Promise.resolve(null)).then((r) => (r ? (r.data?.data ?? null) : null)), { staleTime: 300_000, enabled: !!selectedId });
 
     const doc = docData ?? null;
-    const selectedMeta = selectedId ? docsById.get(selectedId) ?? null : null;
+    const selectedMeta = selectedId ? (docsById.get(selectedId) ?? null) : null;
 
     // ── Search ───────────────────────────────────────────────────────────────
     const [searchRaw, setSearchRaw] = useState("");
     const { value: debouncedSearch } = useDebounce(searchRaw, 400);
     const searchActive = debouncedSearch.trim().length >= MIN_QUERY_LENGTH;
 
-    const { data: searchData, loading: searchLoading } = useRequest<DevDocSearchResult | null>(
-        searchActive ? `devdocs/search/${debouncedSearch}` : null,
-        () => devDocsApi.search(debouncedSearch).then((r) => r.data?.data ?? null),
-        { staleTime: 60_000, enabled: searchActive },
-    );
+    const { data: searchData, loading: searchLoading } = useRequest<DevDocSearchResult | null>(searchActive ? `devdocs/search/${debouncedSearch}` : null, () => devDocsApi.search(debouncedSearch).then((r) => r.data?.data ?? null), { staleTime: 60_000, enabled: searchActive });
 
     const searchResults = searchData?.results ?? [];
     const searchTotal = searchData?.total ?? 0;
@@ -160,10 +148,7 @@ export const useDevDocs = (): UseDevDocsResult => {
         // A 403 means the session is not admin. Say that plainly rather than
         // letting a generic message imply the page is broken — the server is
         // working exactly as intended.
-        const fallback =
-            httpStatusOf(err) === 403
-                ? "Developer documentation is available to administrators only."
-                : "Failed to load developer documentation.";
+        const fallback = httpStatusOf(err) === 403 ? "Developer documentation is available to administrators only." : "Failed to load developer documentation.";
         return extractApiError(err, fallback);
     }, [treeError, docError]);
 

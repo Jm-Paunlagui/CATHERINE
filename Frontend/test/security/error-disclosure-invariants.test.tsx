@@ -90,7 +90,7 @@ describe("error disclosure invariant — no internal diagnostics reach the DOM (
         expect(await screen.findByText(GENERIC_TITLE)).toBeInTheDocument();
 
         // The dev-only block may render error.message and ONLY error.message.
-        if ((process.env.NODE_ENV !== "production")) {
+        if (process.env.NODE_ENV !== "production") {
             expect(screen.getByText(/Cannot read properties of undefined/i)).toBeInTheDocument();
         } else {
             expect(screen.queryByText(/Cannot read properties of undefined/i)).not.toBeInTheDocument();

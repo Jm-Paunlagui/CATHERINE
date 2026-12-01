@@ -62,9 +62,7 @@ export function CORSSetupPage({ lang }: { lang: Locale }) {
                 <h1 className={`text-4xl sm:text-5xl font-extrabold tracking-tight ${TITLE_COLOR_TEXT}`}>
                     <span className={GRADIENT_COLOR_TEXT}>{t.hero.titleLead}</span> {t.hero.titleSuffix}
                 </h1>
-                <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>
-                    {rich(t.hero.summary, { codeClassName: "font-mono text-base" })}
-                </p>
+                <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>{rich(t.hero.summary, { codeClassName: "font-mono text-base" })}</p>
                 <div className="flex flex-wrap gap-2 mt-5">
                     {t.hero.badges.map((badge, index) => {
                         const variants = ["cyan", "blue", "green", "amber"] as const;
@@ -80,9 +78,7 @@ export function CORSSetupPage({ lang }: { lang: Locale }) {
             {/* ── Use your LAN IP ───────────────────────────────────────────────── */}
             <section id="lan-ip" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.lanIp.title}</h2>
-                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                    {rich(t.lanIp.intro, { codeClassName: "font-mono text-xs" })}
-                </p>
+                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.lanIp.intro, { codeClassName: "font-mono text-xs" })}</p>
 
                 <div className="grid gap-4 sm:grid-cols-2 mb-6">
                     {Object.values(t.lanIp.cards).map((card, i) => (
@@ -131,9 +127,7 @@ ip addr | grep "inet "`}</CodeBlock>
                 <CodeBlock title={t.configure.frontendEnvTitle}>{`VITE_API_BASE_URL=http://192.168.0.193:2108/api/v1/`}</CodeBlock>
 
                 <h3 className={`text-lg font-bold mb-3 mt-8 ${TITLE_COLOR_TEXT}`}>{t.configure.backendStep}</h3>
-                <p className={`mb-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                    {rich(t.configure.origins, { codeClassName: "font-mono text-xs" })}
-                </p>
+                <p className={`mb-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.configure.origins, { codeClassName: "font-mono text-xs" })}</p>
                 <CodeBlock title={t.configure.backendEnvTitle}>{`CORS_ORIGINS=http://192.168.0.193:5173,http://localhost:5173`}</CodeBlock>
 
                 <Callout tone="warn" icon={faTriangleExclamation} title={t.configure.restartTitle}>

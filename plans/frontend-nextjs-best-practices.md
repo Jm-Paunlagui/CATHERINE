@@ -35,11 +35,10 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 LocaleSwitcher changes (`682f5cd`, `1c4583f`) are also pushed.
 
-To resume: D-2 Prettier pass (alone), then gates E1–E4. Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline; never copy or commit a `.env`.
+To resume: gates E1–E4. Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline; never copy or commit a `.env`.
 
 **Next queue, in order:**
-1. D-2 Prettier pass (run alone)
-2. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
+1. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
 
 **Open owner sign-offs** (token values only, easy to change):
 - warn icon light `#8c7600` (live)
@@ -309,9 +308,9 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 - ☑ **D-1 · Rename `AuthMiddleware` → `AuthService`, `CsrfMiddleware` → `CsrfService`** — owner `senior-react-engineer`. Depends on D6.
   - File + class + import rename across 55 files. Update CLAUDE.md, the fleet profile and the docs.
-- ☐ **D-2 · Prettier pass** — owner: orchestrator, mechanical.
-  - Run `bunx prettier --write` on src/test/e2e in one commit with no logic change.
-  - Check first whether `main` was Prettier-clean, to decide the scope.
+- ☑ **D-2 · Prettier pass** — owner: orchestrator, mechanical.
+  - `main` was not Prettier-clean (94/375), so the whole of src/test/e2e was formatted: 166 files, no logic change. Use `--end-of-line auto`; `core.autocrlf` otherwise flags every file.
+  - The contrast guard now reads `aria-hidden` from the whole opening tag, because Prettier splits attributes across lines.
 
 ### Wave E — gates (last)
 
@@ -390,3 +389,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-01 | C3+C4 complete and pushed (`f22a6aa`): generated-route-derived `AppPath`, `typedRoutes`, and `next/link` wrapper with native prefetch; safe sanitized return paths retain support. Focused navigation/i18n 42/42, typecheck, changed-file ESLint, build (88 pages), `test:built` 43/43, and export Playwright 20/20 pass. Next: T-HELP-ARTICLES, P1, E1–E4. |
 | 2026-12-01 | Pushed `f4ba452`: T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS complete. T-HELP-ARTICLES is approved with its pre-change tests and three-locale route weights captured; implementation remains pending. |
 | 2026-12-01 | S2 committed (`ac6d375`); Backend `test:security` 856/856 passes. i18n-shell test fixed for the Select-based picker (`2d204ca`). T-HELP-ARTICLES is done with option B (static `/<lang>/help-articles.json`, lazy fetch, `about/help` seed); the layout-prop version was rejected for adding ~52 KB of HTML per route. Frontend 1784/1784; `test:built` 55/55; build 88 pages; CSP header 5,613 B. P1 analysis is done (phase 1 fixes 1–4). |
+| 2026-12-01 | D-2 done: Prettier applied to 166 Frontend files (src/test/e2e). The contrast guard's `aria-hidden` exemption is now tag-scoped, and an unused import was removed. Frontend 1785/1785; `test:built` 55/55; build, typecheck and lint pass. Next: gates E1–E4. |

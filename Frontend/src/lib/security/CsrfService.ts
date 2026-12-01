@@ -109,7 +109,6 @@ class CsrfService {
     private _listeners: Set<CsrfListener>;
 
     constructor() {
-
         // Per-request timeout for the three CSRF endpoints. `fetch()` has NO
         // default timeout: a backend that accepts the TCP connection but never
         // responds (stalled thread pool, half-open connection after a network

@@ -27,11 +27,7 @@ function deltaEOK(a: readonly number[], b: readonly number[]): number {
         const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
         const m = Math.cbrt(0.2119034982 * r + 0.680699766 * g + 0.1073969566 * b);
         const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-        return [
-            0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-            1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-            0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-        ];
+        return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
     };
     const x = lab(a);
     const y = lab(b);
@@ -73,11 +69,7 @@ async function renderedContrast(page: import("@playwright/test").Page): Promise<
             const y = luminance(b);
             return (Math.max(x, y) + 0.05) / (Math.min(x, y) + 0.05);
         };
-        const over = (fg: readonly number[], bg: readonly number[], alpha: number): [number, number, number] => [
-            Math.round((fg[0] ?? 0) * alpha + (bg[0] ?? 0) * (1 - alpha)),
-            Math.round((fg[1] ?? 0) * alpha + (bg[1] ?? 0) * (1 - alpha)),
-            Math.round((fg[2] ?? 0) * alpha + (bg[2] ?? 0) * (1 - alpha)),
-        ];
+        const over = (fg: readonly number[], bg: readonly number[], alpha: number): [number, number, number] => [Math.round((fg[0] ?? 0) * alpha + (bg[0] ?? 0) * (1 - alpha)), Math.round((fg[1] ?? 0) * alpha + (bg[1] ?? 0) * (1 - alpha)), Math.round((fg[2] ?? 0) * alpha + (bg[2] ?? 0) * (1 - alpha))];
         const surface = document.querySelector<HTMLElement>("#root > div");
         if (!surface) throw new Error("Harness surface missing");
         const entries: { name: string; text: HTMLElement; background: HTMLElement; pseudo?: string }[] = [];
@@ -141,27 +133,19 @@ for (const palette of PALETTE_CASES) {
             await page.goto(HARNESS);
             await expect(page.locator('[data-testid="semantic-harness"]')).toBeVisible();
             await expect.poll(() => page.locator("html").getAttribute("data-theme")).toBe(theme);
-            await expect
-                .poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("aumovio-personalize") ?? "{}").palette as string))
-                .toBe(palette.id);
+            await expect.poll(() => page.evaluate(() => JSON.parse(localStorage.getItem("aumovio-personalize") ?? "{}").palette as string)).toBe(palette.id);
 
             const { results, grades } = await renderedContrast(page);
             expect(results.length, "all pill, alert, message and Input cases measured").toBeGreaterThan(35);
             for (const result of results) {
-                expect(
-                    result.ratio,
-                    `${palette.id}/${theme}/${result.name}: fg=${result.color}, composited rendered bg=${result.background}, contrast=${result.ratio}`,
-                ).toBeGreaterThanOrEqual(TARGET);
+                expect(result.ratio, `${palette.id}/${theme}/${result.name}: fg=${result.color}, composited rendered bg=${result.background}, contrast=${result.ratio}`).toBeGreaterThanOrEqual(TARGET);
             }
 
             for (const family of ["success", "warn", "danger"]) {
                 const colors = grades[family]!;
                 expect(new Set(colors.map((rgb) => rgb.join(","))).size, `${palette.id}/${theme}/${family}: every grade foreground remains distinct`).toBe(4);
                 for (let index = 1; index < colors.length; index += 1) {
-                    expect(
-                        deltaEOK(colors[index - 1]!, colors[index]!),
-                        `${palette.id}/${theme}/${family}: adjacent ${300 + (index - 1) * 100}/${300 + index * 100} grade distinction`,
-                    ).toBeGreaterThanOrEqual(0.04);
+                    expect(deltaEOK(colors[index - 1]!, colors[index]!), `${palette.id}/${theme}/${family}: adjacent ${300 + (index - 1) * 100}/${300 + index * 100} grade distinction`).toBeGreaterThanOrEqual(0.04);
                 }
             }
         });

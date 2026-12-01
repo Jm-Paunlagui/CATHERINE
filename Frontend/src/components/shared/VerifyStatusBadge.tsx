@@ -53,19 +53,7 @@ import { CONFLICT_SUBTYPE_LABELS } from "@/components/shared/verifyStatus";
  * @param {string}  [props.conflictReason] - Short conflict detail (file-vs-DB diff), rendered as the reason label.
  * @param {string}  [props.reason]         - Verbose conflict detail; becomes the hover tooltip.
  */
-export type VerifyRowStatus =
-    | "Create"
-    | "Update"
-    | "Conflict"
-    | "Retain"
-    | "Pending"
-    | "DuplicateRow"
-    | "Duplicate"
-    | "IntraFileDupe"
-    | "Invalid"
-    | "NotInMaster"
-    | "OutOfPeriod"
-    | "Omitted";
+export type VerifyRowStatus = "Create" | "Update" | "Conflict" | "Retain" | "Pending" | "DuplicateRow" | "Duplicate" | "IntraFileDupe" | "Invalid" | "NotInMaster" | "OutOfPeriod" | "Omitted";
 
 export interface VerifyStatusBadgeProps {
     /** Classification status from the /verify API response. */

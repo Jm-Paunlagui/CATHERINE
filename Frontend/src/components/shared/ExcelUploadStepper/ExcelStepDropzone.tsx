@@ -96,7 +96,27 @@ export interface ExcelStepDropzoneProps {
     proceedLabel?: string;
 }
 
-export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicates = null, parseError = null, headersMissing = [], parseWarnings = [], fileError, shaking, verifying, maxFileSize, onShakingEnd, onFile, onRemoveFile, onProceed, onDownloadTemplate, formatFileSize, requiredHeaders = [], dropzoneLabel = "Drag & drop your Excel file here", proceedLabel = "Proceed to Verify Data" }: ExcelStepDropzoneProps) {
+export function ExcelStepDropzone({
+    uploadFile,
+    parsedRows = [],
+    parsedDuplicates = null,
+    parseError = null,
+    headersMissing = [],
+    parseWarnings = [],
+    fileError,
+    shaking,
+    verifying,
+    maxFileSize,
+    onShakingEnd,
+    onFile,
+    onRemoveFile,
+    onProceed,
+    onDownloadTemplate,
+    formatFileSize,
+    requiredHeaders = [],
+    dropzoneLabel = "Drag & drop your Excel file here",
+    proceedLabel = "Proceed to Verify Data",
+}: ExcelStepDropzoneProps) {
     const onDrop = useCallback(
         (accepted: File[]) => {
             const f = accepted[0];
@@ -206,7 +226,7 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
                                 <FontAwesomeIcon icon={hasDuplicates ? faExclamationTriangle : faCheckCircle} className={hasDuplicates ? "text-(--warn-icon)" : "text-(--success-icon)"} />
                                 <span className={`text-sm font-aumovio-bold ${hasDuplicates ? "text-(--warn-foreground)" : "text-(--success-foreground)"}`}>
                                     {parsedRows.length} row{parsedRows.length !== 1 ? "s" : ""} read
-                                    {hasDuplicates ? ` · ${(parsedDuplicates?.length ?? 0)} duplicate value${parsedDuplicates.length !== 1 ? "s" : ""} detected` : " · no duplicates found"}
+                                    {hasDuplicates ? ` · ${parsedDuplicates?.length ?? 0} duplicate value${parsedDuplicates.length !== 1 ? "s" : ""} detected` : " · no duplicates found"}
                                 </span>
                             </div>
                         )}

@@ -213,7 +213,7 @@
     /* Derived interaction tokens — brand defaults; overridden by JS for named palettes */
     --accent: #ff4208;
     --accent-subtle: rgba(255, 66, 8, 0.08);
-    --accent-muted: rgba(255, 66, 8, 0.40);
+    --accent-muted: rgba(255, 66, 8, 0.4);
     --accent-on-dark: #ff7040;
     --shadow-tint: rgba(255, 66, 8, 0.04);
     --border-subtle: rgba(0, 0, 0, 0.08);
@@ -222,7 +222,7 @@
     /* Sidebar user card — light keeps a faint accent tint; dark uses a white
        overlay (palette-agnostic) so the card lifts off the dark sidebar surface
        instead of disappearing into it for low-chroma palettes. */
-    --side-card-bg:     var(--accent-subtle);
+    --side-card-bg: var(--accent-subtle);
     --side-card-border: var(--border-subtle);
 
     /* ── Surface elevation ladder (brand default — neutral grey) ─────────── */
@@ -234,28 +234,28 @@
     --border-elevation: rgba(0, 0, 0, 0.06);
 
     /* ── Active state tokens (brand default — orange primary) ─────────────── */
-    --nav-active-text:    #d83806;
-    --nav-active-bg:      rgba(255, 66, 8, 0.08);
-    --nav-active-border:  #ff4208;
-    --side-active-text:   #d83806;
-    --side-active-bg:     rgba(255, 66, 8, 0.08);
+    --nav-active-text: #d83806;
+    --nav-active-bg: rgba(255, 66, 8, 0.08);
+    --nav-active-border: #ff4208;
+    --side-active-text: #d83806;
+    --side-active-bg: rgba(255, 66, 8, 0.08);
     --side-active-border: #ff4208;
-    --nav-hover-bg:       rgba(255, 66, 8, 0.04);
-    --side-hover-bg:      rgba(255, 66, 8, 0.04);
+    --nav-hover-bg: rgba(255, 66, 8, 0.04);
+    --side-hover-bg: rgba(255, 66, 8, 0.04);
     /* ── Hover border + foreground contrast tokens (brand default) ─────────── */
-    --nav-hover-border:   transparent;
-    --side-hover-border:  transparent;
-    --accent-foreground:  #b82e05;        /* orange-600 — ≥ 4.5:1 on white */
-    --accent-icon:        #da3806;        /* orange-500 — ≥ 3:1 on white */
-    --on-accent-icon-text: #ffffff;       /* white foreground on #da3806 (~4.6:1) */
+    --nav-hover-border: transparent;
+    --side-hover-border: transparent;
+    --accent-foreground: #b82e05; /* orange-600 — ≥ 4.5:1 on white */
+    --accent-icon: #da3806; /* orange-500 — ≥ 3:1 on white */
+    --on-accent-icon-text: #ffffff; /* white foreground on #da3806 (~4.6:1) */
     /* Semantic icon-tile glyphs: >= 3:1 on their own /10-/20 tint, worst light surface.
        Icons only (WCAG 1.4.11, 3:1) - NEVER use for text. Re-solved per palette by applyPaletteVars(). */
-    --success-icon:       #1a703e;        /* success-700 */
-    --warn-icon:          #8c7600;        /* warn-700 */
-    --danger-icon:        #b82220;        /* danger-500 */
+    --success-icon: #1a703e; /* success-700 */
+    --warn-icon: #8c7600; /* warn-700 */
+    --danger-icon: #b82220; /* danger-500 */
     /* Form-control focus border: DARK in light mode (WCAG 1.4.11) */
-    --field-border: var(--color-grey-300);          /* soft resting border, one value for every control (owner) */
-    --field-focus-border: var(--accent-icon);       /* palette-solved, >=3:1 on light surfaces */
+    --field-border: var(--color-grey-300); /* soft resting border, one value for every control (owner) */
+    --field-focus-border: var(--accent-icon); /* palette-solved, >=3:1 on light surfaces */
     --field-error-focus-border: var(--color-danger-500);
 
     /* ── Button + icon-tile tokens (light) ────────────────────────────────────
@@ -291,40 +291,40 @@
     --color-card-surface-border: rgba(255, 66, 8, 0.04);
 
     /* ── Family foregrounds (blue/turquoise/yellow) — ≥ 4.5:1 on white ────── */
-    --blue-foreground:      #117aa6;      /* blue-on-white — ≥ 4.5:1 on white */
-    --turquoise-foreground: #0b7f6d;      /* turquoise-on-white — ≥ 4.5:1 on white */
-    --yellow-foreground:    #7a731e;      /* yellow-on-white — ≥ 4.5:1 on white */
-    --on-blue-text:      #1a1a1a;         /* black foreground on #18a9e7 */
-    --on-turquoise-text: #1a1a1a;         /* black foreground on #12caae */
-    --on-yellow-text:    #1a1a1a;         /* black foreground on #cec43a */
+    --blue-foreground: #117aa6; /* blue-on-white — ≥ 4.5:1 on white */
+    --turquoise-foreground: #0b7f6d; /* turquoise-on-white — ≥ 4.5:1 on white */
+    --yellow-foreground: #7a731e; /* yellow-on-white — ≥ 4.5:1 on white */
+    --on-blue-text: #1a1a1a; /* black foreground on #18a9e7 */
+    --on-turquoise-text: #1a1a1a; /* black foreground on #12caae */
+    --on-yellow-text: #1a1a1a; /* black foreground on #cec43a */
 
     /* ── Per-group nav family colours (brand default — distinct hues) ──────── */
     /* Each sidebar group has its own hue (Finance=yellow, Records=blue,
        Management=purple, …). Overridden per-palette by applyPaletteVars() with
        contrast-safe values so dots / active text stay visible on dark surfaces. */
-    --side-purple-text:    var(--color-purple-500);
-    --side-purple-bg:      color-mix(in srgb, var(--color-purple-400) 8%, transparent);
-    --side-blue-text:      var(--color-blue-500);
-    --side-blue-bg:        color-mix(in srgb, var(--color-blue-400) 8%, transparent);
-    --side-yellow-text:    var(--color-yellow-600);
-    --side-yellow-bg:      color-mix(in srgb, var(--color-yellow-400) 8%, transparent);
+    --side-purple-text: var(--color-purple-500);
+    --side-purple-bg: color-mix(in srgb, var(--color-purple-400) 8%, transparent);
+    --side-blue-text: var(--color-blue-500);
+    --side-blue-bg: color-mix(in srgb, var(--color-blue-400) 8%, transparent);
+    --side-yellow-text: var(--color-yellow-600);
+    --side-yellow-bg: color-mix(in srgb, var(--color-yellow-400) 8%, transparent);
     --side-turquoise-text: var(--color-turquoise-600);
-    --side-turquoise-bg:   color-mix(in srgb, var(--color-turquoise-400) 8%, transparent);
+    --side-turquoise-bg: color-mix(in srgb, var(--color-turquoise-400) 8%, transparent);
 
     /* ── Status colour tokens (brand default — calibrated for white surface) ─ */
-    --status-success-bg:   #ecfdf5;
+    --status-success-bg: #ecfdf5;
     --status-success-base: #22c55e;
     --status-success-text: #166534;
-    --status-warning-bg:   #fffbeb;
+    --status-warning-bg: #fffbeb;
     --status-warning-base: #f59e0b;
     --status-warning-text: #92400e;
-    --status-danger-bg:    #fef2f2;
-    --status-danger-base:  #ef4444;
-    --status-danger-text:  #991b1b;
-    --status-info-bg:      #eff6ff;
-    --status-info-base:    #3b82f6;
-    --status-info-text:    #1e40af;
-    --status-neutral-bg:   #f9fafb;
+    --status-danger-bg: #fef2f2;
+    --status-danger-base: #ef4444;
+    --status-danger-text: #991b1b;
+    --status-info-bg: #eff6ff;
+    --status-info-base: #3b82f6;
+    --status-info-text: #1e40af;
+    --status-neutral-bg: #f9fafb;
     --status-neutral-base: #6b7280;
     --status-neutral-text: #374151;
 
@@ -406,11 +406,11 @@
     --color-dark-surface-elevated: var(--palette-surface-2-dark, #1a1030);
 
     /* Derived token dark-mode defaults — keeps brand palette borders visible on dark surfaces */
-    --border-subtle: rgba(255, 255, 255, 0.10);
+    --border-subtle: rgba(255, 255, 255, 0.1);
 
     /* Sidebar user card — white overlay lifts the card off the dark sidebar
        surface regardless of the active palette's hue/chroma. */
-    --side-card-bg:     rgba(255, 255, 255, 0.06);
+    --side-card-bg: rgba(255, 255, 255, 0.06);
     --side-card-border: rgba(255, 255, 255, 0.14);
 
     /* ── Surface elevation ladder (brand dark default) ───────────────────── */
@@ -422,27 +422,27 @@
     --border-elevation: rgba(255, 255, 255, 0.06);
 
     /* ── Active state tokens (brand dark default) ──────────────────────────── */
-    --nav-active-text:    #ff7040;
-    --nav-active-bg:      rgba(255, 112, 64, 0.12);
-    --nav-active-border:  #ff7040;
-    --side-active-text:   #ff7040;
-    --side-active-bg:     rgba(255, 112, 64, 0.12);
+    --nav-active-text: #ff7040;
+    --nav-active-bg: rgba(255, 112, 64, 0.12);
+    --nav-active-border: #ff7040;
+    --side-active-text: #ff7040;
+    --side-active-bg: rgba(255, 112, 64, 0.12);
     --side-active-border: #ff7040;
-    --nav-hover-bg:       rgba(255, 255, 255, 0.10);  /* Fix 3: white/10 floor — visible on any dark surface */
-    --side-hover-bg:      rgba(255, 255, 255, 0.10);
+    --nav-hover-bg: rgba(255, 255, 255, 0.1); /* Fix 3: white/10 floor — visible on any dark surface */
+    --side-hover-bg: rgba(255, 255, 255, 0.1);
     /* ── Hover border + foreground contrast tokens (brand dark default) ──── */
-    --nav-hover-border:   rgba(255, 112, 64, 0.50);
-    --side-hover-border:  rgba(255, 112, 64, 0.50);
-    --accent-foreground:  #ff7040;        /* orange-on-dark — ≥ 4.5:1 on dark surface */
-    --accent-icon:        #ff7040;        /* same for icons at 3:1 minimum */
-    --on-accent-icon-text: #1a1a1a;       /* black foreground on #ff7040 (~7.4:1) */
+    --nav-hover-border: rgba(255, 112, 64, 0.5);
+    --side-hover-border: rgba(255, 112, 64, 0.5);
+    --accent-foreground: #ff7040; /* orange-on-dark — ≥ 4.5:1 on dark surface */
+    --accent-icon: #ff7040; /* same for icons at 3:1 minimum */
+    --on-accent-icon-text: #1a1a1a; /* black foreground on #ff7040 (~7.4:1) */
     /* Semantic icon-tile glyphs (dark): >= 3:1 on own /10-/20 tint, worst dark surface. Icons only - never text. */
-    --success-icon:       #32cb70;        /* success-400 */
-    --warn-icon:          #ffd600;        /* warn-400 */
-    --danger-icon:        #e27a82;        /* danger-300 */
+    --success-icon: #32cb70; /* success-400 */
+    --warn-icon: #ffd600; /* warn-400 */
+    --danger-icon: #e27a82; /* danger-300 */
     /* Form-control focus border: LIGHT in dark mode (WCAG 1.4.11) */
-    --field-border: var(--color-grey-500);          /* resting border ≥3:1 on dark surfaces */
-    --field-focus-border: var(--accent-icon);       /* palette-solved, lightened >=3:1 on dark surfaces */
+    --field-border: var(--color-grey-500); /* resting border ≥3:1 on dark surfaces */
+    --field-focus-border: var(--accent-icon); /* palette-solved, lightened >=3:1 on dark surfaces */
     --field-error-focus-border: var(--color-danger-300);
 
     /* ── Button + icon-tile tokens (dark) ─────────────────────────────────── */
@@ -462,9 +462,9 @@
     --btn-neutral-fg: var(--color-grey-100);
     --btn-neutral-border: var(--field-border);
     --btn-neutral-border-hover: var(--color-grey-400);
-    --btn-neutral-bg-hover: rgba(255, 255, 255, 0.10);
+    --btn-neutral-bg-hover: rgba(255, 255, 255, 0.1);
     --btn-neutral-bg-active: rgba(255, 255, 255, 0.16);
-    --btn-disabled-bg: rgba(255, 255, 255, 0.10);
+    --btn-disabled-bg: rgba(255, 255, 255, 0.1);
     --btn-disabled-fg: var(--color-grey-400);
     /* --server-lock-opacity (0.5) is inherited from :root; no dark override needed. */
     --btn-focus-ring: var(--color-grey-200);
@@ -473,12 +473,12 @@
     --color-card-surface-border: rgba(255, 255, 255, 0.08);
 
     /* ── Family foregrounds (blue/turquoise/yellow) — ≥ 4.5:1 on dark surface ─ */
-    --blue-foreground:      #18a9e7;      /* blue-on-dark — ≥ 4.5:1 on dark surface */
-    --turquoise-foreground: #12caae;      /* turquoise-on-dark — ≥ 4.5:1 on dark surface */
-    --yellow-foreground:    #cec43a;      /* yellow-on-dark — ≥ 4.5:1 on dark surface */
-    --on-blue-text:      #1a1a1a;         /* black foreground on #18a9e7 (mode-independent) */
-    --on-turquoise-text: #1a1a1a;         /* black foreground on #12caae (mode-independent) */
-    --on-yellow-text:    #1a1a1a;         /* black foreground on #cec43a (mode-independent) */
+    --blue-foreground: #18a9e7; /* blue-on-dark — ≥ 4.5:1 on dark surface */
+    --turquoise-foreground: #12caae; /* turquoise-on-dark — ≥ 4.5:1 on dark surface */
+    --yellow-foreground: #cec43a; /* yellow-on-dark — ≥ 4.5:1 on dark surface */
+    --on-blue-text: #1a1a1a; /* black foreground on #18a9e7 (mode-independent) */
+    --on-turquoise-text: #1a1a1a; /* black foreground on #12caae (mode-independent) */
+    --on-yellow-text: #1a1a1a; /* black foreground on #cec43a (mode-independent) */
 
     /* Gradient clip-text stops + secondary-family foreground (dark mode) */
     --gradient-text-from: #ff7040;
@@ -488,29 +488,29 @@
     /* ── Per-group nav family colours (brand dark default) ────────────────── */
     /* Brand family -400 anchors are bright enough on the dark sidebar; named
        palettes override these with contrast-safe values via applyPaletteVars(). */
-    --side-purple-text:    var(--color-purple-400);
-    --side-purple-bg:      color-mix(in srgb, var(--color-purple-400) 12%, transparent);
-    --side-blue-text:      var(--color-blue-400);
-    --side-blue-bg:        color-mix(in srgb, var(--color-blue-400) 12%, transparent);
-    --side-yellow-text:    var(--color-yellow-400);
-    --side-yellow-bg:      color-mix(in srgb, var(--color-yellow-400) 12%, transparent);
+    --side-purple-text: var(--color-purple-400);
+    --side-purple-bg: color-mix(in srgb, var(--color-purple-400) 12%, transparent);
+    --side-blue-text: var(--color-blue-400);
+    --side-blue-bg: color-mix(in srgb, var(--color-blue-400) 12%, transparent);
+    --side-yellow-text: var(--color-yellow-400);
+    --side-yellow-bg: color-mix(in srgb, var(--color-yellow-400) 12%, transparent);
     --side-turquoise-text: var(--color-turquoise-400);
-    --side-turquoise-bg:   color-mix(in srgb, var(--color-turquoise-400) 12%, transparent);
+    --side-turquoise-bg: color-mix(in srgb, var(--color-turquoise-400) 12%, transparent);
 
     /* ── Status colour tokens (brand dark default — calibrated for dark surface) */
-    --status-success-bg:   #052e16;
+    --status-success-bg: #052e16;
     --status-success-base: #4ade80;
     --status-success-text: #86efac;
-    --status-warning-bg:   #1c1003;
+    --status-warning-bg: #1c1003;
     --status-warning-base: #fbbf24;
     --status-warning-text: #fde68a;
-    --status-danger-bg:    #1c0404;
-    --status-danger-base:  #f87171;
-    --status-danger-text:  #fca5a5;
-    --status-info-bg:      #0c1a2e;
-    --status-info-base:    #60a5fa;
-    --status-info-text:    #93c5fd;
-    --status-neutral-bg:   #111827;
+    --status-danger-bg: #1c0404;
+    --status-danger-base: #f87171;
+    --status-danger-text: #fca5a5;
+    --status-info-bg: #0c1a2e;
+    --status-info-base: #60a5fa;
+    --status-info-text: #93c5fd;
+    --status-neutral-bg: #111827;
     --status-neutral-base: #9ca3af;
     --status-neutral-text: #d1d5db;
 
@@ -520,7 +520,7 @@
     --text-primary: var(--color-dark-text, rgba(255, 255, 255, 0.85));
     --text-secondary: #c8c8c8;
     --text-muted: var(--color-dark-muted, #787878);
-    --text-tertiary: rgba(255, 255, 255, 0.40);
+    --text-tertiary: rgba(255, 255, 255, 0.4);
     --text-accent: var(--accent-on-dark, #ff7040);
     --text-accent-hover: #ff9060;
     --text-on-surface-alt: var(--color-dark-text, rgba(255, 255, 255, 0.85));
@@ -1679,12 +1679,12 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
        Wraps seamlessly at 0/360 so the loop is gap-free. */
     background: conic-gradient(
         from var(--ai-ring-angle),
-        color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 100%), transparent) 0deg,  /* bright head */
-        color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 60%), transparent) 9deg,   /* end of bright core */
-        color-mix(in srgb, var(--ai-ring-color) 18%, transparent) 24deg,                                  /* short fading tail */
-        transparent 40deg,                                                                                /* sharp cutoff */
-        transparent 352deg,                                                                               /* dark track all the way round */
-        color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 100%), transparent) 360deg /* seamless wrap to head */
+        color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 100%), transparent) 0deg,
+        /* bright head */ color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 60%), transparent) 9deg,
+        /* end of bright core */ color-mix(in srgb, var(--ai-ring-color) 18%, transparent) 24deg,
+        /* short fading tail */ transparent 40deg,
+        /* sharp cutoff */ transparent 352deg,
+        /* dark track all the way round */ color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 100%), transparent) 360deg /* seamless wrap to head */
     );
     /* Mask to just the border thickness so nothing paints across the centre. */
     -webkit-mask:
@@ -1746,12 +1746,12 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
 .ai-ring-fab::after {
     background: conic-gradient(
         from var(--ai-ring-angle),
-        color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 100%), transparent) 0deg,  /* bright head */
-        color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 60%), transparent) 9deg,   /* end of bright core */
-        color-mix(in srgb, var(--ai-ring-color) 18%, transparent) 24deg,                                  /* short fading tail */
-        transparent 40deg,                                                                                /* sharp cutoff */
-        transparent 352deg,                                                                               /* dark track */
-        color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 100%), transparent) 360deg /* seamless wrap */
+        color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 100%), transparent) 0deg,
+        /* bright head */ color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 60%), transparent) 9deg,
+        /* end of bright core */ color-mix(in srgb, var(--ai-ring-color) 18%, transparent) 24deg,
+        /* short fading tail */ transparent 40deg,
+        /* sharp cutoff */ transparent 352deg,
+        /* dark track */ color-mix(in srgb, var(--ai-ring-color) calc(var(--ai-ring-strength) * 100%), transparent) 360deg /* seamless wrap */
     );
 }
 

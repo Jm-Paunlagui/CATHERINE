@@ -20,28 +20,28 @@ import { ANIMATE_FADE_IN, TRANSITION_COLORS } from "@/assets/styles/pre-set-styl
 
 const CONFIG_BASE = {
     info: {
-        bg:     "bg-[var(--status-info-bg)]",
+        bg: "bg-[var(--status-info-bg)]",
         border: "border-[var(--status-info-base)]/20",
-        text:   "text-[var(--status-info-text)]",
-        icon:   InformationCircleIcon,
+        text: "text-[var(--status-info-text)]",
+        icon: InformationCircleIcon,
     },
     success: {
-        bg:     "bg-[var(--status-success-bg)]",
+        bg: "bg-[var(--status-success-bg)]",
         border: "border-[var(--status-success-base)]/20",
-        text:   "text-[var(--status-success-text)]",
-        icon:   CheckCircleIcon,
+        text: "text-[var(--status-success-text)]",
+        icon: CheckCircleIcon,
     },
     warning: {
-        bg:     "bg-[var(--status-warning-bg)]",
+        bg: "bg-[var(--status-warning-bg)]",
         border: "border-[var(--status-warning-base)]/20",
-        text:   "text-[var(--status-warning-text)]",
-        icon:   ExclamationTriangleIcon,
+        text: "text-[var(--status-warning-text)]",
+        icon: ExclamationTriangleIcon,
     },
     danger: {
-        bg:     "bg-[var(--status-danger-bg)]",
+        bg: "bg-[var(--status-danger-bg)]",
         border: "border-[var(--status-danger-base)]/20",
-        text:   "text-[var(--status-danger-text)]",
-        icon:   XCircleIcon,
+        text: "text-[var(--status-danger-text)]",
+        icon: XCircleIcon,
     },
 };
 

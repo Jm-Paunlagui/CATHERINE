@@ -338,22 +338,14 @@ function ErrorLayout({ code, title, subtitle, linkTo, linkLabel, accentClass, bg
              * surface); dark mode keeps them a little more present.
              */}
             {leftDecor && (
-                <div
-                    className="absolute top-0 bottom-0 left-0 hidden overflow-hidden pointer-events-none w-72 lg:block opacity-70 dark:opacity-90"
-                    aria-hidden="true"
-                    style={{ maskImage: "linear-gradient(to right, black 55%, transparent 100%)", WebkitMaskImage: "linear-gradient(to right, black 55%, transparent 100%)" }}
-                >
+                <div className="absolute top-0 bottom-0 left-0 hidden overflow-hidden pointer-events-none w-72 lg:block opacity-70 dark:opacity-90" aria-hidden="true" style={{ maskImage: "linear-gradient(to right, black 55%, transparent 100%)", WebkitMaskImage: "linear-gradient(to right, black 55%, transparent 100%)" }}>
                     {leftDecor}
                 </div>
             )}
 
             {/* ── Right side decoration (lg+ only) ── */}
             {rightDecor && (
-                <div
-                    className="absolute top-0 bottom-0 right-0 hidden overflow-hidden pointer-events-none w-72 lg:block opacity-70 dark:opacity-90"
-                    aria-hidden="true"
-                    style={{ maskImage: "linear-gradient(to left, black 55%, transparent 100%)", WebkitMaskImage: "linear-gradient(to left, black 55%, transparent 100%)" }}
-                >
+                <div className="absolute top-0 bottom-0 right-0 hidden overflow-hidden pointer-events-none w-72 lg:block opacity-70 dark:opacity-90" aria-hidden="true" style={{ maskImage: "linear-gradient(to left, black 55%, transparent 100%)", WebkitMaskImage: "linear-gradient(to left, black 55%, transparent 100%)" }}>
                     {rightDecor}
                 </div>
             )}
@@ -483,44 +475,19 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
                     {/* Lightning bolts + rain: fade out on recovery, then unmount */}
                     {!stormGone && (
                         <>
-                            <path
-                                d="M65 65 L55 82 L62 82 L52 100"
-                                stroke="var(--err-warn-soft)"
-                                strokeWidth="3.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                className={fade}
-                                style={recovered ? undefined : { animation: "err-thunder 2s ease-in-out infinite" }}
-                            />
-                            <path
-                                d="M90 62 L82 76 L88 76 L80 92"
-                                stroke="var(--err-warn-soft)"
-                                strokeWidth="2.5"
-                                strokeLinecap="round"
-                                strokeLinejoin="round"
-                                className={fade}
-                                style={recovered ? undefined : { animation: "err-thunder 2s 0.5s ease-in-out infinite" }}
-                            />
+                            <path d="M65 65 L55 82 L62 82 L52 100" stroke="var(--err-warn-soft)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className={fade} style={recovered ? undefined : { animation: "err-thunder 2s ease-in-out infinite" }} />
+                            <path d="M90 62 L82 76 L88 76 L80 92" stroke="var(--err-warn-soft)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={fade} style={recovered ? undefined : { animation: "err-thunder 2s 0.5s ease-in-out infinite" }} />
                             {/* Rain drops */}
-                            {([
-                                [60, 96],
-                                [72, 102],
-                                [84, 98],
-                                [96, 104],
-                                [45, 100],
-                            ] as const).map(([x, y], i) => (
-                                <line
-                                    key={i}
-                                    x1={x}
-                                    y1={y}
-                                    x2={x - 3}
-                                    y2={y + 10}
-                                    stroke="var(--err-blue-bright)"
-                                    strokeWidth="1.5"
-                                    opacity="0.5"
-                                    className={fade}
-                                    style={recovered ? undefined : { animation: `err-drop ${0.8 + i * 0.2}s ${i * 0.15}s ease-in-out infinite` }}
-                                />
+                            {(
+                                [
+                                    [60, 96],
+                                    [72, 102],
+                                    [84, 98],
+                                    [96, 104],
+                                    [45, 100],
+                                ] as const
+                            ).map(([x, y], i) => (
+                                <line key={i} x1={x} y1={y} x2={x - 3} y2={y + 10} stroke="var(--err-blue-bright)" strokeWidth="1.5" opacity="0.5" className={fade} style={recovered ? undefined : { animation: `err-drop ${0.8 + i * 0.2}s ${i * 0.15}s ease-in-out infinite` }} />
                             ))}
                         </>
                     )}
@@ -644,7 +611,8 @@ export function BadRequest({ title: titleProp, subtitle: subtitleProp, cta: ctaP
             caption={caption}
             accentClass="text-(--warn-foreground)"
             bgClass="bg-gradient-to-br from-white via-warn-50/30 to-yellow-50/20 dark:from-[var(--bg-surface)] dark:via-[var(--bg-surface-2)] dark:to-[var(--bg-surface)]"
-            requestId={requestId} illustration={art?.illustration}
+            requestId={requestId}
+            illustration={art?.illustration}
             leftDecor={art?.left}
             rightDecor={art?.right}
         />
@@ -657,7 +625,22 @@ export function BadRequest({ title: titleProp, subtitle: subtitleProp, cta: ctaP
 export function Unauthorized({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides("Access denied.", "You don't have clearance for this zone. Credentials, please.", titleProp, subtitleProp, 401);
     const { homeHref } = useSmartHome(stored?.returnTo);
-    return <ErrorLayout code="401" title={title} subtitle={subtitle} linkTo={homeHref} linkLabel={ctaProp ?? "Return to safety"} caption={caption} accentClass="text-(--secondary-foreground)" bgClass="bg-gradient-to-br from-white via-purple-50/20 to-white dark:from-[var(--bg-surface)] dark:via-purple-950/30 dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />;
+    return (
+        <ErrorLayout
+            code="401"
+            title={title}
+            subtitle={subtitle}
+            linkTo={homeHref}
+            linkLabel={ctaProp ?? "Return to safety"}
+            caption={caption}
+            accentClass="text-(--secondary-foreground)"
+            bgClass="bg-gradient-to-br from-white via-purple-50/20 to-white dark:from-[var(--bg-surface)] dark:via-purple-950/30 dark:to-[var(--bg-surface)]"
+            requestId={requestId}
+            illustration={art?.illustration}
+            leftDecor={art?.left}
+            rightDecor={art?.right}
+        />
+    );
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -666,7 +649,22 @@ export function Unauthorized({ title: titleProp, subtitle: subtitleProp, cta: ct
 export function PageNotFound({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
     const { title, subtitle, requestId, stored } = useErrorOverrides("Lost in the void.", "This page packed its bags and went exploring. We have no idea where it ended up.", titleProp, subtitleProp, 404);
     const { homeHref } = useSmartHome(stored?.returnTo);
-    return <ErrorLayout code="404" title={title} subtitle={subtitle} linkTo={homeHref} linkLabel={ctaProp ?? "Beam me home"} caption={caption} accentClass="text-(--blue-foreground)" bgClass="bg-gradient-to-br from-white via-blue-50/20 to-white dark:from-[#06080F] dark:via-[#0a1020] dark:to-[#06080F]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />;
+    return (
+        <ErrorLayout
+            code="404"
+            title={title}
+            subtitle={subtitle}
+            linkTo={homeHref}
+            linkLabel={ctaProp ?? "Beam me home"}
+            caption={caption}
+            accentClass="text-(--blue-foreground)"
+            bgClass="bg-gradient-to-br from-white via-blue-50/20 to-white dark:from-[#06080F] dark:via-[#0a1020] dark:to-[#06080F]"
+            requestId={requestId}
+            illustration={art?.illustration}
+            leftDecor={art?.left}
+            rightDecor={art?.right}
+        />
+    );
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -680,7 +678,22 @@ export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp, cta: ct
         CsrfService.clearToken();
     }, []);
 
-    return <ErrorLayout code="440" title={title} subtitle={subtitle} linkTo="/auth" linkLabel={ctaProp ?? "Sign in again"} caption={caption} accentClass="text-(--accent-foreground)" bgClass="bg-gradient-to-br from-white via-orange-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#180a00] dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />;
+    return (
+        <ErrorLayout
+            code="440"
+            title={title}
+            subtitle={subtitle}
+            linkTo="/auth"
+            linkLabel={ctaProp ?? "Sign in again"}
+            caption={caption}
+            accentClass="text-(--accent-foreground)"
+            bgClass="bg-gradient-to-br from-white via-orange-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#180a00] dark:to-[var(--bg-surface)]"
+            requestId={requestId}
+            illustration={art?.illustration}
+            leftDecor={art?.left}
+            rightDecor={art?.right}
+        />
+    );
 }
 
 /* ══════════════════════════════════════════════════════════════════════════════
@@ -695,7 +708,20 @@ export function InvalidToken({ title: titleProp, subtitle: subtitleProp, cta: ct
     }, []);
 
     return (
-        <ErrorLayout code="498" title={title} subtitle={subtitle} linkTo="/auth" linkLabel={ctaProp ?? "Get a fresh token"} caption={caption} accentClass="text-(--danger-foreground)" bgClass="bg-gradient-to-br from-white via-danger-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#160606] dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />
+        <ErrorLayout
+            code="498"
+            title={title}
+            subtitle={subtitle}
+            linkTo="/auth"
+            linkLabel={ctaProp ?? "Get a fresh token"}
+            caption={caption}
+            accentClass="text-(--danger-foreground)"
+            bgClass="bg-gradient-to-br from-white via-danger-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#160606] dark:to-[var(--bg-surface)]"
+            requestId={requestId}
+            illustration={art?.illustration}
+            leftDecor={art?.left}
+            rightDecor={art?.right}
+        />
     );
 }
 
@@ -723,7 +749,6 @@ export function InvalidToken({ title: titleProp, subtitle: subtitleProp, cta: ct
 
 /** Fallback wait when no source supplies a retry delay, in seconds. */
 const RATE_LIMIT_FALLBACK_SECONDS = 60;
-
 
 /**
  * Normalises any of the retry-delay shapes this app can receive into seconds.
@@ -804,20 +829,7 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta:
     // must NOT consume it a second time — reading CLEARS it, and whichever
     // reader ran second used to get null. That is why the countdown and the
     // headline are resolved from the same object here.
-    const {
-        title,
-        subtitle,
-        requestId: resolvedRequestId,
-        stored,
-        hydrated,
-        latched,
-    } = useErrorOverrides(
-        errors[429].title,
-        errors[429].subtitle,
-        titleProp,
-        subtitleProp,
-        429,
-    );
+    const { title, subtitle, requestId: resolvedRequestId, stored, hydrated, latched } = useErrorOverrides(errors[429].title, errors[429].subtitle, titleProp, subtitleProp, 429);
 
     const requestId = resolvedRequestId ?? requestIdProp ?? null;
     const [remaining, setRemaining] = useState(() => resolveRetryAfter(retryAfterProp, state, latched));
@@ -851,7 +863,8 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta:
             caption={caption ?? errors.caption}
             accentClass="text-(--turquoise-foreground)"
             bgClass="bg-gradient-to-br from-white via-turquoise-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#04161a] dark:to-[var(--bg-surface)]"
-            requestId={requestId} illustration={art?.illustration}
+            requestId={requestId}
+            illustration={art?.illustration}
             leftDecor={art?.left}
             rightDecor={art?.right}
         >
@@ -919,17 +932,7 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, c
     const actions = (
         <div className="flex flex-col items-center gap-3 lg:items-start">
             {/* ONE persistent primary node: its label and variant change, the DOM node (focus, ripple) does not. */}
-            <Button
-                key="service-cta"
-                data-testid={SERVICE_STATUS_TEST_IDS.cta}
-                variant={available ? "primary" : "outline"}
-                size="lg"
-                rounded
-                className={`${FOCUS_RING} aria-disabled:opacity-60 aria-disabled:cursor-not-allowed`}
-                leftIcon={!available && checkCooldown ? CooldownSpinner : undefined}
-                aria-disabled={inactive ? "true" : undefined}
-                onClick={onPrimary}
-            >
+            <Button key="service-cta" data-testid={SERVICE_STATUS_TEST_IDS.cta} variant={available ? "primary" : "outline"} size="lg" rounded className={`${FOCUS_RING} aria-disabled:opacity-60 aria-disabled:cursor-not-allowed`} leftIcon={!available && checkCooldown ? CooldownSpinner : undefined} aria-disabled={inactive ? "true" : undefined} onClick={onPrimary}>
                 {available ? pageCopy.continueLabel : pageCopy.checkAgain}
             </Button>
             {available && helperPath && (
@@ -978,9 +981,7 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, c
             statusRegion={statusRegion}
             contentWidth={SERVICE_CONTENT_WIDTH}
         >
-            {!available && (
-                <p className="text-sm italic text-grey-600 dark:text-grey-400 font-aumovio">{pageCopy.kicker}</p>
-            )}
+            {!available && <p className="text-sm italic text-grey-600 dark:text-grey-400 font-aumovio">{pageCopy.kicker}</p>}
             <ServiceStatusPanel status={status} meta={meta} cause={cause} statusText={statusText} cadenceText={pageCopy.cadence} />
             {!available && (
                 <div className="p-4 mt-4 text-sm text-left border bg-white/60 dark:bg-white/5 border-purple-400/20 rounded-xl text-grey-600 dark:text-grey-400 font-aumovio">
@@ -1058,11 +1059,7 @@ function ServiceUnavailableIllustration({ status = "checking", attempt = 0 }: { 
                 { text: "Z", size: 20, style: { left: 158, top: 55, animationDelay: ".5s" } },
                 { text: "Z", size: 26, style: { left: 172, top: 24, animationDelay: "1s" } },
             ].map(({ text, size, style }, i) => (
-                <div
-                    key={i}
-                    className={`absolute text-(--secondary-foreground) font-aumovio-bold ${available ? `${ANIMATE_FADE_OUT} motion-reduce:hidden` : "motion-reduce:animate-none!"}`}
-                    style={{ fontSize: size, ...(available ? { left: style.left, top: style.top } : { animation: `err-zzz 2.5s ${style.animationDelay} ease-in-out infinite`, ...style }) }}
-                >
+                <div key={i} className={`absolute text-(--secondary-foreground) font-aumovio-bold ${available ? `${ANIMATE_FADE_OUT} motion-reduce:hidden` : "motion-reduce:animate-none!"}`} style={{ fontSize: size, ...(available ? { left: style.left, top: style.top } : { animation: `err-zzz 2.5s ${style.animationDelay} ease-in-out infinite`, ...style }) }}>
                     {text}
                 </div>
             ))}
@@ -1098,13 +1095,7 @@ export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, ct
     // Brought onto the shared resolver so all eight screens behave identically.
     // It was the only page that hardcoded its copy outright, which meant a
     // server that explained WHICH signature failed had no way to say so.
-    const { title, subtitle, requestId, stored } = useErrorOverrides(
-        "The seal has been broken.",
-        "Your request arrived intact — but the signature doesn't match. The payload may have been altered in transit, or the wrong signing key was used.",
-        titleProp,
-        subtitleProp,
-        422,
-    );
+    const { title, subtitle, requestId, stored } = useErrorOverrides("The seal has been broken.", "Your request arrived intact — but the signature doesn't match. The payload may have been altered in transit, or the wrong signing key was used.", titleProp, subtitleProp, 422);
     const { homeHref } = useSmartHome(stored?.returnTo);
 
     return (
@@ -1117,7 +1108,8 @@ export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, ct
             caption={caption}
             accentClass="text-(--accent-foreground)"
             bgClass="bg-gradient-to-br from-white via-orange-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#180a00] dark:to-[var(--bg-surface)]"
-            requestId={requestId} illustration={art?.illustration}
+            requestId={requestId}
+            illustration={art?.illustration}
             leftDecor={art?.left}
             rightDecor={art?.right}
         >

@@ -154,7 +154,7 @@ describe("ErrorBoundary — a render-phase crash is caught (unhappy path)", () =
         // The dev-only block renders error.message — never error.stack. Assert
         // that ONLY the message may appear, and that stack-only markers never
         // do, in either build mode.
-        if ((process.env.NODE_ENV !== "production")) {
+        if (process.env.NODE_ENV !== "production") {
             expect(screen.getByText(/Cannot read properties of undefined/i)).toBeInTheDocument();
         } else {
             expect(screen.queryByText(/Cannot read properties of undefined/i)).not.toBeInTheDocument();

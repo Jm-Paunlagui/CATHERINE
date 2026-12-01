@@ -87,9 +87,7 @@ export function MiraOrmPage({ lang }: { lang: Locale }) {
                 <h1 className={`text-4xl sm:text-5xl font-extrabold tracking-tight ${TITLE_COLOR_TEXT}`}>
                     <span className={GRADIENT_COLOR_TEXT}>Mira</span> ORM
                 </h1>
-                <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>
-                    {rich(text.hero.summary, { codeClassName: "font-mono text-base" })}
-                </p>
+                <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>{rich(text.hero.summary, { codeClassName: "font-mono text-base" })}</p>
                 <div className="flex flex-wrap gap-2 mt-5 mb-5">
                     <Badge variant="orange" size="sm">
                         {text.hero.badges.mongo}
@@ -373,26 +371,10 @@ await dcl.grant(["SELECT", "INSERT"], "users", "app_user");`}</CodeBlock>
                 </h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{text.comparison.intro}</p>
                 <div className="grid gap-4 sm:grid-cols-2">
-                    <ProsCons
-                        title={text.comparison.groups.miraPro.title}
-                        tone="pro"
-                        points={Object.values(text.comparison.groups.miraPro.points)}
-                    />
-                    <ProsCons
-                        title={text.comparison.groups.miraCon.title}
-                        tone="con"
-                        points={Object.values(text.comparison.groups.miraCon.points)}
-                    />
-                    <ProsCons
-                        title={text.comparison.groups.sqlPro.title}
-                        tone="pro"
-                        points={Object.values(text.comparison.groups.sqlPro.points)}
-                    />
-                    <ProsCons
-                        title={text.comparison.groups.sqlCon.title}
-                        tone="con"
-                        points={Object.values(text.comparison.groups.sqlCon.points)}
-                    />
+                    <ProsCons title={text.comparison.groups.miraPro.title} tone="pro" points={Object.values(text.comparison.groups.miraPro.points)} />
+                    <ProsCons title={text.comparison.groups.miraCon.title} tone="con" points={Object.values(text.comparison.groups.miraCon.points)} />
+                    <ProsCons title={text.comparison.groups.sqlPro.title} tone="pro" points={Object.values(text.comparison.groups.sqlPro.points)} />
+                    <ProsCons title={text.comparison.groups.sqlCon.title} tone="con" points={Object.values(text.comparison.groups.sqlCon.points)} />
                 </div>
                 <Callout tone="blue" icon={faScaleBalanced} title={text.comparison.ruleTitle}>
                     {rich(text.comparison.rule)}
@@ -449,9 +431,7 @@ const plan = await perf.explainPlan(users.find({ status: "active" }));`}</CodeBl
                     <FontAwesomeIcon icon={faVial} className="text-(--accent-icon) mr-2" />
                     {text.testing.title}
                 </h2>
-                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                    {rich(text.testing.intro, { codeClassName: "font-mono text-xs" })}
-                </p>
+                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(text.testing.intro, { codeClassName: "font-mono text-xs" })}</p>
                 <Tabs
                     variant="pill"
                     size="sm"

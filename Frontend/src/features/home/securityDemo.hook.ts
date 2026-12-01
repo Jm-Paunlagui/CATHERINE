@@ -416,7 +416,7 @@ export function useSecurityDemo(): UseSecurityDemoResult {
     // result instead of firing real malicious HTTP requests. This prevents the
     // SecurityFilterMiddleware from blocking the visitor's own IP (or worse,
     // a shared proxy IP) for 1 hour after ~10 hits.
-    const isProduction = (process.env.NODE_ENV === "production");
+    const isProduction = process.env.NODE_ENV === "production";
 
     const runProbe = useCallback(async () => {
         setLoading(true);

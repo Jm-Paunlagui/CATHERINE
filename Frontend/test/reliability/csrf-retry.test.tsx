@@ -87,9 +87,7 @@ describe("HttpClient CSRF retry — a stale token is refreshed and the request r
         // /csrf/refresh hands back a DISTINCT token so the retry is provably
         // carrying the new one, not the stale one the first attempt used.
         server.use(
-            http.post(apiUrl("csrf/refresh"), () =>
-                HttpResponse.json({ success: true, token: "refreshed-token-A", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 }),
-            ),
+            http.post(apiUrl("csrf/refresh"), () => HttpResponse.json({ success: true, token: "refreshed-token-A", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 })),
             http.post(apiUrl("widgets"), ({ request }) => {
                 attempts += 1;
                 seenTokens.push(request.headers.get("x-csrf-token"));
@@ -117,9 +115,7 @@ describe("HttpClient CSRF retry — a stale token is refreshed and the request r
         let attempts = 0;
 
         server.use(
-            http.post(apiUrl("csrf/refresh"), () =>
-                HttpResponse.json({ success: true, token: "refreshed-token-B", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 }),
-            ),
+            http.post(apiUrl("csrf/refresh"), () => HttpResponse.json({ success: true, token: "refreshed-token-B", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 })),
             http.put(apiUrl("widgets/9"), async ({ request }) => {
                 attempts += 1;
                 bodies.push(await request.json());
@@ -139,9 +135,7 @@ describe("HttpClient CSRF retry — a stale token is refreshed and the request r
     it.each(CSRF_ERROR_CODES)("treats a 403 carrying %s as a CSRF failure and retries once", async (code) => {
         let attempts = 0;
         server.use(
-            http.post(apiUrl("csrf/refresh"), () =>
-                HttpResponse.json({ success: true, token: "refreshed-token-C", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 }),
-            ),
+            http.post(apiUrl("csrf/refresh"), () => HttpResponse.json({ success: true, token: "refreshed-token-C", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 })),
             http.delete(apiUrl("widgets/3"), () => {
                 attempts += 1;
                 if (attempts === 1) return csrfReject(code);
@@ -160,9 +154,7 @@ describe("HttpClient CSRF retry — the retry is a one-shot, not a loop", () => 
     it("surfaces a SECOND consecutive CSRF 403 to the caller instead of retrying again", async () => {
         let attempts = 0;
         server.use(
-            http.post(apiUrl("csrf/refresh"), () =>
-                HttpResponse.json({ success: true, token: "refreshed-token-D", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 }),
-            ),
+            http.post(apiUrl("csrf/refresh"), () => HttpResponse.json({ success: true, token: "refreshed-token-D", expiresIn: 3_600_000, expiresAt: new Date(Date.now() + 3_600_000).toISOString(), refreshIn: 3_000_000 })),
             // Every attempt rejects — a client that retried on each 403 would
             // hammer the endpoint forever.
             http.post(apiUrl("widgets"), () => {

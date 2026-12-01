@@ -18,8 +18,7 @@ const text = {
     },
     hero: {
         kicker: "Getting Started",
-        summary:
-            "Mira is CATHERINE's built-in **MongoDB-style Oracle ORM** — the `oracle-mongo-wrapper`. You write familiar JavaScript; Mira generates parameterised Oracle SQL. Same query model from a one-line `findOne` all the way to recursive CTEs and window functions.",
+        summary: "Mira is CATHERINE's built-in **MongoDB-style Oracle ORM** — the `oracle-mongo-wrapper`. You write familiar JavaScript; Mira generates parameterised Oracle SQL. Same query model from a one-line `findOne` all the way to recursive CTEs and window functions.",
         badges: {
             mongo: "MongoDB-style",
             bind: "Bind-safe by default",
@@ -54,8 +53,7 @@ const text = {
             performance: { title: "Performance tools", body: "createPerformance(): explainPlan, table stats, materialised views; .explain() to see generated SQL." },
         },
         calloutTitle: "This page is a tour, not the full reference",
-        callout:
-            "The complete operator reference lives in `Backend/src/utils/oracle-mongo-wrapper/README.md`. Below are representative, runnable examples for each area.",
+        callout: "The complete operator reference lives in `Backend/src/utils/oracle-mongo-wrapper/README.md`. Below are representative, runnable examples for each area.",
     },
     crud: {
         title: "CRUD Basics",
@@ -152,8 +150,7 @@ const text = {
             },
         },
         ruleTitle: "My rule of thumb",
-        rule:
-            "Reach for **Mira** for ~90% of the app — CRUD, filtering, pagination, aggregation, transactions. Drop to **raw SQL** for the handful of hand-tuned or vendor-specific queries that profiling actually demands. Both bind their values; never concatenate user input either way (CWE-89).",
+        rule: "Reach for **Mira** for ~90% of the app — CRUD, filtering, pagination, aggregation, transactions. Drop to **raw SQL** for the handful of hand-tuned or vendor-specific queries that profiling actually demands. Both bind their values; never concatenate user input either way (CWE-89).",
     },
     bestPractices: {
         title: "Best Practices",
@@ -178,8 +175,7 @@ const text = {
     },
     testing: {
         title: "Testing",
-        intro:
-            "The backend test suite is **Vitest + Supertest** with Vitest globals (see `Backend/test/server/`). Two patterns for code that uses Mira (file names below are examples):",
+        intro: "The backend test suite is **Vitest + Supertest** with Vitest globals (see `Backend/test/server/`). Two patterns for code that uses Mira (file names below are examples):",
         tabs: {
             unit: "Unit (stub the collection)",
             integration: "Integration (scratch table)",
@@ -189,8 +185,7 @@ const text = {
         unitCodeTitle: "test/server/unit/services/userService.test.js",
         integrationCodeTitle: "test/server/integration/users.test.js",
         calloutTitle: "Assert the SQL, not just the result",
-        callout:
-            "For builder-heavy code, `.explain()` lets a unit test assert the generated SQL shape (e.g. that a predicate became a bind variable) without touching the database.",
+        callout: "For builder-heavy code, `.explain()` lets a unit test assert the generated SQL shape (e.g. that a predicate became a bind variable) without touching the database.",
     },
     next: {
         title: "Where to Go Next",

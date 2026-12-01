@@ -63,9 +63,7 @@ const corpus: HelpCorpusCopy = [
                 id: "wrong-password-message",
                 question: "Why does a wrong username show the same error as a wrong password?",
                 answer: "It is deliberate. An unknown username and a correct username with the wrong password return exactly the same message. If the app said 'no such user' for one and 'wrong password' for the other, someone could probe the sign-in form to discover which usernames exist. Returning one identical response for both keeps that information private.",
-                highlight: [
-                    { phrase: "return exactly the same message", tone: "key" },
-                ],
+                highlight: [{ phrase: "return exactly the same message", tone: "key" }],
                 tags: ["error", "invalid credentials", "username", "enumeration", "security", "login"],
             },
         ],

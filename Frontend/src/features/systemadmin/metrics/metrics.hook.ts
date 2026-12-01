@@ -13,19 +13,7 @@ import { exportRowsToFile } from "@/utils/excelUtils";
 import type { AuthUser } from "@/types/auth";
 import type { ApiSuccess } from "@/types/api";
 import type { ExportFormat } from "@/components/shared/ExportButtons";
-import {
-    metricsApi,
-    type AlertHistoryPayload,
-    type FrontendError,
-    type FrontendVital,
-    type LivenessPayload,
-    type MetricAlert,
-    type MetricsSnapshot,
-    type MetricsSummary,
-    type NotificationStatus,
-    type OraclePoolStats,
-    type ReadinessPayload,
-} from "@/features/systemadmin/metrics/metrics.api";
+import { metricsApi, type AlertHistoryPayload, type FrontendError, type FrontendVital, type LivenessPayload, type MetricAlert, type MetricsSnapshot, type MetricsSummary, type NotificationStatus, type OraclePoolStats, type ReadinessPayload } from "@/features/systemadmin/metrics/metrics.api";
 
 /**
  * Column order for the RED metrics export.
@@ -422,10 +410,7 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
     const oracleDeps = snapshot?.dependencies?.oracle ?? {};
     const apdex = snapshot?.totals?.apdex ?? null;
     const frontendErrors = snapshot?.frontendErrors ?? [];
-    const vitalsSummary = useMemo(
-        () => buildVitalsSummary(snapshot?.frontendVitals ?? []),
-        [snapshot],
-    );
+    const vitalsSummary = useMemo(() => buildVitalsSummary(snapshot?.frontendVitals ?? []), [snapshot]);
 
     // ── Current user (SUPER_ADMIN gate on the notification test-send control) ──
     const [currentUser, setCurrentUser] = useState<AuthUser | false | null>(null);
@@ -441,12 +426,7 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
     const isSuperAdmin = currentUser ? currentUser.role === "SUPER_ADMIN" : false;
 
     // ── Server Email Notifications — status panel ──
-    const {
-        data: notificationStatusData,
-        loading: notificationStatusLoading,
-        error: notificationStatusError,
-        refetch: refetchNotificationStatus,
-    } = useRequest("metrics/notifications/status", metricsApi.notificationStatus, { staleTime: 30_000, enabled: wantNotifications });
+    const { data: notificationStatusData, loading: notificationStatusLoading, error: notificationStatusError, refetch: refetchNotificationStatus } = useRequest("metrics/notifications/status", metricsApi.notificationStatus, { staleTime: 30_000, enabled: wantNotifications });
     const notificationStatus = notificationStatusData?.data ?? null;
     const notificationStatusErrorMessage = notificationStatusError ? extractApiError(notificationStatusError, "Failed to load notification status.").message : null;
 

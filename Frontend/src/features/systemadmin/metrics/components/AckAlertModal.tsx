@@ -38,20 +38,10 @@ export default function AckAlertModal({ hook }: { hook: UseMetricsResult }) {
                 </div>
 
                 <p className="text-sm text-black/70 dark:text-white/70">
-                    Acknowledging silences the routine re-notify email for up to {hook.ackTtlHours}h. Two safety nets
-                    stay in force regardless: if this alert escalates to a higher severity before then, the
-                    acknowledgement clears automatically and the notification is sent anyway — and it lapses on its
-                    own after {hook.ackTtlHours}h even if nobody follows up.
+                    Acknowledging silences the routine re-notify email for up to {hook.ackTtlHours}h. Two safety nets stay in force regardless: if this alert escalates to a higher severity before then, the acknowledgement clears automatically and the notification is sent anyway — and it lapses on its own after {hook.ackTtlHours}h even if nobody follows up.
                 </p>
 
-                <Textarea
-                    label="Note (optional)"
-                    name="ackNote"
-                    value={hook.ackNote}
-                    rows={3}
-                    placeholder="e.g. Known issue, ticket OPS-123 filed."
-                    onChange={(e) => hook.setAckNote(e.target.value)}
-                />
+                <Textarea label="Note (optional)" name="ackNote" value={hook.ackNote} rows={3} placeholder="e.g. Known issue, ticket OPS-123 filed." onChange={(e) => hook.setAckNote(e.target.value)} />
             </div>
         </Modal>
     );

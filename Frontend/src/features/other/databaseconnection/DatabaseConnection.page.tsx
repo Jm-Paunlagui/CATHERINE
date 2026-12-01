@@ -65,13 +65,15 @@ export function DatabaseConnectionPage({ lang }: { lang: Locale }) {
                 <h1 className={`text-4xl sm:text-5xl font-extrabold tracking-tight ${TITLE_COLOR_TEXT}`}>
                     {t.hero.titleLead} <span className={GRADIENT_COLOR_TEXT}>CATHERINE</span> {t.hero.titleSuffix}
                 </h1>
-                <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>
-                    {rich(t.hero.summary, { codeClassName: "font-mono text-base" })}
-                </p>
+                <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>{rich(t.hero.summary, { codeClassName: "font-mono text-base" })}</p>
                 <div className="flex flex-wrap gap-2 mt-5">
                     {t.hero.badges.map((badge, index) => {
                         const variants = ["cyan", "blue", "purple", "green", "orange"] as const;
-                        return <Badge key={badge} variant={variants[index] ?? "cyan"} size="sm">{badge}</Badge>;
+                        return (
+                            <Badge key={badge} variant={variants[index] ?? "cyan"} size="sm">
+                                {badge}
+                            </Badge>
+                        );
                     })}
                 </div>
 
@@ -81,9 +83,9 @@ export function DatabaseConnectionPage({ lang }: { lang: Locale }) {
                         const icons = [faPlug, faLayerGroup, faServer, faRoute];
                         const colors = ["bg-blue-400/10 dark:bg-blue-400/15", "bg-purple-400/10 dark:bg-purple-400/15", "bg-orange-400/10 dark:bg-orange-400/15", "bg-cyan-400/10 dark:bg-cyan-400/15"];
                         return (
-                        <div key={p.file} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
-                            <PieceCard icon={icons[i] ?? faPlug} color={colors[i] ?? colors[0] ?? ""} {...p} />
-                        </div>
+                            <div key={p.file} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
+                                <PieceCard icon={icons[i] ?? faPlug} color={colors[i] ?? colors[0] ?? ""} {...p} />
+                            </div>
                         );
                     })}
                 </div>
@@ -132,9 +134,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
             {/* ── Register in database.js ───────────────────────────────────────── */}
             <section id="database-js" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.registry.title}</h2>
-                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                    {rich(t.registry.intro, { codeClassName: "font-mono text-xs" })}
-                </p>
+                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.registry.intro, { codeClassName: "font-mono text-xs" })}</p>
 
                 <div className="overflow-x-auto mb-6">
                     <table className="w-full text-left">
@@ -178,13 +178,13 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
     poolMax: 10, // optional — overrides the global default
   },
 };`}</CodeBlock>
-                <p className={`mt-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                    {rich(t.registry.useConnection, { codeClassName: "font-mono text-xs" })}
-                </p>
+                <p className={`mt-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.registry.useConnection, { codeClassName: "font-mono text-xs" })}</p>
 
                 <Callout tone="warn" icon={faTriangleExclamation} title={t.registry.oracleTitle}>
                     {rich(t.registry.oracleBefore, { codeClassName: "font-mono text-xs" })}
-                    <a href="#roadmap" className="text-(--accent-foreground) underline underline-offset-2">{t.registry.oracleLink}</a>
+                    <a href="#roadmap" className="text-(--accent-foreground) underline underline-offset-2">
+                        {t.registry.oracleLink}
+                    </a>
                     {t.registry.oracleAfter}
                 </Callout>
             </section>
@@ -192,9 +192,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
             {/* ── The Oracle Adapter ────────────────────────────────────────────── */}
             <section id="adapter" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.adapter.title}</h2>
-                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                    {rich(t.adapter.intro, { codeClassName: "font-mono text-xs" })}
-                </p>
+                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.adapter.intro, { codeClassName: "font-mono text-xs" })}</p>
 
                 <ul className={`space-y-2 mb-6 text-sm ${BASE_COLOR_TEXT} opacity-85`}>
                     {Object.values(t.adapter.items).map(({ name, value }) => (
@@ -211,7 +209,9 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
                 <div className="overflow-x-auto mb-8">
                     <table className="w-full text-left">
                         <tbody>
-                            {Object.values(t.adapter.apiRows).map((row) => <DefRow key={row.name} name={row.name} value={row.value} />)}
+                            {Object.values(t.adapter.apiRows).map((row) => (
+                                <DefRow key={row.name} name={row.name} value={row.value} />
+                            ))}
                         </tbody>
                     </table>
                 </div>
@@ -221,7 +221,9 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
                 <div className="overflow-x-auto">
                     <table className="w-full text-left">
                         <tbody>
-                            {Object.values(t.adapter.poolRows).map((row) => <DefRow key={row.name} name={row.name} value={row.value} />)}
+                            {Object.values(t.adapter.poolRows).map((row) => (
+                                <DefRow key={row.name} name={row.name} value={row.value} />
+                            ))}
                         </tbody>
                     </table>
                 </div>
@@ -230,9 +232,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
             {/* ── Two ways to query ─────────────────────────────────────────────── */}
             <section id="querying" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.querying.title}</h2>
-                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                    {rich(t.querying.intro, { codeClassName: "font-mono text-base" })}
-                </p>
+                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.querying.intro, { codeClassName: "font-mono text-base" })}</p>
 
                 <Tabs
                     variant="pill"
@@ -243,9 +243,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
                             label: t.querying.ormTab,
                             content: (
                                 <div className="mt-4 space-y-3">
-                                    <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                                        {rich(t.querying.ormIntro, { codeClassName: "font-mono text-xs" })}
-                                    </p>
+                                    <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.querying.ormIntro, { codeClassName: "font-mono text-xs" })}</p>
                                     <CodeBlock title={t.querying.codeTitle} language="js">{`const { createDb, OracleCollection } = require("../utils/oracle-mongo-wrapper");
 
 const db = createDb("appDb");
@@ -265,9 +263,7 @@ await users.updateOne({ ID: 5 }, { $set: { IS_ACTIVE: "N" } });`}</CodeBlock>
                             label: t.querying.sqlTab,
                             content: (
                                 <div className="mt-4 space-y-3">
-                                    <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-                                        {rich(t.querying.sqlIntro, { codeClassName: "font-mono text-xs" })}
-                                    </p>
+                                    <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.querying.sqlIntro, { codeClassName: "font-mono text-xs" })}</p>
                                     <CodeBlock title={t.querying.codeTitle} language="js">{`const db = require("../config");
 
 const rows = await db.withConnection("appDb", async (conn) => {
@@ -350,7 +346,9 @@ await db.withTransaction("appDb", async (conn) => {
             <section id="orm-optional" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.orm.title}</h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                    {t.orm.introBefore}<em>{t.orm.same}</em>{rich(t.orm.introAfter, { codeClassName: "font-mono text-xs" })}
+                    {t.orm.introBefore}
+                    <em>{t.orm.same}</em>
+                    {rich(t.orm.introAfter, { codeClassName: "font-mono text-xs" })}
                 </p>
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
@@ -373,9 +371,7 @@ await db.withTransaction("appDb", async (conn) => {
             {/* ── Other DB engines (roadmap) ────────────────────────────────────── */}
             <section id="roadmap" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.roadmap.title}</h2>
-                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>
-                    {rich(t.roadmap.intro, { codeClassName: "font-mono text-xs" })}
-                </p>
+                <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.roadmap.intro, { codeClassName: "font-mono text-xs" })}</p>
                 <CodeBlock title={t.roadmap.codeTitle} language="js">{`function _loadAdapter(engine) {
   switch (engine.toLowerCase()) {
     case "oracle":
@@ -385,9 +381,7 @@ await db.withTransaction("appDb", async (conn) => {
       throw new Error(\`Unknown DB_TYPE "\${engine}". Supported: oracle.\`);
   }
 }`}</CodeBlock>
-                <p className={`mt-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>
-    {rich(t.roadmap.nextIntro, { codeClassName: "font-mono text-xs" })}
-                </p>
+                <p className={`mt-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.roadmap.nextIntro, { codeClassName: "font-mono text-xs" })}</p>
             </section>
 
             {/* ── Where to go next ──────────────────────────────────────────────── */}

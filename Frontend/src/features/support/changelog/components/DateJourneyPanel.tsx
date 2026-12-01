@@ -217,9 +217,7 @@ export function DateJourneyPanel({ hook, text, typeLabels }: { hook: UseChangelo
             {/* Day heading */}
             <div>
                 <h2 className={`text-2xl font-bold ${TITLE_COLOR_TEXT}`}>{formatDisplayDate(activeGroup.date)}</h2>
-                <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-55`}>
-                    {formatText(activeGroup.count !== 1 ? text.shippedMany : text.shippedOne, { count: activeGroup.count })}
-                </p>
+                <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-55`}>{formatText(activeGroup.count !== 1 ? text.shippedMany : text.shippedOne, { count: activeGroup.count })}</p>
             </div>
 
             <div className="pl-1">

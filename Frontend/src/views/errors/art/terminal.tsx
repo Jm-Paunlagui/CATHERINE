@@ -53,7 +53,8 @@ export function TerminalLeftDecor() {
             {[0, 1, 2].map((col) => (
                 <div
                     key={col}
-                    className="absolute overflow-hidden font-mono text-xs leading-5 text-warn-400/50" aria-hidden="true"
+                    className="absolute overflow-hidden font-mono text-xs leading-5 text-warn-400/50"
+                    aria-hidden="true"
                     style={{
                         left: 16 + col * 28,
                         top: "38%",
@@ -73,7 +74,8 @@ export function TerminalLeftDecor() {
             {["NaN", "null", "???", "!err"].map((tag, i) => (
                 <div
                     key={i}
-                    className="absolute font-mono text-xs font-bold text-warn-500 bg-warn-100/20 border border-warn-400/30 rounded px-2 py-0.5" aria-hidden="true"
+                    className="absolute font-mono text-xs font-bold text-warn-500 bg-warn-100/20 border border-warn-400/30 rounded px-2 py-0.5"
+                    aria-hidden="true"
                     style={{
                         left: 10 + (i % 2) * 55,
                         top: `${60 + i * 8}%`,
@@ -94,11 +96,13 @@ export function TerminalLeftDecor() {
                 }}
             >
                 <svg width="100" height="40" viewBox="0 0 100 40" fill="none" opacity="0.5">
-                    {([
-                        [10, 35, 30],
-                        [50, 35, 22],
-                        [80, 38, 16],
-                    ] as const).map(([cx, cy, r], i) => (
+                    {(
+                        [
+                            [10, 35, 30],
+                            [50, 35, 22],
+                            [80, 38, 16],
+                        ] as const
+                    ).map(([cx, cy, r], i) => (
                         <path
                             key={i}
                             d={`M${cx} ${cy - r * 1.1} L${cx - r} ${cy + r * 0.6} L${cx + r} ${cy + r * 0.6}Z`}
@@ -361,11 +365,13 @@ export function TerminalRightDecor() {
                         NETWORK STATUS
                     </text>
                     <line x1="0" y1="17" x2="100" y2="17" stroke="var(--err-chrome-line)" strokeWidth="0.8" />
-                    {([
-                        ["REQ", "400", "var(--err-danger)"],
-                        ["BODY", "BAD", "var(--err-warn-bright)"],
-                        ["AUTH", "N/A", "var(--err-chrome-text)"],
-                    ] as const).map(([k, v, c], i) => (
+                    {(
+                        [
+                            ["REQ", "400", "var(--err-danger)"],
+                            ["BODY", "BAD", "var(--err-warn-bright)"],
+                            ["AUTH", "N/A", "var(--err-chrome-text)"],
+                        ] as const
+                    ).map(([k, v, c], i) => (
                         <g key={i}>
                             <text x="6" y={30 + i * 10} fontFamily="monospace" fontSize="7" fill="var(--err-chrome-text)">
                                 {k}
@@ -410,7 +416,8 @@ export function BadRequestIllustration() {
                     {lines.map((l, i) => (
                         <div
                             key={i}
-                            className="text-warn-300" aria-hidden="true"
+                            className="text-warn-300"
+                            aria-hidden="true"
                             style={
                                 l.glitch
                                     ? {

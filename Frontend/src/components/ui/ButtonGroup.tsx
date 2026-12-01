@@ -71,9 +71,7 @@ export function ButtonGroup({ items = [], active, onChange, variant = "primary",
                 // an opaque bg-(--bg-surface) — matches the ghost convention in
                 // Button.jsx (transparent, bordered container carries the shape).
                 const activeClass = isGhost ? "bg-(--accent-subtle) text-(--accent-foreground)" : "bg-orange-400 text-(--on-accent-text)";
-                const inactiveClass = isGhost
-                    ? "bg-transparent text-grey-600 dark:text-grey-300 hover:bg-(--accent-subtle) hover:text-(--accent-foreground)"
-                    : "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-grey-600 dark:text-grey-300 hover:bg-orange-50 dark:hover:bg-orange-400/10 hover:text-(--accent-foreground)";
+                const inactiveClass = isGhost ? "bg-transparent text-grey-600 dark:text-grey-300 hover:bg-(--accent-subtle) hover:text-(--accent-foreground)" : "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-grey-600 dark:text-grey-300 hover:bg-orange-50 dark:hover:bg-orange-400/10 hover:text-(--accent-foreground)";
                 return (
                     <button
                         key={item.id}

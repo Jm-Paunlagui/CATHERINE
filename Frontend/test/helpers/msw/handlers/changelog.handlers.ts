@@ -24,6 +24,4 @@ import { http, HttpResponse } from "msw";
 import { ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 
-export const changelogHandlers = [
-    http.get(apiUrl("changelog"), () => HttpResponse.json(ok("Data fetched successfully.", []))),
-];
+export const changelogHandlers = [http.get(apiUrl("changelog"), () => HttpResponse.json(ok("Data fetched successfully.", [])))];

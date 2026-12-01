@@ -55,17 +55,7 @@ export function buildLocaleLayoutMetadata(lang: Locale): Metadata {
 }
 
 /** Error and session-exit routes that must never be indexed or followed. */
-export const NOINDEX_ROUTES: ReadonlySet<string> = new Set([
-    "/bad-request",
-    "/unauthorized",
-    "/page-not-found",
-    "/login-timeout",
-    "/invalid-token",
-    "/too-many-requests",
-    "/service-is-currently-unavailable",
-    "/signature-mismatch",
-    "/user/logout",
-]);
+export const NOINDEX_ROUTES: ReadonlySet<string> = new Set(["/bad-request", "/unauthorized", "/page-not-found", "/login-timeout", "/invalid-token", "/too-many-requests", "/service-is-currently-unavailable", "/signature-mismatch", "/user/logout"]);
 
 /** Metadata for one page: localized title + canonical + hreflang set (+ noindex for NOINDEX_ROUTES). */
 export function buildPageMetadata(lang: Locale, route: PageRoute): Metadata {

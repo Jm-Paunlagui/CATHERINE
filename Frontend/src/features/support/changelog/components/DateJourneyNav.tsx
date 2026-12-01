@@ -42,14 +42,7 @@ function DateRailItem({ group, active, onSelect, text, typeLabels }: { group: Da
 
     return (
         <li>
-            <button
-                ref={ref}
-                type="button"
-                onClick={() => onSelect(group.date)}
-                aria-current={active ? "true" : undefined}
-                title={formatDisplayDate(group.date)}
-                className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}
-            >
+            <button ref={ref} type="button" onClick={() => onSelect(group.date)} aria-current={active ? "true" : undefined} title={formatDisplayDate(group.date)} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
                 {/* Rail dot — sits on the vertical connector drawn by the list */}
                 <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${active ? "bg-(--accent-icon)" : "bg-grey-300 dark:bg-white/20"}`} />
 
@@ -63,7 +56,7 @@ function DateRailItem({ group, active, onSelect, text, typeLabels }: { group: Da
                 {/* Type dots — a glanceable summary of what shipped that day */}
                 <span className="flex items-center gap-1 shrink-0">
                     {group.types.slice(0, 4).map((t) => (
-                    <span key={t} title={typeMeta(t, typeLabels).label} className={`w-1.5 h-1.5 rounded-full ${typeMeta(t, typeLabels).dotColor}`} />
+                        <span key={t} title={typeMeta(t, typeLabels).label} className={`w-1.5 h-1.5 rounded-full ${typeMeta(t, typeLabels).dotColor}`} />
                     ))}
                 </span>
 

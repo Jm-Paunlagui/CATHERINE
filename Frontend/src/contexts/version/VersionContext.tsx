@@ -19,7 +19,6 @@
  * and is retried on navigation until it resolves.
  */
 
-
 import { createContext, useCallback, useContext, useEffect, useRef, useState, type ReactNode } from "react";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useLocation } from "@/lib/navigation";

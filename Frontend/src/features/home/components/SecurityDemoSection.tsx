@@ -54,7 +54,9 @@ export default function SecurityDemoSection({ attackDemos, text, liveDemoText }:
 
             <div className="mt-8" />
 
-            <Callout tone="success" icon={faCircleCheck} title={text.defenseTitle}>{text.defenseCallout}</Callout>
+            <Callout tone="success" icon={faCircleCheck} title={text.defenseTitle}>
+                {text.defenseCallout}
+            </Callout>
         </section>
     );
 }

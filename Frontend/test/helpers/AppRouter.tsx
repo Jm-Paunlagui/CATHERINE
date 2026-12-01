@@ -95,7 +95,16 @@ function RouteOutlet() {
     const route = findRoute(pathname);
     if (!route) return <Navigate to="/page-not-found" replace />;
     const page = <route.Page />;
-    return <>{route.Layouts.reduceRight<ReactNode>((child, Layout) => <Layout>{child}</Layout>, page)}</>;
+    return (
+        <>
+            {route.Layouts.reduceRight<ReactNode>(
+                (child, Layout) => (
+                    <Layout>{child}</Layout>
+                ),
+                page,
+            )}
+        </>
+    );
 }
 
 /** Drop-in replacement for the removed `<App />`: shell + the route resolved from the memory URL. */

@@ -108,16 +108,14 @@ export function formatCutoffMonthDay(value: Date | string | number | null | unde
     if (!value) return "—";
     const d = value instanceof Date ? value : new Date(value);
     if (isNaN(d.getTime())) return "—";
-    const month  = String(d.getMonth() + 1).padStart(2, "0");
-    const day    = String(d.getDate()).padStart(2, "0");
-    const hour   = String(d.getHours()).padStart(2, "0");
+    const month = String(d.getMonth() + 1).padStart(2, "0");
+    const day = String(d.getDate()).padStart(2, "0");
+    const hour = String(d.getHours()).padStart(2, "0");
     const minute = String(d.getMinutes()).padStart(2, "0");
-    const year   = d.getFullYear();
-    const base   = `${month}/${day} ${hour}:${minute}`;
+    const year = d.getFullYear();
+    const base = `${month}/${day} ${hour}:${minute}`;
     // Append short year suffix when crossing a year boundary so the display
     // is unambiguous (e.g. Dec-31 cutoff ends 01/17 '27, not 01/17 which
     // looks like the same year as the year selector).
-    return referenceYear !== null && year !== referenceYear
-        ? `${base} '${String(year).slice(2)}`
-        : base;
+    return referenceYear !== null && year !== referenceYear ? `${base} '${String(year).slice(2)}` : base;
 }

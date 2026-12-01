@@ -94,13 +94,7 @@ function entryHref(entry: MemoryEntry): string {
     return `${entry.pathname}${search}`;
 }
 
-export function MemoryNavigationProvider({
-    initialEntries = ["/"],
-    children,
-}: {
-    initialEntries?: MemoryEntry[];
-    children: ReactNode;
-}) {
+export function MemoryNavigationProvider({ initialEntries = ["/"], children }: { initialEntries?: MemoryEntry[]; children: ReactNode }) {
     const [action, setAction] = useState<"POP" | "PUSH" | "REPLACE">("POP");
     const [stack, setStack] = useState<string[]>(() => {
         const hrefs = initialEntries.length ? initialEntries.map(entryHref) : ["/"];

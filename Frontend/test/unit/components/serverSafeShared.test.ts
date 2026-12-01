@@ -14,29 +14,11 @@ import { describe, expect, it } from "vitest";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(HERE, "../../../src");
 
-const SERVER_SAFE = [
-    "components/shared/DocsPage/Callout.tsx",
-    "components/shared/DocsPage/DefRow.tsx",
-    "components/shared/DocsPage/WhereToGoNext.tsx",
-    "components/ui/Badge.tsx",
-    "components/ui/Card.tsx",
-    "components/ui/Stepper.tsx",
-    "components/ui/Timeline.tsx",
-    "components/ui/Progress.tsx",
-    "components/ui/Skeleton.tsx",
-    "components/ui/Spinner.tsx",
-    "components/ui/VersionBadge.tsx",
-];
+const SERVER_SAFE = ["components/shared/DocsPage/Callout.tsx", "components/shared/DocsPage/DefRow.tsx", "components/shared/DocsPage/WhereToGoNext.tsx", "components/ui/Badge.tsx", "components/ui/Card.tsx", "components/ui/Stepper.tsx", "components/ui/Timeline.tsx", "components/ui/Progress.tsx", "components/ui/Skeleton.tsx", "components/ui/Spinner.tsx", "components/ui/VersionBadge.tsx"];
 
 const TYPOGRAPHY_DIR = path.join(SRC, "components/ui/typography");
 
-const CLIENT_LEAVES = [
-    "components/shared/DocsPage/DocShell.tsx",
-    "components/shared/DocsPage/CodeBlock.tsx",
-    "components/ui/Tabs.tsx",
-    "components/ui/Accordion.tsx",
-    "components/ui/Banner.tsx",
-];
+const CLIENT_LEAVES = ["components/shared/DocsPage/DocShell.tsx", "components/shared/DocsPage/CodeBlock.tsx", "components/ui/Tabs.tsx", "components/ui/Accordion.tsx", "components/ui/Banner.tsx"];
 
 function read(abs: string): string {
     return fs.readFileSync(abs, "utf8");
@@ -73,7 +55,7 @@ describe("server-safe shared components", () => {
 });
 
 describe("client leaves imported by server pages", () => {
-    it.each(CLIENT_LEAVES)("%s starts with \"use client\"", (rel) => {
+    it.each(CLIENT_LEAVES)('%s starts with "use client"', (rel) => {
         expect(/^["']use client["'];?/.test(firstStatement(read(path.join(SRC, rel))))).toBe(true);
     });
 });

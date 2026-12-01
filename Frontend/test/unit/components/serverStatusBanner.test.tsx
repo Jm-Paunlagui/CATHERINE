@@ -461,4 +461,3 @@ describe("<ServerStatusBanner> outage countdown", () => {
         expect(region().querySelector(".sr-only")).toBeNull();
     });
 });
-

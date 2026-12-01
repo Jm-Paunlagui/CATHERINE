@@ -23,7 +23,6 @@ import { buildPageSizeOptions } from "@/utils/pagination";
 import RequestLogsModal from "@/features/systemadmin/logsmanagement/components/RequestLogsModal";
 import type { ArchiveRow, UseArchiveReaderResult } from "@/features/systemadmin/logsmanagement/archiveReader.hook";
 
-
 // ─── Colour maps (aligned with AuditLogTable) ──────────────────────────────────
 
 const METHOD_COLORS: Record<string, string> = {
@@ -238,9 +237,7 @@ export default function ArchiveReaderTab({ hook }: { hook: UseArchiveReaderResul
                         </p>
                     </div>
 
-                    {!bothLoaded && (
-                        <p className="mt-4 text-xs text-(--warn-foreground)">Load the server-logs ZIP to enable per-row trace inspection.</p>
-                    )}
+                    {!bothLoaded && <p className="mt-4 text-xs text-(--warn-foreground)">Load the server-logs ZIP to enable per-row trace inspection.</p>}
 
                     {hook.pageRows.length === 0 ? (
                         <div className="py-16 text-center text-sm text-grey-400 dark:text-white/40">No records match the current search.</div>
@@ -275,9 +272,7 @@ export default function ArchiveReaderTab({ hook }: { hook: UseArchiveReaderResul
                 </Card>
             )}
 
-            {hook.excelRows.length === 0 && !hook.excelLoading && (
-                <div className="text-center py-10 text-sm text-grey-400 dark:text-white/40">Load the audit Excel export to browse archived records.</div>
-            )}
+            {hook.excelRows.length === 0 && !hook.excelLoading && <div className="text-center py-10 text-sm text-grey-400 dark:text-white/40">Load the audit Excel export to browse archived records.</div>}
 
             {/* Offline trace modal — Export hidden (no backend in this tab) */}
             <RequestLogsModal hook={hook.modalHook} offline />

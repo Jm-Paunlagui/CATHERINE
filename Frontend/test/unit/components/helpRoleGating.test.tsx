@@ -144,7 +144,9 @@ describe("Help Assistant launcher — rendered for every template role", () => {
             <LocaleProvider locale="en-US" dict={getDictionary("en-US")}>
                 <MemoryNavigationProvider initialEntries={["/home"]}>
                     <HelpArticlesProvider value={getHelpArticles("en-US")}>
-                        <div id="root"><HelpAssistant /></div>
+                        <div id="root">
+                            <HelpAssistant />
+                        </div>
                     </HelpArticlesProvider>
                 </MemoryNavigationProvider>
             </LocaleProvider>,

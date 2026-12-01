@@ -8,7 +8,6 @@ import { Datepicker } from "@/components/ui/Datepicker";
 import Stepper from "@/components/ui/Stepper";
 import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 
-
 // ─── Step definitions ──────────────────────────────────────────────────────────
 
 const STEPS = [
@@ -115,7 +114,9 @@ function StepConfirmDeletion({ hook }: { hook: UseLogsManagementResult }) {
                             <p className="text-xs font-medium text-(--danger-foreground) uppercase tracking-wide mb-1">Date Range</p>
                             <p className="text-sm font-aumovio-bold text-(--danger-foreground)">
                                 {_fmtDate(deleteFromDate)}
-                                <span aria-hidden="true" className="mx-2 text-danger-400/50">→</span>
+                                <span aria-hidden="true" className="mx-2 text-danger-400/50">
+                                    →
+                                </span>
                                 {_fmtDate(deleteToDate)}
                             </p>
                         </div>

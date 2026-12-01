@@ -129,7 +129,9 @@ function ChangelogContent({ text, hookText, typeLabels }: ChangelogViewProps) {
             >
                 <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
                 <p className={`text-sm ${BASE_COLOR_TEXT}`}>
-                    {text.modals.deleteLead}<span className="font-semibold">&ldquo;{hook.deleteTarget?.title}&rdquo;</span>{text.modals.deleteTail}
+                    {text.modals.deleteLead}
+                    <span className="font-semibold">&ldquo;{hook.deleteTarget?.title}&rdquo;</span>
+                    {text.modals.deleteTail}
                 </p>
             </Modal>
         </div>

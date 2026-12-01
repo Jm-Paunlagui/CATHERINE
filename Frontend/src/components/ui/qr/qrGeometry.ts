@@ -63,18 +63,7 @@ const n = (v: number) => Number(v.toFixed(3));
 export function roundedRectPath(x: number, y: number, w: number, h: number, r: number): string {
     const rr = Math.max(0, Math.min(r, w / 2, h / 2));
     if (rr === 0) return `M${n(x)} ${n(y)}H${n(x + w)}V${n(y + h)}H${n(x)}Z`;
-    return (
-        `M${n(x + rr)} ${n(y)}` +
-        `H${n(x + w - rr)}` +
-        `A${n(rr)} ${n(rr)} 0 0 1 ${n(x + w)} ${n(y + rr)}` +
-        `V${n(y + h - rr)}` +
-        `A${n(rr)} ${n(rr)} 0 0 1 ${n(x + w - rr)} ${n(y + h)}` +
-        `H${n(x + rr)}` +
-        `A${n(rr)} ${n(rr)} 0 0 1 ${n(x)} ${n(y + h - rr)}` +
-        `V${n(y + rr)}` +
-        `A${n(rr)} ${n(rr)} 0 0 1 ${n(x + rr)} ${n(y)}` +
-        "Z"
-    );
+    return `M${n(x + rr)} ${n(y)}` + `H${n(x + w - rr)}` + `A${n(rr)} ${n(rr)} 0 0 1 ${n(x + w)} ${n(y + rr)}` + `V${n(y + h - rr)}` + `A${n(rr)} ${n(rr)} 0 0 1 ${n(x + w - rr)} ${n(y + h)}` + `H${n(x + rr)}` + `A${n(rr)} ${n(rr)} 0 0 1 ${n(x)} ${n(y + h - rr)}` + `V${n(y + rr)}` + `A${n(rr)} ${n(rr)} 0 0 1 ${n(x + rr)} ${n(y)}` + "Z";
 }
 
 /**
@@ -246,16 +235,7 @@ export function buildQrModel(value: string, opts: QrModelOptions = {}): QrModel 
             const down = dark(r + 1, c);
             const left = dark(r, c - 1);
             const right = dark(r, c + 1);
-            parts.push(
-                modulePath(
-                    quiet + c,
-                    quiet + r,
-                    !up && !left ? radius : 0,
-                    !up && !right ? radius : 0,
-                    !down && !right ? radius : 0,
-                    !down && !left ? radius : 0,
-                ),
-            );
+            parts.push(modulePath(quiet + c, quiet + r, !up && !left ? radius : 0, !up && !right ? radius : 0, !down && !right ? radius : 0, !down && !left ? radius : 0));
         }
     }
 

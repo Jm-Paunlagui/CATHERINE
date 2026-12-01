@@ -25,7 +25,7 @@ const PAGE_PATH = "/dashboard?tab=2";
 const USER_ID = "100001";
 
 /** Success envelope (mirrors `ApiSuccess<T>`; e2e does not import src runtime). */
-const ok = <T,>(data: T) => ({ status: "success", code: 200, message: "OK", requestId: "e2e-req", data });
+const ok = <T>(data: T) => ({ status: "success", code: 200, message: "OK", requestId: "e2e-req", data });
 
 const buildUser = () => ({
     sub: USER_ID,

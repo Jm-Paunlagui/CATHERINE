@@ -32,12 +32,12 @@ function isUseClient(text: string): boolean {
 }
 
 describe("server-only dictionaries (A2)", () => {
-    it.each(["i18n/dictionaries/index.ts", "i18n/metadata.ts"])("%s starts with import \"server-only\"", (rel) => {
+    it.each(["i18n/dictionaries/index.ts", "i18n/metadata.ts"])('%s starts with import "server-only"', (rel) => {
         const text = fs.readFileSync(path.join(SRC, rel), "utf8");
         expect(text.trimStart().startsWith('import "server-only";')).toBe(true);
     });
 
-    it("no \"use client\" file value-imports the dictionary registry or metadata", () => {
+    it('no "use client" file value-imports the dictionary registry or metadata', () => {
         const offenders = walk(SRC)
             .filter((f) => isUseClient(fs.readFileSync(f, "utf8")))
             .filter((f) => FORBIDDEN.test(fs.readFileSync(f, "utf8")))

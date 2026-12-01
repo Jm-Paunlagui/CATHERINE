@@ -232,11 +232,7 @@ function ParamsSection({ params }: { params: string | null | undefined }) {
         // appear (the audit table's snippet was removed), so a silently absent
         // panel would be indistinguishable from "this request had no query string".
         <DetailPanel id="query-params" title="Query Parameters">
-            {isEmpty ? (
-                <EmptyNote>No query string on this request.</EmptyNote>
-            ) : (
-                <pre className="p-3 text-xs font-mono text-grey-700 dark:text-white/70 overflow-x-auto whitespace-pre-wrap break-all">{typeof parsed === "string" ? parsed : JSON.stringify(parsed, null, 2)}</pre>
-            )}
+            {isEmpty ? <EmptyNote>No query string on this request.</EmptyNote> : <pre className="p-3 text-xs font-mono text-grey-700 dark:text-white/70 overflow-x-auto whitespace-pre-wrap break-all">{typeof parsed === "string" ? parsed : JSON.stringify(parsed, null, 2)}</pre>}
         </DetailPanel>
     );
 }

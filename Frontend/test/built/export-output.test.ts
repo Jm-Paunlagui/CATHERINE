@@ -103,17 +103,7 @@ describe("theme boot script (D4 / S3)", () => {
 });
 
 describe("protected routes ship no protected or per-user content (B2 / §2b)", () => {
-    const PROTECTED_ROUTE_PATHS = [
-        "dashboard",
-        "auth/change-password",
-        "system/admin-management",
-        "system/logging-and-observability",
-        "system/data-integrity",
-        "system/data-purge",
-        "support/dev-docs",
-        "support/architecture",
-        "support/runtime",
-    ] as const;
+    const PROTECTED_ROUTE_PATHS = ["dashboard", "auth/change-password", "system/admin-management", "system/logging-and-observability", "system/data-integrity", "system/data-purge", "support/dev-docs", "support/architecture", "support/runtime"] as const;
 
     const PROTECTED_ROUTE_SENTINELS: Readonly<Record<string, string>> = {
         "src/features/dashboard": "No features are assigned to your role yet.",
@@ -226,7 +216,10 @@ describe("C2 — AUMOVIO Screen via next/font/local", () => {
     });
 
     it("emits @font-face from the Next CSS only; index.css declares none", () => {
-        const css = allFiles.filter((f) => f.endsWith(".css") && rel(f).startsWith("_next/static/")).map(read).join("\n");
+        const css = allFiles
+            .filter((f) => f.endsWith(".css") && rel(f).startsWith("_next/static/"))
+            .map(read)
+            .join("\n");
         expect(css).toMatch(/@font-face\{font-family:aumovio;src:url\(\.\.\/media\/AUMOVIOScreen_Regular/);
         expect(read(path.resolve(OUT, "../src/assets/styles/index.css"))).not.toContain("@font-face");
     });

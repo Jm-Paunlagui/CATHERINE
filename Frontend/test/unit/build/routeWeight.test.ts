@@ -39,11 +39,7 @@ describe("measureRoute", () => {
         const b = "console.log('b');".repeat(80);
         writeChunk("_next/static/chunks/a.js", a);
         writeChunk("_next/static/chunks/b.js", b);
-        const html =
-            '<html><head><script src="/_next/static/chunks/a.js" async=""></script></head><body>' +
-            '<script src="/_next/static/chunks/b.js?dpl=1" async=""></script>' +
-            '<script src="/_next/static/chunks/a.js" async=""></script>' +
-            "<script>self.__next_f.push([1,\"x\"])</script><script></script></body></html>";
+        const html = '<html><head><script src="/_next/static/chunks/a.js" async=""></script></head><body>' + '<script src="/_next/static/chunks/b.js?dpl=1" async=""></script>' + '<script src="/_next/static/chunks/a.js" async=""></script>' + '<script>self.__next_f.push([1,"x"])</script><script></script></body></html>';
         writeRoute("en-US", "home", html, { "index.txt": "12345", "__next._tree.txt": "123" });
         writeRoute("en-US", "ignored", "<html></html>", { "x.bin": "zzzz" });
 
@@ -65,11 +61,7 @@ describe("measureRoute", () => {
         writeChunk("_next/static/chunks/app.js", app);
         writeChunk("_next/static/chunks/polyfills.js", poly);
         writeChunk("_next/static/chunks/both.js", both);
-        const html =
-            '<html><body><script src="/_next/static/chunks/polyfills.js" noModule=""></script>' +
-            '<script src="/_next/static/chunks/app.js" async=""></script>' +
-            '<script nomodule src="/_next/static/chunks/both.js"></script>' +
-            '<script src="/_next/static/chunks/both.js" async=""></script></body></html>';
+        const html = '<html><body><script src="/_next/static/chunks/polyfills.js" noModule=""></script>' + '<script src="/_next/static/chunks/app.js" async=""></script>' + '<script nomodule src="/_next/static/chunks/both.js"></script>' + '<script src="/_next/static/chunks/both.js" async=""></script></body></html>';
         writeRoute("en-US", "auth", html);
 
         const gz = (s: string) => gzipSync(Buffer.from(s)).length;

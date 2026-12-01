@@ -33,11 +33,7 @@ function Connection({ edge, dir, hook }: { edge: SystemMapEdge; dir: "out" | "in
     const tone = toneOf(kindTone, edge.kind);
     if (!other) return null;
     return (
-        <button
-            type="button"
-            onClick={() => selectNode(other.id)}
-            className={`flex w-full items-start gap-2 rounded px-2 py-1.5 text-left hover:bg-(--bg-surface-2) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 ${TRANSITION_COLORS}`}
-        >
+        <button type="button" onClick={() => selectNode(other.id)} className={`flex w-full items-start gap-2 rounded px-2 py-1.5 text-left hover:bg-(--bg-surface-2) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 ${TRANSITION_COLORS}`}>
             <span className="mt-2 w-2.5 shrink-0 border-t-2" style={{ borderColor: tone.text, borderTopStyle: tone.dashed ? "dashed" : "solid" }} />
             <span className="min-w-0">
                 <span className={`text-sm ${BASE_COLOR_TEXT}`}>
@@ -126,12 +122,7 @@ export default function NodeDetails({ hook }: NodeDetailsProps) {
                     <SectionTitle>In flows</SectionTitle>
                     <div className="flex flex-wrap gap-1.5">
                         {flows.map((f) => (
-                            <button
-                                key={f.id}
-                                type="button"
-                                onClick={() => enterFlow(f.id)}
-                                className={`rounded-md border border-(--color-card-surface-border) px-2 py-1 text-xs hover:border-(--accent-icon) ${BASE_COLOR_TEXT} ${TRANSITION_COLORS}`}
-                            >
+                            <button key={f.id} type="button" onClick={() => enterFlow(f.id)} className={`rounded-md border border-(--color-card-surface-border) px-2 py-1 text-xs hover:border-(--accent-icon) ${BASE_COLOR_TEXT} ${TRANSITION_COLORS}`}>
                                 {f.name}
                             </button>
                         ))}

@@ -218,7 +218,14 @@ function contrast(a: Rgb, b: Rgb): number {
 function over([r, g, b, a]: Rgba, [br, bg, bb]: Rgb): Rgb {
     return [Math.round(r * a + br * (1 - a)), Math.round(g * a + bg * (1 - a)), Math.round(b * a + bb * (1 - a))];
 }
-const hex = (c: readonly number[] | null): string | null => (c ? "#" + c.slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("") : null);
+const hex = (c: readonly number[] | null): string | null =>
+    c
+        ? "#" +
+          c
+              .slice(0, 3)
+              .map((v) => v.toString(16).padStart(2, "0"))
+              .join("")
+        : null;
 const hexa = (c: readonly number[] | null): string | null => (c ? `${hex(c)}${c[3] !== undefined && c[3] < 1 ? `@${c[3].toFixed(2)}` : ""}` : null);
 const r2 = (n: number | null | undefined): number | null => (n === null || n === undefined ? null : Math.round(n * 100) / 100);
 // `b[i] ?? NaN` keeps the original semantics: a missing channel compares false.
@@ -406,10 +413,13 @@ async function tabTo(page: Page, scope: string, target: string, maxPresses = 25)
     await page.evaluate(() => (document.activeElement as HTMLOrSVGElement | null)?.blur?.());
     for (let i = 1; i <= maxPresses; i++) {
         await page.keyboard.press("Tab");
-        const hit = await page.evaluate(({ s, t }: { s: string; t: string }) => {
-            const el = document.querySelector(s)?.querySelector(t);
-            return !!el && document.activeElement === el;
-        }, { s: scope, t: target });
+        const hit = await page.evaluate(
+            ({ s, t }: { s: string; t: string }) => {
+                const el = document.querySelector(s)?.querySelector(t);
+                return !!el && document.activeElement === el;
+            },
+            { s: scope, t: target },
+        );
         if (hit) return i;
     }
     return -1;
@@ -600,11 +610,7 @@ async function runCase(page: Page, { component, file, theme, palette, scope, tar
     const restPng = await page.screenshot();
     const { x, y, w, h } = rest.rect;
     const perim = perimeterPoints(rest.rect);
-    const [outerPx, innerPx, ...pxRest] = await samplePixels(page, restPng, [
-        [x - 6, y + h / 2],
-        [x + Math.max(rest.borderWidth, 0) + 3, y + h / 2],
-        ...perim,
-    ]);
+    const [outerPx, innerPx, ...pxRest] = await samplePixels(page, restPng, [[x - 6, y + h / 2], [x + Math.max(rest.borderWidth, 0) + 3, y + h / 2], ...perim]);
 
     const presses = await tabTo(page, scope, target);
     const reachable = presses > 0;
@@ -714,9 +720,7 @@ const LOGIN_FIELDS = [
 async function stubBackend(page: Page): Promise<void> {
     // CsrfGate blocks render until GET csrf/token succeeds. No backend is
     // needed for a styling assertion, so stub every API call.
-    await page.route(/\/csrf\/(token|refresh)/, (route) =>
-        route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, token: "e2e-focus-token", expiresIn: 3_600_000 }) }),
-    );
+    await page.route(/\/csrf\/(token|refresh)/, (route) => route.fulfill({ status: 200, contentType: "application/json", body: JSON.stringify({ success: true, token: "e2e-focus-token", expiresIn: 3_600_000 }) }));
     await page.route(/\/api\/v1\/(?!csrf\/)/, (route) => route.fulfill({ status: 401, contentType: "application/json", body: JSON.stringify({ status: "error", code: 401, message: "unauthenticated" }) }));
 }
 

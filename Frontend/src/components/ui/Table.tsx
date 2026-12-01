@@ -132,7 +132,27 @@ const TableRow = memo(function TableRow({ row, ri, columns, selectable, isSelect
     );
 });
 
-export function Table<T extends object = Record<string, unknown>>({ columns = [], data = [], loading = false, loadingRows = 5, selectable = false, selectedIds = new Set<TableRowId>(), onSelect, onSelectAll, sortKey, sortDir = "asc", onSort, emptyText = "No records found.", stickyHeader = false, striped = false, compact = false, rowClassName, rowTitle, expandRow, wrapperClassName = "" }: TableProps<T>) {
+export function Table<T extends object = Record<string, unknown>>({
+    columns = [],
+    data = [],
+    loading = false,
+    loadingRows = 5,
+    selectable = false,
+    selectedIds = new Set<TableRowId>(),
+    onSelect,
+    onSelectAll,
+    sortKey,
+    sortDir = "asc",
+    onSort,
+    emptyText = "No records found.",
+    stickyHeader = false,
+    striped = false,
+    compact = false,
+    rowClassName,
+    rowTitle,
+    expandRow,
+    wrapperClassName = "",
+}: TableProps<T>) {
     const allSelected = data.length > 0 && data.every((r) => selectedIds.has(idOf(r)));
     const someSelected = data.some((r) => selectedIds.has(idOf(r)));
     const cellPad = compact ? "px-4 py-2" : "px-5 py-3.5";
@@ -203,22 +223,7 @@ export function Table<T extends object = Record<string, unknown>>({ columns = []
                             </td>
                         </tr>
                     ) : (
-                        data.map((row, ri) => (
-                            <TableRow
-                                key={idOf(row) ?? ri}
-                                row={row}
-                                ri={ri}
-                                columns={columns as TableColumn<object>[]}
-                                selectable={selectable}
-                                isSelected={selectedIds.has(idOf(row))}
-                                onSelect={onSelect}
-                                cellPad={cellPad}
-                                customCls={rowClassName?.(row) ?? ""}
-                                title={rowTitle?.(row)}
-                                striped={striped}
-                                expanded={expandRow?.(row) ?? null}
-                            />
-                        ))
+                        data.map((row, ri) => <TableRow key={idOf(row) ?? ri} row={row} ri={ri} columns={columns as TableColumn<object>[]} selectable={selectable} isSelected={selectedIds.has(idOf(row))} onSelect={onSelect} cellPad={cellPad} customCls={rowClassName?.(row) ?? ""} title={rowTitle?.(row)} striped={striped} expanded={expandRow?.(row) ?? null} />)
                     )}
                 </tbody>
             </table>

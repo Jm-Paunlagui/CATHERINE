@@ -5,23 +5,7 @@
  * the bezier itself rather than with `getPointAtLength`.
  */
 
-import type {
-    Adjacency,
-    BBox,
-    EdgeGeometry,
-    EdgeState,
-    MapGeometry,
-    MapHighlight,
-    MapRegion,
-    NodePos,
-    Point,
-    StepBadge,
-    SystemMapData,
-    SystemMapEdge,
-    SystemMapFlow,
-    SystemMapLayoutSpec,
-    SystemMapNode,
-} from "@/components/shared/systemMap/systemMap.types";
+import type { Adjacency, BBox, EdgeGeometry, EdgeState, MapGeometry, MapHighlight, MapRegion, NodePos, Point, StepBadge, SystemMapData, SystemMapEdge, SystemMapFlow, SystemMapLayoutSpec, SystemMapNode } from "@/components/shared/systemMap/systemMap.types";
 
 /** True for any non-null object (arrays included, as in the payload checks). */
 const isObj = (v: unknown): v is Record<string, unknown> => v !== null && typeof v === "object";
@@ -183,11 +167,11 @@ export function buildAdjacency(nodes: ReadonlyArray<Pick<SystemMapNode, "id">>, 
 
 /** Case-insensitive match on id, label, subtitle, description, files and endpoints. */
 export function searchNodes(nodes: ReadonlyArray<SystemMapNode>, query: unknown): string[] {
-    const q = String(query ?? "").trim().toLowerCase();
+    const q = String(query ?? "")
+        .trim()
+        .toLowerCase();
     if (!q) return [];
-    return nodes
-        .filter((n) => [n.id, n.label, n.subtitle, n.description, ...(n.files ?? []), ...(n.endpoints ?? [])].join(" ").toLowerCase().includes(q))
-        .map((n) => n.id);
+    return nodes.filter((n) => [n.id, n.label, n.subtitle, n.description, ...(n.files ?? []), ...(n.endpoints ?? [])].join(" ").toLowerCase().includes(q)).map((n) => n.id);
 }
 
 /**

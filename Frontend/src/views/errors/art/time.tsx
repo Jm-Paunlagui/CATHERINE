@@ -324,10 +324,12 @@ export function TimeRightDecor() {
             </div>
 
             {/* EXPIRED badges */}
-            {([
-                ["EXPIRED", "68%", 25, -6],
-                ["TIMED OUT", "78%", 10, 4],
-            ] as const).map(([text, top, right, rot], i) => (
+            {(
+                [
+                    ["EXPIRED", "68%", 25, -6],
+                    ["TIMED OUT", "78%", 10, 4],
+                ] as const
+            ).map(([text, top, right, rot], i) => (
                 <div
                     key={i}
                     className="absolute font-mono font-black text-xs border-2 rounded px-2 py-0.5"

@@ -125,13 +125,7 @@ export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [] }: { 
         ...(hasClient ? [{ name: "Client Error (4xx)", data: trafficSeries.map((b) => b.client) }] : []),
         ...(hasServer ? [{ name: "Server Error (5xx)", data: trafficSeries.map((b) => b.server) }] : []),
     ];
-    const trafficColors = [
-        C.success,
-        ...(hasNotModified ? [C.notModified] : []),
-        ...(hasRedirect ? [C.redirect] : []),
-        ...(hasClient ? [C.client] : []),
-        ...(hasServer ? [C.server] : []),
-    ];
+    const trafficColors = [C.success, ...(hasNotModified ? [C.notModified] : []), ...(hasRedirect ? [C.redirect] : []), ...(hasClient ? [C.client] : []), ...(hasServer ? [C.server] : [])];
 
     // ── Volume tiles (request counts + live rate — NO system/health metrics) ────
     const tiles = [
@@ -187,20 +181,8 @@ export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [] }: { 
 
             {/* Endpoint bars */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                <Card padding="md">
-                    {hasRoutes ? (
-                        <BarChart title="Top Endpoints by Traffic" series={[{ name: "Requests", data: routeCounts }]} categories={routeLabels} colors={[C.blue]} height={300} horizontal />
-                    ) : (
-                        <div className="h-75 flex items-center justify-center text-sm text-black/40 dark:text-white/35">No traffic recorded yet.</div>
-                    )}
-                </Card>
-                <Card padding="md">
-                    {hasRoutes ? (
-                        <BarChart title="P95 Latency by Endpoint (ms)" series={[{ name: "P95 ms", data: routeP95 }]} categories={routeLabels} colors={[C.server]} height={300} horizontal />
-                    ) : (
-                        <div className="h-75 flex items-center justify-center text-sm text-black/40 dark:text-white/35">No latency samples yet.</div>
-                    )}
-                </Card>
+                <Card padding="md">{hasRoutes ? <BarChart title="Top Endpoints by Traffic" series={[{ name: "Requests", data: routeCounts }]} categories={routeLabels} colors={[C.blue]} height={300} horizontal /> : <div className="h-75 flex items-center justify-center text-sm text-black/40 dark:text-white/35">No traffic recorded yet.</div>}</Card>
+                <Card padding="md">{hasRoutes ? <BarChart title="P95 Latency by Endpoint (ms)" series={[{ name: "P95 ms", data: routeP95 }]} categories={routeLabels} colors={[C.server]} height={300} horizontal /> : <div className="h-75 flex items-center justify-center text-sm text-black/40 dark:text-white/35">No latency samples yet.</div>}</Card>
             </div>
         </div>
     );

@@ -124,7 +124,8 @@ function RequestPreview({ scenario, text }: { scenario: DemoScenario; text: Home
                     <span className="text-grey-400 ml-2 break-all">{scenario.path}</span>
                 </div>
 
-                {scenario.headers && hasHeaders &&
+                {scenario.headers &&
+                    hasHeaders &&
                     Object.entries(scenario.headers).map(([k, v]) => (
                         <div key={k} className="text-xs">
                             <span className="text-purple-400">{k}</span>

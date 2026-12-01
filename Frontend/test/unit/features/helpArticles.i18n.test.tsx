@@ -124,7 +124,9 @@ describe.each(LOCALES)("Help corpus [%s] — copy integrity", (locale) => {
 
 describe("Help corpus — localisation + safety", () => {
     it("German detail labels are localised (no hard-coded English 'Example'/'Result')", () => {
-        const de = getHelpText("de").corpus.flatMap((c) => c.articles).find((a) => a.id === "display-vs-stored");
+        const de = getHelpText("de")
+            .corpus.flatMap((c) => c.articles)
+            .find((a) => a.id === "display-vs-stored");
         const html = renderToStaticMarkup(<>{renderHelpDetail(de!.detail!)}</>);
         expect(html).toContain("Beispiel");
         expect(html).toContain("Ergebnis");

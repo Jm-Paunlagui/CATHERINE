@@ -98,9 +98,7 @@ export function ReleaseControl({ hook, text }: { hook: UseChangelogResult; text:
             </div>
 
             {/* Hint */}
-            <p className={`mt-3 text-xs ${BASE_COLOR_TEXT} opacity-45`}>
-                {!rs?.hasTarget || stage === "stable" ? text.hintNoCycle : stage === "rc" ? text.hintRc : text.hintDefault}
-            </p>
+            <p className={`mt-3 text-xs ${BASE_COLOR_TEXT} opacity-45`}>{!rs?.hasTarget || stage === "stable" ? text.hintNoCycle : stage === "rc" ? text.hintRc : text.hintDefault}</p>
         </div>
     );
 }

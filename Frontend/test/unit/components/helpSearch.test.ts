@@ -28,22 +28,7 @@
 
 import { describe, expect, it } from "vitest";
 
-import {
-    FUZZY_MIN_LEN,
-    STOP_WORDS,
-    SYNONYMS,
-    articleMatches,
-    boundedLevenshtein,
-    buildVocabulary,
-    expandSynonyms,
-    findSuggestion,
-    fuzzyToleranceFor,
-    scoreArticle,
-    scoreTokens,
-    stem,
-    suggestionToleranceFor,
-    tokenize,
-} from "@/features/support/help/helpSearch";
+import { FUZZY_MIN_LEN, STOP_WORDS, SYNONYMS, articleMatches, boundedLevenshtein, buildVocabulary, expandSynonyms, findSuggestion, fuzzyToleranceFor, scoreArticle, scoreTokens, stem, suggestionToleranceFor, tokenize } from "@/features/support/help/helpSearch";
 import type { SearchableArticle, SearchableCategory } from "@/features/support/help/helpSearch";
 import { present } from "@test/helpers/present";
 

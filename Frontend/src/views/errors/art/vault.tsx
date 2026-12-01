@@ -127,14 +127,16 @@ export function VaultLeftDecor() {
             {/* Footprint detector dots */}
             <div className="absolute" style={{ left: 8, top: "75%" }}>
                 <svg width="80" height="50" viewBox="0 0 80 50" fill="none" opacity="0.4">
-                    {([
-                        [10, 40, 5],
-                        [22, 28, 4],
-                        [32, 38, 5],
-                        [45, 24, 4],
-                        [56, 36, 5],
-                        [68, 22, 4],
-                    ] as const).map(([x, y, r], i) => (
+                    {(
+                        [
+                            [10, 40, 5],
+                            [22, 28, 4],
+                            [32, 38, 5],
+                            [45, 24, 4],
+                            [56, 36, 5],
+                            [68, 22, 4],
+                        ] as const
+                    ).map(([x, y, r], i) => (
                         <circle
                             key={i}
                             cx={x}
@@ -220,12 +222,14 @@ export function VaultRightDecor() {
                     <path d="M48 80 L35 90" stroke="var(--err-danger)" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
                     <path d="M60 95 L72 105" stroke="var(--err-danger)" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
                     {/* Rivet details */}
-                    {([
-                        [20, 65],
-                        [90, 65],
-                        [20, 118],
-                        [90, 118],
-                    ] as const).map(([cx, cy], i) => (
+                    {(
+                        [
+                            [20, 65],
+                            [90, 65],
+                            [20, 118],
+                            [90, 118],
+                        ] as const
+                    ).map(([cx, cy], i) => (
                         <circle key={i} cx={cx} cy={cy} r="4" fill="var(--err-chrome-line)" stroke="var(--err-chrome-line-2)" strokeWidth="1" />
                     ))}
                 </svg>
@@ -274,13 +278,16 @@ export function VaultRightDecor() {
             </div>
 
             {/* CLASSIFIED stamps */}
-            {([
-                ["DENIED", "68%", 18],
-                ["REVOKED", "78%", 28],
-            ] as const).map(([text, top, right], i) => (
+            {(
+                [
+                    ["DENIED", "68%", 18],
+                    ["REVOKED", "78%", 28],
+                ] as const
+            ).map(([text, top, right], i) => (
                 <div
                     key={i}
-                    className="absolute font-mono font-black text-xs border-2 border-danger-400/60 text-danger-400/60 px-2 py-0.5 rounded" aria-hidden="true"
+                    className="absolute font-mono font-black text-xs border-2 border-danger-400/60 text-danger-400/60 px-2 py-0.5 rounded"
+                    aria-hidden="true"
                     style={{
                         right,
                         top,
@@ -295,11 +302,13 @@ export function VaultRightDecor() {
             {/* Warning triangles */}
             <div className="absolute" style={{ right: 15, top: "88%" }}>
                 <svg width="120" height="50" viewBox="0 0 120 50" fill="none">
-                    {([
-                        [15, 45, 20],
-                        [55, 45, 16],
-                        [90, 45, 12],
-                    ] as const).map(([cx, cy, r], i) => (
+                    {(
+                        [
+                            [15, 45, 20],
+                            [55, 45, 16],
+                            [90, 45, 12],
+                        ] as const
+                    ).map(([cx, cy, r], i) => (
                         <g key={i}>
                             <path
                                 d={`M${cx} ${cy - r * 1.1} L${cx - r} ${cy + r * 0.6} L${cx + r} ${cy + r * 0.6}Z`}

@@ -8,9 +8,7 @@ import { renderWithProviders } from "@test/helpers/renderWithProviders";
 describe("Database Connection page locales", () => {
     it("preserves source copy, rich formatting and code sample bodies", () => {
         const text = getDatabaseConnectionText("en-US");
-        expect(text.hero.summary).toBe(
-            "The backend has a small, pluggable data layer: a **connection registry**, a lazy **pool-managing adapter**, and an optional **MongoDB-style ORM** (the Oracle-Mongo-Wrapper). The example ships **one** connection — but you can register as many as you need.",
-        );
+        expect(text.hero.summary).toBe("The backend has a small, pluggable data layer: a **connection registry**, a lazy **pool-managing adapter**, and an optional **MongoDB-style ORM** (the Oracle-Mongo-Wrapper). The example ships **one** connection — but you can register as many as you need.");
 
         const { container } = renderWithProviders(<DatabaseConnectionPage lang="en-US" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Connect CATHERINE to your database" })).toBeInTheDocument();
@@ -45,17 +43,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
 # RPT_DB_PORT=1521
 # RPT_DB_SERVICE_NAME=XEPDB1`,
         );
-        expect([...container.querySelectorAll("#overview, #env-setup, #database-js, #adapter, #querying, #transactions, #orm-optional, #roadmap, #next")].map((element) => element.id)).toEqual([
-            "overview",
-            "env-setup",
-            "database-js",
-            "adapter",
-            "querying",
-            "transactions",
-            "orm-optional",
-            "roadmap",
-            "next",
-        ]);
+        expect([...container.querySelectorAll("#overview, #env-setup, #database-js, #adapter, #querying, #transactions, #orm-optional, #roadmap, #next")].map((element) => element.id)).toEqual(["overview", "env-setup", "database-js", "adapter", "querying", "transactions", "orm-optional", "roadmap", "next"]);
     });
 
     it("renders translated German headings, rail labels and visible copy", () => {

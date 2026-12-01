@@ -172,7 +172,8 @@ const text: HomeText = {
             ],
         },
         calloutTitle: "Open Source & Community",
-        callout: "Project Catherine soll der Community dienen. Wir laden Sicherheitsforscher, Entwickler und Organisationen ein, die Vorlage zu erweitern, zu prüfen und Beiträge zu leisten. Jeder Beitrag macht das gesamte Ökosystem sicherer. Der Schutz der Webinfrastruktur dauert Jahre; KI-Fähigkeiten entwickeln sich in Monaten. Damit Verteidiger die Oberhand gewinnen, müssen wir gemeinsam handeln.",
+        callout:
+            "Project Catherine soll der Community dienen. Wir laden Sicherheitsforscher, Entwickler und Organisationen ein, die Vorlage zu erweitern, zu prüfen und Beiträge zu leisten. Jeder Beitrag macht das gesamte Ökosystem sicherer. Der Schutz der Webinfrastruktur dauert Jahre; KI-Fähigkeiten entwickeln sich in Monaten. Damit Verteidiger die Oberhand gewinnen, müssen wir gemeinsam handeln.",
     },
     badgeStatus: {
         complete: "Abgeschlossen",

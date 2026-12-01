@@ -65,10 +65,7 @@ export function HelpArticleCard({ article, dotColor, showLine, expanded, onToggl
                             <div className="mt-4 pt-3 border-t border-grey-200/70 dark:border-white/10">
                                 <div className="flex flex-wrap items-center gap-x-1.5 gap-y-1.5">
                                     {article.tags.map((tag) => (
-                                        <span
-                                            key={tag}
-                                            className="inline-flex items-center text-[11px] leading-none rounded-md px-1.5 py-1 text-grey-500 dark:text-white/45 border border-grey-200 dark:border-white/10 hover:text-grey-600 dark:hover:text-white/60 hover:border-grey-300 dark:hover:border-white/20 transition-colors"
-                                        >
+                                        <span key={tag} className="inline-flex items-center text-[11px] leading-none rounded-md px-1.5 py-1 text-grey-500 dark:text-white/45 border border-grey-200 dark:border-white/10 hover:text-grey-600 dark:hover:text-white/60 hover:border-grey-300 dark:hover:border-white/20 transition-colors">
                                             <span className="opacity-50 mr-0.5">#</span>
                                             {tag}
                                         </span>

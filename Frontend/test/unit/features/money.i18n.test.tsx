@@ -21,9 +21,7 @@ function keyShape(value: unknown): unknown {
 describe("Money page locales", () => {
     it("preserves source copy, rich formatting, section IDs, and representative code samples", () => {
         const text = getMoneyText("en-US");
-        expect(text.hero.summary).toBe(
-            "CATHERINE ships a money **capability**, not a money feature. You get exact-decimal arithmetic, a currency registry, money-aware row signing, idempotent routes, live streaming, and money-safe export — but no Wallet and no Finance group. This page is the reference for building your own money domain on top, correctly, on day one.",
-        );
+        expect(text.hero.summary).toBe("CATHERINE ships a money **capability**, not a money feature. You get exact-decimal arithmetic, a currency registry, money-aware row signing, idempotent routes, live streaming, and money-safe export — but no Wallet and no Finance group. This page is the reference for building your own money domain on top, correctly, on day one.");
 
         const { container } = renderWithProviders(<MoneyPage lang="en-US" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Money and Currency" })).toBeInTheDocument();

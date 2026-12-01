@@ -36,34 +36,12 @@ const SKELETON_ROWS: ReadonlyArray<readonly [string, readonly string[]]> = [
 function DocRow({ doc, active, onSelect }: { doc: DevDocMeta; active: boolean; onSelect: (id: string) => void }) {
     return (
         <li>
-            <button
-                type="button"
-                onClick={() => onSelect(doc.id)}
-                aria-current={active ? "page" : undefined}
-                className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${
-                    active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"
-                }`}
-            >
-                <span
-                    className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${
-                        active ? "bg-(--accent-icon)" : "bg-grey-300 dark:bg-white/20"
-                    }`}
-                />
+            <button type="button" onClick={() => onSelect(doc.id)} aria-current={active ? "page" : undefined} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
+                <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${active ? "bg-(--accent-icon)" : "bg-grey-300 dark:bg-white/20"}`} />
                 <span className="flex-1 min-w-0">
-                    <span
-                        className={`block text-sm leading-tight truncate ${
-                            active ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`
-                        }`}
-                    >
-                        {doc.title}
-                    </span>
+                    <span className={`block text-sm leading-tight truncate ${active ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>{doc.title}</span>
                 </span>
-                {doc.freshness === "SUSPECT" && (
-                    <span
-                        title="This document may be behind the code it describes"
-                        className="shrink-0 w-1.5 h-1.5 rounded-full bg-warn-400"
-                    />
-                )}
+                {doc.freshness === "SUSPECT" && <span title="This document may be behind the code it describes" className="shrink-0 w-1.5 h-1.5 rounded-full bg-warn-400" />}
             </button>
         </li>
     );
@@ -71,18 +49,12 @@ function DocRow({ doc, active, onSelect }: { doc: DevDocMeta; active: boolean; o
 
 /** Documentation index rail. `hook` is the `useDevDocs()` return value. */
 export function DocIndexNav({ hook }: { hook: UseDevDocsResult }) {
-    const {
-        sections, treeLoading, selectedId, setSelectedId,
-        searchRaw, setSearchRaw, searchActive, searchResults, searchTotal, searchTruncated, searchLoading,
-    } = hook;
+    const { sections, treeLoading, selectedId, setSelectedId, searchRaw, setSearchRaw, searchActive, searchResults, searchTotal, searchTruncated, searchLoading } = hook;
 
     const docCount = sections.reduce((n, s) => n + (s.docs?.length ?? 0), 0);
 
     return (
-        <nav
-            aria-label="Developer documentation index"
-            className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}
-        >
+        <nav aria-label="Developer documentation index" className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}>
             <h2 className={`text-sm font-aumovio-bold ${BASE_COLOR_TEXT}`}>Documentation</h2>
             <span className="block mt-1 w-10 h-0.5 rounded-full bg-(--accent-icon)" />
 
@@ -134,19 +106,11 @@ export function DocIndexNav({ hook }: { hook: UseDevDocsResult }) {
                         ))}
                     </div>
                 ) : searchActive ? (
-                    <SearchResults
-                        loading={searchLoading}
-                        results={searchResults}
-                        total={searchTotal}
-                        truncated={searchTruncated}
-                        onSelect={setSelectedId}
-                    />
+                    <SearchResults loading={searchLoading} results={searchResults} total={searchTotal} truncated={searchTruncated} onSelect={setSelectedId} />
                 ) : (
                     sections.map((section) => (
                         <div key={section.name} className="mb-3">
-                            <p className={`px-2 text-[10px] uppercase tracking-wide ${BASE_COLOR_TEXT} opacity-40 mb-1`}>
-                                {section.name}
-                            </p>
+                            <p className={`px-2 text-[10px] uppercase tracking-wide ${BASE_COLOR_TEXT} opacity-40 mb-1`}>{section.name}</p>
                             <ul className="space-y-0.5">
                                 {(section.docs ?? []).map((doc) => (
                                     <DocRow key={doc.id} doc={doc} active={doc.id === selectedId} onSelect={setSelectedId} />
@@ -183,17 +147,9 @@ function SearchResults({ loading, results, total, truncated, onSelect }: { loadi
             <ul className="space-y-0.5">
                 {results.map((r, i) => (
                     <li key={`${r.id}-${r.line}-${i}`}>
-                        <button
-                            type="button"
-                            onClick={() => onSelect(r.id)}
-                            className={`w-full text-left px-2 py-1.5 rounded-lg ${TRANSITION_COLORS} hover:bg-grey-100 dark:hover:bg-white/5`}
-                        >
+                        <button type="button" onClick={() => onSelect(r.id)} className={`w-full text-left px-2 py-1.5 rounded-lg ${TRANSITION_COLORS} hover:bg-grey-100 dark:hover:bg-white/5`}>
                             <span className={`block text-sm font-medium truncate ${BASE_COLOR_TEXT} opacity-90`}>{r.title}</span>
-                            {r.heading && (
-                                <span className={`block text-[10px] uppercase tracking-wide truncate ${BASE_COLOR_TEXT} opacity-40`}>
-                                    {r.heading}
-                                </span>
-                            )}
+                            {r.heading && <span className={`block text-[10px] uppercase tracking-wide truncate ${BASE_COLOR_TEXT} opacity-40`}>{r.heading}</span>}
                             <span className={`block text-xs truncate ${BASE_COLOR_TEXT} opacity-60`}>{r.snippet}</span>
                         </button>
                     </li>

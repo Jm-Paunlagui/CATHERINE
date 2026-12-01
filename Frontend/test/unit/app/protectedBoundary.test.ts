@@ -12,11 +12,7 @@ const sourceFiles = import.meta.glob<string>("/src/**/*.{ts,tsx,js,jsx}", {
     eager: true,
 });
 
-const protectedLayouts = [
-    "/src/app/[lang]/(authenticated)/layout.tsx",
-    "/src/app/[lang]/(admin)/layout.tsx",
-    "/src/app/[lang]/(super-admin)/layout.tsx",
-] as const;
+const protectedLayouts = ["/src/app/[lang]/(authenticated)/layout.tsx", "/src/app/[lang]/(admin)/layout.tsx", "/src/app/[lang]/(super-admin)/layout.tsx"] as const;
 
 const protectedPages = {
     "/src/app/[lang]/(authenticated)/dashboard/page.tsx": {
@@ -124,8 +120,14 @@ describe("protected route source boundary", () => {
         const imports = importSpecifiers(source);
         expect(imports, `${file} must not import server locale helpers`).not.toContain("@/i18n/server");
         expect(imports.some((specifier) => specifier === "@/i18n/dictionaries" || specifier.startsWith("@/i18n/dictionaries/"))).toBe(false);
-        expect(imports.some((specifier) => pageModule.test(specifier)), `${file} must not import a *.page module`).toBe(false);
-        expect(imports.some((specifier) => featureI18nModule.test(specifier)), `${file} must not import a feature i18n loader`).toBe(false);
+        expect(
+            imports.some((specifier) => pageModule.test(specifier)),
+            `${file} must not import a *.page module`,
+        ).toBe(false);
+        expect(
+            imports.some((specifier) => featureI18nModule.test(specifier)),
+            `${file} must not import a feature i18n loader`,
+        ).toBe(false);
 
         const viewImports = imports.filter((specifier) => featureViewModule.test(specifier));
         expect(viewImports, `${file} must import exactly one feature *.view module`).toEqual([boundary.viewImport]);

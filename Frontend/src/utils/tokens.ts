@@ -17,13 +17,13 @@
  * @type {{ primary: string, secondary: string, blue: string, turquoise: string, success: string, danger: string, warn: string }}
  */
 export const TOKENS = {
-    primary:   "#ff4208", // --color-orange-400 / --color-primary-400 (brand anchor)
+    primary: "#ff4208", // --color-orange-400 / --color-primary-400 (brand anchor)
     secondary: "#4827af", // --color-purple-400 / --color-secondary-400 (brand anchor)
-    blue:      "#18a9e7", // --color-blue-400
+    blue: "#18a9e7", // --color-blue-400
     turquoise: "#12caae", // --color-turquoise-400
-    success:   "#32cb70", // --color-success-400
-    danger:    "#d82822", // --color-danger-400
-    warn:      "#ffd600", // --color-warn-400
+    success: "#32cb70", // --color-success-400
+    danger: "#d82822", // --color-danger-400
+    warn: "#ffd600", // --color-warn-400
 };
 
 export default TOKENS;

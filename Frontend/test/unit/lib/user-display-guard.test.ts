@@ -13,25 +13,9 @@ import { server } from "@test/helpers/msw/server";
 afterEach(() => localStorage.clear());
 
 describe("isUserDisplay", () => {
-    it.each([
-        [{ firstName: "Ada", lastName: "L", userId: "u1" }],
-        [{ userId: 7 }],
-        [{ firstName: null, lastName: null, userId: null }],
-        [{}],
-    ])("accepts %j", (v) => expect(isUserDisplay(v)).toBe(true));
+    it.each([[{ firstName: "Ada", lastName: "L", userId: "u1" }], [{ userId: 7 }], [{ firstName: null, lastName: null, userId: null }], [{}]])("accepts %j", (v) => expect(isUserDisplay(v)).toBe(true));
 
-    it.each([
-        [null],
-        ["str"],
-        [42],
-        [[]],
-        [{ firstName: "Ada\r\nX-Evil: 1" }],
-        [{ userId: "a\nb" }],
-        [{ lastName: { nested: true } }],
-        [{ userId: true }],
-        [{ userId: Number.NaN }],
-        [{ firstName: ["x"] }],
-    ])("rejects %j", (v) => expect(isUserDisplay(v)).toBe(false));
+    it.each([[null], ["str"], [42], [[]], [{ firstName: "Ada\r\nX-Evil: 1" }], [{ userId: "a\nb" }], [{ lastName: { nested: true } }], [{ userId: true }], [{ userId: Number.NaN }], [{ firstName: ["x"] }]])("rejects %j", (v) => expect(isUserDisplay(v)).toBe(false));
 });
 
 describe("X-Client-Username header", () => {

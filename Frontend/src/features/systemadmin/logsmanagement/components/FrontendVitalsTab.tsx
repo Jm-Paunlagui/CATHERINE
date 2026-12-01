@@ -94,7 +94,9 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
                                     <span className={`${PILL_BASE} ${meta.pill}`}>{meta.label}</span>
                                 </div>
                                 <p className={`text-[19px] font-aumovio-bold leading-tight ${meta.text}`}>{fmtVital(m.name, m.avg)}</p>
-                                <p className="text-[11px] text-grey-400 dark:text-white/40 mt-1">avg over {m.count} sample{m.count === 1 ? "" : "s"}</p>
+                                <p className="text-[11px] text-grey-400 dark:text-white/40 mt-1">
+                                    avg over {m.count} sample{m.count === 1 ? "" : "s"}
+                                </p>
                                 <div className="flex items-center gap-2 mt-2 text-[11px]">
                                     <span className="text-(--success-foreground)">{m.good} good</span>
                                     <span className="text-(--warn-foreground)">{m.needsImprovement} ni</span>
@@ -128,9 +130,7 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
 
             {/* ── Client errors ─────────────────────────────────────────────── */}
             <div>
-                <h3 className="text-sm font-semibold text-grey-700 dark:text-grey-300 mb-3">
-                    Client Errors {frontendErrors.length > 0 && <span className="text-(--danger-foreground)">({frontendErrors.length})</span>}
-                </h3>
+                <h3 className="text-sm font-semibold text-grey-700 dark:text-grey-300 mb-3">Client Errors {frontendErrors.length > 0 && <span className="text-(--danger-foreground)">({frontendErrors.length})</span>}</h3>
                 {frontendErrors.length === 0 ? (
                     <p className="text-sm text-grey-400 dark:text-white/35">No client-side JavaScript errors reported.</p>
                 ) : (
@@ -142,7 +142,9 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
                                 <details key={i} className={`group rounded-xl bg-danger-400/5 border border-danger-400/30 p-4 ${ANIMATE_ENTER_UP} ${staggerDelay(Math.min(i, 6))}`}>
                                     <summary className="flex items-center justify-between gap-3 cursor-pointer list-none">
                                         <span className="text-sm text-(--danger-foreground) font-medium truncate">{e.message || "Unknown error"}</span>
-                                        <span className="text-[11px] text-grey-500 dark:text-grey-400 shrink-0 font-mono">{e.context?.page ?? ""} · {e.ts ? new Date(e.ts).toLocaleTimeString() : ""}</span>
+                                        <span className="text-[11px] text-grey-500 dark:text-grey-400 shrink-0 font-mono">
+                                            {e.context?.page ?? ""} · {e.ts ? new Date(e.ts).toLocaleTimeString() : ""}
+                                        </span>
                                     </summary>
                                     {e.stack && <pre className="mt-2 text-[11px] text-grey-600 dark:text-grey-400 whitespace-pre-wrap break-words font-mono max-h-48 overflow-auto">{e.stack}</pre>}
                                 </details>

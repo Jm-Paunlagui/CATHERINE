@@ -388,14 +388,7 @@ export function buildSimpleSheet(wb: ExcelJS.Workbook, sheetName: string, rows: 
  *  the workbook; the column header carries the currency. */
 export const MONEY_FMT = "#,##0.00;[Red]-#,##0.00";
 
-export function buildSimpleSheetWithHeader(
-    wb: ExcelJS.Workbook,
-    sheetName: string,
-    header: readonly string[],
-    rows: readonly SheetRow[] | null | undefined,
-    colWidths: readonly number[] = [],
-    opts: HeaderSheetOptions = {},
-): ExcelJS.Worksheet {
+export function buildSimpleSheetWithHeader(wb: ExcelJS.Workbook, sheetName: string, header: readonly string[], rows: readonly SheetRow[] | null | undefined, colWidths: readonly number[] = [], opts: HeaderSheetOptions = {}): ExcelJS.Worksheet {
     const ws = wb.addWorksheet(sheetName);
 
     if (!rows || rows.length === 0) {

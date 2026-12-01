@@ -21,8 +21,7 @@ const de: MiraOrmText = {
     },
     hero: {
         kicker: "Erste Schritte",
-        summary:
-            "Mira ist das integrierte **Oracle-ORM im MongoDB-Stil** von CATHERINE — der `oracle-mongo-wrapper`. Sie schreiben vertrautes JavaScript; Mira erzeugt parametrisierte Oracle-SQL-Abfragen. Dasselbe Abfragemodell reicht von einem einzeiligen `findOne` bis hin zu rekursiven CTEs und Window-Funktionen.",
+        summary: "Mira ist das integrierte **Oracle-ORM im MongoDB-Stil** von CATHERINE — der `oracle-mongo-wrapper`. Sie schreiben vertrautes JavaScript; Mira erzeugt parametrisierte Oracle-SQL-Abfragen. Dasselbe Abfragemodell reicht von einem einzeiligen `findOne` bis hin zu rekursiven CTEs und Window-Funktionen.",
         badges: {
             mongo: "MongoDB-Stil",
             bind: "Bind-Variablen standardmäßig",
@@ -57,8 +56,7 @@ const de: MiraOrmText = {
             performance: { title: "Performance-Werkzeuge", body: "createPerformance(): explainPlan, Tabellenstatistiken und materialisierte Views; .explain() zeigt das erzeugte SQL." },
         },
         calloutTitle: "Diese Seite bietet einen Überblick, keine vollständige Referenz",
-        callout:
-            "Die vollständige Operatorreferenz finden Sie in `Backend/src/utils/oracle-mongo-wrapper/README.md`. Im Folgenden sehen Sie repräsentative, ausführbare Beispiele zu den einzelnen Bereichen.",
+        callout: "Die vollständige Operatorreferenz finden Sie in `Backend/src/utils/oracle-mongo-wrapper/README.md`. Im Folgenden sehen Sie repräsentative, ausführbare Beispiele zu den einzelnen Bereichen.",
     },
     crud: {
         title: "CRUD-Grundlagen",
@@ -155,8 +153,7 @@ const de: MiraOrmText = {
             },
         },
         ruleTitle: "Meine Faustregel",
-        rule:
-            "Für etwa 90 % der Anwendung — CRUD, Filter, Seitennavigation, Aggregation und Transaktionen — verwende **Mira**. Greifen Sie nur für wenige, tatsächlich durch Profiling erforderliche, speziell optimierte oder herstellerspezifische Abfragen auf **rohes SQL** zurück. Beide binden ihre Werte; fügen Sie niemals Benutzereingaben in Zeichenketten ein (CWE-89).",
+        rule: "Für etwa 90 % der Anwendung — CRUD, Filter, Seitennavigation, Aggregation und Transaktionen — verwende **Mira**. Greifen Sie nur für wenige, tatsächlich durch Profiling erforderliche, speziell optimierte oder herstellerspezifische Abfragen auf **rohes SQL** zurück. Beide binden ihre Werte; fügen Sie niemals Benutzereingaben in Zeichenketten ein (CWE-89).",
     },
     bestPractices: {
         title: "Bewährte Vorgehensweisen",
@@ -181,8 +178,7 @@ const de: MiraOrmText = {
     },
     testing: {
         title: "Tests",
-        intro:
-            "Die Backend-Testsuite verwendet **Vitest + Supertest** mit Vitest-Globals (siehe `Backend/test/server/`). Für Code mit Mira gibt es zwei typische Muster (die folgenden Dateinamen sind Beispiele):",
+        intro: "Die Backend-Testsuite verwendet **Vitest + Supertest** mit Vitest-Globals (siehe `Backend/test/server/`). Für Code mit Mira gibt es zwei typische Muster (die folgenden Dateinamen sind Beispiele):",
         tabs: {
             unit: "Unit-Test (Collection simulieren)",
             integration: "Integrationstest (Hilfstabelle)",
@@ -192,8 +188,7 @@ const de: MiraOrmText = {
         unitCodeTitle: "test/server/unit/services/userService.test.js",
         integrationCodeTitle: "test/server/integration/users.test.js",
         calloutTitle: "SQL prüfen, nicht nur das Ergebnis",
-        callout:
-            "Bei Code mit vielen Buildern kann ein Unit-Test mit `.explain()` die Form des erzeugten SQL prüfen (z. B. ob ein Prädikat zu einer Bind-Variablen wurde), ohne auf die Datenbank zuzugreifen.",
+        callout: "Bei Code mit vielen Buildern kann ein Unit-Test mit `.explain()` die Form des erzeugten SQL prüfen (z. B. ob ein Prädikat zu einer Bind-Variablen wurde), ohne auf die Datenbank zuzugreifen.",
     },
     next: {
         title: "Wie geht es weiter?",

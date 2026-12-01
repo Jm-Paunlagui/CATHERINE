@@ -51,7 +51,9 @@ export default function RoadmapSection({ roadmapItems, text, badgeStatus }: Road
                 connect
             />
 
-            <Callout tone="blue" icon={faRocket} title={text.calloutTitle}>{text.callout}</Callout>
+            <Callout tone="blue" icon={faRocket} title={text.calloutTitle}>
+                {text.callout}
+            </Callout>
         </section>
     );
 }

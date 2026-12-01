@@ -2,19 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { extractApiError, toast } from "@/components/ui/toast.utils";
 import { useRequest } from "@/hooks/useRequest";
 import type { ApiErrorView } from "@/components/feedback/ApiErrorAlert";
-import {
-    auditLogApi,
-    systemLogApi,
-    type AuditLogListPayload,
-    type AuditLogRow,
-    type AuditRangeParams,
-    type AuditStats,
-    type RequestLogsPayload,
-    type SystemLogRow,
-    type SystemLogsPayload,
-    type TrafficSnapshot,
-    type TrafficTotals,
-} from "@/features/systemadmin/logsmanagement/logsmanagement.api";
+import { auditLogApi, systemLogApi, type AuditLogListPayload, type AuditLogRow, type AuditRangeParams, type AuditStats, type RequestLogsPayload, type SystemLogRow, type SystemLogsPayload, type TrafficSnapshot, type TrafficTotals } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
 import type { ApiSuccess } from "@/types/api";
 
 /**
@@ -320,19 +308,9 @@ const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLog
     const statsKey = `audit-logs/stats?from=${statsDateRange.fromDate}&to=${statsDateRange.toDate}`;
     const listKey = `audit-logs/list?page=${page}&pageSize=${pageSize}&from=${filters.fromDate}&to=${filters.toDate}&method=${filters.method}&status=${filters.statusCategory}&endpoint=${filters.endpoint}&search=${filters.search}`;
 
-    const {
-        data: statsData,
-        loading: statsLoading,
-        error: statsError,
-        refetch: refetchStats,
-    } = useRequest(statsKey, () => auditLogApi.stats(statsDateRange), { staleTime: 60_000, enabled: auditStatsAndListEnabled });
+    const { data: statsData, loading: statsLoading, error: statsError, refetch: refetchStats } = useRequest(statsKey, () => auditLogApi.stats(statsDateRange), { staleTime: 60_000, enabled: auditStatsAndListEnabled });
 
-    const {
-        data: listData,
-        loading: listLoading,
-        error: listError,
-        refetch: refetchList,
-    } = useRequest(listKey, () => auditLogApi.list({ ...filters, page, pageSize }), { staleTime: 30_000, enabled: auditStatsAndListEnabled });
+    const { data: listData, loading: listLoading, error: listError, refetch: refetchList } = useRequest(listKey, () => auditLogApi.list({ ...filters, page, pageSize }), { staleTime: 30_000, enabled: auditStatsAndListEnabled });
 
     /**
      * Change the Audit Log table's per-page row count. Resets pagination to
@@ -801,9 +779,7 @@ const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLog
             const res = await auditLogApi.deleteRange({ fromDate: deleteFromDate, toDate: deleteToDate });
             const failedDays = res?.data?.failedDays;
             if (failedDays?.length) {
-                toast.error(
-                    `${failedDays.length} day folder(s) could not be deleted — files may be locked: ${failedDays.join(", ")}`,
-                );
+                toast.error(`${failedDays.length} day folder(s) could not be deleted — files may be locked: ${failedDays.join(", ")}`);
             } else {
                 toast.success("Audit records and log files permanently deleted.");
             }

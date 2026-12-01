@@ -226,13 +226,7 @@ export default function AuditLogTable({ hook }: { hook: UseLogsManagementResult 
                     <span className="text-xs font-medium text-grey-500 dark:text-white/50">Route</span>
                     <span className="inline-flex items-center gap-2 rounded-full bg-(--accent-subtle) border border-(--color-card-surface-border) px-3 py-1">
                         <span className="font-mono text-xs text-(--accent-foreground) break-all">{filters.endpoint}</span>
-                        <button
-                            type="button"
-                            aria-label={`Clear route filter ${filters.endpoint}`}
-                            title="Clear route filter"
-                            onClick={() => handleFilterChange("endpoint", "")}
-                            className="w-4 h-4 inline-flex items-center justify-center rounded-full text-grey-500 dark:text-white/50 hover:bg-grey-200/60 dark:hover:bg-white/10 transition-colors-fast"
-                        >
+                        <button type="button" aria-label={`Clear route filter ${filters.endpoint}`} title="Clear route filter" onClick={() => handleFilterChange("endpoint", "")} className="w-4 h-4 inline-flex items-center justify-center rounded-full text-grey-500 dark:text-white/50 hover:bg-grey-200/60 dark:hover:bg-white/10 transition-colors-fast">
                             <XMarkIcon className="w-3 h-3" />
                         </button>
                     </span>

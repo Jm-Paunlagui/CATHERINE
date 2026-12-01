@@ -168,11 +168,7 @@ describe("HttpClient — statuses that take over the screen", () => {
     });
 
     it("carries the server's retry-after and requestId across the 429 navigation", async () => {
-        server.use(
-            http.get(apiUrl("status-probe/throttled-countdown"), () =>
-                HttpResponse.json(fail("Slow down.", 429, { details: [{ field: "retryAfter", issue: "42" }] }), { status: 429, headers: { "retry-after": "99" } }),
-            ),
-        );
+        server.use(http.get(apiUrl("status-probe/throttled-countdown"), () => HttpResponse.json(fail("Slow down.", 429, { details: [{ field: "retryAfter", issue: "42" }] }), { status: 429, headers: { "retry-after": "99" } })));
 
         await expect(httpClient.get("status-probe/throttled-countdown")).rejects.toMatchObject({ response: { status: 429 } });
 

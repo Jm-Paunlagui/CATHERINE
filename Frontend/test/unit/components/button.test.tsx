@@ -29,11 +29,7 @@ function FakeFaIcon() {
 
 describe("Button — icon contract", () => {
     it("renders an element passed as `icon` instead of leaking it onto the DOM", () => {
-        render(
-            <Button icon={<FakeFaIcon />}>
-                Approve
-            </Button>,
-        );
+        render(<Button icon={<FakeFaIcon />}>Approve</Button>);
         const btn = screen.getByRole("button", { name: /Approve/ });
 
         expect(screen.getByTestId("fa-icon")).toBeInTheDocument();

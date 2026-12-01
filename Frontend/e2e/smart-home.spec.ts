@@ -53,7 +53,7 @@ function buildUser(role: Role = "ADMIN") {
 type E2EUser = ReturnType<typeof buildUser>;
 
 /** Success / error envelopes (mirror `ApiSuccess<T>` / `ApiErrorEnvelope`; e2e does not import src runtime). */
-const ok = <T,>(data: T) => ({ status: "success", code: 200, message: "OK", requestId: "e2e-req", data });
+const ok = <T>(data: T) => ({ status: "success", code: 200, message: "OK", requestId: "e2e-req", data });
 const fail = (code: number, title: string, message: string, type = "AppError") => ({ status: "error", code, title, message, requestId: `e2e-${code}`, error: { type } });
 
 /**
@@ -148,8 +148,7 @@ async function visitProtectedPage(page: Page): Promise<void> {
     await expect.poll(() => page.evaluate((k: string) => sessionStorage.getItem(k), LAST_LOCATION_KEY), { message: "ProtectedRoute should record the last location" }).toContain(PROTECTED_PAGE);
 }
 
-const stashPayload = (page: Page, payload: Record<string, unknown>): Promise<void> =>
-    page.evaluate(([k, v]: [string, Record<string, unknown>]) => sessionStorage.setItem(k, JSON.stringify(v)), [ERROR_PAYLOAD_KEY, payload] as [string, Record<string, unknown>]);
+const stashPayload = (page: Page, payload: Record<string, unknown>): Promise<void> => page.evaluate(([k, v]: [string, Record<string, unknown>]) => sessionStorage.setItem(k, JSON.stringify(v)), [ERROR_PAYLOAD_KEY, payload] as [string, Record<string, unknown>]);
 const pathOf = (page: Page): string => new URL(page.url()).pathname;
 const homeLink = (page: Page, name: RegExp): Locator => page.getByRole("link", { name });
 

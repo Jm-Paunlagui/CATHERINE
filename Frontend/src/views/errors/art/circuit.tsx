@@ -26,14 +26,16 @@ export function CircuitLeftDecor() {
                         }}
                     />
                     {/* Component pads */}
-                    {([
-                        [80, 40],
-                        [160, 80],
-                        [50, 140],
-                        [100, 160],
-                        [70, 260],
-                        [150, 220],
-                    ] as const).map(([x, y], i) => (
+                    {(
+                        [
+                            [80, 40],
+                            [160, 80],
+                            [50, 140],
+                            [100, 160],
+                            [70, 260],
+                            [150, 220],
+                        ] as const
+                    ).map(([x, y], i) => (
                         <rect key={i} x={x - 5} y={y - 5} width="10" height="10" rx="2" fill={i === 1 || i === 5 ? "var(--err-danger)" : "var(--err-green)"} opacity={i === 1 || i === 5 ? 0.8 : 0.6} />
                     ))}
                     {/* IC chip */}
@@ -60,7 +62,8 @@ export function CircuitLeftDecor() {
             {["0xA3B2", "FF:EE:00", "0x??", "NUL\x00"].map((hex, i) => (
                 <div
                     key={i}
-                    className="absolute font-mono text-xs text-danger-400/50" aria-hidden="true"
+                    className="absolute font-mono text-xs text-danger-400/50"
+                    aria-hidden="true"
                     style={{
                         left: 10 + (i % 2) * 45,
                         top: `${62 + i * 8}%`,
@@ -81,18 +84,20 @@ export function CircuitLeftDecor() {
                 }}
             >
                 <svg width="120" height="30" viewBox="0 0 120 30" fill="none">
-                    {([
-                        [0, "var(--err-danger)", 0.7],
-                        [12, "var(--err-danger-strong)", 0.5],
-                        [22, "var(--err-danger)", 0.8],
-                        [36, "var(--err-danger-strong)", 0.4],
-                        [44, "var(--err-danger)", 0.6],
-                        [56, "var(--err-danger-strong)", 0.7],
-                        [66, "var(--err-danger)", 0.5],
-                        [80, "var(--err-danger-strong)", 0.6],
-                        [90, "var(--err-danger)", 0.4],
-                        [102, "var(--err-danger-strong)", 0.7],
-                    ] as const).map(([x, col, op], i) => (
+                    {(
+                        [
+                            [0, "var(--err-danger)", 0.7],
+                            [12, "var(--err-danger-strong)", 0.5],
+                            [22, "var(--err-danger)", 0.8],
+                            [36, "var(--err-danger-strong)", 0.4],
+                            [44, "var(--err-danger)", 0.6],
+                            [56, "var(--err-danger-strong)", 0.7],
+                            [66, "var(--err-danger)", 0.5],
+                            [80, "var(--err-danger-strong)", 0.6],
+                            [90, "var(--err-danger)", 0.4],
+                            [102, "var(--err-danger-strong)", 0.7],
+                        ] as const
+                    ).map(([x, col, op], i) => (
                         <rect key={i} x={x} y={5 + (i % 3) * 7} width={8 + (i % 4) * 2} height={10 + (i % 2) * 5} rx="1" fill={col} opacity={op} />
                     ))}
                 </svg>
@@ -193,7 +198,8 @@ export function CircuitRightDecor() {
             {["3F", "A9", "00", "FF", "B2", "7C", "E1", "44"].map((hex, i) => (
                 <div
                     key={i}
-                    className="absolute font-mono text-xs font-bold text-danger-400/60" aria-hidden="true"
+                    className="absolute font-mono text-xs font-bold text-danger-400/60"
+                    aria-hidden="true"
                     style={{
                         right: 8 + (i % 4) * 18,
                         top: `${i * 12}%`,
@@ -410,7 +416,8 @@ export function InvalidTokenIllustration() {
             {["0xA3", "FF", "??", "NaN", "err"].map((t, i) => (
                 <div
                     key={i}
-                    className="absolute font-mono text-xs text-danger-400/60 font-aumovio-bold" aria-hidden="true"
+                    className="absolute font-mono text-xs text-danger-400/60 font-aumovio-bold"
+                    aria-hidden="true"
                     style={{
                         top: [10, 60, 140, 20, 160][i],
                         left: [120, 160, 140, 60, 40][i],
@@ -421,7 +428,9 @@ export function InvalidTokenIllustration() {
                     {t}
                 </div>
             ))}
-            <div aria-hidden="true" className="absolute bottom-0 px-3 py-1 text-xs -translate-x-1/2 border rounded-md left-1/2 bg-danger-100 dark:bg-danger-400/15 border-danger-400/30 text-danger-400 font-aumovio-bold whitespace-nowrap">VERIFICATION FAILED</div>
+            <div aria-hidden="true" className="absolute bottom-0 px-3 py-1 text-xs -translate-x-1/2 border rounded-md left-1/2 bg-danger-100 dark:bg-danger-400/15 border-danger-400/30 text-danger-400 font-aumovio-bold whitespace-nowrap">
+                VERIFICATION FAILED
+            </div>
         </div>
     );
 }

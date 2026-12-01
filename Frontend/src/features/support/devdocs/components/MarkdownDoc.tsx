@@ -97,11 +97,7 @@ export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
             },
 
             pre({ children }) {
-                return (
-                    <pre className="p-3 my-3 overflow-x-auto text-xs rounded-lg">
-                        {children}
-                    </pre>
-                );
+                return <pre className="p-3 my-3 overflow-x-auto text-xs rounded-lg">{children}</pre>;
             },
 
             // The corpus leans heavily on GFM tables. They are the one element
@@ -115,18 +111,10 @@ export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
                 );
             },
             th({ children }) {
-                return (
-                    <th className="px-3 py-2 text-left font-semibold border-b border-grey-300 dark:border-white/15 text-grey-900 dark:text-white">
-                        {children}
-                    </th>
-                );
+                return <th className="px-3 py-2 text-left font-semibold border-b border-grey-300 dark:border-white/15 text-grey-900 dark:text-white">{children}</th>;
             },
             td({ children }) {
-                return (
-                    <td className="px-3 py-2 align-top border-b border-grey-200 dark:border-white/10 text-black/80 dark:text-white/80">
-                        {children}
-                    </td>
-                );
+                return <td className="px-3 py-2 align-top border-b border-grey-200 dark:border-white/10 text-black/80 dark:text-white/80">{children}</td>;
             },
 
             p({ children }) {
@@ -139,11 +127,7 @@ export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
                 return <ol className="my-3 ml-5 list-decimal space-y-1 text-black/80 dark:text-white/80">{children}</ol>;
             },
             blockquote({ children }) {
-                return (
-                    <blockquote className="my-3 pl-4 border-l-4 border-grey-300 dark:border-white/20 text-black/70 dark:text-white/70 italic">
-                        {children}
-                    </blockquote>
-                );
+                return <blockquote className="my-3 pl-4 border-l-4 border-grey-300 dark:border-white/20 text-black/70 dark:text-white/70 italic">{children}</blockquote>;
             },
             hr() {
                 return <hr className="my-6 border-grey-200 dark:border-white/10" />;
@@ -152,11 +136,7 @@ export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
                 const safe = typeof href === "string" && /^(https?:|#|\/)/i.test(href) ? href : "#";
                 const external = /^https?:/i.test(safe);
                 return (
-                    <a
-                        href={safe}
-                        className="underline text-(--accent-foreground) hover:opacity-80"
-                        {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}
-                    >
+                    <a href={safe} className="underline text-(--accent-foreground) hover:opacity-80" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>
                         {children}
                     </a>
                 );
@@ -167,7 +147,9 @@ export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
 
     return (
         <div className="devdocs-markdown max-w-none">
-            <ReactMarkdown remarkPlugins={[remarkGfm]} rehypePlugins={[
+            <ReactMarkdown
+                remarkPlugins={[remarkGfm]}
+                rehypePlugins={[
                     // `detect` because the corpus is mostly UNLABELLED fences:
                     // 342 bare ``` against 196 labelled, and 92 of those
                     // labelled are mermaid. With highlight.js's default
@@ -179,7 +161,9 @@ export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
                     // highlight.js does not bundle renders as plain text
                     // instead of throwing and taking the document with it.
                     [rehypeHighlight, { detect: true, ignoreMissing: true }],
-                ]} components={components}>
+                ]}
+                components={components}
+            >
                 {markdown ?? ""}
             </ReactMarkdown>
         </div>

@@ -50,7 +50,7 @@ const clientLogger = {
             // Silently swallow — clientLogger must never throw
         }
 
-        if ((process.env.NODE_ENV !== "production")) {
+        if (process.env.NODE_ENV !== "production") {
             console.error("[ClientLogger]", message, info);
         }
 

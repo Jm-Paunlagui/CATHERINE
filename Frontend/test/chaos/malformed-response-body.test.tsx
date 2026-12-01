@@ -59,10 +59,12 @@ afterEach(() => {
 describe("Chaos — a malformed or empty response body does not crash the client", () => {
     it("resolves a 200 whose body is invalid JSON without throwing — the parse failure degrades to raw text", async () => {
         server.use(
-            http.get(apiUrl("widgets"), () =>
-                // Not JSON, but a 2xx. Axios attempts to parse and, on failure,
-                // hands back the raw string rather than throwing.
-                new HttpResponse("this is <not> json {{{", { status: 200, headers: { "Content-Type": "application/json" } }),
+            http.get(
+                apiUrl("widgets"),
+                () =>
+                    // Not JSON, but a 2xx. Axios attempts to parse and, on failure,
+                    // hands back the raw string rather than throwing.
+                    new HttpResponse("this is <not> json {{{", { status: 200, headers: { "Content-Type": "application/json" } }),
             ),
         );
 
@@ -87,11 +89,13 @@ describe("Chaos — a malformed or empty response body does not crash the client
 
     it("rejects a 500 whose body is HTML (no JSON envelope) cleanly — the interceptor reads missing fields defensively", async () => {
         server.use(
-            http.get(apiUrl("widgets"), () =>
-                // A dead origin behind a proxy: 500 with an HTML error page and
-                // no `code`/`status` fields. `error.response.data?.code` must
-                // tolerate this rather than throw.
-                new HttpResponse("<html><body>502 Bad Gateway</body></html>", { status: 500, headers: { "Content-Type": "text/html" } }),
+            http.get(
+                apiUrl("widgets"),
+                () =>
+                    // A dead origin behind a proxy: 500 with an HTML error page and
+                    // no `code`/`status` fields. `error.response.data?.code` must
+                    // tolerate this rather than throw.
+                    new HttpResponse("<html><body>502 Bad Gateway</body></html>", { status: 500, headers: { "Content-Type": "text/html" } }),
             ),
         );
 

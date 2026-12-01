@@ -112,16 +112,15 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                                 <QuestionMarkCircleIcon className="w-5 h-5" />
                             </span>
                             <div className="min-w-0">
-                                <h2 id="help-assistant-title" className="text-sm font-aumovio-bold text-black/85 dark:text-white/90 leading-tight">Help Assistant</h2>
-                                <p id="help-assistant-subtitle" className="text-[11px] text-grey-500 dark:text-white/45 leading-tight">Ask a question — the matching article appears here.</p>
+                                <h2 id="help-assistant-title" className="text-sm font-aumovio-bold text-black/85 dark:text-white/90 leading-tight">
+                                    Help Assistant
+                                </h2>
+                                <p id="help-assistant-subtitle" className="text-[11px] text-grey-500 dark:text-white/45 leading-tight">
+                                    Ask a question — the matching article appears here.
+                                </p>
                             </div>
                         </div>
-                        <button
-                            data-lock-exempt=""
-                            onClick={closeAssistant}
-                            aria-label="Close"
-                            className={`flex items-center justify-center rounded-lg w-7 h-7 shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3) ${TRANSITION_COLORS}`}
-                        >
+                        <button data-lock-exempt="" onClick={closeAssistant} aria-label="Close" className={`flex items-center justify-center rounded-lg w-7 h-7 shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3) ${TRANSITION_COLORS}`}>
                             <XMarkIcon className="w-4 h-4" />
                         </button>
                     </div>
@@ -194,7 +193,11 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                                     <HelpArticleCard article={result.article} dotColor={DOT_COLORS[result.categoryColor] ?? "bg-grey-400"} showLine={false} expanded={expandedArticleId === result.article.id} onToggle={toggleArticle} />
                                 </div>
                             ))}
-                            {capped && <p className="pt-2 text-center text-[11px] text-grey-400 dark:text-white/40">Showing the top {results.length} of {totalMatches}. Open the full Help Center to see them all.</p>}
+                            {capped && (
+                                <p className="pt-2 text-center text-[11px] text-grey-400 dark:text-white/40">
+                                    Showing the top {results.length} of {totalMatches}. Open the full Help Center to see them all.
+                                </p>
+                            )}
                         </div>
                     )}
 
@@ -213,11 +216,7 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                             {suggestion ? (
                                 <p className="text-xs text-grey-500 dark:text-white/45 mt-1 max-w-xs">
                                     Did you mean{" "}
-                                    <button
-                                        type="button"
-                                        onClick={applySuggestion}
-                                        className={`font-aumovio-bold text-(--text-accent) hover:text-(--text-accent-hover) underline underline-offset-2 ${TRANSITION_COLORS}`}
-                                    >
+                                    <button type="button" onClick={applySuggestion} className={`font-aumovio-bold text-(--text-accent) hover:text-(--text-accent-hover) underline underline-offset-2 ${TRANSITION_COLORS}`}>
                                         {suggestion}
                                     </button>
                                     ?

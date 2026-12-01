@@ -30,7 +30,15 @@ export function rich(text: string, opts: { codeClassName?: string } = {}): React
         if (segmentStart < cursor) nodes.push(text.slice(segmentStart, cursor));
         const content = text.slice(contentStart, closeAt);
         const tokenKey = key++;
-        nodes.push(bold ? <strong key={tokenKey}>{content}</strong> : <code key={tokenKey} className={opts.codeClassName}>{content}</code>);
+        nodes.push(
+            bold ? (
+                <strong key={tokenKey}>{content}</strong>
+            ) : (
+                <code key={tokenKey} className={opts.codeClassName}>
+                    {content}
+                </code>
+            ),
+        );
         cursor = closeAt + markerLength;
         segmentStart = cursor;
     }

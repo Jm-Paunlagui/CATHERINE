@@ -20,7 +20,14 @@ const HOME = path.resolve(HERE, "../../../src/features/home");
 const read = (rel: string): string => fs.readFileSync(path.join(HOME, rel), "utf8");
 const en = getHomeText("en-US");
 
-const SERVER_FILES = ["Home.page.tsx", "home.content.ts", ...fs.readdirSync(path.join(HOME, "components")).filter((f) => f.endsWith(".tsx") && f !== "LiveDemoPanel.tsx").map((f) => `components/${f}`)];
+const SERVER_FILES = [
+    "Home.page.tsx",
+    "home.content.ts",
+    ...fs
+        .readdirSync(path.join(HOME, "components"))
+        .filter((f) => f.endsWith(".tsx") && f !== "LiveDemoPanel.tsx")
+        .map((f) => `components/${f}`),
+];
 
 describe("home server boundary", () => {
     it.each(SERVER_FILES)("%s has no directive and no hook calls", (rel) => {

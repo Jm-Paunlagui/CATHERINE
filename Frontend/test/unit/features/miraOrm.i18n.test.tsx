@@ -16,9 +16,7 @@ function keyShape(value: unknown): unknown {
 describe("Mira ORM page locales", () => {
     it("preserves source copy, rich formatting, method identifiers, sample bodies and section IDs", () => {
         const text = getMiraOrmText("en-US");
-        expect(text.hero.summary).toBe(
-            "Mira is CATHERINE's built-in **MongoDB-style Oracle ORM** — the `oracle-mongo-wrapper`. You write familiar JavaScript; Mira generates parameterised Oracle SQL. Same query model from a one-line `findOne` all the way to recursive CTEs and window functions.",
-        );
+        expect(text.hero.summary).toBe("Mira is CATHERINE's built-in **MongoDB-style Oracle ORM** — the `oracle-mongo-wrapper`. You write familiar JavaScript; Mira generates parameterised Oracle SQL. Same query model from a one-line `findOne` all the way to recursive CTEs and window functions.");
 
         const { container } = renderWithProviders(<MiraOrmPage lang="en-US" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Mira ORM" })).toBeInTheDocument();

@@ -98,20 +98,12 @@ function ActiveAlertsTab({ hook, onViewLogs }: { hook: UseMetricsResult; onViewL
             render: (row) => (
                 <div className="flex items-center justify-end gap-2 flex-wrap">
                     {row.acknowledged && (
-                        <span
-                            className="text-xs text-grey-500 dark:text-white/50 whitespace-nowrap"
-                            title={row.ackNote || ""}
-                        >
+                        <span className="text-xs text-grey-500 dark:text-white/50 whitespace-nowrap" title={row.ackNote || ""}>
                             Acked by {row.ackedByName || `EMP_ID ${row.ackedBy}`} · {hook.formatExpiresIn(row.ackExpiresAt)}
                         </span>
                     )}
                     {row.acknowledged ? (
-                        <Button
-                            variant="ghost"
-                            size="sm"
-                            loading={hook.unackLoadingKey === row.alertKey}
-                            onClick={() => hook.unacknowledgeAlert(row.alertKey)}
-                        >
+                        <Button variant="ghost" size="sm" loading={hook.unackLoadingKey === row.alertKey} onClick={() => hook.unacknowledgeAlert(row.alertKey)}>
                             Unack
                         </Button>
                     ) : (

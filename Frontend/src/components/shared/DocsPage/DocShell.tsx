@@ -73,12 +73,7 @@ interface SectionRailItemProps {
 function SectionRailItem({ section, active, onJump }: SectionRailItemProps) {
     return (
         <li>
-            <a
-                href={`#${section.id}`}
-                onClick={(e) => onJump(e, section.id)}
-                aria-current={active ? "location" : undefined}
-                className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}
-            >
+            <a href={`#${section.id}`} onClick={(e) => onJump(e, section.id)} aria-current={active ? "location" : undefined} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
                 {/* Rail dot — sits on the vertical connector drawn by the list */}
                 <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-(--bg-surface) ${active ? "bg-(--accent-icon)" : "bg-grey-300 dark:bg-white/20"}`} />
 

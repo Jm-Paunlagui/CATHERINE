@@ -257,12 +257,7 @@ class HttpClient {
                 // touches `_retry`. Idempotent methods carry no CSRF token, so
                 // the two paths cannot overlap. After SHED_RETRY_MAX attempts
                 // the error falls through to the normal 429 handling.
-                if (
-                    isShedRetryable(status, errType) &&
-                    originalRequest &&
-                    SHED_RETRY_METHODS.includes(originalRequest.method?.toLowerCase() ?? "") &&
-                    (originalRequest._shedRetry ?? 0) < SHED_RETRY_MAX
-                ) {
+                if (isShedRetryable(status, errType) && originalRequest && SHED_RETRY_METHODS.includes(originalRequest.method?.toLowerCase() ?? "") && (originalRequest._shedRetry ?? 0) < SHED_RETRY_MAX) {
                     originalRequest._shedRetry = (originalRequest._shedRetry ?? 0) + 1;
                     await this._waitUnlessAborted(this._shedRetryDelayMs(error.response?.headers?.["retry-after"]), originalRequest);
                     return this._client(originalRequest);

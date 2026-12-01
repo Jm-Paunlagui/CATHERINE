@@ -92,11 +92,7 @@ export function HelpArticlePanel({ hook, text }: { hook: UseHelpResult; text: He
     return (
         <div key={selectedCategoryId ?? "all"} className={`space-y-8 ${ANIMATE_FADE_IN}`}>
             {/* Search results summary */}
-            {searchQuery.trim() && (
-                <p className={`text-sm ${BASE_COLOR_TEXT} opacity-55`}>
-                    {formatText(matchCount === 1 ? text.resultOne : text.resultMany, { count: matchCount, query: searchQuery.trim() })}
-                </p>
-            )}
+            {searchQuery.trim() && <p className={`text-sm ${BASE_COLOR_TEXT} opacity-55`}>{formatText(matchCount === 1 ? text.resultOne : text.resultMany, { count: matchCount, query: searchQuery.trim() })}</p>}
 
             {filteredCategories.map((cat) => {
                 const dotColor = DOT_COLORS[cat.color] ?? "bg-grey-400";

@@ -282,21 +282,9 @@ export function normalizeUploadOutcome(result: unknown, context: UploadOutcomeCo
     const counts = { total, inserted, updated, skipped, failed, pending, unaccounted };
 
     const rows = {
-        skipped: normalizeDetailRows(
-            src.rows?.skipped ?? (legacy ? src.skippedRows : undefined),
-            "Not applicable for this upload.",
-            "NOT_ACTIONABLE",
-        ),
-        failed: normalizeDetailRows(
-            src.rows?.failed ?? (legacy && Array.isArray(src.failed) ? src.failed : undefined),
-            "Row could not be saved.",
-            "DATABASE",
-        ),
-        pending: normalizeDetailRows(
-            src.rows?.pending ?? (legacy && Array.isArray(src.pending) ? src.pending : undefined),
-            "Outcome unknown — re-upload this row.",
-            "RETRY_EXHAUSTED",
-        ),
+        skipped: normalizeDetailRows(src.rows?.skipped ?? (legacy ? src.skippedRows : undefined), "Not applicable for this upload.", "NOT_ACTIONABLE"),
+        failed: normalizeDetailRows(src.rows?.failed ?? (legacy && Array.isArray(src.failed) ? src.failed : undefined), "Row could not be saved.", "DATABASE"),
+        pending: normalizeDetailRows(src.rows?.pending ?? (legacy && Array.isArray(src.pending) ? src.pending : undefined), "Outcome unknown — re-upload this row.", "RETRY_EXHAUSTED"),
     };
 
     const parsed = toCount(parsedRows);
@@ -344,22 +332,15 @@ export function normalizeUploadOutcome(result: unknown, context: UploadOutcomeCo
  */
 export function summarySentence(outcome: UploadOutcome): string {
     const { counts, file } = outcome;
-    const parts = OUTCOME_BUCKETS.filter((b) => counts[b.key] > 0).map(
-        (b) => `${counts[b.key]} ${b.label.toLowerCase()}`,
-    );
+    const parts = OUTCOME_BUCKETS.filter((b) => counts[b.key] > 0).map((b) => `${counts[b.key]} ${b.label.toLowerCase()}`);
 
     if (counts.unaccounted !== 0) {
         parts.push(`${counts.unaccounted} unaccounted for`);
     }
 
-    const head =
-        parts.length > 0
-            ? `${parts.join(", ")} out of ${counts.total} submitted row${counts.total !== 1 ? "s" : ""}.`
-            : `No rows were processed out of ${counts.total} submitted.`;
+    const head = parts.length > 0 ? `${parts.join(", ")} out of ${counts.total} submitted row${counts.total !== 1 ? "s" : ""}.` : `No rows were processed out of ${counts.total} submitted.`;
 
-    return file.excluded > 0
-        ? `${head} ${file.excluded} row${file.excluded !== 1 ? "s were" : " was"} excluded before submission.`
-        : head;
+    return file.excluded > 0 ? `${head} ${file.excluded} row${file.excluded !== 1 ? "s were" : " was"} excluded before submission.` : head;
 }
 
 /**

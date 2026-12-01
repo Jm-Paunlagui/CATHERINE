@@ -6,16 +6,7 @@ import { readFileSync } from "node:fs";
 import path from "node:path";
 import { describe, expect, it, vi } from "vitest";
 
-import {
-    PALETTES,
-    computeSemanticForegrounds,
-    computeSurfaceLevelsForContrast,
-    generateCustomColors,
-    getContrastRatio,
-    type PaletteColors,
-    type SemanticTextFamily,
-    type SemanticTextShade,
-} from "@/features/personalize/personalize.palettes";
+import { PALETTES, computeSemanticForegrounds, computeSurfaceLevelsForContrast, generateCustomColors, getContrastRatio, type PaletteColors, type SemanticTextFamily, type SemanticTextShade } from "@/features/personalize/personalize.palettes";
 
 const TARGET = 4.6;
 const ALPHAS = [0.05, 0.1, 0.15, 0.2] as const;
@@ -46,7 +37,11 @@ const CSS = readFileSync(path.resolve(process.cwd(), "src/assets/styles/index.cs
 function composite(background: string, foreground: string, alpha: number): string {
     const channel = (hex: string, index: number): number => parseInt(hex.slice(1 + index * 2, 3 + index * 2), 16);
     return `#${[0, 1, 2]
-        .map((index) => Math.round(channel(background, index) + (channel(foreground, index) - channel(background, index)) * alpha).toString(16).padStart(2, "0"))
+        .map((index) =>
+            Math.round(channel(background, index) + (channel(foreground, index) - channel(background, index)) * alpha)
+                .toString(16)
+                .padStart(2, "0"),
+        )
         .join("")}`;
 }
 
@@ -63,11 +58,7 @@ function oklab(hex: string): [number, number, number] {
     const l = Math.cbrt(0.4122214708 * r + 0.5363325363 * g + 0.0514459929 * b);
     const m = Math.cbrt(0.2119034982 * r + 0.6806995451 * g + 0.1073969566 * b);
     const s = Math.cbrt(0.0883024619 * r + 0.2817188376 * g + 0.6299787005 * b);
-    return [
-        0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-        1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-        0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-    ];
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
 
 function deltaEOK(a: string, b: string): number {
@@ -92,14 +83,8 @@ function assertPaletteMatrix(colors: PaletteColors, paletteId: string, isDark: b
         solved = computeSemanticForegrounds(colors, isDark, paletteId);
     } catch (error) {
         const family = error instanceof Error ? error.message.match(/No ordered (\w+) grade palette/)?.[1] : undefined;
-        const fillMatrix = FAMILIES.flatMap((fillFamily) =>
-            SHADES.flatMap((shade) => ALPHAS.map((alpha) => `${fillFamily}-${shade}@${alpha}`)),
-        ).join(",");
-        throw new Error(
-            `${context}/solver infeasible family=${family ?? "common-or-grade"} grades=300>400>500>600 ` +
-                `surfaces=${surfaces.join(",")} fills/alpha=${fillMatrix}; no quantized foreground/color/ratio emitted. ` +
-                `${error instanceof Error ? error.message : String(error)}`,
-        );
+        const fillMatrix = FAMILIES.flatMap((fillFamily) => SHADES.flatMap((shade) => ALPHAS.map((alpha) => `${fillFamily}-${shade}@${alpha}`))).join(",");
+        throw new Error(`${context}/solver infeasible family=${family ?? "common-or-grade"} grades=300>400>500>600 ` + `surfaces=${surfaces.join(",")} fills/alpha=${fillMatrix}; no quantized foreground/color/ratio emitted. ` + `${error instanceof Error ? error.message : String(error)}`);
     }
     const failures: string[] = [];
     if (JSON.stringify(solved) !== JSON.stringify(computeSemanticForegrounds(colors, isDark, paletteId))) {
@@ -185,7 +170,13 @@ describe("semantic foreground solver", () => {
             const x = c * (1 - Math.abs((h % 2) - 1));
             const m = lightness / 100 - c / 2;
             const triplet = h < 1 ? [c, x, 0] : h < 2 ? [x, c, 0] : h < 3 ? [0, c, x] : h < 4 ? [0, x, c] : h < 5 ? [x, 0, c] : [c, 0, x];
-            const customHex = `#${triplet.map((value) => Math.round((value + m) * 255).toString(16).padStart(2, "0")).join("")}`;
+            const customHex = `#${triplet
+                .map((value) =>
+                    Math.round((value + m) * 255)
+                        .toString(16)
+                        .padStart(2, "0"),
+                )
+                .join("")}`;
             const custom = generateCustomColors(customHex);
             for (const isDark of [false, true]) {
                 const theme = isDark ? "dark" : "light";

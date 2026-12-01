@@ -14,9 +14,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 describe("CORS Setup page locales", () => {
     it("preserves source copy, formatted phrases and code sample bodies", () => {
         const text = getCORSSetupText("en-US");
-        expect(text.hero.summary).toBe(
-            "CATHERINE binds to **all network interfaces** by default — so you reach it at your machine's **LAN IP**, not `localhost`. This page shows how to wire the frontend, the API base URL, and the backend's `CORS_ORIGINS` so the browser is allowed to talk to the API.",
-        );
+        expect(text.hero.summary).toBe("CATHERINE binds to **all network interfaces** by default — so you reach it at your machine's **LAN IP**, not `localhost`. This page shows how to wire the frontend, the API base URL, and the backend's `CORS_ORIGINS` so the browser is allowed to talk to the API.");
 
         const { container } = renderWithProviders(<CORSSetupPage lang="en-US" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "CORS Setup" })).toBeInTheDocument();
@@ -24,23 +22,9 @@ describe("CORS Setup page locales", () => {
         expect(container.querySelector("header code")).toHaveTextContent("localhost");
 
         const blocks = [...container.querySelectorAll("pre code")];
-        expect(blocks.map((block) => block.textContent)).toContain(
-            "HOST=0.0.0.0   # bind all interfaces — reachable at your LAN IP\nPORT=2108",
-        );
-        expect(blocks.map((block) => block.textContent)).toContain(
-            '  VITE v7  ready\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.168.0.193:5173/   ←  your LAN IP'.trim(),
-        );
-        expect([...container.querySelectorAll("#overview, #lan-ip, #find-ip, #configure, #how-it-works, #allowed, #production, #troubleshooting, #next")].map((element) => element.id)).toEqual([
-            "overview",
-            "lan-ip",
-            "find-ip",
-            "configure",
-            "how-it-works",
-            "allowed",
-            "production",
-            "troubleshooting",
-            "next",
-        ]);
+        expect(blocks.map((block) => block.textContent)).toContain("HOST=0.0.0.0   # bind all interfaces — reachable at your LAN IP\nPORT=2108");
+        expect(blocks.map((block) => block.textContent)).toContain("  VITE v7  ready\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.168.0.193:5173/   ←  your LAN IP".trim());
+        expect([...container.querySelectorAll("#overview, #lan-ip, #find-ip, #configure, #how-it-works, #allowed, #production, #troubleshooting, #next")].map((element) => element.id)).toEqual(["overview", "lan-ip", "find-ip", "configure", "how-it-works", "allowed", "production", "troubleshooting", "next"]);
     });
 
     it("renders translated German headings, rail labels and visible copy", () => {

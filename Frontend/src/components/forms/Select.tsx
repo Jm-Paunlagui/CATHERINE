@@ -192,20 +192,14 @@ export function Select({
                         ${
                             triggerClassName
                                 ? triggerClassName
-                                : `bg-white dark:bg-(--bg-surface-2) ${FIELD_FOCUS_VISIBLE} ${
-                                      error
-                                          ? open
-                                              ? `${FIELD_OPEN_ERROR} text-black/85 dark:text-white/85`
-                                              : `${FIELD_BORDER_ERROR} text-black/85 dark:text-white/85`
-                                          : open
-                                            ? `${FIELD_OPEN} text-(--accent-foreground)`
-                                            : `${FIELD_BORDER} text-black/85 dark:text-white/85 hover:border-(--field-focus-border) hover:text-(--accent-foreground)`
-                                  }`
+                                : `bg-white dark:bg-(--bg-surface-2) ${FIELD_FOCUS_VISIBLE} ${error ? (open ? `${FIELD_OPEN_ERROR} text-black/85 dark:text-white/85` : `${FIELD_BORDER_ERROR} text-black/85 dark:text-white/85`) : open ? `${FIELD_OPEN} text-(--accent-foreground)` : `${FIELD_BORDER} text-black/85 dark:text-white/85 hover:border-(--field-focus-border) hover:text-(--accent-foreground)`}`
                         }`}
                 >
                     <span className="flex items-center gap-1.5 min-w-0">
                         {leftIcon}
-                        <span id={valueId} className={`truncate ${labelSz} ${!hasValue ? "text-black/40 dark:text-white/40" : "font-aumovio-bold"}`}>{triggerLabel ?? placeholder}</span>
+                        <span id={valueId} className={`truncate ${labelSz} ${!hasValue ? "text-black/40 dark:text-white/40" : "font-aumovio-bold"}`}>
+                            {triggerLabel ?? placeholder}
+                        </span>
                     </span>
                     <ChevronDownIcon
                         className={`${chevronSz} shrink-0 ${TRANSITION_COLORS}

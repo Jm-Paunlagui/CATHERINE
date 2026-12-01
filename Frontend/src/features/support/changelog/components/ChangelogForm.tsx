@@ -48,7 +48,9 @@ export function ChangelogForm({ form, onChange, text, typeLabels }: ChangelogFor
             <div className="space-y-2">
                 <Textarea label={text.whatChanged} name="whatChanged" value={form.whatChanged} onChange={(e) => onChange("whatChanged", e.target.value)} rows={6} />
                 <p className={`text-xs pl-1 ${BASE_COLOR_TEXT} opacity-50`}>
-                    {text.hintLead}<span className="font-mono font-semibold">{text.hintEmphasis}</span>{text.hintTail}
+                    {text.hintLead}
+                    <span className="font-mono font-semibold">{text.hintEmphasis}</span>
+                    {text.hintTail}
                 </p>
             </div>
             <Input label={text.authors} name="authors" placeholder={text.authorsPlaceholder} value={form.authors} onChange={(e) => onChange("authors", e.target.value)} />

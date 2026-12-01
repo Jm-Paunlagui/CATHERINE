@@ -138,22 +138,7 @@ export interface QRCodeProps {
  * @param {string} [props.className] - Extra classes on the SVG's frame.
  * @returns {JSX.Element}
  */
-export function QRCode({
-    value = "",
-    size = 160,
-    level = "M",
-    bgColor = "#FFFFFF",
-    fgColor = "#000000",
-    eyeColor,
-    logo = QR_DEFAULT_LOGO,
-    logoSize,
-    logoScale = 0.24,
-    margin = 2,
-    smoothness = 0.5,
-    downloadable = false,
-    title,
-    className = "",
-}: QRCodeProps) {
+export function QRCode({ value = "", size = 160, level = "M", bgColor = "#FFFFFF", fgColor = "#000000", eyeColor, logo = QR_DEFAULT_LOGO, logoSize, logoScale = 0.24, margin = 2, smoothness = 0.5, downloadable = false, title, className = "" }: QRCodeProps) {
     const ref = useRef<HTMLDivElement>(null);
     const logoUrl = logo ? assetSrc(logo) : null;
     // Legacy prop bridge: callers used to pass an absolute px logo size.

@@ -19,8 +19,4 @@ import { authHandlers } from "@test/helpers/msw/handlers/auth.handlers";
 import { changelogHandlers } from "@test/helpers/msw/handlers/changelog.handlers";
 import { csrfHandlers } from "@test/helpers/msw/handlers/csrf.handlers";
 
-export const handlers = [
-    ...csrfHandlers,
-    ...authHandlers,
-    ...changelogHandlers,
-];
+export const handlers = [...csrfHandlers, ...authHandlers, ...changelogHandlers];

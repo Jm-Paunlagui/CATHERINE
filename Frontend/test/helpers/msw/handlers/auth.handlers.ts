@@ -23,7 +23,4 @@ import { http, HttpResponse } from "msw";
 import { fail, ok } from "@test/helpers/fixtures/contract";
 import { apiUrl } from "@test/helpers/msw/api";
 
-export const authHandlers = [
-    http.get(apiUrl("auth/me"), () => HttpResponse.json(fail("Authentication required. Please log in.", 401, { type: "AuthenticationError" }), { status: 401 })),
-    http.post(apiUrl("auth/logout"), () => HttpResponse.json(ok("Logged out successfully."))),
-];
+export const authHandlers = [http.get(apiUrl("auth/me"), () => HttpResponse.json(fail("Authentication required. Please log in.", 401, { type: "AuthenticationError" }), { status: 401 })), http.post(apiUrl("auth/logout"), () => HttpResponse.json(ok("Logged out successfully.")))];

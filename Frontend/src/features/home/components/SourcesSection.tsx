@@ -9,14 +9,7 @@ import { H2 } from "@/components/ui/typography/Heading";
 import { Paragraph } from "@/components/ui/typography/Paragraph";
 import type { HomeText } from "@/features/home/i18n/en-US";
 
-const REFERENCE_URLS = [
-    "https://www.ibm.com/reports/data-breach",
-    "https://nvd.nist.gov/general/nvd-dashboard",
-    "https://www.verizon.com/business/resources/reports/dbir/",
-    "https://www.ic3.gov/AnnualReport/Reports/2024_IC3Report.pdf",
-    "https://owasp.org/www-project-top-ten/",
-    "https://cwe.mitre.org/",
-];
+const REFERENCE_URLS = ["https://www.ibm.com/reports/data-breach", "https://nvd.nist.gov/general/nvd-dashboard", "https://www.verizon.com/business/resources/reports/dbir/", "https://www.ic3.gov/AnnualReport/Reports/2024_IC3Report.pdf", "https://owasp.org/www-project-top-ten/", "https://cwe.mitre.org/"];
 
 export default function SourcesSection({ text }: { text: HomeText["sources"] }) {
     return (

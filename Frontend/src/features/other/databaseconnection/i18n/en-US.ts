@@ -17,8 +17,7 @@ const text = {
         kicker: "Database Connection",
         titleLead: "Connect",
         titleSuffix: "to your database",
-        summary:
-            "The backend has a small, pluggable data layer: a **connection registry**, a lazy **pool-managing adapter**, and an optional **MongoDB-style ORM** (the Oracle-Mongo-Wrapper). The example ships **one** connection — but you can register as many as you need.",
+        summary: "The backend has a small, pluggable data layer: a **connection registry**, a lazy **pool-managing adapter**, and an optional **MongoDB-style ORM** (the Oracle-Mongo-Wrapper). The example ships **one** connection — but you can register as many as you need.",
         badges: ["OracleDB", "node-oracledb (Thick)", "Connection Pooling", "Bind-variable safe", "Optional ORM"],
     },
     pieces: {
@@ -29,8 +28,7 @@ const text = {
     },
     envSetup: {
         title: "Setting Up .env",
-        introBeforeEnv:
-            "The example file ships a **single** connection called `appDb` (the standalone template schema). Each connection needs its own credentials in ",
+        introBeforeEnv: "The example file ships a **single** connection called `appDb` (the standalone template schema). Each connection needs its own credentials in ",
         introAfterEnv: " — then one entry in `database.js`. Add as many as you like.",
         backendEnv: "Backend/.env",
         codeTitle: "Backend/.env",
@@ -39,20 +37,17 @@ const text = {
     },
     registry: {
         title: "Register Connections in database.js",
-        intro:
-            "Connections are registered **manually** in `src/config/database.js`. You never hardcode passwords — only `process.env` references. Two built-in helpers build the connect string for you:",
+        intro: "Connections are registered **manually** in `src/config/database.js`. You never hardcode passwords — only `process.env` references. Two built-in helpers build the connect string for you:",
         simpleName: "buildSimpleConnectString(host, port, service)",
         simpleValue: 'Returns "host:port/service" — Oracle EZConnect. Simplest; good for local dev and single-instance databases.',
         tnsName: "buildTNSConnectString(host, port, sid)",
-        tnsValue:
-            "Returns a full (DESCRIPTION=(ADDRESS=…)…) string with LOAD_BALANCE and FAILOVER_MODE (SELECT/BASIC). Use for RAC / high-availability targets. This is what appDb uses.",
+        tnsValue: "Returns a full (DESCRIPTION=(ADDRESS=…)…) string with LOAD_BALANCE and FAILOVER_MODE (SELECT/BASIC). Use for RAC / high-availability targets. This is what appDb uses.",
         shippedTitle: "The shipped appDb entry",
         shippedCodeTitle: "src/config/database.js",
         secondTitle: "Adding a second connection",
         secondIntro: "Add the env vars (above), then one more entry. Nothing else changes — pools are created on first use.",
         secondCodeTitle: "src/config/database.js",
-        useConnection:
-            "Use it anywhere with `withConnection(\"reportingDb\", …)` or `createDb(\"reportingDb\")`.",
+        useConnection: 'Use it anywhere with `withConnection("reportingDb", …)` or `createDb("reportingDb")`.',
         oracleTitle: "Oracle only — for now",
         oracleBefore: "Both helpers and the registry currently target **Oracle** (`DB_TYPE=oracle` is the only adapter wired in `config/index.js`). A **MySQL adapter is planned** for a future update — see ",
         oracleLink: "Other DB Engines",
@@ -60,8 +55,7 @@ const text = {
     },
     adapter: {
         title: "What the Oracle Adapter Does",
-        intro:
-            "You never edit `src/config/adapters/oracle.js` to add a connection — it reads the registry and handles everything automatically:",
+        intro: "You never edit `src/config/adapters/oracle.js` to add a connection — it reads the registry and handles everything automatically:",
         items: {
             lazyPools: { name: "Lazy pools", value: "A pool is created the first time a connection name is used — and reused after that." },
             thickThinMode: { name: "Thick / Thin mode", value: "When ORACLE_INSTANT_CLIENT points at a valid client (oci.dll, oraociei23.dll), it runs in Thick mode (supports all password verifiers). Otherwise Thin mode." },
@@ -91,18 +85,14 @@ const text = {
     },
     querying: {
         title: "Two Ways to Query",
-        intro:
-            "CATHERINE ships a built-in ORM — the **Oracle-Mongo-Wrapper** — that lets you write MongoDB-style JavaScript and get bind-safe Oracle SQL. It is **optional**: you can drop to pure SQL through the same connection pools any time. Both paths use bind variables.",
+        intro: "CATHERINE ships a built-in ORM — the **Oracle-Mongo-Wrapper** — that lets you write MongoDB-style JavaScript and get bind-safe Oracle SQL. It is **optional**: you can drop to pure SQL through the same connection pools any time. Both paths use bind variables.",
         ormTab: "With Oracle-Mongo-Wrapper",
-        ormIntro:
-            "`createDb(name)` binds to a registered pool; `OracleCollection` gives you MongoDB-style CRUD that compiles to bind-variable SQL.",
+        ormIntro: "`createDb(name)` binds to a registered pool; `OracleCollection` gives you MongoDB-style CRUD that compiles to bind-variable SQL.",
         sqlTab: "Pure SQL (no ORM)",
-        sqlIntro:
-            "Import the config and run raw SQL through `withConnection`. Pass values as **bind variables** — never string-concatenate input.",
+        sqlIntro: "Import the config and run raw SQL through `withConnection`. Pass values as **bind variables** — never string-concatenate input.",
         codeTitle: "A backend service",
         bindTitle: "Always bind, never concatenate (CWE-89)",
-        bindText:
-            "Both styles parameterise values. Never build SQL by string concatenation with user input — the wrapper does this for you; in pure SQL you must pass a binds object as shown.",
+        bindText: "Both styles parameterise values. Never build SQL by string concatenation with user input — the wrapper does this for you; in pure SQL you must pass a binds object as shown.",
     },
     transactions: {
         title: "Transactions",
@@ -111,8 +101,7 @@ const text = {
         sqlTab: "Pure SQL",
         codeTitle: "A backend service",
         autoCommitTitle: "Inside withTransaction, set autoCommit: false",
-        autoCommitBefore:
-            "`EXECUTE_OPTIONS` has `autoCommit: true` — fine for single statements, but it would commit each step of a transaction. Inside ",
+        autoCommitBefore: "`EXECUTE_OPTIONS` has `autoCommit: true` — fine for single statements, but it would commit each step of a transaction. Inside ",
         autoCommitCode: "withTransaction",
         autoCommitMiddle: ", pass ",
         autoCommitExample: "{ autoCommit: false }",
@@ -122,8 +111,7 @@ const text = {
         title: "Is the ORM Required?",
         introBefore: "No. The Oracle-Mongo-Wrapper is a convenience layer over the ",
         same: "same",
-        introAfter:
-            " connection pools — `createDb(name)` and `withConnection(name, …)` draw from one registry. Mix freely:",
+        introAfter: " connection pools — `createDb(name)` and `withConnection(name, …)` draw from one registry. Mix freely:",
         wrapperTitle: "Reach for the wrapper",
         wrapperDesc: "Everyday CRUD, filtering, pagination, aggregation pipelines, joins, and transactions — with automatic bind safety and less boilerplate.",
         sqlTitle: "Reach for pure SQL",
@@ -131,11 +119,9 @@ const text = {
     },
     roadmap: {
         title: "Other DB Engines",
-        intro:
-            "The data layer is engine-agnostic by design — `config/index.js` selects an adapter from `DB_TYPE`. Today only the **Oracle** adapter is wired; a **MySQL adapter is planned** for a future update.",
+        intro: "The data layer is engine-agnostic by design — `config/index.js` selects an adapter from `DB_TYPE`. Today only the **Oracle** adapter is wired; a **MySQL adapter is planned** for a future update.",
         codeTitle: "src/config/index.js",
-        nextIntro:
-            "When the MySQL adapter lands: create `src/config/adapters/mysql.js` exposing the same API (`withConnection`, `withTransaction`, …), add a `case \"mysql\"`, and set `DB_TYPE=mysql`. No feature code changes.",
+        nextIntro: 'When the MySQL adapter lands: create `src/config/adapters/mysql.js` exposing the same API (`withConnection`, `withTransaction`, …), add a `case "mysql"`, and set `DB_TYPE=mysql`. No feature code changes.',
     },
     next: {
         title: "Where to Go Next",

@@ -129,12 +129,7 @@ export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult 
                 const msg = row.message ?? "";
                 const isExpanded = expandedId === row.id;
                 return (
-                    <button
-                        type="button"
-                        onClick={() => setExpandedId(isExpanded ? null : row.id)}
-                        className="text-left font-mono text-xs text-black/75 dark:text-white/75 hover:text-(--accent-foreground) transition-colors max-w-md truncate block"
-                        title={isExpanded ? "Click to collapse" : "Click to expand"}
-                    >
+                    <button type="button" onClick={() => setExpandedId(isExpanded ? null : row.id)} className="text-left font-mono text-xs text-black/75 dark:text-white/75 hover:text-(--accent-foreground) transition-colors max-w-md truncate block" title={isExpanded ? "Click to collapse" : "Click to expand"}>
                         {msg || "—"}
                     </button>
                 );
@@ -182,9 +177,7 @@ export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult 
                 </Button>
             </div>
 
-            {!isToday && hook.sysLive === false && (
-                <p className="pt-2 text-xs text-grey-400 dark:text-white/40">Live tail is only available for today's log files.</p>
-            )}
+            {!isToday && hook.sysLive === false && <p className="pt-2 text-xs text-grey-400 dark:text-white/40">Live tail is only available for today's log files.</p>}
 
             {truncatedFiles.length > 0 && !hook.sysLive && (
                 <div className="pt-3">
@@ -238,9 +231,7 @@ export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult 
                                 <tr>
                                     <td colSpan={columns.length} className="p-4 bg-grey-50 dark:bg-white/5">
                                         <p className="text-xs font-mono whitespace-pre-wrap break-all text-black/75 dark:text-white/75">{row.message}</p>
-                                        {row.meta && (
-                                            <pre className="mt-2 text-xs font-mono whitespace-pre-wrap break-all text-grey-500 dark:text-white/50 bg-grey-100 dark:bg-white/5 rounded-lg p-2">{row.meta}</pre>
-                                        )}
+                                        {row.meta && <pre className="mt-2 text-xs font-mono whitespace-pre-wrap break-all text-grey-500 dark:text-white/50 bg-grey-100 dark:bg-white/5 rounded-lg p-2">{row.meta}</pre>}
                                     </td>
                                 </tr>
                             );

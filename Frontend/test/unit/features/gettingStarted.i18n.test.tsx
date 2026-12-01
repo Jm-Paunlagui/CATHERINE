@@ -22,9 +22,7 @@ function keyShape(value: unknown): unknown {
 describe("Getting Started page locales", () => {
     it("preserves source copy, rich formatting, identifiers and code sample bodies", () => {
         const text = getGettingStartedText("en-US");
-        expect(text.hero.summary).toBe(
-            "A production-grade full-stack starter with **React 19 + Vite + Tailwind v4** on the frontend and **Node.js + Express 5 + OracleDB** on the backend — complete with JWT auth, RBAC, audit logging, an observability dashboard, admin management, and version history.",
-        );
+        expect(text.hero.summary).toBe("A production-grade full-stack starter with **React 19 + Vite + Tailwind v4** on the frontend and **Node.js + Express 5 + OracleDB** on the backend — complete with JWT auth, RBAC, audit logging, an observability dashboard, admin management, and version history.");
 
         const { container } = renderWithProviders(<GettingStartedPage lang="en-US" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Set up the CATHERINE Template" })).toBeInTheDocument();
@@ -51,19 +49,7 @@ PASSWORD_HASH_MODE=argon2
 PORT=2108
 HOST=0.0.0.0`,
         );
-        expect([...container.querySelectorAll("#overview, #prerequisites, #quick-start, #backend-setup, #secrets, #database, #frontend-setup, #running, #demo-accounts, #features, #troubleshooting")].map((element) => element.id)).toEqual([
-            "overview",
-            "prerequisites",
-            "quick-start",
-            "backend-setup",
-            "secrets",
-            "database",
-            "frontend-setup",
-            "running",
-            "demo-accounts",
-            "features",
-            "troubleshooting",
-        ]);
+        expect([...container.querySelectorAll("#overview, #prerequisites, #quick-start, #backend-setup, #secrets, #database, #frontend-setup, #running, #demo-accounts, #features, #troubleshooting")].map((element) => element.id)).toEqual(["overview", "prerequisites", "quick-start", "backend-setup", "secrets", "database", "frontend-setup", "running", "demo-accounts", "features", "troubleshooting"]);
     });
 
     it("keeps all locale modules structurally aligned and renders German copy", () => {

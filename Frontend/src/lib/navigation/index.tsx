@@ -171,15 +171,7 @@ export function Link({ to, replace = false, scroll, state, target, onClick, pref
         );
     }
     return (
-        <NextLink
-            {...rest}
-            href={href as Route}
-            target={target}
-            replace={replace}
-            scroll={scroll}
-            prefetch={prefetch}
-            onClick={clickHandler}
-        >
+        <NextLink {...rest} href={href as Route} target={target} replace={replace} scroll={scroll} prefetch={prefetch} onClick={clickHandler}>
             {children}
         </NextLink>
     );

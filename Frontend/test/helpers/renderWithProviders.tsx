@@ -57,18 +57,19 @@ import { LocaleProvider } from "@/i18n/LocaleProvider";
  * need dark mode to be active; the classes are in the markup either way.
  */
 if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
-    window.matchMedia = (query: string): MediaQueryList => ({
-        matches: false,
-        media: query,
-        onchange: null,
-        addEventListener: () => {},
-        removeEventListener: () => {},
-        // Deprecated MediaQueryList API — present because a library in the tree
-        // may still call it, and a missing method here is a crash, not a warning.
-        addListener: () => {},
-        removeListener: () => {},
-        dispatchEvent: () => false,
-    }) as MediaQueryList;
+    window.matchMedia = (query: string): MediaQueryList =>
+        ({
+            matches: false,
+            media: query,
+            onchange: null,
+            addEventListener: () => {},
+            removeEventListener: () => {},
+            // Deprecated MediaQueryList API — present because a library in the tree
+            // may still call it, and a missing method here is a crash, not a warning.
+            addListener: () => {},
+            removeListener: () => {},
+            dispatchEvent: () => false,
+        }) as MediaQueryList;
 }
 
 /**

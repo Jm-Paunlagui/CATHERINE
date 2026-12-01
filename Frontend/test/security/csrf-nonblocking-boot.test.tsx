@@ -54,10 +54,12 @@ function deferred() {
 let probeHits: Array<{ method: string; token: string | null }>;
 
 function useProbeHandlers(): void {
-    const record = (method: string) => ({ request }: { request: Request }) => {
-        probeHits.push({ method, token: request.headers.get("x-csrf-token") });
-        return HttpResponse.json(ok("done", {}));
-    };
+    const record =
+        (method: string) =>
+        ({ request }: { request: Request }) => {
+            probeHits.push({ method, token: request.headers.get("x-csrf-token") });
+            return HttpResponse.json(ok("done", {}));
+        };
     server.use(http.post(apiUrl("probe/x"), record("POST")), http.put(apiUrl("probe/x"), record("PUT")), http.patch(apiUrl("probe/x"), record("PATCH")), http.delete(apiUrl("probe/x"), record("DELETE")));
 }
 

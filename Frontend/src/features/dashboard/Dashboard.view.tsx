@@ -152,14 +152,8 @@ function ShortcutCard({ item, index }: { item: ShortcutCardData; index: number }
     const faIcon = isFontAwesomeIcon(item.icon) ? item.icon : null;
 
     return (
-        <button
-            type="button"
-            onClick={handleActivate}
-            className={`text-left w-full p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SPRING} ${HOVER_LIFT} ${ANIMATE_ENTER_UP} ${staggerDelay(index)} flex items-start gap-4 focus:outline-none focus:ring-2 focus:ring-orange-400/40`}
-        >
-            <div className={`shrink-0 w-11 h-11 rounded-xl ${item.bg} flex items-center justify-center ${item.color}`}>
-                {faIcon ? <FontAwesomeIcon icon={faIcon} className="text-lg" /> : item.icon ? <span className="text-lg">{item.icon as ReactNode}</span> : null}
-            </div>
+        <button type="button" onClick={handleActivate} className={`text-left w-full p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SPRING} ${HOVER_LIFT} ${ANIMATE_ENTER_UP} ${staggerDelay(index)} flex items-start gap-4 focus:outline-none focus:ring-2 focus:ring-orange-400/40`}>
+            <div className={`shrink-0 w-11 h-11 rounded-xl ${item.bg} flex items-center justify-center ${item.color}`}>{faIcon ? <FontAwesomeIcon icon={faIcon} className="text-lg" /> : item.icon ? <span className="text-lg">{item.icon as ReactNode}</span> : null}</div>
             <div className="min-w-0">
                 <p className={`font-semibold text-sm flex items-center gap-1.5 ${TITLE_COLOR_TEXT}`}>
                     {item.label}

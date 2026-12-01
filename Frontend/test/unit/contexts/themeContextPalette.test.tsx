@@ -10,7 +10,7 @@ vi.mock("@/features/personalize/personalize.palettes", async (importOriginal) =>
 
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import { useTheme } from "@/contexts/theme/useTheme";
-import { _resetThemeStoreForTests, PERSONALIZE_KEY, readThemePrefs, writeThemePrefs } from "@/contexts/theme/themeStore";
+import { _resetThemeStoreForTests, PERSONALIZE_KEY, writeThemePrefs } from "@/contexts/theme/themeStore";
 import { toast } from "@/components/ui/toast.utils";
 
 function ThemeProbe() {
@@ -28,7 +28,7 @@ function ThemeProbe() {
 
 function storedPrefs() {
     const raw = localStorage.getItem(PERSONALIZE_KEY);
-    return raw ? JSON.parse(raw) as Record<string, unknown> : null;
+    return raw ? (JSON.parse(raw) as Record<string, unknown>) : null;
 }
 
 describe("ThemeProvider palette rejection rollback", () => {
@@ -50,7 +50,11 @@ describe("ThemeProvider palette rejection rollback", () => {
 
     it("restores accepted mode/palette, DOM theme, vars, transparency, storage and visible toast after named rejection", async () => {
         writeThemePrefs({ mode: "dark", transparency: false, palette: "aumovio-purple", customColor: "#123456" });
-        render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
+        render(
+            <ThemeProvider>
+                <ThemeProbe />
+            </ThemeProvider>,
+        );
         await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("dark"));
         const beforeVars = document.documentElement.style.cssText;
 
@@ -66,7 +70,11 @@ describe("ThemeProvider palette rejection rollback", () => {
 
     it("restores the accepted custom color when applying rejected custom colors", async () => {
         writeThemePrefs({ mode: "light", transparency: true, palette: "custom", customColor: "#123456" });
-        render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
+        render(
+            <ThemeProvider>
+                <ThemeProbe />
+            </ThemeProvider>,
+        );
         await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("light"));
         const beforeVars = document.documentElement.style.cssText;
 
@@ -82,7 +90,11 @@ describe("ThemeProvider palette rejection rollback", () => {
 
     it("falls back from an invalid initial preference while retaining mode and transparency", async () => {
         writeThemePrefs({ mode: "dark", transparency: false, palette: "the-divine", customColor: null });
-        render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
+        render(
+            <ThemeProvider>
+                <ThemeProbe />
+            </ThemeProvider>,
+        );
 
         await waitFor(() => expect(screen.getByTestId("appearance")).toHaveTextContent("dark|dark|false|aumovio-orange|none"));
         expect(storedPrefs()).toEqual({ mode: "dark", transparency: false, palette: "aumovio-orange", customColor: null });
@@ -93,7 +105,11 @@ describe("ThemeProvider palette rejection rollback", () => {
 
     it("keeps accepted appearance usable after custom palette rejection", async () => {
         writeThemePrefs({ mode: "dark", transparency: true, palette: "aumovio-purple", customColor: "#00ff00" });
-        render(<ThemeProvider><ThemeProbe /></ThemeProvider>);
+        render(
+            <ThemeProvider>
+                <ThemeProbe />
+            </ThemeProvider>,
+        );
         await waitFor(() => expect(screen.getByTestId("appearance")).toHaveTextContent("dark|dark|true|aumovio-purple|#00ff00"));
         const beforeVars = document.documentElement.style.cssText;
 

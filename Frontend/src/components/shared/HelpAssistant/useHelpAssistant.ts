@@ -144,7 +144,6 @@ export function isHiddenPath(pathname: string | null | undefined): boolean {
  * documentation of the algorithm, complexity, and security posture.
  */
 
-
 /** What {@link useHelpAssistant} returns. */
 export interface UseHelpAssistantResult {
     /** Effective open state (false while the launcher is suppressed on the route). */

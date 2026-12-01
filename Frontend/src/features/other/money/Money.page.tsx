@@ -67,11 +67,10 @@ export function MoneyPage({ lang }: { lang: Locale }) {
             <header id="overview" className={`mb-12 scroll-mt-24 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
                 <p className="text-xs font-bold uppercase tracking-widest text-(--accent-foreground) mb-2">{text.hero.kicker}</p>
                 <h1 className={`text-4xl sm:text-5xl font-extrabold tracking-tight ${TITLE_COLOR_TEXT}`}>
-                    <span className={GRADIENT_COLOR_TEXT}>Money</span>{text.hero.titleSuffix}
+                    <span className={GRADIENT_COLOR_TEXT}>Money</span>
+                    {text.hero.titleSuffix}
                 </h1>
-                <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>
-                    {rich(text.hero.summary)}
-                </p>
+                <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>{rich(text.hero.summary)}</p>
                 <div className="flex flex-wrap gap-2 mt-5 mb-5">
                     <Badge variant="orange" size="sm">
                         {text.hero.badges.decimals}

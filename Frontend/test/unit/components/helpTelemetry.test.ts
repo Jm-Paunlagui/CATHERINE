@@ -122,9 +122,7 @@ describe("reportHelpMiss — fire-and-forget zero-result reporter", () => {
     });
 
     it("never rejects to the caller when the server errors (fire-and-forget)", async () => {
-        server.use(
-            http.post(apiUrl("client/help-miss"), () => HttpResponse.json({ status: "error" }, { status: 500 })),
-        );
+        server.use(http.post(apiUrl("client/help-miss"), () => HttpResponse.json({ status: "error" }, { status: 500 })));
 
         // reportHelpMiss returns void and must never throw synchronously; the
         // swallowed rejection must not surface as an unhandled rejection either.
@@ -134,9 +132,7 @@ describe("reportHelpMiss — fire-and-forget zero-result reporter", () => {
 
     it("rolls back the dedupe key on failure so a later identical miss retries", async () => {
         // First attempt fails.
-        server.use(
-            http.post(apiUrl("client/help-miss"), () => HttpResponse.json({ status: "error" }, { status: 500 })),
-        );
+        server.use(http.post(apiUrl("client/help-miss"), () => HttpResponse.json({ status: "error" }, { status: 500 })));
         reportHelpMiss("retry-me", "center");
         // Let the failed attempt settle and roll back the dedupe key.
         await settle();

@@ -153,10 +153,7 @@ const text = {
     roadmap: {
         badge: "Roadmap",
         title: "Plans for Project Catherine",
-        paragraphs: [
-            "Today's release is the beginning of a longer-term effort. To be successful, it will require contributions from the security community and continuous adaptation to emerging threats.",
-            "Project Catherine will continue to evolve with new security features, expanded test coverage, and integration with emerging AI-powered defense tools. Here is our roadmap:",
-        ],
+        paragraphs: ["Today's release is the beginning of a longer-term effort. To be successful, it will require contributions from the security community and continuous adaptation to emerging threats.", "Project Catherine will continue to evolve with new security features, expanded test coverage, and integration with emerging AI-powered defense tools. Here is our roadmap:"],
         items: {
             titles: ["Phase 1 — Foundation (Complete)", "Phase 2 — Advanced Threat Detection", "Phase 3 — Compliance & Audit", "Phase 4 — Community & Ecosystem", "Phase 5 — AI-Assisted Defense"],
             descriptions: [

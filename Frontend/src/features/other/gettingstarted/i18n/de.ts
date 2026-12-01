@@ -23,8 +23,7 @@ const de: GettingStartedText = {
         kicker: "Erste Schritte",
         titleLead: "Richten Sie das",
         titleSuffix: "Template ein",
-        summary:
-            "Ein produktionsreifes Full-Stack-Grundgerüst mit **React 19 + Vite + Tailwind v4** im Frontend und **Node.js + Express 5 + OracleDB** im Backend — einschließlich JWT-Authentifizierung, RBAC, Audit-Protokollierung, Observability-Dashboard, Administrationsverwaltung und Versionsverlauf.",
+        summary: "Ein produktionsreifes Full-Stack-Grundgerüst mit **React 19 + Vite + Tailwind v4** im Frontend und **Node.js + Express 5 + OracleDB** im Backend — einschließlich JWT-Authentifizierung, RBAC, Audit-Protokollierung, Observability-Dashboard, Administrationsverwaltung und Versionsverlauf.",
     },
     prerequisites: {
         title: "Voraussetzungen",
@@ -56,8 +55,7 @@ const de: GettingStartedText = {
         },
         addLine: "Fügen Sie diese Zeile hinzu zu",
         openMachine: "Öffnen Sie",
-        openMachineRest:
-            "— die LAN-IP Ihres Rechners. CATHERINE bindet an `0.0.0.0`; verwenden Sie daher die IP statt localhost (siehe **CORS-Einrichtung**). Melden Sie sich mit den untenstehenden Demo-Zugangsdaten an, um das vollständige Observability-Dashboard, die Administrationsverwaltung und das Änderungsprotokoll ohne Datenbank zu sehen.",
+        openMachineRest: "— die LAN-IP Ihres Rechners. CATHERINE bindet an `0.0.0.0`; verwenden Sie daher die IP statt localhost (siehe **CORS-Einrichtung**). Melden Sie sich mit den untenstehenden Demo-Zugangsdaten an, um das vollständige Observability-Dashboard, die Administrationsverwaltung und das Änderungsprotokoll ohne Datenbank zu sehen.",
         terminals: "Zwei Terminals",
         concurrently: "Gleichzeitig",
     },
@@ -83,8 +81,7 @@ const de: GettingStartedText = {
             changelog: "AES-256-GCM-Schlüssel für die verschlüsselte Änderungsprotokolldatei (64 Hex-Zeichen).",
         },
         important: "⚠ Wichtig",
-        warning:
-            "Durch Rotation von `ARGON2_PEPPER` werden alle Passwort-Hashes ungültig. Durch Rotation von `DATA_SIGNING_SECRET` werden alle Admin-Zeilensignaturen ungültig. Behandeln Sie diese Werte wie Verschlüsselungsschlüssel.",
+        warning: "Durch Rotation von `ARGON2_PEPPER` werden alle Passwort-Hashes ungültig. Durch Rotation von `DATA_SIGNING_SECRET` werden alle Admin-Zeilensignaturen ungültig. Behandeln Sie diese Werte wie Verschlüsselungsschlüssel.",
     },
     database: {
         ...enUS.database,
@@ -112,15 +109,14 @@ const de: GettingStartedText = {
             name: "Anzeigename (Standard: CATHERINE).",
             timeout: "Muss JWT_EXPIRES_IN des Backends entsprechen (z. B. 1800000 = 30 Min.).",
         },
-        tip:
-            "💡 Die Beispieldatei enthält `http://localhost:2108/api/v1/` (den Standardport des Backends mit einfachem HTTP). Für andere Geräte ersetzen Sie dies durch die LAN-IP Ihres Rechners, z. B. `http://192.168.0.193:2108/api/v1/`. Fügen Sie außerdem den Frontend-Ursprung (z. B. `http://192.168.0.193:5173`) zu `CORS_ORIGINS` im Backend hinzu — siehe **CORS-Einrichtung**.",
+        tip: "💡 Die Beispieldatei enthält `http://localhost:2108/api/v1/` (den Standardport des Backends mit einfachem HTTP). Für andere Geräte ersetzen Sie dies durch die LAN-IP Ihres Rechners, z. B. `http://192.168.0.193:2108/api/v1/`. Fügen Sie außerdem den Frontend-Ursprung (z. B. `http://192.168.0.193:5173`) zu `CORS_ORIGINS` im Backend hinzu — siehe **CORS-Einrichtung**.",
     },
     running: {
         title: "Anwendung starten",
         intro: "Öffnen Sie zwei Terminals:",
         bodyBefore: "Beide Server binden an `0.0.0.0`. Verwenden Sie daher die **LAN-IP** Ihres Rechners (in der Vite-Zeile *",
         network: "Network",
-        bodyAfter: "* angezeigt), nicht localhost. Gesundheitsprüfung: Öffnen Sie `http://192.168.0.193:2108/api/v1/health` — die Antwort sollte `{ \"status\": \"success\" }` sein. Weitere Informationen finden Sie in der **CORS-Einrichtung**.",
+        bodyAfter: '* angezeigt), nicht localhost. Gesundheitsprüfung: Öffnen Sie `http://192.168.0.193:2108/api/v1/health` — die Antwort sollte `{ "status": "success" }` sein. Weitere Informationen finden Sie in der **CORS-Einrichtung**.',
     },
     demoAccounts: {
         ...enUS.demoAccounts,

@@ -23,7 +23,11 @@ beforeEach(() => {
     if (typeof Element.prototype.scrollTo !== "function") Element.prototype.scrollTo = () => {};
 });
 
-const de = (ui: ReactNode) => <LocaleProvider locale="de" dict={getDictionary("de")}>{ui}</LocaleProvider>;
+const de = (ui: ReactNode) => (
+    <LocaleProvider locale="de" dict={getDictionary("de")}>
+        {ui}
+    </LocaleProvider>
+);
 
 describe("i18n shell", () => {
     it("/de/home/ resolves the home page and renders German, /de/-prefixed public nav", async () => {

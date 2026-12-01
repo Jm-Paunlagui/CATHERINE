@@ -21,17 +21,17 @@
  * @type {{ [status: string]: string|null }}
  */
 export const CONFLICT_SUBTYPE_LABELS: Readonly<Record<string, string | null>> = {
-    Conflict:      null,
-    DuplicateRow:  "Duplicate Row",
-    Duplicate:     "Duplicate",
+    Conflict: null,
+    DuplicateRow: "Duplicate Row",
+    Duplicate: "Duplicate",
     IntraFileDupe: "File Dupe",
-    Invalid:       "Invalid",
-    NotInMaster:   "Not in Master List",
-    OutOfPeriod:   "Out of Period",
+    Invalid: "Invalid",
+    NotInMaster: "Not in Master List",
+    OutOfPeriod: "Out of Period",
     // A master-list record absent from the uploaded file — rendered as an
     // ordinary row in the verify table rather than a blocker. Purely additive;
     // only uploaders that reconcile against a master list emit it.
-    Omitted:       "Omitted",
+    Omitted: "Omitted",
 };
 
 /**

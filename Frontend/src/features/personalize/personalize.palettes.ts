@@ -612,24 +612,24 @@ function linearChannel(value: number): number {
 
 function hexToOklab(hex: string): [number, number, number] {
     const { r, g, b } = hexToRgb(hex);
-    const lr = linearChannel(r), lg = linearChannel(g), lb = linearChannel(b);
+    const lr = linearChannel(r),
+        lg = linearChannel(g),
+        lb = linearChannel(b);
     const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
     const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
     const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
-    return [
-        0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
-        1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
-        0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
-    ];
+    return [0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s, 1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s, 0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s];
 }
 
 function deltaEOK(a: string, b: string): number {
-    const x = hexToOklab(a), y = hexToOklab(b);
+    const x = hexToOklab(a),
+        y = hexToOklab(b);
     return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
 }
 
 function interpolateHex(from: string, to: string, amount: number): string {
-    const a = hexToRgb(from), b = hexToRgb(to);
+    const a = hexToRgb(from),
+        b = hexToRgb(to);
     return rgbToHex(a.r + (b.r - a.r) * amount, a.g + (b.g - a.g) * amount, a.b + (b.b - a.b) * amount);
 }
 
@@ -651,9 +651,7 @@ function semanticTestSurfaces(levels: SurfaceLevels): string[] {
 function semanticLuminanceLimit(surfaces: readonly string[], isDark: boolean): number {
     const limits = surfaces.map((surface) => {
         const luminance = relativeLuminance(surface);
-        return isDark
-            ? SEMANTIC_TEXT_TARGET * (luminance + 0.05) - 0.05
-            : (luminance + 0.05) / SEMANTIC_TEXT_TARGET - 0.05;
+        return isDark ? SEMANTIC_TEXT_TARGET * (luminance + 0.05) - 0.05 : (luminance + 0.05) / SEMANTIC_TEXT_TARGET - 0.05;
     });
     return isDark ? Math.max(...limits) : Math.min(...limits);
 }
@@ -693,11 +691,7 @@ function solveSemanticColor(start: string, surfaces: readonly string[], preserve
     for (let step = 0; step <= 512; step++) {
         const candidate = interpolateHex(start, endpoint, step / 512);
         const candidateLuminance = relativeLuminance(candidate);
-        if (
-            (isDark ? candidateLuminance >= luminanceLimit : candidateLuminance <= luminanceLimit) &&
-            meetsContrastOnLuminances(candidateLuminance, surfaceLuminances, SEMANTIC_TEXT_TARGET) &&
-            preservesContrastFloor(candidateLuminance, contrastFloors)
-        ) {
+        if ((isDark ? candidateLuminance >= luminanceLimit : candidateLuminance <= luminanceLimit) && meetsContrastOnLuminances(candidateLuminance, surfaceLuminances, SEMANTIC_TEXT_TARGET) && preservesContrastFloor(candidateLuminance, contrastFloors)) {
             const distance = deltaEOK(candidate, start);
             if (distance < bestDistance) {
                 best = candidate;
@@ -709,47 +703,39 @@ function solveSemanticColor(start: string, surfaces: readonly string[], preserve
     return best;
 }
 
-function solveGradedSemantic(
-    family: SemanticTextFamily,
-    levels: SurfaceLevels,
-    isDark: boolean,
-    additionalSurfaces: readonly string[] = [],
-): Record<SemanticTextShade, string> {
+function solveGradedSemantic(family: SemanticTextFamily, levels: SurfaceLevels, isDark: boolean, additionalSurfaces: readonly string[] = []): Record<SemanticTextShade, string> {
     const shades: SemanticTextShade[] = ["300", "400", "500", "600"];
     type Candidate = { color: string; distance: number; lightness: number; a: number; b: number };
     type State = { cost: number; path: string[]; last: Candidate };
-    const makeCandidates = (hueOffsets: readonly number[], saturationScales: readonly number[], lightnessStep: number) => shades.map((shade) => {
-        const start = SEMANTIC_TEXT_STARTS[family].graded[shade];
-        const { h, s } = hexToHsl(start);
-        const options = new Map<string, Candidate>();
-        const fill = SEMANTIC_TEXT_STARTS[family].graded[shade];
-        // Each grade is checked against every actual surface and its matching
-        // translucent pill fill, as rendered by the semantic pill contract.
-        const gradeSurfaces = [...new Set([...levels, ...semanticFillSurfaces(levels, fill), ...additionalSurfaces])];
-        const contrastFloors = semanticContrastFloors(start, gradeSurfaces);
-        const luminanceLimit = semanticLuminanceLimit(gradeSurfaces, isDark);
-        const surfaceLuminances = gradeSurfaces.map(relativeLuminance);
-        for (const hueOffset of hueOffsets) {
-            for (const saturationScale of saturationScales) {
-                for (let step = 0; step <= 100 / lightnessStep; step++) {
-                    const color = hslToHex((h + hueOffset + 360) % 360, saturationScale === 0 ? 0 : Math.min(100, s * saturationScale), step * lightnessStep);
-                    const colorLuminance = relativeLuminance(color);
-                    if (
-                        (isDark ? colorLuminance >= luminanceLimit : colorLuminance <= luminanceLimit) &&
-                        meetsContrastOnLuminances(colorLuminance, surfaceLuminances, SEMANTIC_TEXT_TARGET) &&
-                        preservesContrastFloor(colorLuminance, contrastFloors)
-                    ) {
-                        const lab = hexToOklab(color);
-                        const candidate = { color, distance: deltaEOK(color, start), lightness: lab[0], a: lab[1], b: lab[2] };
-                        const existing = options.get(color);
-                        if (!existing || candidate.distance < existing.distance) options.set(color, candidate);
+    const makeCandidates = (hueOffsets: readonly number[], saturationScales: readonly number[], lightnessStep: number) =>
+        shades.map((shade) => {
+            const start = SEMANTIC_TEXT_STARTS[family].graded[shade];
+            const { h, s } = hexToHsl(start);
+            const options = new Map<string, Candidate>();
+            const fill = SEMANTIC_TEXT_STARTS[family].graded[shade];
+            // Each grade is checked against every actual surface and its matching
+            // translucent pill fill, as rendered by the semantic pill contract.
+            const gradeSurfaces = [...new Set([...levels, ...semanticFillSurfaces(levels, fill), ...additionalSurfaces])];
+            const contrastFloors = semanticContrastFloors(start, gradeSurfaces);
+            const luminanceLimit = semanticLuminanceLimit(gradeSurfaces, isDark);
+            const surfaceLuminances = gradeSurfaces.map(relativeLuminance);
+            for (const hueOffset of hueOffsets) {
+                for (const saturationScale of saturationScales) {
+                    for (let step = 0; step <= 100 / lightnessStep; step++) {
+                        const color = hslToHex((h + hueOffset + 360) % 360, saturationScale === 0 ? 0 : Math.min(100, s * saturationScale), step * lightnessStep);
+                        const colorLuminance = relativeLuminance(color);
+                        if ((isDark ? colorLuminance >= luminanceLimit : colorLuminance <= luminanceLimit) && meetsContrastOnLuminances(colorLuminance, surfaceLuminances, SEMANTIC_TEXT_TARGET) && preservesContrastFloor(colorLuminance, contrastFloors)) {
+                            const lab = hexToOklab(color);
+                            const candidate = { color, distance: deltaEOK(color, start), lightness: lab[0], a: lab[1], b: lab[2] };
+                            const existing = options.get(color);
+                            if (!existing || candidate.distance < existing.distance) options.set(color, candidate);
+                        }
                     }
                 }
             }
-        }
-        if (!options.size) throw new Error(`No ${family}-${shade} foreground meets ${SEMANTIC_TEXT_TARGET}:1 without reducing source contrast.`);
-        return [...options.values()];
-    });
+            if (!options.size) throw new Error(`No ${family}-${shade} foreground meets ${SEMANTIC_TEXT_TARGET}:1 without reducing source contrast.`);
+            return [...options.values()];
+        });
     const findBestPath = (candidates: Candidate[][]): State | null => {
         let states: State[] = candidates[0]!.map((candidate) => ({ cost: candidate.distance ** 2, path: [candidate.color], last: candidate }));
         for (let grade = 1; grade < shades.length; grade++) {
@@ -765,7 +751,7 @@ function solveGradedSemantic(
             states = next;
             if (!states.length) return null;
         }
-        return states.reduce((winner, state) => state.cost < winner.cost ? state : winner);
+        return states.reduce((winner, state) => (state.cost < winner.cost ? state : winner));
     };
 
     // Preserve familiar hue first. Then try achromatic candidates, which span

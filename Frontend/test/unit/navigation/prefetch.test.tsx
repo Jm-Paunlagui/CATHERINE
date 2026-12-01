@@ -14,21 +14,7 @@ vi.mock("next/navigation", () => ({
 vi.mock("next/link", async () => {
     const React = await import("react");
     return {
-        default: function MockNextLink({
-            href,
-            prefetch,
-            replace,
-            scroll,
-            onClick,
-            children,
-        }: {
-            href: string;
-            prefetch?: boolean | null;
-            replace?: boolean;
-            scroll?: boolean;
-            onClick?: MouseEventHandler<HTMLAnchorElement>;
-            children?: ReactNode;
-        }) {
+        default: function MockNextLink({ href, prefetch, replace, scroll, onClick, children }: { href: string; prefetch?: boolean | null; replace?: boolean; scroll?: boolean; onClick?: MouseEventHandler<HTMLAnchorElement>; children?: ReactNode }) {
             return React.createElement(
                 "a",
                 {
@@ -79,7 +65,11 @@ describe("Link native prefetch delegation", () => {
 
     it("records one-shot navigation state before Next handles an internal click", () => {
         const state = { from: "test" };
-        harness(<Link to="/dashboard" state={state}>Go</Link>);
+        harness(
+            <Link to="/dashboard" state={state}>
+                Go
+            </Link>,
+        );
         fireEvent.click(screen.getByRole("link", { name: "Go" }));
         expect(readNavigationState("/dashboard")).toEqual(state);
     });

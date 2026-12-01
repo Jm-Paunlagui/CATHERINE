@@ -114,21 +114,7 @@ const EXAMPLE_BADGE_VARIANT: Readonly<Record<string, NonNullable<BadgeProps["var
  * `exampleLabel` / `resultLabel` are the localised badge and result-row labels
  * (supplied by the locale copy — no hard-coded language here).
  */
-export function WorkedExample({
-    title,
-    variant = "blue",
-    steps,
-    result,
-    exampleLabel,
-    resultLabel,
-}: {
-    title: string;
-    variant?: "success" | "danger" | "warn" | "info" | "blue" | "green" | "red" | "purple" | "orange" | "grey";
-    steps: ReadonlyArray<{ label: string; value: string }>;
-    result?: string;
-    exampleLabel: string;
-    resultLabel: string;
-}) {
+export function WorkedExample({ title, variant = "blue", steps, result, exampleLabel, resultLabel }: { title: string; variant?: "success" | "danger" | "warn" | "info" | "blue" | "green" | "red" | "purple" | "orange" | "grey"; steps: ReadonlyArray<{ label: string; value: string }>; result?: string; exampleLabel: string; resultLabel: string }) {
     const badgeVariant = EXAMPLE_BADGE_VARIANT[variant] ?? "grey";
     return (
         <div className={`my-2 rounded-lg ${STANDARD_BORDER} overflow-hidden`}>
@@ -253,9 +239,7 @@ function escapeRegExp(s: string): string {
  * CWE-79 safe: builds React nodes from plain string slices — no raw HTML.
  */
 function markPhrases(text: string, phrases: readonly HelpHighlight[] | undefined): ReactNode[] {
-    const list = (phrases ?? [])
-        .map((p): { phrase: string; tone: MarkTone } => (typeof p === "string" ? { phrase: p, tone: "key" } : { tone: "key", ...p }))
-        .filter((p) => p.phrase);
+    const list = (phrases ?? []).map((p): { phrase: string; tone: MarkTone } => (typeof p === "string" ? { phrase: p, tone: "key" } : { tone: "key", ...p })).filter((p) => p.phrase);
     if (list.length === 0) return [text];
 
     // Longest phrases first so a phrase that contains another is matched whole.
@@ -357,7 +341,10 @@ function splitSentences(text: string): string[] {
  */
 export function AnswerBody({ text, chunk = false, perChunk = 2, chunkThreshold = 3, highlight }: AnswerRenderOptions & { text: string }) {
     // 1) Author-inserted blank lines always win.
-    let paragraphs = text.split(/\n{2,}/).map((p) => p.trim()).filter(Boolean);
+    let paragraphs = text
+        .split(/\n{2,}/)
+        .map((p) => p.trim())
+        .filter(Boolean);
 
     // 2) Otherwise, auto-chunk long answers only when asked to.
     if (paragraphs.length === 1 && chunk) {
@@ -365,7 +352,12 @@ export function AnswerBody({ text, chunk = false, perChunk = 2, chunkThreshold =
         if (sentences.length > chunkThreshold) {
             paragraphs = [];
             for (let i = 0; i < sentences.length; i += perChunk) {
-                paragraphs.push(sentences.slice(i, i + perChunk).join("").trim());
+                paragraphs.push(
+                    sentences
+                        .slice(i, i + perChunk)
+                        .join("")
+                        .trim(),
+                );
             }
         }
     }

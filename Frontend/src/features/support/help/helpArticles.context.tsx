@@ -49,11 +49,7 @@ function SeededProvider({ value, children }: { value: HelpArticlesData; children
 
 function LazyProvider({ children }: { children: ReactNode }) {
     const locale = useLocale();
-    const snapshot = useSyncExternalStore(
-        subscribeHelpArticles,
-        () => getHelpArticlesSnapshot(locale),
-        getServerHelpArticlesSnapshot,
-    );
+    const snapshot = useSyncExternalStore(subscribeHelpArticles, () => getHelpArticlesSnapshot(locale), getServerHelpArticlesSnapshot);
     const load = useCallback(() => {
         void loadHelpArticles(locale);
     }, [locale]);

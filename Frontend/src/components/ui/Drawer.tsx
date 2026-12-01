@@ -133,7 +133,9 @@ export function Drawer({ open, onClose, side = "right", size = "md", title, back
             >
                 {/* Header */}
                 <div className="flex items-center justify-between px-5 py-4 border-b border-grey-200 dark:border-grey-700 shrink-0">
-                    <h2 id={titleId} className="text-base font-aumovio-bold text-black/85 dark:text-white/90">{title}</h2>
+                    <h2 id={titleId} className="text-base font-aumovio-bold text-black/85 dark:text-white/90">
+                        {title}
+                    </h2>
                     <button
                         data-lock-exempt=""
                         onClick={onClose}

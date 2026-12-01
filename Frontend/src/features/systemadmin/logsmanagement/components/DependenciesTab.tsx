@@ -12,7 +12,6 @@ import Progress from "@/components/ui/Progress";
 import { PILL_BASE, getLatencyStyle, getPoolUtilStyle } from "@/features/systemadmin/metrics/metricsStyles";
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 
-
 /**
  * Map a 0–1 utilization ratio to a Progress bar colour variant, aligned with the
  * backend ORACLE_POOL_SATURATION thresholds (warning > 80%, critical > 95%).
@@ -68,11 +67,7 @@ export default function DependenciesTab({ hook }: { hook: UseMetricsResult }) {
                                 <CircleStackIcon className="w-4 h-4 text-(--accent-icon) shrink-0" />
                                 <h3 className="font-mono text-sm font-semibold text-grey-800 dark:text-white truncate">{name}</h3>
                             </div>
-                            {hasPool ? (
-                                <span className={`${PILL_BASE} ${getPoolUtilStyle(util)}`}>{formatPct(util)} utilized</span>
-                            ) : (
-                                <span className="text-xs text-grey-400 dark:text-white/35">awaiting poll…</span>
-                            )}
+                            {hasPool ? <span className={`${PILL_BASE} ${getPoolUtilStyle(util)}`}>{formatPct(util)} utilized</span> : <span className="text-xs text-grey-400 dark:text-white/35">awaiting poll…</span>}
                         </div>
 
                         {/* Utilization bar (in-use ÷ open) */}
@@ -113,11 +108,7 @@ function Stat({ label, value, danger = false, pill = null }: { label: string; va
     return (
         <div>
             <p className="text-[11px] text-grey-500 dark:text-white/45 uppercase tracking-wide">{label}</p>
-            {pill ? (
-                <span className={`${PILL_BASE} ${pill} mt-1`}>{value}</span>
-            ) : (
-                <p className={`font-medium mt-1 ${danger ? "text-(--danger-foreground)" : "text-grey-800 dark:text-white"}`}>{value}</p>
-            )}
+            {pill ? <span className={`${PILL_BASE} ${pill} mt-1`}>{value}</span> : <p className={`font-medium mt-1 ${danger ? "text-(--danger-foreground)" : "text-grey-800 dark:text-white"}`}>{value}</p>}
         </div>
     );
 }

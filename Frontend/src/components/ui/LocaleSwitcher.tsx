@@ -69,17 +69,7 @@ export function LocaleSwitcher({ tone = "default", onNavigate = (href) => window
 
     return (
         <div data-lock-exempt data-testid="locale-switcher" className="inline-flex" title={dict.localeSwitcher.label}>
-            <Select
-                size="sm"
-                options={LOCALE_OPTIONS}
-                value={locale}
-                onChange={handleChange}
-                placeholder=""
-                aria-label={dict.localeSwitcher.label}
-                leftIcon={<LanguageIcon className="w-4 h-4 shrink-0" aria-hidden="true" />}
-                triggerClassName={TONES[tone]}
-                className="w-40"
-            />
+            <Select size="sm" options={LOCALE_OPTIONS} value={locale} onChange={handleChange} placeholder="" aria-label={dict.localeSwitcher.label} leftIcon={<LanguageIcon className="w-4 h-4 shrink-0" aria-hidden="true" />} triggerClassName={TONES[tone]} className="w-40" />
         </div>
     );
 }

@@ -47,7 +47,13 @@ describe("error art server boundary", () => {
     it.each(ERROR_CODES)("renders code %s deterministically", (code) => {
         const renderArt = () => {
             const art = errorArt(code);
-            return renderToStaticMarkup(<>{art.illustration}{art.left}{art.right}</>);
+            return renderToStaticMarkup(
+                <>
+                    {art.illustration}
+                    {art.left}
+                    {art.right}
+                </>,
+            );
         };
         expect(renderArt()).toBe(renderArt());
     });

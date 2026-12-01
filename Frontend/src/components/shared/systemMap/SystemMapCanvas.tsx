@@ -26,7 +26,6 @@ const MAX_K = 3;
 /** Hover is ignored this long after a camera move, so a node that slides under a still cursor does not steal the highlight. */
 const HOVER_LOCK_MS = 250;
 
-
 export interface SystemMapCanvasProps {
     hook: SystemMapReadyHook;
 }
@@ -81,10 +80,7 @@ export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
     const matchSet = useMemo(() => new Set(matches), [matches]);
     const isHidden = useCallback((nodeIdOrEdge: string) => hiddenLayers.has(nodeById[nodeIdOrEdge]?.layer ?? ""), [hiddenLayers, nodeById]);
 
-    const hl = useMemo(
-        () => computeHighlight({ adj, edges: map.edges, flow, stepIdx, focusId: flow ? null : hoverId ?? selectedId }),
-        [adj, map.edges, flow, stepIdx, hoverId, selectedId],
-    );
+    const hl = useMemo(() => computeHighlight({ adj, edges: map.edges, flow, stepIdx, focusId: flow ? null : (hoverId ?? selectedId) }), [adj, map.edges, flow, stepIdx, hoverId, selectedId]);
     const badges = useMemo(() => stepBadges(flow, geometryById), [flow, geometryById]);
 
     // ── Camera ───────────────────────────────────────────────────────────────
@@ -279,14 +275,7 @@ export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
                     {map.layers.map((l) => {
                         const off = hiddenLayers.has(l.id);
                         return (
-                            <button
-                                key={l.id}
-                                type="button"
-                                aria-pressed={!off}
-                                title={l.description}
-                                onClick={() => toggleLayer(l.id)}
-                                className={`flex h-7 items-center gap-1.5 rounded px-2 text-[11px] font-aumovio-bold text-(--text-primary) hover:bg-(--bg-surface-2) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 ${off ? "opacity-40 line-through" : ""}`}
-                            >
+                            <button key={l.id} type="button" aria-pressed={!off} title={l.description} onClick={() => toggleLayer(l.id)} className={`flex h-7 items-center gap-1.5 rounded px-2 text-[11px] font-aumovio-bold text-(--text-primary) hover:bg-(--bg-surface-2) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 ${off ? "opacity-40 line-through" : ""}`}>
                                 <span className="h-2 w-2 rounded-full" style={{ background: toneOf(layerTone, l.id).fill }} />
                                 {l.label.split(" ·")[0]}
                             </button>
@@ -296,15 +285,7 @@ export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
             </div>
 
             {/* ── Diagram ─────────────────────────────────────────────────── */}
-            <svg
-                ref={svgRef}
-                className="smap-svg block h-full w-full touch-none"
-                role="group"
-                aria-label={`${map.meta?.title ?? "System"} diagram`}
-                onPointerDown={onPointerDown}
-                onPointerMove={onPointerMove}
-                onPointerUp={onPointerUp}
-            >
+            <svg ref={svgRef} className="smap-svg block h-full w-full touch-none" role="group" aria-label={`${map.meta?.title ?? "System"} diagram`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
                 <defs>
                     {Object.keys(kinds).map((k) => (
                         <marker key={k} id={`smap-m-${k}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
@@ -331,43 +312,20 @@ export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
                     {map.edges.map((e) => {
                         if (isHidden(e.source) || isHidden(e.target)) return null;
                         const state = hl.edgeState.get(e.id);
-                        return (
-                            <path
-                                key={e.id}
-                                d={geometryById[e.id]?.d}
-                                className={`smap-edge ${state ? `is-${state}` : ""}`}
-                                style={{ stroke: toneOf(kindTone, e.kind).text, strokeDasharray: toneOf(kindTone, e.kind).dashed ? "5 3" : undefined }}
-                                markerEnd={`url(#smap-m-${e.kind})`}
-                                data-edge={e.id}
-                            />
-                        );
+                        return <path key={e.id} d={geometryById[e.id]?.d} className={`smap-edge ${state ? `is-${state}` : ""}`} style={{ stroke: toneOf(kindTone, e.kind).text, strokeDasharray: toneOf(kindTone, e.kind).dashed ? "5 3" : undefined }} markerEnd={`url(#smap-m-${e.kind})`} data-edge={e.id} />;
                     })}
 
                     {/* The current step is redrawn on top so it is never under another edge. */}
-                    {current && geometryById[current.edge] && (
-                        <path d={geometryById[current.edge]?.d} className={`smap-edge-cur ${current.reverse ? "is-rev" : ""}`} markerEnd="url(#smap-m-cur)" />
-                    )}
+                    {current && geometryById[current.edge] && <path d={geometryById[current.edge]?.d} className={`smap-edge-cur ${current.reverse ? "is-rev" : ""}`} markerEnd="url(#smap-m-cur)" />}
 
-                    {map.edges.map((e) =>
-                        isHidden(e.source) || isHidden(e.target) ? null : (
-                            <path key={`hit-${e.id}`} d={geometryById[e.id]?.d} className="smap-edge-hit" onMouseMove={(ev) => onEdgeMove(ev, e)} onMouseLeave={() => setEdgeTip(null)} />
-                        ),
-                    )}
+                    {map.edges.map((e) => (isHidden(e.source) || isHidden(e.target) ? null : <path key={`hit-${e.id}`} d={geometryById[e.id]?.d} className="smap-edge-hit" onMouseMove={(ev) => onEdgeMove(ev, e)} onMouseLeave={() => setEdgeTip(null)} />))}
 
                     {map.nodes.map((n) => {
                         if (hiddenLayers.has(n.layer)) return null;
                         const p = pos[n.id];
                         if (!p) return null;
                         const tone = toneOf(layerTone, n.layer);
-                        const cls = [
-                            "smap-node",
-                            hl.dimNodes.has(n.id) && "is-dim",
-                            n.id === selectedId && "is-sel",
-                            hl.curNodes.has(n.id) && "is-cur",
-                            matchSet.has(n.id) && "is-match",
-                        ]
-                            .filter(Boolean)
-                            .join(" ");
+                        const cls = ["smap-node", hl.dimNodes.has(n.id) && "is-dim", n.id === selectedId && "is-sel", hl.curNodes.has(n.id) && "is-cur", matchSet.has(n.id) && "is-match"].filter(Boolean).join(" ");
                         return (
                             <g
                                 key={n.id}
@@ -431,11 +389,7 @@ export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
             </svg>
 
             {edgeTip && (
-                <div
-                    role="tooltip"
-                    className="pointer-events-none absolute z-20 max-w-xs rounded-md border border-(--color-card-surface-border) bg-(--bg-surface) px-2.5 py-1.5 text-xs text-(--text-primary) shadow-lg"
-                    style={{ left: edgeTip.x, top: edgeTip.y }}
-                >
+                <div role="tooltip" className="pointer-events-none absolute z-20 max-w-xs rounded-md border border-(--color-card-surface-border) bg-(--bg-surface) px-2.5 py-1.5 text-xs text-(--text-primary) shadow-lg" style={{ left: edgeTip.x, top: edgeTip.y }}>
                     <div className="font-aumovio-bold">
                         {nodeById[edgeTip.edge.source]?.label} → {nodeById[edgeTip.edge.target]?.label}
                     </div>
@@ -445,10 +399,7 @@ export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
             )}
 
             {/* ── Legend ──────────────────────────────────────────────────── */}
-            <div
-                ref={legendRef}
-                className="absolute bottom-3 left-3 z-10 hidden md:grid grid-cols-3 gap-x-4 gap-y-1 rounded-lg border border-(--color-card-surface-border) bg-(--bg-surface) px-3 py-2 text-[11px] text-(--text-primary) shadow-sm"
-            >
+            <div ref={legendRef} className="absolute bottom-3 left-3 z-10 hidden md:grid grid-cols-3 gap-x-4 gap-y-1 rounded-lg border border-(--color-card-surface-border) bg-(--bg-surface) px-3 py-2 text-[11px] text-(--text-primary) shadow-sm">
                 {Object.entries(kinds).map(([k, v]) => (
                     <div key={k} className="flex items-center gap-1.5">
                         <span className="inline-block w-4 border-t-2" style={{ borderColor: toneOf(kindTone, k).text, borderTopStyle: toneOf(kindTone, k).dashed ? "dashed" : "solid" }} />

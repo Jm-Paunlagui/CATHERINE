@@ -68,7 +68,7 @@ describe("client modules never value-import server feature text (B1-0)", () => {
         expect(clientFiles.length).toBeGreaterThan(20);
     });
 
-    it("no \"use client\" file value-imports @/i18n/server, a feature i18n module or a *.page module", () => {
+    it('no "use client" file value-imports @/i18n/server, a feature i18n module or a *.page module', () => {
         const offenders: string[] = [];
         for (const file of clientFiles) {
             for (const spec of valueSpecifiers(fs.readFileSync(file, "utf8"))) {
@@ -79,12 +79,12 @@ describe("client modules never value-import server feature text (B1-0)", () => {
         expect(offenders).toEqual([]);
     });
 
-    it("src/i18n/server.ts starts with import \"server-only\"", () => {
+    it('src/i18n/server.ts starts with import "server-only"', () => {
         const text = stripLeadingComments(fs.readFileSync(path.join(SRC, "i18n/server.ts"), "utf8"));
         expect(text.startsWith('import "server-only";')).toBe(true);
     });
 
-    it("no *.page.tsx contains \"use client\"", () => {
+    it('no *.page.tsx contains "use client"', () => {
         const pages = walk(SRC).filter((f) => /\.page\.tsx$/.test(f));
         const offenders = pages.filter((f) => /["']use client["']/.test(fs.readFileSync(f, "utf8"))).map((f) => path.relative(SRC, f));
         expect(offenders).toEqual([]);
@@ -113,15 +113,7 @@ describe("scanner self-check (not vacuous)", () => {
     });
 
     it("skips type-only imports, flags value, side-effect and dynamic imports", () => {
-        const text = [
-            'import type { HelpText } from "@/features/help/i18n/en-US";',
-            'import { type A } from "@/features/a/i18n";',
-            'import { getText } from "@/features/help/i18n";',
-            'import "@/i18n/server";',
-            'export { x } from "./Help.page";',
-            'export type { Y } from "./Y.page";',
-            'const m = import("@/features/b/i18n/de");',
-        ].join("\n");
+        const text = ['import type { HelpText } from "@/features/help/i18n/en-US";', 'import { type A } from "@/features/a/i18n";', 'import { getText } from "@/features/help/i18n";', 'import "@/i18n/server";', 'export { x } from "./Help.page";', 'export type { Y } from "./Y.page";', 'const m = import("@/features/b/i18n/de");'].join("\n");
         expect(valueSpecifiers(text)).toEqual(["@/features/a/i18n", "@/features/help/i18n", "./Help.page", "@/i18n/server", "@/features/b/i18n/de"]);
     });
 

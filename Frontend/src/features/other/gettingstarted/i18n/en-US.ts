@@ -20,8 +20,7 @@ const text = {
         kicker: "Getting Started",
         titleLead: "Set up the",
         titleSuffix: "Template",
-        summary:
-            "A production-grade full-stack starter with **React 19 + Vite + Tailwind v4** on the frontend and **Node.js + Express 5 + OracleDB** on the backend — complete with JWT auth, RBAC, audit logging, an observability dashboard, admin management, and version history.",
+        summary: "A production-grade full-stack starter with **React 19 + Vite + Tailwind v4** on the frontend and **Node.js + Express 5 + OracleDB** on the backend — complete with JWT auth, RBAC, audit logging, an observability dashboard, admin management, and version history.",
         badges: ["Express 5", "React 19", "Tailwind v4", "Argon2id", "OracleDB", "JWT + RBAC"],
     },
     prerequisites: {
@@ -59,8 +58,7 @@ const text = {
         },
         addLine: "Add this line to",
         openMachine: "Open",
-        openMachineRest:
-            "— your machine's LAN IP. CATHERINE binds to `0.0.0.0`, so use the IP, not localhost (see the **CORS Setup** guide). Log in with the demo credentials below to see the full observability dashboard, admin management, and changelog — all running without a database.",
+        openMachineRest: "— your machine's LAN IP. CATHERINE binds to `0.0.0.0`, so use the IP, not localhost (see the **CORS Setup** guide). Log in with the demo credentials below to see the full observability dashboard, admin management, and changelog — all running without a database.",
         terminals: "Two terminals",
         concurrently: "Concurrently",
     },
@@ -88,8 +86,7 @@ const text = {
             changelog: "AES-256-GCM key for the encrypted changelog file (64-hex chars).",
         },
         important: "⚠ Important",
-        warning:
-            "Rotating `ARGON2_PEPPER` invalidates all password hashes. Rotating `DATA_SIGNING_SECRET` invalidates all admin row signatures. Treat them like encryption keys.",
+        warning: "Rotating `ARGON2_PEPPER` invalidates all password hashes. Rotating `DATA_SIGNING_SECRET` invalidates all admin row signatures. Treat them like encryption keys.",
     },
     database: {
         title: "Database Setup",
@@ -106,8 +103,7 @@ const text = {
             accounts: "Seed demo accounts (Argon2id)",
         },
         seedAudit: "Fills T_AUDIT_LOGS_DEV with ~200 synthetic rows so the observability dashboard renders charts immediately.",
-        seedAccounts:
-            "Creates the `admin` and `user` accounts with Argon2id-hashed passwords and HMAC-signed admin rows. Must run through the app (not raw SQL).",
+        seedAccounts: "Creates the `admin` and `user` accounts with Argon2id-hashed passwords and HMAC-signed admin rows. Must run through the app (not raw SQL).",
     },
     frontend: {
         title: "Frontend Setup",
@@ -123,15 +119,14 @@ const text = {
             name: "Display name (default: CATHERINE).",
             timeout: "Match the backend JWT_EXPIRES_IN (e.g. 1800000 = 30 min).",
         },
-        tip:
-            "💡 The example file ships `http://localhost:2108/api/v1/` (the backend's default port, plain http) — to reach it from other devices, change it to your machine's LAN IP, e.g. `http://192.168.0.193:2108/api/v1/`. Also add your frontend origin (e.g. `http://192.168.0.193:5173`) to `CORS_ORIGINS` in the backend — see the **CORS Setup** guide.",
+        tip: "💡 The example file ships `http://localhost:2108/api/v1/` (the backend's default port, plain http) — to reach it from other devices, change it to your machine's LAN IP, e.g. `http://192.168.0.193:2108/api/v1/`. Also add your frontend origin (e.g. `http://192.168.0.193:5173`) to `CORS_ORIGINS` in the backend — see the **CORS Setup** guide.",
     },
     running: {
         title: "Running the App",
         intro: "Open two terminals:",
         bodyBefore: "Both servers bind to `0.0.0.0`, so use your machine's **LAN IP** (shown in Vite's ",
         network: "Network",
-        bodyAfter: " line), not localhost. Health check: open `http://192.168.0.193:2108/api/v1/health` — it should return `{ \"status\": \"success\" }`. See the **CORS Setup** guide for details.",
+        bodyAfter: ' line), not localhost. Health check: open `http://192.168.0.193:2108/api/v1/health` — it should return `{ "status": "success" }`. See the **CORS Setup** guide for details.',
     },
     demoAccounts: {
         title: "Demo Accounts",

@@ -14,7 +14,7 @@ export interface UseDashboardResult {
  * @returns The verified user (or null when signed out) and a loading flag.
  */
 export function useDashboard(): UseDashboardResult {
-    const [user, setUser]       = useState<AuthUser | null>(null);
+    const [user, setUser] = useState<AuthUser | null>(null);
     const [loading, setLoading] = useState(true);
 
     useEffect(() => {
@@ -25,7 +25,9 @@ export function useDashboard(): UseDashboardResult {
                 setLoading(false);
             }
         });
-        return () => { cancelled = true; };
+        return () => {
+            cancelled = true;
+        };
     }, []);
 
     return { user, loading };

@@ -23,14 +23,18 @@ export default function IntroductionSection({ text }: { text: HomeText["introduc
             <time className="text-sm text-grey-400 font-aumovio-bold block mb-6">July 1, 2026</time>
 
             <Paragraph lead>
-                {text.lead.before}<strong className={GRADIENT_COLOR_TEXT}>{text.lead.highlight}</strong>{text.lead.after}
+                {text.lead.before}
+                <strong className={GRADIENT_COLOR_TEXT}>{text.lead.highlight}</strong>
+                {text.lead.after}
             </Paragraph>
 
             <Paragraph className="mt-4">{text.paragraphs[0]}</Paragraph>
 
             <Paragraph className="mt-4">{text.paragraphs[1]}</Paragraph>
 
-            <Blockquote cite={text.attribution} variant="card">{text.quote}</Blockquote>
+            <Blockquote cite={text.attribution} variant="card">
+                {text.quote}
+            </Blockquote>
         </section>
     );
 }

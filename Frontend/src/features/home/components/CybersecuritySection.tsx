@@ -37,13 +37,17 @@ export default function CybersecuritySection({ threatStats, text, statSourcePref
 
             <Paragraph>
                 {text.paragraphs.before[0]}
-                <a href={NVD_URL} target="_blank" rel="noopener noreferrer" className="text-(--accent-foreground) hover:underline underline-offset-2">{text.paragraphs.link[0]}</a>
+                <a href={NVD_URL} target="_blank" rel="noopener noreferrer" className="text-(--accent-foreground) hover:underline underline-offset-2">
+                    {text.paragraphs.link[0]}
+                </a>
                 {text.paragraphs.after[0]}
             </Paragraph>
 
             <Paragraph className="mt-4">
                 {text.paragraphs.before[1]}
-                <a href={REPORT_URL} target="_blank" rel="noopener noreferrer" className="text-(--accent-foreground) hover:underline underline-offset-2">{text.paragraphs.link[1]}</a>
+                <a href={REPORT_URL} target="_blank" rel="noopener noreferrer" className="text-(--accent-foreground) hover:underline underline-offset-2">
+                    {text.paragraphs.link[1]}
+                </a>
                 {text.paragraphs.after[1]}
             </Paragraph>
 
@@ -56,13 +60,17 @@ export default function CybersecuritySection({ threatStats, text, statSourcePref
 
             <Callout tone="danger" icon={faTriangleExclamation} title={text.calloutTitle}>
                 {text.callout.before}
-                <a href={IBM_URL} target="_blank" rel="noopener noreferrer" className="text-(--danger-foreground) hover:underline underline-offset-2">{text.callout.link}</a>
+                <a href={IBM_URL} target="_blank" rel="noopener noreferrer" className="text-(--danger-foreground) hover:underline underline-offset-2">
+                    {text.callout.link}
+                </a>
                 {text.callout.after}
             </Callout>
 
             <Paragraph className="mt-6">
                 {text.paragraphs.before[2]}
-                <a href={REPORT_URL} target="_blank" rel="noopener noreferrer" className="text-(--accent-foreground) hover:underline underline-offset-2">{text.paragraphs.link[2]}</a>
+                <a href={REPORT_URL} target="_blank" rel="noopener noreferrer" className="text-(--accent-foreground) hover:underline underline-offset-2">
+                    {text.paragraphs.link[2]}
+                </a>
                 {text.paragraphs.after[2]}
             </Paragraph>
         </section>

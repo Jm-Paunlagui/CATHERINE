@@ -54,22 +54,7 @@ export interface LineChartProps {
     strokeDashArray?: number | number[];
 }
 
-export function LineChart({
-    series = [],
-    categories = [],
-    height = 300,
-    title,
-    stacked = false,
-    colors,
-    valueFormatter,
-    yAxes,
-    curve = "smooth",
-    markerSize = 4,
-    legend,
-    annotations,
-    plotOptions,
-    strokeDashArray,
-}: LineChartProps) {
+export function LineChart({ series = [], categories = [], height = 300, title, stacked = false, colors, valueFormatter, yAxes, curve = "smooth", markerSize = 4, legend, annotations, plotOptions, strokeDashArray }: LineChartProps) {
     const { isDark } = useTheme();
 
     const options: ApexOptions = {

@@ -45,12 +45,7 @@ export function Timeline({ items = [], variant = "left", connect = true }: Timel
 
     return (
         <ol className="relative font-aumovio">
-            {connect &&
-                (isAlternating ? (
-                    <div className="absolute left-1/2 top-4 bottom-4 w-0.5 -translate-x-1/2 bg-grey-200 dark:bg-(--bg-surface-3)" />
-                ) : (
-                    <div className="absolute left-4 top-4 bottom-4 w-0.5 bg-grey-200 dark:bg-(--bg-surface-3)" />
-                ))}
+            {connect && (isAlternating ? <div className="absolute left-1/2 top-4 bottom-4 w-0.5 -translate-x-1/2 bg-grey-200 dark:bg-(--bg-surface-3)" /> : <div className="absolute left-4 top-4 bottom-4 w-0.5 bg-grey-200 dark:bg-(--bg-surface-3)" />)}
             <div className="space-y-8">
                 {items.map((item, i) => {
                     const colCfg = COLORS[item.color ?? "orange"] ?? COLORS.orange;

@@ -73,7 +73,10 @@ describe("Help article corpus — static per-locale JSON", () => {
     });
 
     it("emits no help-articles.json outside the three locales", () => {
-        const emitted = allFiles.map(rel).filter((file) => file.endsWith("help-articles.json")).sort();
+        const emitted = allFiles
+            .map(rel)
+            .filter((file) => file.endsWith("help-articles.json"))
+            .sort();
         expect(emitted).toEqual(["de/help-articles.json", "en-PH/help-articles.json", "en-US/help-articles.json"]);
     });
 });
