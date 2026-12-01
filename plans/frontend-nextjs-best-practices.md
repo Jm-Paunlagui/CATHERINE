@@ -10,16 +10,9 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 **Status legend:** ☐ todo · ◐ in progress · ☑ done · ⏸ blocked / needs decision
 
-## ▶ RESUME HERE (paused 2026-11-30, continue next session)
+## ▶ RESUME HERE (updated 2026-12-01)
 
-**Branch** `frontend-nextjs-ts` (PR #22). **Last green merged state:** `cd3d353`.
-Gate at that commit:
-- tsc 0, eslint 0
-- Vitest 108 files / 1482 tests
-- `bun run build` ✓ (88 pages)
-- `test:built` 15/15
-- 0 hidden stream segments on public pages
-- largest CSP header 5123 B
+**Branch** `frontend-nextjs-ts` (PR #22). **Latest unit-verified merged state:** `4747928` (B1-ERR-TEXT).
 
 **Done (merged + pushed):**
 - D-1 rename (`*Middleware` → `*Service`)
@@ -31,26 +24,26 @@ Gate at that commit:
 - B1-0: foundations + route-weight baseline
 - B1-DOCS, B1-HOME, B1-HELP
 
-**In flight when paused — B1 batch 2.** Each unit sits in its own worktree branch, as a `wip:` commit with no push. See the "Batch 2 WIP" table below.
+**B1 batch 2 is merged locally, not pushed:** CHLOG, AUTH, ERR-ART. Per-unit gates passed; see the table below.
+**B1-ERR-TEXT is also merged locally, not pushed:** localized copy now reaches all eight routes and the global 404.
 
-To resume one:
+To resume the next unit:
 1. `git worktree list`
-2. Re-dispatch `senior-nextjs-engineer` with `isolation: "worktree"` on that branch, or continue it in place.
+2. Use the existing worktree branch or create an isolated worktree.
 3. Its brief is in plan `b1-server-components-plan.md` §5. The same lessons apply:
    - The worktree may start on `main`: `git reset --hard <base>` if it is clean.
    - Never import the `DocsPage` barrel from server files.
    - Set `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline. Never copy or commit a `.env`.
    - Build before typecheck, so `next-env.d.ts` exists.
-4. Merge in plan order (CHLOG → AUTH → ERR-ART), keeping both sides of adjacent-line conflicts in the shared tests, then run the full gate.
+4. Verify the unit before merging; run the full gate after B1-Z.
 
 **Next queue, in order:**
-1. B1-ERR-TEXT (after ERR-ART)
-2. B2: protected sentinels for all 9 routes, absent from `out/` HTML and `.txt`
-3. B1-Z: route-weight after-table + `"use client"` boundary metrics
-4. V2: executor for `plans/v2-semantic-text-contrast-plan.md`. Runs after B1 because the files overlap.
-5. C3+C4 as one unit: `typedRoutes` + thin `next/link` in `@/lib/navigation`
-6. P1 perf: first-load JS is ~380–410 KB gzip per route
-7. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
+1. B2: protected sentinels for all 9 routes, absent from `out/` HTML and `.txt`
+2. B1-Z: route-weight after-table + `"use client"` boundary metrics
+3. V2: executor for `plans/v2-semantic-text-contrast-plan.md`. Runs after B1 because the files overlap.
+4. C3+C4 as one unit: `typedRoutes` + thin `next/link` in `@/lib/navigation`
+5. P1 perf: first-load JS is ~380–410 KB gzip per route
+6. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
 
 **Open owner sign-offs** (token values only, easy to change):
 - warn icon light `#8c7600` (live)
@@ -71,20 +64,17 @@ To resume one:
 - I verify every unit myself before committing.
 - Playwright reuses running servers, so kill :5173/:5174 before comparisons.
 
-### Batch 2 WIP
+### B1 batch 2 — completed locally (2026-12-01)
 
-Remaining steps per unit (from agent stop reports):
-- **CHLOG:** run `plans/b1-wip/chlog-components-text.py` (verify first) → write `test/unit/features/changelog.page.test.tsx` (signed-out: no New Entry/Release/modals; de heading "Versionsverlauf"; static `<Suspense` + no "use client") → full verification + §8 greps + `hidden id="S:"` on out/de/about/changelog.
-- **AUTH:** write `test/unit/features/login.page.test.tsx` → check appRouteTable stubs → typecheck (possible ErrorBoundary children type) → vitest incl. auth/smartHome.perf/security/featureTextParity → build + test:built + `grep -c Benutzername out/de/auth/index.html` → read e2e smart-home text assertions → visually check top-left Logo position.
-- **ERR-ART:** run `plans/b1-wip/err-art-rewire.py` (verify first) → 523 keeps its own illustration + ServerRightDecor → 8 route pages to `<ErrorRoutePage code View />` (keep component name + pageMetadata) → `test/unit/views/errorArt.test.tsx` → full verification, security/chaos diff empty, byte gate vs `plans/b1-wip/err-art-route-weight.before.json` (+15% on jsGzip+htmlB; baseline jsGzip 405339, htmlB 29160–51564).
-- Batch 2 agents also hit: sandbox refuses long compound bash — use Write for scripts.
-
-
-| Unit | Worktree branch | WIP commit | State |
+| Unit | Worktree branch | Unit commit | Verified result |
 |---|---|---|---|
-| B1-CHLOG | `wip/b1-chlog` (local `worktree-agent-a217215717d5a7134`) | `f70340c` | i18n modules, heading/fallback, page shell, route, view takes text done. Remaining: components take text, tests, full verification. Unverified. |
-| B1-AUTH | `wip/b1-auth` (local `worktree-agent-a22252d7510dd24b4`) | `12266f3` | i18n (de 4 subtitles × 44 chars), Login/Logout pages + views, key-based validation, routes, test prop adapts done. Login.page.tsx verified free of useAuth/httpClient/csrf/state. Remaining: login.page test, appRouteTable check, full verification (possible ErrorBoundary children type error), check Logo positioning visually. Unverified. |
-| B1-ERR-ART | `wip/b1-err-art` (local `worktree-agent-aed7d8afb6f3e5d47`) | `941f404` | art/* files + errorArt + ErrorRoute.page created, decors moved out. Remaining: wire pages to art props, delete duplicates, routes, errorArt test, byte gate, full verification. Unverified. |
+| B1-CHLOG | `wip/b1-chlog` | `339a799` | Focused shell/parity/route/hydration tests 71/71; lint, typecheck, build (88 pages), `test:built` 15/15 pass. Signed-out controls absent from rendered body; feature text appears only in RSC script props; no hidden stream segment. |
+| B1-AUTH | `wip/b1-auth` | `c7e1968` | Focused + related regressions 81/81; lint, build (88 pages), typecheck pass. Logo verified at (8,8) in 1280×800 browser view. |
+| B1-ERR-ART | `wip/b1-err-art` | `de773c8` | Error view/security/app tests 398/398; `test:built` 15/15; lint, typecheck, build (88 pages); all eight routes pass +15% byte gate (maximum +4.34%); built-export Playwright 9/9. Merged with batch at `53449b8`. |
+
+### B1-ERR-TEXT — completed locally (2026-12-01)
+
+Unit commit `49e38d1`, merged as `4747928` (not pushed). All eight localized error routes and global 404 now receive dictionary copy, CTA, caption, and server-rendered art. Error view/security/app suite 409/409; typecheck, changed-file ESLint, build (88 pages; largest CSP header 5613 B), `test:built` 15/15, and export Playwright 9/9 pass. Whole-repo `bun run lint` fails on generated `Frontend/dist/` assets; changed-file lint is clean.
 
 
 ## 0. Hard constraints (do not plan around them, plan within them)
@@ -358,3 +348,5 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-30 | B1 batch 2 (CHLOG, AUTH, ERR-ART) dispatched in worktrees at cd3d353; all three hit the 5-hour usage limit before any edit (worktrees clean). Resumed 04:11 after reset. Next after merge: ERR-TEXT, B2, B1-Z, then V2, C3+C4, P1, gates E1–E4. |
 | 2026-11-30 | PAUSED for the day. Batch 2 WIP committed in worktrees and pushed as wip/b1-chlog, wip/b1-auth, wip/b1-err-art (unverified). Resume section at top of this file. |
 | 2026-11-30 | Batch 2 resume notes saved: plans/b1-wip/ (UNRUN, UNTESTED scripts — read before running with `python3 -I` from Frontend/: chlog-components-text.py adds `text` props to ChangelogForm/DateJourneyNav/DateJourneyPanel/ReleaseControl; err-art-rewire.py wires `art?: ErrorArt` into ClientErrorResponses pages) + ERR-ART byte-gate baseline JSON. State: CHLOG tsc fails until components take `text`; ERR-ART tsc fails until rewire (ClientErrorResponses 4145→1125 lines, references moved art); AUTH code done, untested. |
+| 2026-12-01 | B1 batch 2 complete and locally merged (`53449b8`): CHLOG `339a799`, AUTH `c7e1968`, ERR-ART `de773c8`. Per-unit tests/build/typecheck/lint passed; ERR-ART byte gate max +4.34% and export E2E 9/9. Not pushed. Next: ERR-TEXT, B2, B1-Z. |
+| 2026-12-01 | B1-ERR-TEXT complete and locally merged (`4747928`, unit `49e38d1`): dictionary copy/CTA/caption wired through eight routes and global 404. Error view/security/app 409/409, build, test:built 15/15, export E2E 9/9; targeted ESLint clean. Whole-repo lint fails on generated `Frontend/dist/` assets. Next: B2, B1-Z. |

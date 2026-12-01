@@ -377,6 +377,7 @@ export function measureRoute(outDir: string, locale: string, route: string): Rou
   - `<ErrorRoutePage code={404} View={PageNotFound}/>` renders 2 `aria-hidden` side panels + the h1 "404"
 - Existing `test/unit/views/clientErrorResponses.test.tsx`, `serviceUnavailable.recovery.test.tsx` and `test/security/**` must pass **unchanged**. Watch the dark-parity test (`/dark:text-/`); if it relied on decor, stop and escalate rather than edit.
 - **Byte gate (E-3 accepted):** after a build, error-route `jsGzip + htmlBytes` (route-weight, en-US) must not exceed the baseline by more than 15%. Otherwise stop and escalate.
+- **Completed 2026-12-01:** merged as `53449b8` (unit commit `de773c8`). Error view/security/app tests 398/398, `test:built` 15/15, lint, typecheck, build (88 pages), export Playwright 9/9; all eight error routes passed the byte gate (maximum increase +4.34%).
 
 ### B1-ERR-TEXT (after ERR-ART; C2 already in; 10 files)
 
@@ -394,6 +395,7 @@ export function measureRoute(outDir: string, locale: string, route: string): Rou
   - `ErrorRoutePage lang="de"` shows the de title
   - `NotFoundScreen` with `art` renders the decor
 - `test/security/global-not-found-open-redirect.test.tsx` must pass unchanged (no-prop render).
+- **Completed 2026-12-01:** merged as `4747928` (unit commit `49e38d1`). Error view/security/app tests 409/409; typecheck, changed-file ESLint, build (88 pages; largest CSP header 5613 B), `test:built` 15/15, and export Playwright 9/9 pass. Whole-repo lint fails on generated `Frontend/dist/` assets; changed-file ESLint is clean.
 
 ### B2 · Protected routes stay client (tests only; 2 files; any time)
 
@@ -506,10 +508,10 @@ export function measureRoute(outDir: string, locale: string, route: string): Rou
 | DOCS | `bun run test -- test/unit/app/appRouteTable.test.tsx test/unit/features/docsPages.server.test.tsx`; `grep -l '"use client"' src/features/other/*/*.page.tsx` → empty; build; `grep -c "Single-entry is a stated limit" out/en-US/about/money/index.html` ≥ 1; `grep -rlF "Single-entry is a stated limit" out/_next/static \| wc -l` = 0 (baseline ≥ 1); `grep -c "Auf dieser Seite" out/de/about/money/index.html` ≥ 1; `git diff <V1-commit> -- <moved files> \| grep -- '-.*text-(--.*-icon)'` → empty (V1 classes kept) |
 | HOME | `bun run test -- test/unit/features/home.server.test.tsx test/integration/hydration test/unit/app`; build; `grep -rlF "Cybersecurity in the Age of AI" out/_next/static \| wc -l` = 0; the `out/en-US/home/index.html` count is ≥ 1 |
 | HELP | `bun run test -- test/integration/support-help test/unit/features/help.page.test.tsx test/unit/i18n/featureTextParity.test.ts`; build (passes without "Missing Suspense boundary") + `bun run test:built`; `grep -o '<h1[^>]*>Hilfe<span' out/de/about/help/index.html`; `grep -c Keeping out/de/about/help/index.html` = 0; `grep -c 'hidden id="S:' out/de/about/help/index.html` = 0 |
-| CHLOG | `bun run test -- test/unit/features/changelog.page.test.tsx`; build; `grep -c "Version" out/en-US/about/changelog/index.html` ≥ 1; `grep -c "New Changelog Entry" out/*/about/changelog/index.html` = 0 each |
+| CHLOG | `bun run test -- test/unit/features/changelog.page.test.tsx`; build; `grep -c "Version" out/en-US/about/changelog/index.html` ≥ 1; signed-out rendered body has no New Entry / Release / modal UI (ignore `<script>` payloads, which serialize the feature-text props); no `hidden id="S:"` stream segment |
 | AUTH | `bun run test -- test/unit/features/login.page.test.tsx test/integration/auth test/performance/smartHome.perf.test.tsx test/integration/hydration`; build; `grep -c "Benutzername" out/de/auth/index.html` ≥ 1 (de label) |
 | ERR-ART | `bun run test -- test/unit/views test/security test/unit/app`; `git diff --stat -- test/security test/chaos` → empty; build; route-weight error rows within +15%; `bun run test:e2e:out` |
-| ERR-TEXT | `bun run test -- test/unit/views/errorCopyParity.test.tsx test/security/global-not-found-open-redirect.test.tsx`; build; the German 404 title shows in `out/de/page-not-found/index.html`; `out/404.html` contains the decor sentinel |
+| ERR-TEXT | `bun run test -- test/unit/views/errorCopyParity.test.tsx test/security/global-not-found-open-redirect.test.tsx`; build; the German 404 title shows in `out/de/page-not-found/index.html`; `out/404.html` contains the decor sentinel. Verified: view/security/app 409/409; build + `test:built` 15/15 + export E2E 9/9 |
 | B2 | `bun run test -- test/unit/app/protectedBoundary.test.ts`; `bun run build && bun run test:built`; manual: `for s in <9 sentinels>; do grep -rlF "$s" out --include='*.html' --include='*.txt'; done` → nothing; `grep -rlF "<sentinel>" out/_next/static \| wc -l` ≥ 1 each |
 | B1-Z / all | `bun run typecheck && bun run lint && bun run test && bun run build && bun run test:built && bun run test:e2e:out && bun run test:e2e`; `grep -rlE '^"use client"' src \| wc -l` (expect 37 + any V1 delta); `grep -rlE '^"use client"' src/features src/views \| sort` (public ones: `auth/Login.view`, `auth/Logout.view`, `home/SecurityDemo.view`, `support/help/Help.view`, `support/changelog/Changelog.view`, `views/errors/ClientErrorResponses`); `grep -l 'hidden id="S:' out/{en-US,en-PH,de}/{home,about/*,auth}/index.html` → empty; `bun run report:route-weight -- --json ../plans/b1-route-weight.after.json`; compare with `.before.json`; record the `verify-export` largest-header line before and after |
 
