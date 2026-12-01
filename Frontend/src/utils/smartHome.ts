@@ -15,12 +15,13 @@
 import { hardReplace } from "@/lib/navigation/hard";
 import { readLastLocation, currentUserId } from "@/utils/lastLocation";
 import { sanitizeReturnTo } from "@/utils/returnTo";
+import type { AppPath, NavigationPath } from "@/lib/navigation/types";
 
 /** Routes a signed-out visitor may be returned to (App.jsx mounts these without ProtectedRoute). */
 export const PUBLIC_RETURN_PATHS = Object.freeze(["/", "/home", "/about"]);
 
 /** Where a signed-in user lands with no better hint — every role's landing (features/auth/roleRedirect.js). */
-export const SIGNED_IN_HOME = "/dashboard";
+export const SIGNED_IN_HOME: AppPath = "/dashboard";
 
 function isPublicPath(value: string): boolean {
     const pathname = (value.split(/[?#]/, 1)[0] ?? "").replace(/\/+$/, "") || "/";
@@ -31,15 +32,15 @@ function isPublicPath(value: string): boolean {
  * @param {unknown} returnTo Raw "where was the user" hint (e.g. a stashed error-page payload field).
  * @returns {string} A safe root-relative destination (path + search).
  */
-export function resolveHomeHref(returnTo: unknown): string {
+export function resolveHomeHref(returnTo: unknown): NavigationPath {
     const safe = sanitizeReturnTo(returnTo);
     if (currentUserId() != null) return safe ?? readLastLocation() ?? SIGNED_IN_HOME;
     return safe && isPublicPath(safe) ? safe : "/";
 }
 
 /** The PATH part only — what may be written into a DOM href (queries can carry ids/tokens; CWE-598). */
-export function hrefPath(value: string): string {
-    return value.split(/[?#]/, 1)[0] || "/";
+export function hrefPath(value: NavigationPath): NavigationPath {
+    return (value.split(/[?#]/, 1)[0] || "/") as NavigationPath;
 }
 
 /**

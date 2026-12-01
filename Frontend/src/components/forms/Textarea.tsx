@@ -54,7 +54,7 @@ export function Textarea({ label, name, value = "", onChange, placeholder, rows 
             {label && (
                 <label htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">
                     {label}
-                    {required && <span className="text-danger-400 ml-0.5">*</span>}
+                    {required && <span className="text-(--danger-foreground) ml-0.5">*</span>}
                 </label>
             )}
             <textarea
@@ -78,9 +78,9 @@ export function Textarea({ label, name, value = "", onChange, placeholder, rows 
           ${error ? `${FIELD_BORDER_ERROR} ${FIELD_FOCUS_ERROR}` : `${FIELD_BORDER} ${FIELD_FOCUS}`}`}
             />
             <div className="flex justify-between mt-2">
-                {error ? <p className="text-xs text-danger-400 font-aumovio-bold">{error}</p> : <p className="text-xs text-grey-400">{helper}</p>}
+                {error ? <p className="text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p> : <p className="text-xs text-grey-400">{helper}</p>}
                 {showCount && maxLength && (
-                    <span className={`text-xs font-aumovio-bold ${value.length >= maxLength ? "text-danger-400" : "text-grey-400"}`}>
+                    <span className={`text-xs font-aumovio-bold ${value.length >= maxLength ? "text-(--danger-foreground)" : "text-grey-400"}`}>
                         {value.length}/{maxLength}
                     </span>
                 )}

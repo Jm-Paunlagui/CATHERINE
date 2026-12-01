@@ -69,6 +69,7 @@ const nextConfig: NextConfig = {
     trailingSlash: true,
     reactStrictMode: true,
     reactCompiler: true,
+    typedRoutes: true,
     // app/global-not-found.tsx → out/404.html (two root layouts; see docs not-found.md). Experimental in 16.4 — re-verify on upgrade.
     experimental: { globalNotFound: true },
     poweredByHeader: false,

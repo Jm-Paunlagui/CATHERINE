@@ -24,8 +24,8 @@ import Badge, { type BadgeProps } from "@/components/ui/Badge";
 const DEFLIST_ACCENT: Readonly<Record<string, { text: string; bar: string }>> = {
     orange: { text: "text-(--accent-foreground)", bar: "border-orange-400/60 dark:border-orange-400/50" },
     blue: { text: "text-(--blue-foreground)", bar: "border-blue-400/60 dark:border-blue-400/50" },
-    green: { text: "text-success-600 dark:text-success-300", bar: "border-success-400/60 dark:border-success-400/50" },
-    red: { text: "text-danger-600 dark:text-danger-300", bar: "border-danger-400/60 dark:border-danger-400/50" },
+    green: { text: "text-(--success-foreground)", bar: "border-success-400/60 dark:border-success-400/50" },
+    red: { text: "text-(--danger-foreground)", bar: "border-danger-400/60 dark:border-danger-400/50" },
     purple: { text: "text-(--secondary-foreground)", bar: "border-purple-400/60 dark:border-purple-400/50" },
     grey: { text: "text-grey-600 dark:text-grey-300", bar: "border-grey-400/60 dark:border-grey-500/50" },
 };
@@ -151,8 +151,8 @@ export function WorkedExample({ title, variant = "blue", steps, result }: { titl
 export function Callout({ children, variant = "info" }: { children?: ReactNode; variant?: "info" | "warn" | "success" }) {
     const styles: Record<string, string> = {
         info: "bg-blue-400/5 dark:bg-blue-400/10 border-blue-400/20 text-(--blue-foreground)",
-        warn: "bg-warn-400/5 dark:bg-warn-400/10 border-warn-400/20 text-warn-500 dark:text-warn-300",
-        success: "bg-success-400/5 dark:bg-success-400/10 border-success-400/20 text-success-500 dark:text-success-300",
+        warn: "bg-warn-400/5 dark:bg-warn-400/10 border-warn-400/20 text-(--warn-foreground-400)",
+        success: "bg-success-400/5 dark:bg-success-400/10 border-success-400/20 text-(--success-foreground-400)",
     };
 
     return <div className={`my-2 p-4 rounded-lg border text-sm leading-relaxed ${styles[variant] ?? styles.info}`}>{children}</div>;
@@ -203,8 +203,8 @@ export function Callout({ children, variant = "info" }: { children?: ReactNode; 
 export function Mark({ children, tone = "key" }: { children?: ReactNode; tone?: MarkTone }) {
     const tones: Record<string, string> = {
         key: "bg-orange-400/15 text-(--accent-foreground) dark:bg-orange-400/20",
-        good: "bg-success-400/15 text-success-600 dark:bg-success-400/20 dark:text-success-300",
-        bad: "bg-danger-400/15 text-danger-600 dark:bg-danger-400/20 dark:text-danger-300",
+        good: "bg-success-400/15 text-(--success-foreground-400) dark:bg-success-400/20",
+        bad: "bg-danger-400/15 text-(--danger-foreground-400) dark:bg-danger-400/20",
         // Neutral: inherits the callout's own text colour, adds only weight and a
         // faint contrast wash. Theme-aware via currentColor + black/white washes.
         plain: "bg-current/10 dark:bg-white/10 font-semibold",

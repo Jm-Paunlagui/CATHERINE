@@ -13,7 +13,7 @@
  * it is the smart landing that reads this value, so storing it would loop.
  * Complexity: O(n) in path length.
  */
-import { sanitizeReturnTo } from "@/utils/returnTo";
+import { sanitizeReturnTo, type SafeReturnTo } from "@/utils/returnTo";
 import { storage } from "@/utils/storage";
 
 /** sessionStorage key. */
@@ -38,7 +38,7 @@ export function recordLastLocation(path: string, userId: string | number | null 
 }
 
 /** @returns {string|null} The current user's last safe location, or null. */
-export function readLastLocation(): string | null {
+export function readLastLocation(): SafeReturnTo | null {
     const entry = storage.session.get<{ path: string; userId: string | number }>(LAST_LOCATION_KEY);
     const owner = currentUserId();
     if (!entry || owner == null || String(entry.userId) !== owner) return null;

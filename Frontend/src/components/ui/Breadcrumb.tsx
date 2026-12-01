@@ -28,12 +28,14 @@
 import { Bars3Icon, ChevronRightIcon, HomeIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useMemo, type ReactNode } from "react";
 import { NavLink, useLocation } from "@/lib/navigation";
+import type { NavigationPath } from "@/lib/navigation/types";
 
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import { useLayout } from "@/contexts/layout/LayoutContext";
 import { useNav } from "@/components/layout/config/useNav";
 import type { NavGroupConfig } from "@/i18n/nav";
 import type { IconComponent } from "@/components/ui/types";
+import { sanitizeReturnTo } from "@/utils/returnTo";
 
 const SEPARATORS = {
     slash: <span className="select-none text-grey-400 dark:text-grey-500">/</span>,
@@ -98,7 +100,7 @@ function buildAutoItems(pathname: string, navGroups: NavGroupConfig[], labels: R
             // This segment is a nav group — mark it as a dropdown, not a link
             items.push({ label: group.label, group });
         } else {
-            items.push({ label, href: isLast ? undefined : href });
+            items.push({ label, href: isLast ? undefined : (sanitizeReturnTo(href) ?? undefined) });
         }
     });
 
@@ -141,7 +143,7 @@ function GroupDropdown({ group, isBar }: { group: NavGroupConfig; isBar: boolean
 
 export interface BreadcrumbItem {
     label: string;
-    href?: string;
+    href?: NavigationPath;
     /** Icon component rendered before the label. */
     icon?: IconComponent;
     /** Nav group — renders the segment as a hover dropdown instead of a link (auto mode). */

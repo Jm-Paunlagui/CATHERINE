@@ -11,11 +11,12 @@
 import { faArrowRight } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { Link } from "@/lib/navigation";
+import type { AppPath } from "@/lib/navigation/types";
 import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
 
 /**
  * @param {object} props
- * @param {Array<{label?: string, code?: string, desc: string, to?: string}>} props.items
+ * @param {Array<{label?: string, code?: string, desc: string, to?: AppPath}>} props.items
  *        `to` set → in-app link; otherwise a plain repo-file reference (use `code`).
  * @returns {JSX.Element}
  */
@@ -24,7 +25,7 @@ export interface WhereToGoNextItem {
     code?: string;
     desc: string;
     /** Set → in-app link; otherwise a plain repo-file reference (use `code`). */
-    to?: string;
+    to?: AppPath;
 }
 
 export interface WhereToGoNextProps {

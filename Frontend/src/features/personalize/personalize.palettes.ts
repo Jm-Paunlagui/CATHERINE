@@ -47,6 +47,18 @@ export interface PaletteColors {
 /** Five surface hexes, elevation 0..4. */
 export type SurfaceLevels = readonly [string, string, string, string, string];
 
+/** Semantic text families whose colors remain independent from palette hue. */
+export type SemanticTextFamily = "success" | "warn" | "danger";
+
+/** Grade shades used by semantic metric pills. */
+export type SemanticTextShade = "300" | "400" | "500" | "600";
+
+/** Solved common text and grade-specific pill foregrounds. */
+export interface SemanticForegrounds {
+    common: Record<SemanticTextFamily, string>;
+    graded: Record<SemanticTextFamily, Record<SemanticTextShade, string>>;
+}
+
 /** Shade keys of a generated colour scale. */
 export type Shade = "50" | "100" | "200" | "300" | "400" | "500" | "600" | "700" | "800" | "900" | "950";
 
@@ -549,6 +561,17 @@ function getTintSource(paletteId: string | null, colors: PaletteColors): string 
  * @returns {string} worst-case (darkest light / lightest dark) surface hex — see worstCaseSurface()
  */
 export function computeSurfaceForContrast(colors: PaletteColors, isDark: boolean, paletteId: string | null = null): string {
+    return worstCaseSurface(computeSurfaceLevelsForContrast(colors, isDark, paletteId), isDark);
+}
+
+/**
+ * Return the five actual surface levels palette application uses, without DOM access.
+ * @param {PaletteColors} colors Palette anchors and optional dark surface.
+ * @param {boolean} isDark Active color scheme.
+ * @param {string|null} [paletteId=null] Palette registry ID.
+ * @returns {SurfaceLevels} Elevation 0 through 4.
+ */
+export function computeSurfaceLevelsForContrast(colors: PaletteColors, isDark: boolean, paletteId: string | null = null): SurfaceLevels {
     const { darkSurface } = colors;
     const isBrand = paletteId !== null && ["aumovio-orange", "aumovio-purple"].includes(paletteId);
     const BRAND_DARK: SurfaceLevels = ["#0d0d14", "#141520", "#1a1d2c", "#222538", "#2a2d44"];
@@ -562,7 +585,249 @@ export function computeSurfaceForContrast(colors: PaletteColors, isDark: boolean
     }
 
     const levels = surfaceLevels ?? (isDark ? BRAND_DARK : BRAND_LIGHT);
-    return worstCaseSurface(levels, isDark);
+    return levels;
+}
+
+const SEMANTIC_TEXT_TARGET = 4.6;
+const SEMANTIC_TEXT_ALPHA = [0.05, 0.1, 0.15, 0.2] as const;
+const SEMANTIC_TEXT_STARTS: Record<SemanticTextFamily, { common: { light: string; dark: string }; graded: Record<SemanticTextShade, string> }> = {
+    success: {
+        common: { light: "#12512d", dark: "#56d38a" },
+        graded: { "300": "#56d38a", "400": "#32cb70", "500": "#2aad5f", "600": "#228e4e" },
+    },
+    warn: {
+        common: { light: "#665600", dark: "#ffdd33" },
+        graded: { "300": "#ffdd33", "400": "#ffd600", "500": "#d9b600", "600": "#b39600" },
+    },
+    danger: {
+        common: { light: "#781615", dark: "#eaabb6" },
+        graded: { "300": "#e27a82", "400": "#d82822", "500": "#b82220", "600": "#981c1a" },
+    },
+};
+
+function linearChannel(value: number): number {
+    const channel = value / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+}
+
+function hexToOklab(hex: string): [number, number, number] {
+    const { r, g, b } = hexToRgb(hex);
+    const lr = linearChannel(r), lg = linearChannel(g), lb = linearChannel(b);
+    const l = Math.cbrt(0.4122214708 * lr + 0.5363325363 * lg + 0.0514459929 * lb);
+    const m = Math.cbrt(0.2119034982 * lr + 0.6806995451 * lg + 0.1073969566 * lb);
+    const s = Math.cbrt(0.0883024619 * lr + 0.2817188376 * lg + 0.6299787005 * lb);
+    return [
+        0.2104542553 * l + 0.793617785 * m - 0.0040720468 * s,
+        1.9779984951 * l - 2.428592205 * m + 0.4505937099 * s,
+        0.0259040371 * l + 0.7827717662 * m - 0.808675766 * s,
+    ];
+}
+
+function deltaEOK(a: string, b: string): number {
+    const x = hexToOklab(a), y = hexToOklab(b);
+    return Math.hypot(x[0] - y[0], x[1] - y[1], x[2] - y[2]);
+}
+
+function interpolateHex(from: string, to: string, amount: number): string {
+    const a = hexToRgb(from), b = hexToRgb(to);
+    return rgbToHex(a.r + (b.r - a.r) * amount, a.g + (b.g - a.g) * amount, a.b + (b.b - a.b) * amount);
+}
+
+function semanticFillSurfaces(levels: SurfaceLevels, fill: string): string[] {
+    return levels.flatMap((surface) => SEMANTIC_TEXT_ALPHA.map((alpha) => mix(surface, fill, alpha)));
+}
+
+function semanticTestSurfaces(levels: SurfaceLevels): string[] {
+    const surfaces = new Set<string>(levels);
+    const fills = Object.values(SEMANTIC_TEXT_STARTS).flatMap(({ graded }) => Object.values(graded));
+    for (const surface of levels) {
+        for (const fill of fills) {
+            for (const alpha of SEMANTIC_TEXT_ALPHA) surfaces.add(mix(surface, fill, alpha));
+        }
+    }
+    return [...surfaces];
+}
+
+function semanticLuminanceLimit(surfaces: readonly string[], isDark: boolean): number {
+    const limits = surfaces.map((surface) => {
+        const luminance = relativeLuminance(surface);
+        return isDark
+            ? SEMANTIC_TEXT_TARGET * (luminance + 0.05) - 0.05
+            : (luminance + 0.05) / SEMANTIC_TEXT_TARGET - 0.05;
+    });
+    return isDark ? Math.max(...limits) : Math.min(...limits);
+}
+
+interface SemanticContrastFloor {
+    luminance: number;
+    minimum: number;
+}
+
+function contrastRatioFromLuminance(first: number, second: number): number {
+    return (Math.max(first, second) + 0.05) / (Math.min(first, second) + 0.05);
+}
+
+function meetsContrastOnLuminances(foreground: number, surfaces: readonly number[], minimum: number): boolean {
+    return surfaces.every((surface) => contrastRatioFromLuminance(foreground, surface) >= minimum);
+}
+
+function semanticContrastFloors(start: string, surfaces: readonly string[]): SemanticContrastFloor[] {
+    return surfaces.map((surface) => ({
+        luminance: relativeLuminance(surface),
+        minimum: Math.max(SEMANTIC_TEXT_TARGET, getContrastRatio(start, surface)),
+    }));
+}
+
+function preservesContrastFloor(colorLuminance: number, floors: readonly SemanticContrastFloor[]): boolean {
+    return floors.every(({ luminance, minimum }) => contrastRatioFromLuminance(colorLuminance, luminance) >= minimum);
+}
+
+function solveSemanticColor(start: string, surfaces: readonly string[], preserveSurfaces: readonly string[], isDark: boolean): string {
+    const endpoint = isDark ? "#ffffff" : "#000000";
+    const luminanceLimit = semanticLuminanceLimit(surfaces, isDark);
+    const contrastFloors = semanticContrastFloors(start, preserveSurfaces);
+    const surfaceLuminances = surfaces.map(relativeLuminance);
+    let best: string | null = null;
+    let bestDistance = Number.POSITIVE_INFINITY;
+    // Fixed 1/512 steps make search deterministic and bounded; validate each quantized result.
+    for (let step = 0; step <= 512; step++) {
+        const candidate = interpolateHex(start, endpoint, step / 512);
+        const candidateLuminance = relativeLuminance(candidate);
+        if (
+            (isDark ? candidateLuminance >= luminanceLimit : candidateLuminance <= luminanceLimit) &&
+            meetsContrastOnLuminances(candidateLuminance, surfaceLuminances, SEMANTIC_TEXT_TARGET) &&
+            preservesContrastFloor(candidateLuminance, contrastFloors)
+        ) {
+            const distance = deltaEOK(candidate, start);
+            if (distance < bestDistance) {
+                best = candidate;
+                bestDistance = distance;
+            }
+        }
+    }
+    if (!best) throw new Error(`No ${isDark ? "dark" : "light"} semantic foreground meets ${SEMANTIC_TEXT_TARGET}:1 for anchor ${start}.`);
+    return best;
+}
+
+function solveGradedSemantic(
+    family: SemanticTextFamily,
+    levels: SurfaceLevels,
+    isDark: boolean,
+    additionalSurfaces: readonly string[] = [],
+): Record<SemanticTextShade, string> {
+    const shades: SemanticTextShade[] = ["300", "400", "500", "600"];
+    type Candidate = { color: string; distance: number; lightness: number; a: number; b: number };
+    type State = { cost: number; path: string[]; last: Candidate };
+    const makeCandidates = (hueOffsets: readonly number[], saturationScales: readonly number[], lightnessStep: number) => shades.map((shade) => {
+        const start = SEMANTIC_TEXT_STARTS[family].graded[shade];
+        const { h, s } = hexToHsl(start);
+        const options = new Map<string, Candidate>();
+        const fill = SEMANTIC_TEXT_STARTS[family].graded[shade];
+        // Each grade is checked against every actual surface and its matching
+        // translucent pill fill, as rendered by the semantic pill contract.
+        const gradeSurfaces = [...new Set([...levels, ...semanticFillSurfaces(levels, fill), ...additionalSurfaces])];
+        const contrastFloors = semanticContrastFloors(start, gradeSurfaces);
+        const luminanceLimit = semanticLuminanceLimit(gradeSurfaces, isDark);
+        const surfaceLuminances = gradeSurfaces.map(relativeLuminance);
+        for (const hueOffset of hueOffsets) {
+            for (const saturationScale of saturationScales) {
+                for (let step = 0; step <= 100 / lightnessStep; step++) {
+                    const color = hslToHex((h + hueOffset + 360) % 360, saturationScale === 0 ? 0 : Math.min(100, s * saturationScale), step * lightnessStep);
+                    const colorLuminance = relativeLuminance(color);
+                    if (
+                        (isDark ? colorLuminance >= luminanceLimit : colorLuminance <= luminanceLimit) &&
+                        meetsContrastOnLuminances(colorLuminance, surfaceLuminances, SEMANTIC_TEXT_TARGET) &&
+                        preservesContrastFloor(colorLuminance, contrastFloors)
+                    ) {
+                        const lab = hexToOklab(color);
+                        const candidate = { color, distance: deltaEOK(color, start), lightness: lab[0], a: lab[1], b: lab[2] };
+                        const existing = options.get(color);
+                        if (!existing || candidate.distance < existing.distance) options.set(color, candidate);
+                    }
+                }
+            }
+        }
+        if (!options.size) throw new Error(`No ${family}-${shade} foreground meets ${SEMANTIC_TEXT_TARGET}:1 without reducing source contrast.`);
+        return [...options.values()];
+    });
+    const findBestPath = (candidates: Candidate[][]): State | null => {
+        let states: State[] = candidates[0]!.map((candidate) => ({ cost: candidate.distance ** 2, path: [candidate.color], last: candidate }));
+        for (let grade = 1; grade < shades.length; grade++) {
+            const next: State[] = [];
+            const orderedStates = states.slice().sort((first, second) => first.cost - second.cost);
+            for (const candidate of candidates[grade]!) {
+                for (const state of orderedStates) {
+                    if (state.last.lightness < candidate.lightness + 0.04 || Math.hypot(state.last.a - candidate.a, state.last.b - candidate.b, state.last.lightness - candidate.lightness) < 0.04) continue;
+                    next.push({ cost: state.cost + candidate.distance ** 2, path: [...state.path, candidate.color], last: candidate });
+                    break;
+                }
+            }
+            states = next;
+            if (!states.length) return null;
+        }
+        return states.reduce((winner, state) => state.cost < winner.cost ? state : winner);
+    };
+
+    // Preserve familiar hue first. Then try achromatic candidates, which span
+    // the full contrast-safe range without an arbitrary hue-offset boundary.
+    let best = findBestPath(makeCandidates([-25, 0, 25], [0.7, 1, 1.3], 0.5));
+    if (!best) best = findBestPath(makeCandidates([-120, -80, -40, 0, 40, 80, 120], [0.65, 1, 1.35], 0.5));
+    if (!best) best = findBestPath(makeCandidates([0], [0], 0.5));
+    if (!best) throw new Error(`No ordered ${family} grade palette meets ΔEOK ≥0.04 and ${SEMANTIC_TEXT_TARGET}:1.`);
+    const result = Object.fromEntries(shades.map((shade, index) => [shade, best.path[index]!])) as Record<SemanticTextShade, string>;
+    for (let index = 0; index < shades.length; index++) {
+        const shade = shades[index]!;
+        const color = result[shade];
+        const start = SEMANTIC_TEXT_STARTS[family].graded[shade];
+        const gradeSurfaces = [...new Set([...levels, ...semanticFillSurfaces(levels, start), ...additionalSurfaces])];
+        const contrastFloors = semanticContrastFloors(start, gradeSurfaces);
+        const colorLuminance = relativeLuminance(color);
+        const surfaceLuminances = gradeSurfaces.map(relativeLuminance);
+        if (!meetsContrastOnLuminances(colorLuminance, surfaceLuminances, SEMANTIC_TEXT_TARGET)) {
+            throw new Error(`Quantized ${family}-${shades[index]} foreground failed ${SEMANTIC_TEXT_TARGET}:1 validation.`);
+        }
+        if (!preservesContrastFloor(colorLuminance, contrastFloors)) {
+            throw new Error(`Quantized ${family}-${shade} foreground reduced source contrast.`);
+        }
+        if (index > 0) {
+            const previous = result[shades[index - 1]!];
+            if (hexToOklab(previous)[0] < hexToOklab(color)[0] + 0.04 || deltaEOK(previous, color) < 0.04) {
+                throw new Error(`Quantized ${family} grade order or ΔEOK validation failed.`);
+            }
+        }
+    }
+    return result;
+}
+
+const semanticForegroundCache = new Map<string, SemanticForegrounds>();
+const SEMANTIC_CACHE_LIMIT = 64;
+
+/**
+ * Solve common and graded semantic foreground colors against each actual palette surface
+ * and all semantic fill grades composited at alpha .05/.10/.15/.20.
+ * Security: quantized tokens pass exact contrast/source-floor checks (CWE-20); Big-O: O(F·G·H·Q·L·R + F·G·C²) time, O(G·C) space.
+ * @param {PaletteColors} colors Palette anchors and optional dark surface.
+ * @param {boolean} isDark Active theme.
+ * @param {string|null} [paletteId=null] Palette identity, included in cache key.
+ * @returns {SemanticForegrounds} Contrast-validated hex tokens.
+ */
+export function computeSemanticForegrounds(colors: PaletteColors, isDark: boolean, paletteId: string | null = null): SemanticForegrounds {
+    const key = JSON.stringify([paletteId, isDark, colors]);
+    const cached = semanticForegroundCache.get(key);
+    if (cached) return cached;
+    const levels = computeSurfaceLevelsForContrast(colors, isDark, paletteId);
+    // Keep shipped Aumovio defaults byte-for-byte stable: their CSS foregrounds
+    // were calibrated against every semantic fill, not only their own pill fill.
+    const defaultPaletteSurfaces = paletteId === "aumovio-orange" ? semanticTestSurfaces(levels) : null;
+    const result: SemanticForegrounds = { common: {} as SemanticForegrounds["common"], graded: {} as SemanticForegrounds["graded"] };
+    for (const family of Object.keys(SEMANTIC_TEXT_STARTS) as SemanticTextFamily[]) {
+        const start = SEMANTIC_TEXT_STARTS[family].common[isDark ? "dark" : "light"];
+        result.common[family] = solveSemanticColor(start, defaultPaletteSurfaces ?? levels, levels, isDark);
+        result.graded[family] = solveGradedSemantic(family, levels, isDark, defaultPaletteSurfaces ?? []);
+    }
+    if (semanticForegroundCache.size >= SEMANTIC_CACHE_LIMIT) semanticForegroundCache.delete(semanticForegroundCache.keys().next().value as string);
+    semanticForegroundCache.set(key, result);
+    return result;
 }
 
 /** Alpha of the deepest semantic icon-tile tint in use (warn /20). */
@@ -707,8 +972,17 @@ const SHADES: readonly Shade[] = ["50", "100", "200", "300", "400", "500", "600"
  * @param {{ primary, secondary, blue, turquoise, yellow, darkSurface?, darkText?, darkMuted? }} colors
  * @param {boolean} [isDark=false]
  * @param {string|null} [paletteId=null]
+ * @returns {boolean} Whether the palette was applied; false preserves current inline values.
  */
-export function applyPaletteVars(colors: PaletteColors, isDark: boolean = false, paletteId: string | null = null): void {
+export function applyPaletteVars(colors: PaletteColors, isDark: boolean = false, paletteId: string | null = null): boolean {
+    let semanticForegrounds: SemanticForegrounds;
+    try {
+        semanticForegrounds = computeSemanticForegrounds(colors, isDark, paletteId);
+    } catch (error) {
+        const detail = error instanceof Error ? error.message : String(error);
+        console.error(`[palette] Refusing ${paletteId ?? "unnamed"} palette for ${isDark ? "dark" : "light"} theme: ${detail}`);
+        return false;
+    }
     const { primary, secondary, blue, turquoise, yellow, darkSurface, darkText, darkMuted } = colors;
     const root = document.documentElement;
 
@@ -871,6 +1145,12 @@ export function applyPaletteVars(colors: PaletteColors, isDark: boolean = false,
     const semanticIcons = computeSemanticIcons(colors, isDark, paletteId);
     for (const family of Object.keys(semanticIcons) as SemanticIconFamily[]) {
         root.style.setProperty(`--${family}-icon`, semanticIcons[family]);
+    }
+    for (const family of Object.keys(semanticForegrounds.common) as SemanticTextFamily[]) {
+        root.style.setProperty(`--${family}-foreground`, semanticForegrounds.common[family]);
+        for (const shade of Object.keys(semanticForegrounds.graded[family]) as SemanticTextShade[]) {
+            root.style.setProperty(`--${family}-foreground-${shade}`, semanticForegrounds.graded[family][shade]);
+        }
     }
     // Binary white/black foreground for a solid --accent-icon fill (e.g. Access
     // Control permission chips). Computed against accentIcon itself, NOT primary —
@@ -1075,6 +1355,7 @@ export function applyPaletteVars(colors: PaletteColors, isDark: boolean = false,
         root.style.setProperty("--text-accent", accentTxt);
         root.style.setProperty("--text-accent-hover", darken(accentTxt, 12));
     }
+    return true;
 }
 
 /** Remove all inline overrides, restoring the @theme stylesheet values. */
@@ -1167,6 +1448,10 @@ export function clearPaletteVars() {
         "--side-turquoise-text",
         "--side-turquoise-bg",
     ].forEach((v) => root.style.removeProperty(v));
+    for (const family of ["success", "warn", "danger"] as const) {
+        root.style.removeProperty(`--${family}-foreground`);
+        for (const shade of ["300", "400", "500", "600"] as const) root.style.removeProperty(`--${family}-foreground-${shade}`);
+    }
 
     // ── Status colour tokens ──────────────────────────────────────────────────
     ["success", "warning", "danger", "info", "neutral"].forEach((s) => {

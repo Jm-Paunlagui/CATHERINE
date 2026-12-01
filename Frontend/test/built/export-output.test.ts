@@ -103,25 +103,41 @@ describe("theme boot script (D4 / S3)", () => {
 });
 
 describe("protected routes ship no protected or per-user content (B2 / §2b)", () => {
-    const PROTECTED_DIRS = ["dashboard", "auth/change-password", "system", "support/dev-docs", "support/architecture", "support/runtime"];
+    const PROTECTED_ROUTE_PATHS = [
+        "dashboard",
+        "auth/change-password",
+        "system/admin-management",
+        "system/logging-and-observability",
+        "system/data-integrity",
+        "system/data-purge",
+        "support/dev-docs",
+        "support/architecture",
+        "support/runtime",
+    ] as const;
+
+    const PROTECTED_ROUTE_SENTINELS: Readonly<Record<string, string>> = {
+        "src/features/dashboard": "No features are assigned to your role yet.",
+        "src/features/auth": "Please create a new password. It must meet all the requirements shown below.",
+        "src/features/systemadmin/adminmanagement": "Manage who has Super Admin, Admin, and User access to this system.",
+        "src/features/systemadmin/logsmanagement": "Observe the Four Golden Signals, investigate individual traces, and manage log retention.",
+        "src/features/systemadmin/integrity": "Per-table HMAC tamper monitoring for every registered table.",
+        "src/features/systemadmin/datapurge": "Manage scheduled database backups, permanently delete platform data with a mandatory backup, or restore from a previously downloaded archive.",
+        "src/features/support/devdocs": "Internal architecture reference. Administrators only.",
+        "src/features/support/architecture": "Interactive system map and request flows. Super Admins only.",
+        "src/features/support/runtime": "server simulation. Super Admins only.",
+    };
 
     function protectedPageDirs(): string[] {
-        const dirs: string[] = [];
-        for (const locale of LOCALES) {
-            for (const p of PROTECTED_DIRS) {
-                const dir = path.join(OUT, locale, p);
-                if (!existsSync(dir)) continue;
-                if (p === "system") {
-                    for (const sub of readdirSync(dir, { withFileTypes: true })) if (sub.isDirectory()) dirs.push(path.join(dir, sub.name));
-                } else dirs.push(dir);
-            }
-        }
-        return dirs;
+        return LOCALES.flatMap((locale) => PROTECTED_ROUTE_PATHS.map((route) => path.join(OUT, locale, route)));
     }
 
-    it("index.html and RSC .txt contain no protected-view sentinel; index.html is the loading screen", () => {
+    it("requires exactly all 27 protected route output directories; pages stay sentinel-free loading screens", () => {
         const dirs = protectedPageDirs();
-        expect(dirs.length).toBeGreaterThanOrEqual(21);
+        expect(dirs).toHaveLength(27);
+        expect(new Set(dirs).size).toBe(27);
+        const missing = dirs.filter((dir) => !existsSync(dir));
+        expect(missing.map(rel), `Missing protected route output directories: ${missing.map(rel).join(", ")}`).toEqual([]);
+
         const leaks: string[] = [];
         for (const dir of dirs) {
             const files = readdirSync(dir).filter((f) => f === "index.html" || f.endsWith(".txt"));
@@ -130,6 +146,23 @@ describe("protected routes ship no protected or per-user content (B2 / §2b)", (
                 for (const s of PROTECTED_SENTINELS) if (text.includes(s)) leaks.push(`${rel(path.join(dir, f))}: ${s}`);
             }
             expect(read(path.join(dir, "index.html"))).toContain("Keeping");
+        }
+        expect(leaks).toEqual([]);
+    });
+
+    it("ships every protected-view sentinel in a client chunk, never in any HTML or RSC text", () => {
+        const clientChunks = allFiles.filter((file) => rel(file).startsWith("_next/static/") && file.endsWith(".js"));
+        expect(clientChunks.length).toBeGreaterThan(0);
+
+        const htmlOrTextFiles = allFiles.filter((file) => /\.(html|txt)$/.test(file));
+        const leaks: string[] = [];
+        for (const [featureFolder, sentinel] of Object.entries(PROTECTED_ROUTE_SENTINELS)) {
+            const chunkHasSentinel = clientChunks.some((file) => read(file).includes(sentinel));
+            expect(chunkHasSentinel, `No client chunk contains ${featureFolder} sentinel: ${sentinel}`).toBe(true);
+
+            for (const file of htmlOrTextFiles) {
+                if (read(file).includes(sentinel)) leaks.push(`${rel(file)}: ${featureFolder} sentinel`);
+            }
         }
         expect(leaks).toEqual([]);
     });

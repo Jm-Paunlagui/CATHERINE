@@ -38,13 +38,13 @@ function getLevelStyle(level: unknown): string {
     switch (String(level).toUpperCase()) {
         case "EMERGENCY":
         case "ALERT":
-            return "bg-danger-600/15 text-danger-600";
+            return "bg-danger-600/15 text-(--danger-foreground-600)";
         case "CRITICAL":
-            return "bg-danger-500/15 text-danger-500";
+            return "bg-danger-500/15 text-(--danger-foreground-500)";
         case "ERROR":
-            return "bg-danger-400/15 text-danger-400";
+            return "bg-danger-400/15 text-(--danger-foreground-400)";
         case "WARNING":
-            return "bg-warn-400/20 text-warn-400";
+            return "bg-warn-400/20 text-(--warn-foreground-400)";
         case "NOTICE":
             return "bg-blue-400/15 text-(--blue-foreground)";
         case "INFO":

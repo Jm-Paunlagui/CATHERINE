@@ -103,7 +103,7 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
                                     e.stopPropagation();
                                     removeFile(i);
                                 }}
-                                className="transition-colors text-grey-400 hover:text-danger-400"
+                                className="transition-colors text-grey-400 hover:text-(--danger-icon)"
                             >
                                 <XMarkIcon className="w-4 h-4" />
                             </button>
@@ -111,7 +111,7 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
                     ))}
                 </ul>
             )}
-            {error && <p className="mt-2 text-xs text-danger-400 font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

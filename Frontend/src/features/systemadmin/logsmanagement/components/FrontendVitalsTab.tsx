@@ -20,9 +20,9 @@ import type { FrontendVital } from "@/features/systemadmin/metrics/metrics.api";
 
 /** Rating → display metadata (semantic colours — not the accent family). */
 const RATING: Record<string, { label: string; pill: string; text: string }> = {
-    good: { label: "Good", pill: "bg-success-400/15 text-success-400", text: "text-success-400" },
-    "needs-improvement": { label: "Needs work", pill: "bg-warn-400/20 text-warn-400", text: "text-warn-400" },
-    poor: { label: "Poor", pill: "bg-danger-400/15 text-danger-400", text: "text-danger-400" },
+    good: { label: "Good", pill: "bg-success-400/15 text-(--success-foreground-400)", text: "text-(--success-foreground)" },
+    "needs-improvement": { label: "Needs work", pill: "bg-warn-400/20 text-(--warn-foreground-400)", text: "text-(--warn-foreground)" },
+    poor: { label: "Poor", pill: "bg-danger-400/15 text-(--danger-foreground-400)", text: "text-(--danger-foreground)" },
 };
 
 function ratingMeta(r: string | null | undefined): { label: string; pill: string; text: string } {
@@ -96,9 +96,9 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
                                 <p className={`text-[19px] font-aumovio-bold leading-tight ${meta.text}`}>{fmtVital(m.name, m.avg)}</p>
                                 <p className="text-[11px] text-grey-400 dark:text-white/40 mt-1">avg over {m.count} sample{m.count === 1 ? "" : "s"}</p>
                                 <div className="flex items-center gap-2 mt-2 text-[11px]">
-                                    <span className="text-success-400">{m.good} good</span>
-                                    <span className="text-warn-400">{m.needsImprovement} ni</span>
-                                    <span className="text-danger-400">{m.poor} poor</span>
+                                    <span className="text-(--success-foreground)">{m.good} good</span>
+                                    <span className="text-(--warn-foreground)">{m.needsImprovement} ni</span>
+                                    <span className="text-(--danger-foreground)">{m.poor} poor</span>
                                 </div>
                             </div>
                         );
@@ -129,7 +129,7 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
             {/* ── Client errors ─────────────────────────────────────────────── */}
             <div>
                 <h3 className="text-sm font-semibold text-grey-700 dark:text-grey-300 mb-3">
-                    Client Errors {frontendErrors.length > 0 && <span className="text-danger-400">({frontendErrors.length})</span>}
+                    Client Errors {frontendErrors.length > 0 && <span className="text-(--danger-foreground)">({frontendErrors.length})</span>}
                 </h3>
                 {frontendErrors.length === 0 ? (
                     <p className="text-sm text-grey-400 dark:text-white/35">No client-side JavaScript errors reported.</p>
@@ -141,7 +141,7 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
                             .map((e, i) => (
                                 <details key={i} className={`group rounded-xl bg-danger-400/5 border border-danger-400/30 p-4 ${ANIMATE_ENTER_UP} ${staggerDelay(Math.min(i, 6))}`}>
                                     <summary className="flex items-center justify-between gap-3 cursor-pointer list-none">
-                                        <span className="text-sm text-danger-400 font-medium truncate">{e.message || "Unknown error"}</span>
+                                        <span className="text-sm text-(--danger-foreground) font-medium truncate">{e.message || "Unknown error"}</span>
                                         <span className="text-[11px] text-grey-500 dark:text-grey-400 shrink-0 font-mono">{e.context?.page ?? ""} · {e.ts ? new Date(e.ts).toLocaleTimeString() : ""}</span>
                                     </summary>
                                     {e.stack && <pre className="mt-2 text-[11px] text-grey-600 dark:text-grey-400 whitespace-pre-wrap break-words font-mono max-h-48 overflow-auto">{e.stack}</pre>}

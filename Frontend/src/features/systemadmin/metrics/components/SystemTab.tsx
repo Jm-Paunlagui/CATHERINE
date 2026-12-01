@@ -31,7 +31,7 @@ export default function SystemTab({ hook }: { hook: UseMetricsResult }) {
     }
 
     if (snapshotError || !snapshot) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-danger-400 text-sm">System metrics unavailable. Ensure you have the required access level.</div>;
+        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">System metrics unavailable. Ensure you have the required access level.</div>;
     }
 
     const { system } = snapshot;
@@ -123,7 +123,7 @@ export default function SystemTab({ hook }: { hook: UseMetricsResult }) {
     const gcMinor = gc.minor?.count ?? 0;
     const gcRecent = gc.recent ?? {};
     // GC overhead variant mirrors backend GC_OVERHEAD_*_THRESHOLD (5% / 10%).
-    const gcOverheadStyle = gcOverhead >= 10 ? "text-danger-400" : gcOverhead >= 5 ? "text-warn-400" : "text-success-400";
+    const gcOverheadStyle = gcOverhead >= 10 ? "text-(--danger-foreground)" : gcOverhead >= 5 ? "text-(--warn-foreground)" : "text-(--success-foreground)";
 
     const trend = system.memoryTrend ?? {};
     const trendMbPerMin = (trend.growthBytesPerMin ?? 0) / (1024 * 1024);
@@ -146,14 +146,14 @@ export default function SystemTab({ hook }: { hook: UseMetricsResult }) {
             <Card className={`bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 rounded-2xl ${ANIMATE_ENTER_UP} ${staggerDelay(4)}`}>
                 <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-semibold text-grey-600 dark:text-grey-400">Memory Trend (Leak Detector)</h3>
-                    <span className={`${PILL_BASE} ${leakSuspected ? "bg-danger-400/15 text-danger-400" : trendInsufficient ? "bg-grey-400/15 text-grey-400" : "bg-success-400/15 text-success-400"}`}>
+                    <span className={`${PILL_BASE} ${leakSuspected ? "bg-danger-400/15 text-(--danger-foreground-400)" : trendInsufficient ? "bg-grey-400/15 text-grey-400" : "bg-success-400/15 text-(--success-foreground-400)"}`}>
                         {leakSuspected ? "Leak Suspected" : trendInsufficient ? "Gathering Data" : "Stable"}
                     </span>
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                     <div>
                         <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Post-GC Growth</p>
-                        <p className={`text-2xl font-bold mt-1 ${leakSuspected ? "text-danger-400" : "text-grey-800 dark:text-white"}`}>{trendMbPerMin >= 0 ? "+" : ""}{trendMbPerMin.toFixed(2)} MB/min</p>
+                        <p className={`text-2xl font-bold mt-1 ${leakSuspected ? "text-(--danger-foreground)" : "text-grey-800 dark:text-white"}`}>{trendMbPerMin >= 0 ? "+" : ""}{trendMbPerMin.toFixed(2)} MB/min</p>
                     </div>
                     <div>
                         <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Observed</p>

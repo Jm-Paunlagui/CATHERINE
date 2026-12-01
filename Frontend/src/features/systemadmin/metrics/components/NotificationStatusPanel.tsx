@@ -61,7 +61,7 @@ export default function NotificationStatusPanel({ hook }: { hook: UseMetricsResu
     if (hook.notificationStatusError) {
         return (
             <Card className="bg-(--bg-surface) dark:bg-(--bg-surface-2) p-4">
-                <p className="text-sm text-danger-400">{hook.notificationStatusErrorMessage}</p>
+                <p className="text-sm text-(--danger-foreground)">{hook.notificationStatusErrorMessage}</p>
             </Card>
         );
     }
@@ -111,7 +111,7 @@ export default function NotificationStatusPanel({ hook }: { hook: UseMetricsResu
                     <ul className="space-y-1">
                         {status.recentSends.slice(0, 5).map((s, i) => (
                             <li key={s.notificationId ?? i} className="flex items-center gap-2 text-xs">
-                                <span className={s.sent ? "text-success-400" : "text-danger-400"}>{s.sent ? "Sent" : "Failed"}</span>
+                                <span className={s.sent ? "text-(--success-foreground)" : "text-(--danger-foreground)"}>{s.sent ? "Sent" : "Failed"}</span>
                                 <span className="font-mono text-grey-500 dark:text-white/50">{CHANNEL_LABELS[s.channel] ?? s.channel}</span>
                                 <span className="text-black/70 dark:text-white/70 truncate">{s.headline}</span>
                                 {s.at && <span className="ml-auto text-grey-400 dark:text-white/40">{new Date(s.at).toLocaleString()}</span>}

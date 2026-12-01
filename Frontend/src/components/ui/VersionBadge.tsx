@@ -22,6 +22,7 @@
  */
 
 import { Link } from "@/lib/navigation";
+import type { AppPath } from "@/lib/navigation/types";
 
 import { APP_STAGE, APP_VERSION, STAGE_META, type StageId, type StageMeta } from "@/config/appVersion";
 import { Badge } from "@/components/ui/Badge";
@@ -65,7 +66,7 @@ export interface VersionBadgeProps {
     /** Translucent white-on-glass style for gradient/coloured backgrounds. */
     glass?: boolean;
     /** When set, the whole badge becomes a <Link to={to}>. */
-    to?: string;
+    to?: AppPath;
     className?: string;
 }
 

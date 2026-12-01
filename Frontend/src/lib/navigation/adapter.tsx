@@ -9,11 +9,14 @@
  * so components are testable without mocking Next internals.
  */
 import { usePathname, useRouter, useSearchParams as useNextSearchParams } from "next/navigation";
+import type { Route } from "next";
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 
 import { clearNavigationState, setNavigationState } from "./state";
 
 export interface NavigationAdapter {
+    /** Identifies whether navigation is backed by Next or the in-memory test adapter. */
+    kind: "next" | "memory";
     /** Full browser pathname, locale included: "/de/dashboard/". */
     pathname: string;
     /**
@@ -24,8 +27,6 @@ export interface NavigationAdapter {
     push(href: string): void;
     replace(href: string): void;
     back(): void;
-    /** Best-effort route prefetch of a LOCALIZED href ("/de/dashboard/"). Next only; tests may pass onPrefetch. */
-    prefetch?(href: string): void;
     /** Last history action. Set by the memory adapter only (tests); Next does not expose it. */
     action?: "POP" | "PUSH" | "REPLACE";
 }
@@ -68,15 +69,15 @@ export function NextNavigationProvider({ children }: { children: ReactNode }) {
 
     const value = useMemo<NavigationAdapter>(
         () => ({
+            kind: "next",
             pathname,
             readQuery: () => window.location.search.replace(/^\?/, ""),
-            push: (href) => router.push(href),
-            replace: (href) => router.replace(href),
+            push: (href) => router.push(href as Route),
+            replace: (href) => router.replace(href as Route),
             back: () => {
                 clearNavigationState();
                 router.back();
             },
-            prefetch: (href) => router.prefetch(href),
         }),
         [router, pathname],
     );
@@ -95,12 +96,9 @@ function entryHref(entry: MemoryEntry): string {
 
 export function MemoryNavigationProvider({
     initialEntries = ["/"],
-    onPrefetch,
     children,
 }: {
     initialEntries?: MemoryEntry[];
-    /** Test hook: called with the localized href when a Link requests a prefetch. */
-    onPrefetch?: (href: string) => void;
     children: ReactNode;
 }) {
     const [action, setAction] = useState<"POP" | "PUSH" | "REPLACE">("POP");
@@ -128,7 +126,7 @@ export function MemoryNavigationProvider({
         setStack((s) => (s.length > 1 ? s.slice(0, -1) : s));
     }, []);
 
-    const value = useMemo<NavigationAdapter>(() => ({ pathname, readQuery: () => search, push, replace, back, action, prefetch: onPrefetch }), [pathname, search, push, replace, back, action, onPrefetch]);
+    const value = useMemo<NavigationAdapter>(() => ({ kind: "memory", pathname, readQuery: () => search, push, replace, back, action }), [pathname, search, push, replace, back, action]);
     return (
         <NavigationContext.Provider value={value}>
             <MemoryQueryContext.Provider value={search}>{children}</MemoryQueryContext.Provider>

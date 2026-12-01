@@ -45,7 +45,7 @@ function ActiveAlertsTab({ hook, onViewLogs }: { hook: UseMetricsResult; onViewL
     }
 
     if (alertsError) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-danger-400 text-sm">Failed to load alert evaluations.</div>;
+        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">Failed to load alert evaluations.</div>;
     }
 
     const columns: TableColumn<MetricAlert & { id: number }>[] = [

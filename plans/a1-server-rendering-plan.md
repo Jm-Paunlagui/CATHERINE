@@ -497,7 +497,7 @@ Do not add these.
 - C1 `loading.tsx` / `error.tsx`. Keep the `AppShell` Suspense and ErrorBoundary.
 - C2 `next/font`.
 - C3 `typedRoutes`.
-- C4 `next/link` and removing the hand-rolled prefetch. `Link` is unchanged.
+- C4 `next/link` and removing the hand-rolled prefetch. The `Link` API stays locale-aware; its implementation is handled by the separate C3+C4 unit.
 - D-2 Prettier.
 - S1 (request cache and cross-tab sign-out). Do not edit `src/hooks/useRequest.ts`, `AuthService.signout` or `crossTabSignout.ts` beyond the one import line.
 - S2 (Backend).

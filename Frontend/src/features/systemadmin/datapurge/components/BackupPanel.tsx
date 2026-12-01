@@ -288,7 +288,7 @@ function ArchiveRow({ archive: a, hook, columns }: ArchiveRowProps) {
                         <ExclamationTriangleIcon className="w-4 h-4 text-(--warn-icon) inline" />
                     </Tooltip>
                 ) : (
-                    <span className="text-success-400 text-xs">✓</span>
+                    <span className="text-(--success-foreground) text-xs">✓</span>
                 )}
             </td>
         ),
@@ -320,7 +320,7 @@ function ArchiveRow({ archive: a, hook, columns }: ArchiveRowProps) {
                         <VoteActions archive={a} hook={hook} />
                     ) : (
                         <Tooltip content="Request delete (requires majority vote)" placement="top">
-                            <button onClick={() => hook.setDeleteConfirmId(a.archiveId)} className={`p-2 rounded text-danger-400 hover:bg-danger-100/30 dark:hover:bg-danger-400/10 ${FOCUS_RING} ${TRANSITION_COLORS}`} aria-label={`Request delete ${a.archiveId}`}>
+                            <button onClick={() => hook.setDeleteConfirmId(a.archiveId)} className={`p-2 rounded text-(--danger-icon) hover:bg-danger-100/30 dark:hover:bg-danger-400/10 ${FOCUS_RING} ${TRANSITION_COLORS}`} aria-label={`Request delete ${a.archiveId}`}>
                                 <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
                             </button>
                         </Tooltip>
@@ -348,7 +348,7 @@ function VoteActions({ archive: a, hook }: { archive: BackupArchive; hook: UseDa
                 </Badge>
             </Tooltip>
             <Tooltip content="Approve delete" placement="top">
-                <button onClick={() => hook.handleVoteDelete(a.archiveId)} className={`p-2 rounded text-danger-400 hover:bg-danger-100/30 dark:hover:bg-danger-400/10 ${FOCUS_RING} ${TRANSITION_COLORS}`} aria-label={`Vote to delete ${a.archiveId}`}>
+                <button onClick={() => hook.handleVoteDelete(a.archiveId)} className={`p-2 rounded text-(--danger-icon) hover:bg-danger-100/30 dark:hover:bg-danger-400/10 ${FOCUS_RING} ${TRANSITION_COLORS}`} aria-label={`Vote to delete ${a.archiveId}`}>
                     <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
                 </button>
             </Tooltip>

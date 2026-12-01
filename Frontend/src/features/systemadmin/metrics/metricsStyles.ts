@@ -20,7 +20,7 @@ export function textCls(style: string): string {
 }
 
 /**
- * Icon-glyph colour for a style string. Semantic -400 text classes map to the contrast-solved
+ * Icon-glyph colour for a style string. Semantic background classes map to the contrast-solved
  * --success-icon / --warn-icon / --danger-icon tokens (>= 3:1 on the badge tint, icons only -
  * never text); anything else falls back to textCls(). Literal class strings for Tailwind JIT.
  *
@@ -28,27 +28,28 @@ export function textCls(style: string): string {
  * @returns {string} Icon colour class
  */
 export function iconCls(style: string): string {
-    const t = textCls(style);
-    if (t === "text-success-400") return "text-(--success-icon)";
-    if (t === "text-warn-400") return "text-(--warn-icon)";
-    if (t === "text-danger-400") return "text-(--danger-icon)";
-    return t;
+    const background = style.split(" ").find((c) => c.startsWith("bg-"));
+    if (background?.startsWith("bg-success-")) return "text-(--success-icon)";
+    if (background?.startsWith("bg-warn-")) return "text-(--warn-icon)";
+    if (background?.startsWith("bg-danger-")) return "text-(--danger-icon)";
+    return textCls(style);
 }
 
 /**
- * Maps every text-* token produced by the style helpers to a MetricCard-style
+ * Maps every background class produced by the style helpers to a MetricCard-style
  * icon badge class (background + border). All class names are literal strings
  * so Tailwind JIT detects and compiles them — never construct border-* dynamically.
  */
 const _BADGE_MAP: Record<string, string> = {
-    "text-success-300": "bg-success-300/15 border-success-300/30",
-    "text-success-400": "bg-success-400/15 border-success-400/30",
-    "text-success-500": "bg-success-500/15 border-success-500/30",
-    "text-warn-400":    "bg-warn-400/20 border-warn-400/30",
-    "text-warn-500":    "bg-warn-500/20 border-warn-500/30",
-    "text-warn-600":    "bg-warn-600/20 border-warn-600/30",
-    "text-danger-400":  "bg-danger-400/15 border-danger-400/30",
-    "text-danger-600":  "bg-danger-600/15 border-danger-600/30",
+    "bg-success-300/15": "bg-success-300/15 border-success-300/30",
+    "bg-success-400/15": "bg-success-400/15 border-success-400/30",
+    "bg-success-500/15": "bg-success-500/15 border-success-500/30",
+    "bg-warn-400/20": "bg-warn-400/20 border-warn-400/30",
+    "bg-warn-500/20": "bg-warn-500/20 border-warn-500/30",
+    "bg-warn-600/20": "bg-warn-600/20 border-warn-600/30",
+    "bg-danger-400/15": "bg-danger-400/15 border-danger-400/30",
+    "bg-danger-500/15": "bg-danger-500/15 border-danger-500/30",
+    "bg-danger-600/15": "bg-danger-600/15 border-danger-600/30",
 };
 
 /**
@@ -59,19 +60,20 @@ const _BADGE_MAP: Record<string, string> = {
  * @returns {string} Badge container classes safe for Tailwind JIT
  */
 export function badgeCls(style: string): string {
-    return _BADGE_MAP[textCls(style)] ?? "bg-grey-100/15 border-grey-300/30";
+    const background = style.split(" ").find((c) => c.startsWith("bg-"));
+    return (background ? _BADGE_MAP[background] : undefined) ?? "bg-grey-100/15 border-grey-300/30";
 }
 
 // ─── Error rate  (0.0 – 1.0 ratio) ───────────────────────────────────────────
 
 export function getErrorRateStyle(rate: NumericInput): string {
     const r = Number(rate) || 0;
-    if (r < 0.001) return "bg-success-300/15 text-success-300";
-    if (r < 0.01) return "bg-success-400/15 text-success-400";
-    if (r < 0.05) return "bg-warn-400/20 text-warn-400";
-    if (r < 0.1) return "bg-warn-500/20 text-warn-500";
-    if (r < 0.2) return "bg-danger-400/15 text-danger-400";
-    return "bg-danger-600/15 text-danger-600";
+    if (r < 0.001) return "bg-success-300/15 text-(--success-foreground-300)";
+    if (r < 0.01) return "bg-success-400/15 text-(--success-foreground-400)";
+    if (r < 0.05) return "bg-warn-400/20 text-(--warn-foreground-400)";
+    if (r < 0.1) return "bg-warn-500/20 text-(--warn-foreground-500)";
+    if (r < 0.2) return "bg-danger-400/15 text-(--danger-foreground-400)";
+    return "bg-danger-600/15 text-(--danger-foreground-600)";
 }
 
 // ─── Availability  (0.0 – 1.0 ratio, higher is better) ───────────────────────
@@ -86,12 +88,12 @@ export function getErrorRateStyle(rate: NumericInput): string {
  */
 export function getAvailabilityStyle(ratio: NumericInput): string {
     const r = Number.isFinite(Number(ratio)) ? Number(ratio) : 1;
-    if (r >= 0.999) return "bg-success-300/15 text-success-300";
-    if (r >= 0.995) return "bg-success-400/15 text-success-400";
-    if (r >= 0.99) return "bg-success-500/15 text-success-500";
-    if (r >= 0.95) return "bg-warn-400/20 text-warn-400";
-    if (r >= 0.9) return "bg-warn-600/20 text-warn-600";
-    return "bg-danger-400/15 text-danger-400";
+    if (r >= 0.999) return "bg-success-300/15 text-(--success-foreground-300)";
+    if (r >= 0.995) return "bg-success-400/15 text-(--success-foreground-400)";
+    if (r >= 0.99) return "bg-success-500/15 text-(--success-foreground-500)";
+    if (r >= 0.95) return "bg-warn-400/20 text-(--warn-foreground-400)";
+    if (r >= 0.9) return "bg-warn-600/20 text-(--warn-foreground-600)";
+    return "bg-danger-400/15 text-(--danger-foreground-400)";
 }
 
 // ─── Response / query latency  (ms) ──────────────────────────────────────────
@@ -99,36 +101,36 @@ export function getAvailabilityStyle(ratio: NumericInput): string {
 export function getLatencyStyle(ms: NumericInput): string {
     const n = Number(ms) || 0;
     if (n === 0) return "bg-grey-100/15 text-grey-400";
-    if (n < 50) return "bg-success-300/15 text-success-300";
-    if (n < 100) return "bg-success-400/15 text-success-400";
-    if (n < 200) return "bg-success-500/15 text-success-500";
-    if (n < 500) return "bg-warn-400/20 text-warn-400";
-    if (n < 1000) return "bg-warn-500/20 text-warn-500";
-    if (n < 2000) return "bg-danger-400/15 text-danger-400";
-    return "bg-danger-600/15 text-danger-600";
+    if (n < 50) return "bg-success-300/15 text-(--success-foreground-300)";
+    if (n < 100) return "bg-success-400/15 text-(--success-foreground-400)";
+    if (n < 200) return "bg-success-500/15 text-(--success-foreground-500)";
+    if (n < 500) return "bg-warn-400/20 text-(--warn-foreground-400)";
+    if (n < 1000) return "bg-warn-500/20 text-(--warn-foreground-500)";
+    if (n < 2000) return "bg-danger-400/15 text-(--danger-foreground-400)";
+    return "bg-danger-600/15 text-(--danger-foreground-600)";
 }
 
 // ─── Event-loop lag  (ms, setImmediate probe) ─────────────────────────────────
 
 export function getLagStyle(ms: NumericInput): string {
     const n = Number(ms) || 0;
-    if (n < 5) return "bg-success-300/15 text-success-300";
-    if (n < 10) return "bg-success-400/15 text-success-400";
-    if (n < 50) return "bg-warn-400/20 text-warn-400";
-    if (n < 100) return "bg-warn-600/20 text-warn-600";
-    return "bg-danger-400/15 text-danger-400";
+    if (n < 5) return "bg-success-300/15 text-(--success-foreground-300)";
+    if (n < 10) return "bg-success-400/15 text-(--success-foreground-400)";
+    if (n < 50) return "bg-warn-400/20 text-(--warn-foreground-400)";
+    if (n < 100) return "bg-warn-600/20 text-(--warn-foreground-600)";
+    return "bg-danger-400/15 text-(--danger-foreground-400)";
 }
 
 // ─── Heap usage  (0 – 100 %) ─────────────────────────────────────────────────
 
 export function getHeapPctStyle(pct: NumericInput): string {
     const n = Number(pct) || 0;
-    if (n < 40) return "bg-success-300/15 text-success-300";
-    if (n < 60) return "bg-success-400/15 text-success-400";
-    if (n < 70) return "bg-success-500/15 text-success-500";
-    if (n < 80) return "bg-warn-400/20 text-warn-400";
-    if (n < 90) return "bg-warn-600/20 text-warn-600";
-    return "bg-danger-400/15 text-danger-400";
+    if (n < 40) return "bg-success-300/15 text-(--success-foreground-300)";
+    if (n < 60) return "bg-success-400/15 text-(--success-foreground-400)";
+    if (n < 70) return "bg-success-500/15 text-(--success-foreground-500)";
+    if (n < 80) return "bg-warn-400/20 text-(--warn-foreground-400)";
+    if (n < 90) return "bg-warn-600/20 text-(--warn-foreground-600)";
+    return "bg-danger-400/15 text-(--danger-foreground-400)";
 }
 
 // ─── Alert severity label ─────────────────────────────────────────────────────
@@ -136,13 +138,13 @@ export function getHeapPctStyle(pct: NumericInput): string {
 export function getAlertSeverityStyle(severity: unknown): string {
     switch (String(severity).toLowerCase()) {
         case "emergency":
-            return "bg-danger-600/15 text-danger-600";
+            return "bg-danger-600/15 text-(--danger-foreground-600)";
         case "alert":
-            return "bg-danger-500/15 text-danger-500";
+            return "bg-danger-500/15 text-(--danger-foreground-500)";
         case "critical":
-            return "bg-danger-400/15 text-danger-400";
+            return "bg-danger-400/15 text-(--danger-foreground-400)";
         case "warning":
-            return "bg-warn-400/20 text-warn-400";
+            return "bg-warn-400/20 text-(--warn-foreground-400)";
         default:
             return "bg-grey-100/15 text-grey-500";
     }
@@ -152,23 +154,23 @@ export function getAlertSeverityStyle(severity: unknown): string {
 
 export function getHealthLatencyStyle(ms: NumericInput): string {
     const n = Number(ms) || 0;
-    if (n < 10) return "bg-success-300/15 text-success-300";
-    if (n < 50) return "bg-success-400/15 text-success-400";
-    if (n < 100) return "bg-success-500/15 text-success-500";
-    if (n < 200) return "bg-warn-400/20 text-warn-400";
-    if (n < 500) return "bg-warn-600/20 text-warn-600";
-    return "bg-danger-400/15 text-danger-400";
+    if (n < 10) return "bg-success-300/15 text-(--success-foreground-300)";
+    if (n < 50) return "bg-success-400/15 text-(--success-foreground-400)";
+    if (n < 100) return "bg-success-500/15 text-(--success-foreground-500)";
+    if (n < 200) return "bg-warn-400/20 text-(--warn-foreground-400)";
+    if (n < 500) return "bg-warn-600/20 text-(--warn-foreground-600)";
+    return "bg-danger-400/15 text-(--danger-foreground-400)";
 }
 
 // ─── CPU delta  (ms over the last 10 s polling window) ───────────────────────
 
 export function getCpuStyle(ms: NumericInput): string {
     const n = Number(ms) || 0;
-    if (n < 100) return "bg-success-300/15 text-success-300";
-    if (n < 500) return "bg-success-400/15 text-success-400";
-    if (n < 1000) return "bg-warn-400/20 text-warn-400";
-    if (n < 3000) return "bg-warn-600/20 text-warn-600";
-    return "bg-danger-400/15 text-danger-400";
+    if (n < 100) return "bg-success-300/15 text-(--success-foreground-300)";
+    if (n < 500) return "bg-success-400/15 text-(--success-foreground-400)";
+    if (n < 1000) return "bg-warn-400/20 text-(--warn-foreground-400)";
+    if (n < 3000) return "bg-warn-600/20 text-(--warn-foreground-600)";
+    return "bg-danger-400/15 text-(--danger-foreground-400)";
 }
 
 // ─── Oracle pool utilization  (0.0 – 1.0 ratio, in-use ÷ open) ────────────────
@@ -189,19 +191,19 @@ export function getCpuStyle(ms: NumericInput): string {
  */
 export function getPoolUtilStyle(ratio: NumericInput): string {
     const r = Number(ratio) || 0;
-    if (r < 0.5) return "bg-success-300/15 text-success-300";
-    if (r < 0.7) return "bg-success-400/15 text-success-400";
-    if (r <= 0.8) return "bg-success-500/15 text-success-500";
-    if (r <= 0.95) return "bg-warn-400/20 text-warn-400";
-    return "bg-danger-400/15 text-danger-400";
+    if (r < 0.5) return "bg-success-300/15 text-(--success-foreground-300)";
+    if (r < 0.7) return "bg-success-400/15 text-(--success-foreground-400)";
+    if (r <= 0.8) return "bg-success-500/15 text-(--success-foreground-500)";
+    if (r <= 0.95) return "bg-warn-400/20 text-(--warn-foreground-400)";
+    return "bg-danger-400/15 text-(--danger-foreground-400)";
 }
 
 // ─── Active handles / requests count ─────────────────────────────────────────
 
 export function getHandlesStyle(count: NumericInput): string {
     const n = Number(count) || 0;
-    if (n < 10) return "bg-success-400/15 text-success-400";
-    if (n < 50) return "bg-success-500/15 text-success-500";
-    if (n < 100) return "bg-warn-400/20 text-warn-400";
-    return "bg-danger-400/15 text-danger-400";
+    if (n < 10) return "bg-success-400/15 text-(--success-foreground-400)";
+    if (n < 50) return "bg-success-500/15 text-(--success-foreground-500)";
+    if (n < 100) return "bg-warn-400/20 text-(--warn-foreground-400)";
+    return "bg-danger-400/15 text-(--danger-foreground-400)";
 }

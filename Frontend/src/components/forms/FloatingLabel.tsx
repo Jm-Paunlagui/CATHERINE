@@ -48,9 +48,9 @@ export function FloatingLabel({ label, name, type = "text", value = "", onChange
           ${filled ? "top-1.5 text-xs text-grey-500 dark:text-grey-400 font-aumovio-bold" : "top-3.5 text-sm text-grey-400"}`}
             >
                 {label}
-                {required && <span className="text-danger-400 ml-0.5">*</span>}
+                {required && <span className="text-(--danger-foreground) ml-0.5">*</span>}
             </label>
-            {error && <p className="mt-2 text-xs text-danger-400 font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

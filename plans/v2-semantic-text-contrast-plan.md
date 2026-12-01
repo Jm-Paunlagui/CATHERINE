@@ -1,5 +1,9 @@
 # V2: semantic TEXT contrast (WCAG 2.2 SC 1.4.3)
 
+**Execution status (2026-12-02):** Implemented and validated locally. Common semantic foregrounds and
+grade-specific pill foregrounds are solved per palette/theme. Focused unit tests passed 173/173, the
+browser palette/theme matrix passed 80/80, and build, typecheck, changed-file ESLint, and diff checks passed.
+
 Normal text must reach ≥ 4.5:1. Large text must reach ≥ 3:1. "Large" means ≥ 18.66px bold, and
 `font-aumovio-bold` is weight 700.
 
@@ -170,14 +174,15 @@ passing against the fill also guarantees the bare surface. The tests assert both
   `border-*-400/20`. These are glyphs under 1.4.11, and they were raw palette-shifted colours that no check
   covered.
 - **E9 Frontend CLAUDE.md §2:**
-  - Add 3 token rows.
-  - Add a rule: "Semantic text → `text-(--{fam}-foreground)`; never raw `text-*-NNN` / `dark:text-*-NNN` pairs.
-    Always-dark panels use literal dark shades."
-  - Point the section at `ICON_TILE_TONE.*.text`.
+  - Document common and grade-specific semantic foreground tokens.
+  - Add the rule: semantic text uses `text-(--{fam}-foreground)`; grade-preserving pills use
+    `text-(--{fam}-foreground-{shade})`. Avoid raw semantic text shades and icon tokens for text.
+    Always-dark panels use literal dark shades.
+  - Point the section at `ICON_TILE_TONE.*.text` for tile labels.
 - **E10 tests:**
   - New `test/unit/lib/semantic-text-contrast.test.ts`, covering PALETTES × {light, dark} × alpha
     {0.05, 0.10, 0.15, 0.20} × fill anchors {300, 400, 500, 600}. Assert:
-    - fg vs composite ≥ 4.5 and fg vs bare surface ≥ 4.5.
+    - fg vs composite ≥ 4.6 and fg vs bare surface ≥ 4.6.
     - The solver never lowers contrast compared with its static start.
     - Brand-palette solver output equals the `index.css` statics.
     - A sampled custom-palette sweep passes: `generateCustomColors` over 12 hues × 3 lightness values.
@@ -187,7 +192,8 @@ passing against the fill also guarantees the bare surface. The tests assert both
     - the `ALERT_*` and `*_MESSAGE` constants
     - an `Input` error `<p>`
     - a `getLatencyStyle` pill imported from production
-  - The spec measures text against the composited background pixel (≥ 4.5).
+  - The spec measures text against a sampled composited background pixel (≥ 4.6), using padding rather
+    than glyph-covered pixels for the sample.
 - **E11 guard test:** grep `src/**/*.tsx` for `text-(success|warn|danger)-\d{3}` outside an allow-list (V1
   glyph sites, always-dark panels) and fail on any new raw usage.
 
@@ -277,14 +283,10 @@ Line numbers are from `f9c707d`. Locate each site by content, not by line number
 
 ## 6. Risks / sign-offs
 
-1. **Owner (visual):**
-   - Light warn text `#665600` reads olive-brown. **Option B** would use neutral ink `#1a1a1a` and let the
-     warn hue live in the tint, the border and the `--warn-icon` glyph, as `BTN_WARNING` already does. That
-     is a token-value swap only.
-   - Dark danger `#eaabb6` reads pink.
-   - The designer recommends A, pending owner sign-off.
-2. **Owner (UX):** graded pills (success-300…600) lose their text-shade grading. The grade stays in the
-   fill, so SC 1.4.1 is still met.
+1. **Owner (visual):** Resolved — light warn `#665600` and dark danger `#eaabb6` are approved solver
+   starting anchors. The solver may adjust them to satisfy the full palette/theme matrix.
+2. **Owner (UX):** Resolved — preserve graded pill text using separate grade-specific foreground tokens;
+   common semantic text uses the shared family foreground.
 3. **Button owner** (separate unit):
    - Legacy `DANGER_BUTTON` / `WARNING_BUTTON` are about 1.3 and 3.54.
    - `BTN_DANGER` dark `text-danger-300` on danger-400/15 is about 4.37. Check whether

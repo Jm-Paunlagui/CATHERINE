@@ -15,13 +15,13 @@ export interface NodeDetailsProps {
 }
 
 const METHOD_COLOR: Record<string, string> = {
-    GET: "text-success-500 dark:text-success-300",
+    GET: "text-(--success-foreground)",
     // blue and purple are palette-adaptive families, so they take the
     // contrast-safe foreground tokens; success/warn/danger are fixed semantics.
     POST: "text-(--blue-foreground)",
-    PUT: "text-warn-600 dark:text-warn-300",
+    PUT: "text-(--warn-foreground)",
     PATCH: "text-(--secondary-foreground)",
-    DELETE: "text-danger-500 dark:text-danger-300",
+    DELETE: "text-(--danger-foreground)",
 };
 
 const SectionTitle = ({ children }: { children: ReactNode }) => <h3 className={`mt-5 mb-1.5 text-xs font-aumovio-bold uppercase tracking-wider ${BASE_COLOR_TEXT} opacity-60`}>{children}</h3>;

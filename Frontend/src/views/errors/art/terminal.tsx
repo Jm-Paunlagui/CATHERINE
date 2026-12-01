@@ -53,7 +53,7 @@ export function TerminalLeftDecor() {
             {[0, 1, 2].map((col) => (
                 <div
                     key={col}
-                    className="absolute overflow-hidden font-mono text-xs leading-5 text-warn-400/50"
+                    className="absolute overflow-hidden font-mono text-xs leading-5 text-warn-400/50" aria-hidden="true"
                     style={{
                         left: 16 + col * 28,
                         top: "38%",
@@ -73,7 +73,7 @@ export function TerminalLeftDecor() {
             {["NaN", "null", "???", "!err"].map((tag, i) => (
                 <div
                     key={i}
-                    className="absolute font-mono text-xs font-bold text-warn-500 bg-warn-100/20 border border-warn-400/30 rounded px-2 py-0.5"
+                    className="absolute font-mono text-xs font-bold text-warn-500 bg-warn-100/20 border border-warn-400/30 rounded px-2 py-0.5" aria-hidden="true"
                     style={{
                         left: 10 + (i % 2) * 55,
                         top: `${60 + i * 8}%`,
@@ -392,7 +392,7 @@ export function BadRequestIllustration() {
     ];
 
     return (
-        <div className="relative" style={{ width: 280, height: 200 }}>
+        <div aria-hidden="true" className="relative" style={{ width: 280, height: 200 }}>
             <div
                 className="overflow-hidden border rounded-xl border-warn-400/30 dark:border-warn-400/20 bg-grey-900 dark:bg-black/70"
                 style={{
@@ -410,7 +410,7 @@ export function BadRequestIllustration() {
                     {lines.map((l, i) => (
                         <div
                             key={i}
-                            className="text-warn-300"
+                            className="text-warn-300" aria-hidden="true"
                             style={
                                 l.glitch
                                     ? {
@@ -424,7 +424,7 @@ export function BadRequestIllustration() {
                         </div>
                     ))}
                 </div>
-                <div className="px-4 pb-3 font-mono text-xs text-warn-400" style={{ animation: "err-blink 1s step-end infinite" }}>
+                <div aria-hidden="true" className="px-4 pb-3 font-mono text-xs text-warn-400" style={{ animation: "err-blink 1s step-end infinite" }}>
                     ▌
                 </div>
             </div>

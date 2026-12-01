@@ -4,12 +4,12 @@
  */
 import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { ReactNode } from "react";
-import { describe, expect, it } from "vitest";
+import { describe, expect, expectTypeOf, it } from "vitest";
 
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
-import { Link, MemoryNavigationProvider, Navigate, NavLink, useInRouterContext, useLocation, useNavigate, useSearchParams, type MemoryEntry } from "@/lib/navigation";
+import { Link, MemoryNavigationProvider, Navigate, NavLink, useInRouterContext, useLocation, useNavigate, useSearchParams, type AppPath, type MemoryEntry } from "@/lib/navigation";
 
 function Where() {
     const { pathname, state } = useLocation();
@@ -30,6 +30,14 @@ function wrap(ui: ReactNode, { locale = "de", entries = ["/de/home/"] }: { local
 }
 
 const where = () => screen.getByTestId("where").textContent;
+
+describe("typed app routes", () => {
+    it("accepts generated locale-free paths and rejects unknown paths", () => {
+        expectTypeOf<"/dashboard">().toExtend<AppPath>();
+        expectTypeOf<"/about/help?section=setup">().toExtend<AppPath>();
+        expectTypeOf<"/not-a-real-route">().not.toExtend<AppPath>();
+    });
+});
 
 describe("useLocation", () => {
     it("strips the locale and the trailing slash", () => {
@@ -69,15 +77,15 @@ describe("Link / NavLink", () => {
     it("NavLink marks the active route (prefix match unless `end`) with aria-current", () => {
         wrap(
             <>
-                <NavLink to="/system" className={({ isActive }) => (isActive ? "on" : "off")}>
+                <NavLink to="/about/help" className={({ isActive }) => (isActive ? "on" : "off")}>
                     Sys
                 </NavLink>
-                <NavLink to="/system" end>
+                <NavLink to="/about/help" end>
                     SysExact
                 </NavLink>
                 <NavLink to="/home">Home</NavLink>
             </>,
-            { entries: ["/de/system/data-purge/"] },
+            { entries: ["/de/about/help/nested/"] },
         );
         expect(screen.getByRole("link", { name: "Sys" })).toHaveClass("on");
         expect(screen.getByRole("link", { name: "Sys" })).toHaveAttribute("aria-current", "page");

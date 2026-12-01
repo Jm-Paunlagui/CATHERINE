@@ -297,7 +297,7 @@ HOST=0.0.0.0`}</CodeBlock>
                         </div>
 
                         <div className={`mt-6 p-4 rounded-xl border border-warn-400/30 bg-warn-400/5`}>
-                            <p className={`text-sm font-semibold text-warn-500 dark:text-warn-300`}>⚠ Important</p>
+                            <p className={`text-sm font-semibold text-(--warn-foreground)`}>⚠ Important</p>
                             <p className={`text-sm mt-1 ${BASE_COLOR_TEXT} opacity-75`}>
                                 Rotating <code className="font-mono text-xs">ARGON2_PEPPER</code> invalidates all password hashes. Rotating <code className="font-mono text-xs">DATA_SIGNING_SECRET</code> invalidates all admin row signatures. Treat them like encryption keys.
                             </p>
@@ -483,7 +483,7 @@ cp .env.example .env`}</CodeBlock>
                                     icon: faUserShield,
                                     title: "Admin Management",
                                     desc: "RBAC user/admin CRUD with tamper-evident SYSSIGNATURE, progressive login lockout, and default-password enforcement.",
-                                    color: "text-danger-400",
+                                    color: "text-(--danger-foreground)",
                                     bg: "bg-danger-400/10 dark:bg-danger-400/15",
                                 },
                                 {

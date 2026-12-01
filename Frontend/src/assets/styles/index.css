@@ -160,6 +160,22 @@
 
 /* ─── CSS Custom Properties (runtime, not @theme) ──────────────────────── */
 :root {
+    /* Semantic non-pill text and grade-preserving metric pill labels. */
+    --success-foreground: #12512d;
+    --warn-foreground: #645400;
+    --danger-foreground: #781615;
+    --success-foreground-300: #275e54;
+    --success-foreground-400: #0a5729;
+    --success-foreground-500: #0a4b09;
+    --success-foreground-600: #073e07;
+    --warn-foreground-300: #8f3c00;
+    --warn-foreground-400: #594d10;
+    --warn-foreground-500: #374a00;
+    --warn-foreground-600: #303d0b;
+    --danger-foreground-300: #ab0f1b;
+    --danger-foreground-400: #970904;
+    --danger-foreground-500: #7e1716;
+    --danger-foreground-600: #6b1412;
     /* Named-palette light tints — set by JS for named palettes, fallback white */
     --color-light-surface: #ffffff;
     --color-light-surface-alt: #fafafa;
@@ -369,6 +385,21 @@
 }
 
 [data-theme="dark"] {
+    --success-foreground: #6bd999;
+    --warn-foreground: #ffdd33;
+    --danger-foreground: #edb6bf;
+    --success-foreground-300: #bcf6bc;
+    --success-foreground-400: #91f28f;
+    --success-foreground-500: #4feb8e;
+    --success-foreground-600: #19e16a;
+    --warn-foreground-300: #ffed91;
+    --warn-foreground-400: #ffdd29;
+    --warn-foreground-500: #e5d26e;
+    --warn-foreground-600: #ddc440;
+    --danger-foreground-300: #fde8e9;
+    --danger-foreground-400: #fdd8ba;
+    --danger-foreground-500: #f5c5c4;
+    --danger-foreground-600: #e0bea3;
     /* Named-palette dark vars — CSS defaults for brand; overridden by JS for named palettes */
     --color-dark-text: rgba(255, 255, 255, 0.85);
     --color-dark-muted: rgba(255, 255, 255, 0.55);

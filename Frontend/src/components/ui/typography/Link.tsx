@@ -10,13 +10,14 @@
 import type { ReactNode } from "react";
 import { ArrowTopRightOnSquareIcon } from "@heroicons/react/16/solid";
 import { NavLink } from "@/lib/navigation";
+import type { LinkTarget } from "@/lib/navigation/types";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 const V = {
     default: "text-(--text-accent) hover:text-(--text-accent-hover)",
     primary: "text-(--text-accent) font-aumovio-bold hover:text-(--text-accent-hover)",
     muted: "text-grey-500 hover:text-grey-700 dark:text-grey-400 dark:hover:text-grey-200",
-    danger: "text-danger-400 dark:text-danger-300 hover:text-danger-500 dark:hover:text-danger-200",
+    danger: "text-(--danger-foreground) hover:text-(--danger-foreground)",
 };
 
 const UL = {
@@ -26,7 +27,7 @@ const UL = {
 };
 
 export interface LinkProps {
-    href?: string;
+    href?: LinkTarget;
     /** Open in a new tab as a plain <a>. */
     external?: boolean;
     variant?: keyof typeof V;

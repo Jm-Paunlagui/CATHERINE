@@ -54,7 +54,7 @@ export default function CybersecuritySection({ threatStats }: CybersecuritySecti
 
             <Callout tone="danger" icon={faTriangleExclamation} title="The AI Threat Multiplier">
                 AI-powered attack tools can now generate sophisticated SQL injection payloads, craft polymorphic XSS vectors, and automate reconnaissance at a scale that was previously impossible. The{" "}
-                <a href="https://www.ibm.com/reports/data-breach" target="_blank" rel="noopener noreferrer" className="text-danger-400 hover:underline underline-offset-2">
+                <a href="https://www.ibm.com/reports/data-breach" target="_blank" rel="noopener noreferrer" className="text-(--danger-foreground) hover:underline underline-offset-2">
                     IBM Cost of a Data Breach Report 2024
                 </a>{" "}
                 found the global average cost of a data breach reached $4.88 million — the highest ever recorded. Web applications without defense-in-depth are sitting targets.

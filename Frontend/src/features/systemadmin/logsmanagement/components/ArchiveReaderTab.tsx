@@ -28,18 +28,46 @@ import type { ArchiveRow, UseArchiveReaderResult } from "@/features/systemadmin/
 
 const METHOD_COLORS: Record<string, string> = {
     GET: "bg-blue-400/15 text-(--blue-foreground)",
-    POST: "bg-success-400/15 text-success-400",
-    PUT: "bg-warn-400/15 text-warn-400",
-    PATCH: "bg-warn-400/20 text-warn-400",
-    DELETE: "bg-danger-400/15 text-danger-400",
+    POST: "bg-success-400/15 text-(--success-foreground-400)",
+    PUT: "bg-warn-400/15 text-(--warn-foreground-400)",
+    PATCH: "bg-warn-400/20 text-(--warn-foreground-400)",
+    DELETE: "bg-danger-400/15 text-(--danger-foreground-400)",
 };
 
 function statusCodeStyle(code: unknown): string {
     const n = Number(code) || 0;
-    if (n >= 200 && n < 300) return "bg-success-400/15 text-success-400";
-    if (n >= 300 && n < 400) return "bg-turquoise-400/15 text-(--turquoise-foreground)";
-    if (n >= 400 && n < 500) return "bg-warn-400/20 text-warn-400";
-    if (n >= 500 && n < 600) return "bg-danger-400/15 text-danger-400";
+
+    if (n >= 100 && n < 200) return "bg-blue-400/15 text-(--blue-foreground)";
+
+    if (n >= 200 && n < 300) {
+        if (n <= 201) return "bg-success-300/15 text-(--success-foreground-300)";
+        if (n <= 204) return "bg-success-400/15 text-(--success-foreground-400)";
+        if (n <= 207) return "bg-success-500/15 text-(--success-foreground-500)";
+        return "bg-success-600/15 text-(--success-foreground-600)";
+    }
+
+    if (n >= 300 && n < 400) {
+        if (n === 304) return "bg-turquoise-300/15 text-(--turquoise-foreground)";
+        if (n === 301 || n === 302) return "bg-turquoise-400/15 text-(--turquoise-foreground)";
+        if (n <= 308) return "bg-turquoise-500/15 text-(--turquoise-foreground)";
+        return "bg-turquoise-600/15 text-(--turquoise-foreground)";
+    }
+
+    if (n >= 400 && n < 500) {
+        if (n === 400) return "bg-warn-300/20 text-(--warn-foreground-300)";
+        if (n === 401 || n === 403 || n === 404) return "bg-warn-400/20 text-(--warn-foreground-400)";
+        if (n === 405 || n === 408 || n === 409 || n === 410 || n === 422) return "bg-warn-500/20 text-(--warn-foreground-500)";
+        if (n >= 429) return "bg-warn-600/20 text-(--warn-foreground-600)";
+        return "bg-warn-400/20 text-(--warn-foreground-400)";
+    }
+
+    if (n >= 500 && n < 600) {
+        if (n === 501) return "bg-danger-300/15 text-(--danger-foreground-300)";
+        if (n === 500) return "bg-danger-400/15 text-(--danger-foreground-400)";
+        if (n === 502 || n === 503 || n === 507) return "bg-danger-500/15 text-(--danger-foreground-500)";
+        if (n >= 504) return "bg-danger-600/15 text-(--danger-foreground-600)";
+        return "bg-danger-400/15 text-(--danger-foreground-400)";
+    }
     return "bg-grey-100/15 text-grey-700";
 }
 
@@ -94,7 +122,7 @@ function renderCell(row: ArchiveRow, col: { key: string }): ReactNode {
             return <span className="font-mono text-xs">{row.CLIENT_IP || "—"}</span>;
         case "RESPONSE_TIME_MS": {
             const ms = Number(row.RESPONSE_TIME_MS) || 0;
-            const cls = ms > 500 ? "text-warn-400 font-semibold" : "text-grey-700 dark:text-white/85";
+            const cls = ms > 500 ? "text-(--warn-foreground) font-semibold" : "text-grey-700 dark:text-white/85";
             return <span className={cls}>{ms} ms</span>;
         }
         case "STATUS_CODE": {
@@ -151,7 +179,7 @@ function FileSlotCard({ icon, title, description, accept, fileName, loading, err
                 <FileInput accept={accept} error={error || undefined} onChange={(files) => files?.[0] && onFile(files[0])} />
             )}
 
-            {error && !loading && <p className="mt-2 text-xs text-danger-400">{error}</p>}
+            {error && !loading && <p className="mt-2 text-xs text-(--danger-foreground)">{error}</p>}
         </Card>
     );
 }
@@ -211,7 +239,7 @@ export default function ArchiveReaderTab({ hook }: { hook: UseArchiveReaderResul
                     </div>
 
                     {!bothLoaded && (
-                        <p className="mt-4 text-xs text-warn-500 dark:text-warn-400">Load the server-logs ZIP to enable per-row trace inspection.</p>
+                        <p className="mt-4 text-xs text-(--warn-foreground)">Load the server-logs ZIP to enable per-row trace inspection.</p>
                     )}
 
                     {hook.pageRows.length === 0 ? (

@@ -41,9 +41,9 @@ import { CATEGORY_LABELS, DETAIL_BUCKETS, OUTCOME_BUCKETS, outcomeToJson, summar
 
 /** Hero icon + tint per severity. */
 const SEVERITY_STYLE: Record<UploadSeverity, { icon: IconDefinition; ring: string; text: string }> = {
-    success: { icon: faCircleCheck, ring: "bg-success-100/60 dark:bg-success-400/10", text: "text-success-400" },
-    warning: { icon: faTriangleExclamation, ring: "bg-warn-100/60 dark:bg-warn-400/10", text: "text-warn-500 dark:text-warn-400" },
-    danger: { icon: faCircleExclamation, ring: "bg-danger-100/60 dark:bg-danger-400/10", text: "text-danger-400" },
+    success: { icon: faCircleCheck, ring: "bg-success-100/60 dark:bg-success-400/10", text: "text-(--success-foreground)" },
+    warning: { icon: faTriangleExclamation, ring: "bg-warn-100/60 dark:bg-warn-400/10", text: "text-(--warn-foreground)" },
+    danger: { icon: faCircleExclamation, ring: "bg-danger-100/60 dark:bg-danger-400/10", text: "text-(--danger-foreground)" },
 };
 
 /** Collapsible header styling per detail bucket. */
@@ -72,7 +72,7 @@ type DetailRowWithId = UploadDetailRow & { id: number };
 function ReconCell({ label, value, danger = false }: { label: string; value: number; danger?: boolean }) {
     return (
         <div className="flex flex-col items-center px-2" data-upload-recon={label.toLowerCase()} data-upload-value={value}>
-            <span className={`text-sm font-aumovio-bold ${danger ? "text-danger-400" : "text-black/70 dark:text-white/70"}`}>{value}</span>
+            <span className={`text-sm font-aumovio-bold ${danger ? "text-(--danger-foreground)" : "text-black/70 dark:text-white/70"}`}>{value}</span>
             <span className="mt-1 text-[11px] whitespace-nowrap text-black/45 dark:text-white/40">{label}</span>
         </div>
     );

@@ -11,6 +11,7 @@ import AuthService from "@/lib/auth/AuthService";
 import { readLastLocation } from "@/utils/lastLocation";
 import { storage } from "@/utils/storage";
 import { getLandingPath } from "@/features/auth/roleRedirect";
+import type { NavigationPath } from "@/lib/navigation/types";
 
 /** @returns {boolean} True when there is a session hint worth verifying. */
 export function hasSessionHint() {
@@ -20,7 +21,7 @@ export function hasSessionHint() {
 /**
  * @returns {Promise<string|null>} Destination for a verified session, or null when signed out.
  */
-export async function resolveSignedInDestination() {
+export async function resolveSignedInDestination(): Promise<NavigationPath | null> {
     if (!hasSessionHint()) return null;
     const user = await AuthService.isAuth();
     if (!user) return null;

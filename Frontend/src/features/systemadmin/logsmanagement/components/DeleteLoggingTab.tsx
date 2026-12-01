@@ -107,15 +107,15 @@ function StepConfirmDeletion({ hook }: { hook: UseLogsManagementResult }) {
                         <ExclamationTriangleIcon className="w-8 h-8 text-(--danger-icon)" />
                     </div>
                     <div className="flex-1 space-y-3">
-                        <h2 className="text-base font-aumovio-bold text-danger-400">This action is permanent and irreversible</h2>
+                        <h2 className="text-base font-aumovio-bold text-(--danger-foreground)">This action is permanent and irreversible</h2>
                         <p className="text-sm text-black/70 dark:text-white/70 leading-relaxed">All audit log database records and server log files within the selected date range will be permanently deleted. There is no recovery path after this point.</p>
 
                         {/* Date range summary */}
                         <div className="rounded-lg bg-danger-400/10 border border-danger-400/20 p-4 mt-2">
-                            <p className="text-xs font-medium text-danger-400/70 uppercase tracking-wide mb-1">Date Range</p>
-                            <p className="text-sm font-aumovio-bold text-danger-400">
+                            <p className="text-xs font-medium text-(--danger-foreground) uppercase tracking-wide mb-1">Date Range</p>
+                            <p className="text-sm font-aumovio-bold text-(--danger-foreground)">
                                 {_fmtDate(deleteFromDate)}
-                                <span className="mx-2 text-danger-400/50">→</span>
+                                <span aria-hidden="true" className="mx-2 text-danger-400/50">→</span>
                                 {_fmtDate(deleteToDate)}
                             </p>
                         </div>

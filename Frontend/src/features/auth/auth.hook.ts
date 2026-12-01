@@ -7,6 +7,7 @@
 
 import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "@/lib/navigation";
+import type { NavigationPath } from "@/lib/navigation/types";
 import { isAxiosError } from "axios";
 import { extractApiError, toast, type ExtractedApiError } from "@/components/ui/toast.utils";
 import AuthService from "@/lib/auth/AuthService";
@@ -28,7 +29,7 @@ export interface UseAuthResult {
     loading: boolean;
     error: ExtractedApiError | null;
     integrityError: boolean;
-    login: (credentials: LoginFormCredentials, redirectPath?: string | null) => Promise<boolean>;
+    login: (credentials: LoginFormCredentials, redirectPath?: NavigationPath | null) => Promise<boolean>;
     logout: () => Promise<void>;
     rateLimitSeconds: number | null;
     clearRateLimit: () => void;
@@ -70,7 +71,7 @@ export const useAuth = (): UseAuthResult => {
      * A non-PII session hint is written to localStorage for the isAuth() fast-path.
      */
     const login = useCallback(
-        async (credentials: LoginFormCredentials, redirectPath: string | null = null): Promise<boolean> => {
+        async (credentials: LoginFormCredentials, redirectPath: NavigationPath | null = null): Promise<boolean> => {
             if (submitInFlightRef.current) return false;
             submitInFlightRef.current = true;
             setLoading(true);

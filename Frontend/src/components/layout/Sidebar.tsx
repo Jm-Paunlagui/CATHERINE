@@ -80,27 +80,27 @@ const GROUP_COLOR_MAP = {
     success: {
         dot: "bg-success-400",
         activeBg: "bg-success-50 dark:bg-success-400/10",
-        activeText: "text-success-500 dark:text-success-400",
+        activeText: "text-(--success-foreground)",
         hoverBg: "hover:bg-success-50 dark:hover:bg-success-400/10",
-        hoverText: "hover:text-success-500 dark:hover:text-success-400",
+        hoverText: "hover:text-(--success-foreground)",
         activeBorder: "border-l-2 border-success-400",
         collapsedBg: "bg-success-50/80 dark:bg-success-400/[.07]",
     },
     danger: {
         dot: "bg-danger-400",
         activeBg: "bg-danger-50  dark:bg-danger-400/10",
-        activeText: "text-danger-500 dark:text-danger-400",
+        activeText: "text-(--danger-foreground)",
         hoverBg: "hover:bg-danger-50  dark:hover:bg-danger-400/10",
-        hoverText: "hover:text-danger-500 dark:hover:text-danger-400",
+        hoverText: "hover:text-(--danger-foreground)",
         activeBorder: "border-l-2 border-danger-400",
         collapsedBg: "bg-danger-50/80 dark:bg-danger-400/[.07]",
     },
     warn: {
         dot: "bg-warn-500",
         activeBg: "bg-warn-50    dark:bg-warn-400/10",
-        activeText: "text-warn-600 dark:text-warn-400",
+        activeText: "text-(--warn-foreground)",
         hoverBg: "hover:bg-warn-50    dark:hover:bg-warn-400/10",
-        hoverText: "hover:text-warn-600 dark:hover:text-warn-400",
+        hoverText: "hover:text-(--warn-foreground)",
         activeBorder: "border-l-2 border-warn-500",
         collapsedBg: "bg-warn-50/80 dark:bg-warn-400/[.07]",
     },
@@ -195,12 +195,12 @@ function FlatNavItem({ item, collapsed, colorKey = "orange", danger = false }: F
         flex items-center gap-3 py-2 text-sm font-aumovio
         ${TRANSITION_COLORS}
         ${collapsed ? "justify-center px-0! w-10 h-10 mx-auto rounded-xl" : "px-3"}
-        ${danger ? `text-danger-500 dark:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-400/10 ${collapsed ? GROUP_COLOR_MAP.danger.collapsedBg : ""}` : isActive ? `${col.activeText} font-aumovio-bold` : `text-(--text-secondary) ${col.hoverText} ${collapsed ? col.collapsedBg : ""}`}
+        ${danger ? `text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10 ${collapsed ? GROUP_COLOR_MAP.danger.collapsedBg : ""}` : isActive ? `${col.activeText} font-aumovio-bold` : `text-(--text-secondary) ${col.hoverText} ${collapsed ? col.collapsedBg : ""}`}
     `;
 
     const content = (
         <>
-            <span className={`shrink-0 flex items-center justify-center ${danger ? "text-danger-400" : isActive ? col.activeText : "text-(--text-tertiary)"}`}>
+            <span className={`shrink-0 flex items-center justify-center ${danger ? "text-(--danger-icon)" : isActive ? col.activeText : "text-(--text-tertiary)"}`}>
                 <NavIcon icon={item.icon} />
             </span>
             {!collapsed && <span className="flex-1 truncate">{item.name}</span>}

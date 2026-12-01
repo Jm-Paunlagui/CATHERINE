@@ -7,12 +7,13 @@
  * English text, so a new nav entry renders before it is translated.
  */
 import type { ReactNode } from "react";
+import type { AppPath } from "@/lib/navigation/types";
 
 import type { Dictionary } from "./types";
 
 export interface NavLinkConfig {
     name: string;
-    href: string;
+    href: AppPath;
     icon?: ReactNode;
     description?: string;
     [key: string]: unknown;

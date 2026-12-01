@@ -27,7 +27,7 @@ export default function HealthTab({ hook }: { hook: UseMetricsResult }) {
     }
 
     if (healthError && !readiness) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-danger-400 text-sm">Failed to fetch health endpoint data.</div>;
+        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">Failed to fetch health endpoint data.</div>;
     }
 
     // liveness/readiness are the response envelopes' `data` payloads from the hook.
@@ -57,15 +57,15 @@ export default function HealthTab({ hook }: { hook: UseMetricsResult }) {
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                     <div>
                         <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">PID</p>
-                        <p className={`font-medium ${liveOk ? "text-success-400" : "text-danger-400"}`}>{liveData.pid ?? "—"}</p>
+                        <p className={`font-medium ${liveOk ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{liveData.pid ?? "—"}</p>
                     </div>
                     <div>
                         <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Uptime</p>
-                        <p className={`font-medium ${liveOk ? "text-success-400" : "text-danger-400"}`}>{liveData.uptime ? `${Math.round(liveData.uptime)}s` : "—"}</p>
+                        <p className={`font-medium ${liveOk ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{liveData.uptime ? `${Math.round(liveData.uptime)}s` : "—"}</p>
                     </div>
                     <div>
                         <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Checked at</p>
-                        <p className={`font-medium text-xs ${liveOk ? "text-success-400" : "text-danger-400"}`}>{liveData.timestamp ? new Date(liveData.timestamp).toLocaleTimeString() : "—"}</p>
+                        <p className={`font-medium text-xs ${liveOk ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{liveData.timestamp ? new Date(liveData.timestamp).toLocaleTimeString() : "—"}</p>
                     </div>
                 </div>
             </div>
@@ -85,7 +85,7 @@ export default function HealthTab({ hook }: { hook: UseMetricsResult }) {
                     <div className="space-y-2">
                         {Object.entries(checks).map(([name, check]) => (
                             <div key={name} className={`flex items-center justify-between px-3 py-3 rounded-lg border ${check.status === "up" ? "bg-grey-50 dark:bg-white/5 border-(--color-card-surface-border) dark:border-white/10" : "bg-danger-400/10 border-danger-400/30"}`}>
-                                <span className={`font-mono text-xs ${check.status === "up" ? "text-grey-700 dark:text-grey-300" : "text-danger-400"}`}>{name}</span>
+                                <span className={`font-mono text-xs ${check.status === "up" ? "text-grey-700 dark:text-grey-300" : "text-(--danger-foreground)"}`}>{name}</span>
                                 <div className="flex items-center gap-3">
                                     {check.latencyMs != null && <span className={`${PILL_BASE} ${getHealthLatencyStyle(check.latencyMs)}`}>{check.latencyMs}ms</span>}
                                     <Badge variant={check.status === "up" ? "green" : "red"} size="sm">

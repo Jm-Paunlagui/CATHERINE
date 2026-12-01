@@ -9,6 +9,7 @@
  */
 import type { IconComponent } from "@/components/ui/types";
 import { NavLink } from "@/lib/navigation";
+import type { AppPath } from "@/lib/navigation/types";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 
 export type BottomNavVariant = "default" | "pill" | "floating";
@@ -17,7 +18,7 @@ export interface BottomNavItem {
     id: string;
     label: string;
     icon: IconComponent;
-    href: string;
+    href: AppPath;
     badge?: string | number;
 }
 

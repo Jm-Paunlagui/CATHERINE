@@ -116,7 +116,7 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
 
                 {/* Clear button — only when a value is selected */}
                 {value && !disabled && (
-                    <span role="button" tabIndex={0} onClick={handleClear} onKeyDown={(e) => e.key === "Enter" && handleClear(e)} className="shrink-0 p-0.5 rounded-md text-grey-400 hover:text-danger-400 hover:bg-danger-400/10 transition-colors duration-150" aria-label="Clear date">
+                    <span role="button" tabIndex={0} onClick={handleClear} onKeyDown={(e) => e.key === "Enter" && handleClear(e)} className="shrink-0 p-0.5 rounded-md text-grey-400 hover:text-(--danger-icon) hover:bg-danger-400/10 transition-colors duration-150" aria-label="Clear date">
                         <XMarkIcon className="w-3.5 h-3.5" />
                     </span>
                 )}
@@ -124,7 +124,7 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
 
             {/* Error message */}
             {error && (
-                <p className="mt-2 text-xs text-danger-400 font-aumovio flex items-center gap-1">
+                <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio flex items-center gap-1">
                     <span className="inline-block w-1 h-1 rounded-full bg-danger-400 shrink-0" />
                     {error}
                 </p>
@@ -205,7 +205,7 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
                                     onChange?.(null);
                                     setOpen(false);
                                 }}
-                                className="text-xs text-grey-400 hover:text-danger-400 font-aumovio transition-colors duration-150"
+                                className="text-xs text-grey-400 hover:text-(--danger-icon) font-aumovio transition-colors duration-150"
                             >
                                 Clear
                             </button>

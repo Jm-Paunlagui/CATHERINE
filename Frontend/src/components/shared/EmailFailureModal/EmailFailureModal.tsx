@@ -73,7 +73,7 @@ function FailedEmailCard({ item }: { item: EmailFailureItem }) {
                 )}
 
                 {item.cause && (
-                    <p className="mt-1 flex items-start gap-2 text-xs text-danger-400">
+                    <p className="mt-1 flex items-start gap-2 text-xs text-(--danger-foreground)">
                         <FontAwesomeIcon icon={faCircleExclamation} className="mt-1 shrink-0" />
                         <span>{item.cause}</span>
                     </p>

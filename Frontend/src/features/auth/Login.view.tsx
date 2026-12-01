@@ -25,6 +25,7 @@ import { H4 } from "@/components/ui/typography/Heading";
 import Paragraph from "@/components/ui/typography/Paragraph";
 import Text from "@/components/ui/typography/Text";
 import { useAuth } from "@/features/auth/auth.hook";
+import type { NavigationPath } from "@/lib/navigation/types";
 import { hasSessionHint, resolveSignedInDestination } from "@/features/auth/signedInDestination";
 import type { AuthText } from "@/features/auth/i18n/en-US";
 import { pickSignInSubtitle } from "@/features/auth/signInSubtitles";
@@ -63,7 +64,7 @@ export default function LoginView({ text }: LoginViewProps) {
     // Already signed in (valid session) → back to where they left off, or their role page, instead of
     // a login form they have already cleared. The form still renders meanwhile, so a stale hint costs
     // the visitor nothing; no hint → no request at all.
-    const [signedInTarget, setSignedInTarget] = useState<string | null>(null);
+    const [signedInTarget, setSignedInTarget] = useState<NavigationPath | null>(null);
     useEffect(() => {
         if (!hasSessionHint()) return undefined;
         let active = true;

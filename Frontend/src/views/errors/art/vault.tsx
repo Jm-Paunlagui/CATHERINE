@@ -280,7 +280,7 @@ export function VaultRightDecor() {
             ] as const).map(([text, top, right], i) => (
                 <div
                     key={i}
-                    className="absolute font-mono font-black text-xs border-2 border-danger-400/60 text-danger-400/60 px-2 py-0.5 rounded"
+                    className="absolute font-mono font-black text-xs border-2 border-danger-400/60 text-danger-400/60 px-2 py-0.5 rounded" aria-hidden="true"
                     style={{
                         right,
                         top,

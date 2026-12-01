@@ -27,13 +27,14 @@ import { useEffect, useState, type ReactNode } from "react";
 import LoadingScreen from "@/components/layout/LoadingScreen";
 import AuthService from "@/lib/auth/AuthService";
 import { Navigate, useLocation, useSearchParams } from "@/lib/navigation";
+import type { AppPath } from "@/lib/navigation/types";
 import type { ApiErrorBody, AuthUser, Role } from "@/types/auth";
 import { recordLastLocation } from "@/utils/lastLocation";
 
 export interface ProtectedRouteProps {
     role?: readonly Role[] | null;
     check?: ((user: AuthUser) => boolean) | null;
-    redirectTo?: string;
+    redirectTo?: AppPath;
     children: ReactNode;
 }
 

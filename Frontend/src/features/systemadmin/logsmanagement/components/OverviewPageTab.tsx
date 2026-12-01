@@ -151,8 +151,8 @@ export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook
 
             {/* ── Liveness / readiness strip ─────────────────────────────────── */}
             <div className="flex flex-wrap items-center gap-2">
-                <span className={`${PILL_BASE} ${liveOk ? "bg-success-400/15 text-success-400" : "bg-danger-400/15 text-danger-400"}`}>Liveness: {liveOk ? "Live" : "Down"}</span>
-                <span className={`${PILL_BASE} ${readyOk ? "bg-success-400/15 text-success-400" : "bg-danger-400/15 text-danger-400"}`}>Readiness: {readyOk ? "Ready" : "Not ready"}</span>
+                <span className={`${PILL_BASE} ${liveOk ? "bg-success-400/15 text-(--success-foreground-400)" : "bg-danger-400/15 text-(--danger-foreground-400)"}`}>Liveness: {liveOk ? "Live" : "Down"}</span>
+                <span className={`${PILL_BASE} ${readyOk ? "bg-success-400/15 text-(--success-foreground-400)" : "bg-danger-400/15 text-(--danger-foreground-400)"}`}>Readiness: {readyOk ? "Ready" : "Not ready"}</span>
                 <span className="text-xs text-grey-400 dark:text-white/35">See the Health tab for per-dependency detail.</span>
             </div>
 
@@ -162,7 +162,7 @@ export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook
                     <SignalIcon className="w-4 h-4 text-(--accent-icon) shrink-0" />
                     <h2 className="text-xs font-aumovio-bold text-black/55 dark:text-white/55 tracking-widest uppercase">Live Traffic</h2>
                     {isLive && (
-                        <span className="flex items-center gap-1 text-xs text-success-400 font-aumovio-bold">
+                        <span className="flex items-center gap-1 text-xs text-(--success-foreground) font-aumovio-bold">
                             <span className="w-1.5 h-1.5 rounded-full bg-success-400 animate-ping" />
                         </span>
                     )}

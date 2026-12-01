@@ -63,7 +63,7 @@ const PHASE_CONFIG: Record<Phase, { label: string; badge: "blue" | "cyan" | "gre
         label: "Complete",
         badge: "green",
         bar: "bg-success-400",
-        textColor: "text-success-400 dark:text-success-300",
+        textColor: "text-(--success-foreground)",
     },
 };
 

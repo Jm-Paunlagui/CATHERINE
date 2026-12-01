@@ -21,15 +21,15 @@ describe("nav wording coverage", () => {
     });
 
     it("translateLink keeps href/icon and swaps only wording", () => {
-        const link = { name: "Dashboard", href: "/system/data-purge", description: "en", icon: "i" };
+        const link: NavLinkConfig = { name: "Dashboard", href: "/system/data-purge", description: "en", icon: "i" };
         const out = translateLink(link, getDictionary("de"));
         expect(out).toMatchObject({ href: "/system/data-purge", icon: "i", name: "Datenverwaltung" });
         expect(out.description).not.toBe("en");
     });
 
     it("unknown hrefs and labels fall back to the config's English", () => {
-        const g = translateGroup({ label: "Projects", items: [{ name: "Widgets", href: "/widgets" }] }, getDictionary("de"));
-        expect(g).toEqual({ label: "Projects", items: [{ name: "Widgets", href: "/widgets" }] });
+        const g = translateGroup({ label: "Projects", items: [{ name: "Widgets", href: "/page-not-found" }] }, getDictionary("de"));
+        expect(g).toEqual({ label: "Projects", items: [{ name: "Widgets", href: "/page-not-found" }] });
     });
 });
 

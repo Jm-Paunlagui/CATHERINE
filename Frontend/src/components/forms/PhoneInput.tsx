@@ -76,7 +76,7 @@ export function PhoneInput({ value = "", onChange, label, error, disabled = fals
             placeholder-grey-400 focus:outline-none ${SZ[size] ?? SZ.md}`}
                 />
             </div>
-            {error && <p className="mt-2 text-xs text-danger-400 font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

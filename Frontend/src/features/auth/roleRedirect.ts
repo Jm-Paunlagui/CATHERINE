@@ -7,12 +7,13 @@
  */
 
 import type { Role } from "@/types/auth";
+import type { AppPath } from "@/lib/navigation/types";
 
 /**
  * Landing path per role after successful authentication.
  *
  */
-export const ROLE_LANDING_PATHS: Readonly<Record<Role, string>> = {
+export const ROLE_LANDING_PATHS: Readonly<Record<Role, AppPath>> = {
     // Every role lands on the Dashboard — the one authenticated route the template
     // mounts for all roles. A project points each role at its own feature page here.
     USER: "/dashboard",
@@ -27,4 +28,4 @@ export const ROLE_LANDING_PATHS: Readonly<Record<Role, string>> = {
  *   ("USER" | "ADMIN" | "SUPER_ADMIN").
  * @returns {string} Route path to navigate to after authentication.
  */
-export const getLandingPath = (role: string | null | undefined): string => (role ? ROLE_LANDING_PATHS[role as Role] : undefined) || ROLE_LANDING_PATHS.USER;
+export const getLandingPath = (role: string | null | undefined): AppPath => (role ? ROLE_LANDING_PATHS[role as Role] : undefined) || ROLE_LANDING_PATHS.USER;

@@ -20,6 +20,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 import type { ReactNode } from "react";
 import { useNavigate } from "@/lib/navigation";
+import type { AppPath } from "@/lib/navigation/types";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, ANIM_DELAY_100, ANIM_DELAY_200, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, ICON_TILE_TONE, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import { NAV_GROUPS } from "@/components/layout/config/nav.config";
@@ -64,7 +65,7 @@ interface ShortcutCardData extends GroupPalette {
     icon: ReactNode | IconDefinition | null;
     label: string;
     desc: string;
-    path?: string;
+    path?: AppPath;
     href?: string;
     external?: boolean;
 }
@@ -72,7 +73,7 @@ interface ShortcutCardData extends GroupPalette {
 /** Nav item fields the dashboard reads. */
 interface NavItemLike {
     name: string;
-    href: string;
+    href: AppPath;
     description?: string;
     icon?: ReactNode;
 }

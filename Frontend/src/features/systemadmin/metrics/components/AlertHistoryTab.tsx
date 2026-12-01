@@ -38,9 +38,9 @@ const TRANSITION_LABELS: Record<string, string> = {
 };
 
 const EMAIL_STATUS_STYLE: Record<string, string> = {
-    SENT: "bg-success-400/15 text-success-400",
-    FAILED: "bg-danger-400/15 text-danger-400",
-    SKIPPED: "bg-warn-400/20 text-warn-400",
+    SENT: "bg-success-400/15 text-(--success-foreground-400)",
+    FAILED: "bg-danger-400/15 text-(--danger-foreground-400)",
+    SKIPPED: "bg-warn-400/20 text-(--warn-foreground-400)",
     DISABLED: "bg-grey-100/20 text-grey-400",
 };
 
@@ -123,7 +123,7 @@ export default function AlertHistoryTab({ hook }: { hook: UseMetricsResult }) {
                                 <td colSpan={columns.length} className="p-4 bg-grey-50 dark:bg-white/5">
                                     {row.DESCRIPTION && <p className="text-xs text-black/70 dark:text-white/70 mb-2">{row.DESCRIPTION}</p>}
                                     <pre className="text-xs font-mono whitespace-pre-wrap break-all text-grey-500 dark:text-white/50 bg-grey-100 dark:bg-white/5 rounded-lg p-2">{row.DETAILS ? JSON.stringify(row.DETAILS, null, 2) : "No details recorded."}</pre>
-                                    {row.EMAIL_ERROR && <p className="text-xs text-danger-400 mt-2">{row.EMAIL_ERROR}</p>}
+                                    {row.EMAIL_ERROR && <p className="text-xs text-(--danger-foreground) mt-2">{row.EMAIL_ERROR}</p>}
                                 </td>
                             </tr>
                         );

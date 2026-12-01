@@ -162,7 +162,7 @@ export function Timepicker({ value = "", onChange, label, error, disabled = fals
                 </div>
             )}
             {error && (
-                <p id={errorId} className="mt-2 text-xs text-danger-400 font-aumovio-bold">
+                <p id={errorId} className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">
                     {error}
                 </p>
             )}

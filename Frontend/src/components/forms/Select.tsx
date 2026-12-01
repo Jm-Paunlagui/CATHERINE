@@ -258,7 +258,7 @@ export function Select({
                     })()}
             </div>
 
-            {error && <p className="mt-2 text-xs text-danger-400 font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

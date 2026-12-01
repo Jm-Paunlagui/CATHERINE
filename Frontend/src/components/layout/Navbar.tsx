@@ -14,6 +14,7 @@ import { Menu, MenuButton, MenuItem, MenuItems, Transition } from "@headlessui/r
 import { Bars3Icon, PaintBrushIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { NavLink, useLocation } from "@/lib/navigation";
+import type { LinkTarget } from "@/lib/navigation/types";
 
 import { ANIMATE_SCALE_IN, ANIMATE_SCALE_OUT, ANIMATE_SLIDE_DOWN, BASE_COLOR_TEXT, DELAY_1, MAIN_FOREGROUND_COLOR_TEXT, MAIN_OVERLAY_COLOR_BG, MAIN_PULSE_COLOR_BG, SECONDARY_COLOR_TEXT, SUBTITLE_COLOR_TEXT, TITLE_COLOR_TEXT, TRANSITION_COLORS, TRANSITION_SNAP, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
 
@@ -49,7 +50,7 @@ function resolveRoleBadgeVariant(role: string | null | undefined): "purple" | "o
 /** One entry of the flat link bar (or the loading placeholder). */
 interface NavBarLink {
     name: string;
-    href: string;
+    href: LinkTarget;
     isLoading?: boolean;
     current?: boolean;
 }
@@ -316,7 +317,7 @@ export default function Navbar() {
                                                                         w-full flex items-center gap-3
                                                                         px-3 py-2 rounded-lg text-sm font-aumovio
                                                                         ${TRANSITION_COLORS}
-                                                                        ${item.danger ? "text-danger-500 dark:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-grey-700 dark:text-grey-300 hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)"}
+                                                                        ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-grey-700 dark:text-grey-300 hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)"}
                                                                     `}
                                                                     >
                                                                         {Icon && <Icon className="w-4 h-4 shrink-0" />}
@@ -434,7 +435,7 @@ export default function Navbar() {
                                                         w-full flex items-center gap-3
                                                         px-3 py-2 rounded-xl text-sm font-aumovio
                                                         transition-colors duration-150 text-left
-                                                        ${item.danger ? "text-danger-500 hover:bg-danger-50 dark:hover:bg-danger-400/10" : `${SUBTITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
+                                                        ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : `${SUBTITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
                                                     `}
                                                     >
                                                         {Icon && <Icon className="w-4 h-4 shrink-0" />}

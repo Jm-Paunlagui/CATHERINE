@@ -23,9 +23,9 @@ const COLOR: Record<ColorKey, { icon: string; badge: string; value: string }> = 
         value: "text-(--secondary-foreground)",
     },
     green: {
-        icon: "text-success-400",
+        icon: "text-(--success-icon)",
         badge: "bg-success-400/10 border-success-400/20 dark:bg-success-400/5 dark:border-success-400/15",
-        value: "text-success-400",
+        value: "text-(--success-foreground)",
     },
     blue: {
         icon: "text-(--blue-foreground)",
@@ -33,14 +33,14 @@ const COLOR: Record<ColorKey, { icon: string; badge: string; value: string }> = 
         value: "text-(--blue-foreground)",
     },
     amber: {
-        icon: "text-warn-400",
+        icon: "text-(--warn-icon)",
         badge: "bg-warn-400/10 border-warn-400/20 dark:bg-warn-400/5 dark:border-warn-400/15",
-        value: "text-warn-400",
+        value: "text-(--warn-foreground)",
     },
     red: {
-        icon: "text-danger-400",
+        icon: "text-(--danger-icon)",
         badge: "bg-danger-400/10 border-danger-400/20 dark:bg-danger-400/5 dark:border-danger-400/15",
-        value: "text-danger-400",
+        value: "text-(--danger-foreground)",
     },
 };
 

@@ -76,7 +76,7 @@ export function Checkbox({ id, name, label, checked = false, onChange, disabled 
                     </div>
                 )}
             </label>
-            {error && <p className="mt-1 text-xs text-danger-400 font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-1 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

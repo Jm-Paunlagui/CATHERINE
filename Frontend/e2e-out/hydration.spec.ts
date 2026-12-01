@@ -9,7 +9,27 @@
  */
 import { expect, test, type Page, type Route } from "@playwright/test";
 
-const PAGES = ["/en-US/home/", "/de/about/help/", "/de/about/changelog/", "/en-PH/auth/", "/de/too-many-requests/", "/de/service-is-currently-unavailable/", "/de/dashboard/", "/de/nope/"];
+const PAGES = [
+    "/en-US/home/",
+    "/de/about/help/",
+    "/de/about/changelog/",
+    "/en-PH/auth/",
+    "/de/too-many-requests/",
+    "/de/service-is-currently-unavailable/",
+    "/de/dashboard/",
+    "/de/nope/",
+    "/de/about/money/",
+    "/de/about/getting-started/",
+    "/de/about/mira-orm/",
+    "/de/about/cors-setup/",
+    "/de/about/database-connection/",
+    "/de/bad-request/",
+    "/de/unauthorized/",
+    "/de/page-not-found/",
+    "/de/login-timeout/",
+    "/de/invalid-token/",
+    "/de/signature-mismatch/",
+];
 
 const HYDRATION_RE = /hydrat|Minified React error #(418|419|421|422|423|425)/i;
 

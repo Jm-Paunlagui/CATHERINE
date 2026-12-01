@@ -81,7 +81,7 @@ function StepBackup({ hook }: { hook: UseAdminManagementResult }) {
 
             <div className="p-3 rounded-lg bg-danger-100/40 dark:bg-danger-400/10 border border-danger-400/25 flex items-start gap-3">
                 <LockClosedIcon className="w-4 h-4 mt-1 text-(--danger-icon) shrink-0" />
-                <p className="text-xs text-danger-600 dark:text-danger-300">
+                <p className="text-xs text-(--danger-foreground)">
                     This archive contains this admin's <span className="font-aumovio-bold">password hash (argon2)</span> and <span className="font-aumovio-bold">integrity signature</span> — treat it as credential material. Never share, log, or email it. Upload it only to the Data Purge &amp; Restore restore flow if recovery is ever needed.
                 </p>
             </div>
@@ -89,7 +89,7 @@ function StepBackup({ hook }: { hook: UseAdminManagementResult }) {
             {hook.revokeBackupError && <ApiErrorAlert error={hook.revokeBackupError} onDismiss={() => {}} />}
 
             {hook.revokeBackupDownloaded && (
-                <div className={`flex flex-col gap-1 text-success-400 text-sm font-aumovio-bold ${ANIMATE_BOUNCE_IN}`}>
+                <div className={`flex flex-col gap-1 text-(--success-foreground) text-sm font-aumovio-bold ${ANIMATE_BOUNCE_IN}`}>
                     <span className="flex items-center gap-2">
                         <CheckCircleIcon className="w-5 h-5 shrink-0" />
                         Backup archive downloaded. You may now choose an action.

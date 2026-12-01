@@ -171,7 +171,7 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
 
             {/* File type / size error */}
             {fileError && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-danger-100 dark:bg-danger-400/10 border border-danger-400/30 text-danger-400 text-sm">
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-danger-100 dark:bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">
                     <FontAwesomeIcon icon={faExclamationTriangle} className="shrink-0" />
                     {fileError}
                 </div>
@@ -188,7 +188,7 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
                         </p>
 
                         {parseError && (
-                            <p className="mt-2 text-sm text-danger-400">
+                            <p className="mt-2 text-sm text-(--danger-foreground)">
                                 <FontAwesomeIcon icon={faExclamationTriangle} className="mr-1" />
                                 {parseError}
                             </p>
@@ -196,15 +196,15 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
 
                         {headersMissing.length > 0 && (
                             <div className="mt-2 p-3 bg-danger-100 dark:bg-danger-400/10 rounded border border-danger-400/30">
-                                <p className="text-sm font-aumovio-bold text-danger-400">Missing required columns:</p>
-                                <p className="text-sm text-danger-400/80">{headersMissing.join(", ")}</p>
+                                <p className="text-sm font-aumovio-bold text-(--danger-foreground)">Missing required columns:</p>
+                                <p className="text-sm text-(--danger-foreground)">{headersMissing.join(", ")}</p>
                             </div>
                         )}
 
                         {!parseError && !headersMissing.length && parsedRows.length > 0 && (
                             <div className="mt-2 flex items-center gap-2">
                                 <FontAwesomeIcon icon={hasDuplicates ? faExclamationTriangle : faCheckCircle} className={hasDuplicates ? "text-(--warn-icon)" : "text-(--success-icon)"} />
-                                <span className={`text-sm font-aumovio-bold ${hasDuplicates ? "text-warn-500 dark:text-warn-400" : "text-success-400"}`}>
+                                <span className={`text-sm font-aumovio-bold ${hasDuplicates ? "text-(--warn-foreground)" : "text-(--success-foreground)"}`}>
                                     {parsedRows.length} row{parsedRows.length !== 1 ? "s" : ""} read
                                     {hasDuplicates ? ` · ${(parsedDuplicates?.length ?? 0)} duplicate value${parsedDuplicates.length !== 1 ? "s" : ""} detected` : " · no duplicates found"}
                                 </span>
@@ -214,7 +214,7 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
                         {!parseError && !headersMissing.length && parsedRows.length === 0 && !fileError && uploadFile && (
                             <div className="mt-2 flex items-center gap-2">
                                 <FontAwesomeIcon icon={faCheckCircle} className="text-(--success-icon)" />
-                                <span className="text-sm font-aumovio-bold text-success-400">File ready for verification</span>
+                                <span className="text-sm font-aumovio-bold text-(--success-foreground)">File ready for verification</span>
                             </div>
                         )}
                     </div>
@@ -225,7 +225,7 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
                         }}
                         type="button"
                         aria-label="Remove file"
-                        className={`text-grey-400 hover:text-danger-400 ${TRANSITION_COLORS} p-1 rounded`}
+                        className={`text-grey-400 hover:text-(--danger-icon) ${TRANSITION_COLORS} p-1 rounded`}
                     >
                         <FontAwesomeIcon icon={faXmark} className="text-lg" />
                     </button>
@@ -251,15 +251,15 @@ export function ExcelStepDropzone({ uploadFile, parsedRows = [], parsedDuplicate
             {parsedDuplicates !== null && !parseError && !headersMissing.length && hasDuplicates && (
                 <div className="p-4 rounded-lg bg-warn-100/50 dark:bg-warn-400/10 border border-warn-400/30">
                     <div className="flex items-start gap-3">
-                        <FontAwesomeIcon icon={faExclamationTriangle} className="text-warn-500 dark:text-warn-400 text-lg shrink-0 mt-1" />
+                        <FontAwesomeIcon icon={faExclamationTriangle} className="text-(--warn-foreground) text-lg shrink-0 mt-1" />
                         <div className="flex-1 min-w-0">
-                            <p className="font-aumovio-bold text-warn-700 dark:text-warn-300 mb-1">
+                            <p className="font-aumovio-bold text-(--warn-foreground) mb-1">
                                 {parsedDuplicates.length} duplicate value{parsedDuplicates.length !== 1 ? "s" : ""} found in file
                             </p>
-                            <p className="text-sm text-warn-600 dark:text-warn-400/80 mb-3">The rows below share the same value for a field that must be unique. Please review and correct the file before uploading — you cannot proceed until all duplicates are resolved.</p>
+                            <p className="text-sm text-(--warn-foreground) mb-3">The rows below share the same value for a field that must be unique. Please review and correct the file before uploading — you cannot proceed until all duplicates are resolved.</p>
                             <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
                                 {parsedDuplicates.map(({ field, value, rowIndices }) => (
-                                    <div key={`${field}-${value}`} className="flex items-start gap-2 text-sm text-warn-700 dark:text-warn-300">
+                                    <div key={`${field}-${value}`} className="flex items-start gap-2 text-sm text-(--warn-foreground)">
                                         <FontAwesomeIcon icon={faExclamationCircle} className="text-xs mt-1 shrink-0 opacity-70" />
                                         <span>
                                             Rows <span className="font-aumovio-bold">{rowIndices.map((i) => i + 1).join(", ")}</span> share the same <span className="font-aumovio-bold font-mono">{field}</span>: <span className="font-mono bg-warn-100 dark:bg-warn-400/10 px-1 py-1 rounded text-base">{String(value)}</span>

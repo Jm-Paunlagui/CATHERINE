@@ -163,7 +163,7 @@ export default function SidebarHeader() {
                                             const Icon = item.icon;
                                             return (
                                                 <MenuItem key={item.id}>
-                                                    <button onClick={item.onClick ?? (() => {})} className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-aumovio ${TRANSITION_COLORS} ${item.danger ? "text-danger-500 dark:text-danger-400 hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-(--text-secondary) hover:bg-(--nav-hover-bg) hover:text-(--text-accent)"}`}>
+                                                    <button onClick={item.onClick ?? (() => {})} className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-aumovio ${TRANSITION_COLORS} ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-(--text-secondary) hover:bg-(--nav-hover-bg) hover:text-(--text-accent)"}`}>
                                                         {Icon && <Icon className="w-4 h-4 shrink-0" />}
                                                         {item.label}
                                                         {item.badge && (

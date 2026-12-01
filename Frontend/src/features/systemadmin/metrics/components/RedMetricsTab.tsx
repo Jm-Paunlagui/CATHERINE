@@ -35,7 +35,7 @@ export default function RedMetricsTab({ hook }: { hook: UseMetricsResult }) {
     }
 
     if (snapshotError) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-danger-400 text-sm">Failed to load metrics. You may not have sufficient access level, or the server is temporarily unavailable.</div>;
+        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">Failed to load metrics. You may not have sufficient access level, or the server is temporarily unavailable.</div>;
     }
 
     const columns: TableColumn<RedRow>[] = [

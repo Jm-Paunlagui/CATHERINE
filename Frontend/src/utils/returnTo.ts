@@ -18,6 +18,11 @@
 
 import { ERROR_PAGE_ROUTES } from "@/constants/httpStatus";
 
+declare const safeReturnToBrand: unique symbol;
+
+/** Same-origin path accepted by {@link sanitizeReturnTo}. */
+export type SafeReturnTo = string & { readonly [safeReturnToBrand]: true };
+
 /** Longest accepted value (characters). */
 export const RETURN_TO_MAX_LENGTH = 2048;
 
@@ -29,7 +34,7 @@ const BLOCKED_PREFIXES = Object.freeze([...Object.values(ERROR_PAGE_ROUTES), "/a
  * @param {unknown} value Raw stashed value.
  * @returns {string|null} The same string when safe, else null.
  */
-export function sanitizeReturnTo(value: unknown): string | null {
+export function sanitizeReturnTo(value: unknown): SafeReturnTo | null {
     if (typeof value !== "string" || value.length === 0 || value.length > RETURN_TO_MAX_LENGTH) return null;
     if (!/^\/(?!\/)/.test(value)) return null; // exactly one leading slash (CWE-601)
     // eslint-disable-next-line no-control-regex
@@ -44,7 +49,7 @@ export function sanitizeReturnTo(value: unknown): string | null {
         return null; // malformed escape sequence
     }
     const blocked = BLOCKED_PREFIXES.some((p) => pathname === p || pathname.startsWith(`${p}/`) || (p === "/auth" && pathname.startsWith("/auth")));
-    return blocked ? null : value;
+    return blocked ? null : (value as SafeReturnTo);
 }
 
 /**

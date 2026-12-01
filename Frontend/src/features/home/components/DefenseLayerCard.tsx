@@ -27,7 +27,7 @@ const ICON_COLORS: Readonly<Record<DefenseLayer["color"], string>> = {
     orange: "text-(--accent-icon)",
     purple: "text-purple-400",
     blue: "text-blue-400",
-    success: "text-success-400",
+    success: "text-(--success-icon)",
 };
 
 export interface DefenseLayerCardProps extends Omit<DefenseLayer, "color"> {

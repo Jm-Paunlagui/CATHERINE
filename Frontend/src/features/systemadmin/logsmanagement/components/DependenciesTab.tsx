@@ -116,7 +116,7 @@ function Stat({ label, value, danger = false, pill = null }: { label: string; va
             {pill ? (
                 <span className={`${PILL_BASE} ${pill} mt-1`}>{value}</span>
             ) : (
-                <p className={`font-medium mt-1 ${danger ? "text-danger-400" : "text-grey-800 dark:text-white"}`}>{value}</p>
+                <p className={`font-medium mt-1 ${danger ? "text-(--danger-foreground)" : "text-grey-800 dark:text-white"}`}>{value}</p>
             )}
         </div>
     );

@@ -220,7 +220,7 @@ export function SealRightDecor() {
 
 export function SignatureMismatchIllustration() {
     return (
-        <div className="relative flex items-center justify-center" style={{ width: 240, height: 210 }}>
+        <div aria-hidden="true" className="relative flex items-center justify-center" style={{ width: 240, height: 210 }}>
             {/* Outer spinning dashed ring */}
             <div className="absolute border-2 border-dashed rounded-full border-(--accent)/25" style={{ width: 200, height: 200, animation: "err-spin-slow 18s linear infinite" }} />
             {/* Inner counter-ring */}
@@ -255,13 +255,13 @@ export function SignatureMismatchIllustration() {
 
             {/* Left label: Expected */}
             <div className="absolute left-0 flex flex-col items-center" style={{ top: "50%", transform: "translateY(-60%)", animation: "err-drift-l 2.5s ease-in-out infinite" }}>
-                <div className="px-2 py-1 text-xs font-mono rounded bg-success-400/10 border border-success-400/30 text-success-500 dark:text-success-400 font-aumovio-bold whitespace-nowrap">a3f9·c42a</div>
+                <div aria-hidden="true" className="px-2 py-1 text-xs font-mono rounded bg-success-400/10 border border-success-400/30 text-success-500 dark:text-success-400 font-aumovio-bold whitespace-nowrap">a3f9·c42a</div>
                 <div className="mt-1 text-xs text-grey-400 font-aumovio">expected</div>
             </div>
 
             {/* Right label: Received */}
             <div className="absolute right-0 flex flex-col items-center" style={{ top: "50%", transform: "translateY(-60%)", animation: "err-drift-r 2.5s ease-in-out infinite" }}>
-                <div className="px-2 py-1 text-xs font-mono rounded bg-danger-400/10 border border-danger-400/30 text-danger-400 font-aumovio-bold whitespace-nowrap">a3f9·d99f</div>
+                <div aria-hidden="true" className="px-2 py-1 text-xs font-mono rounded bg-danger-400/10 border border-danger-400/30 text-danger-400 font-aumovio-bold whitespace-nowrap">a3f9·d99f</div>
                 <div className="mt-1 text-xs text-grey-400 font-aumovio">received</div>
             </div>
 

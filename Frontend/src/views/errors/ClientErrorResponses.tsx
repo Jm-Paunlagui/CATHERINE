@@ -17,6 +17,7 @@
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react";
 import { useHydrated } from "@/hooks/useHydrated";
 import { NavLink, useLocation } from "@/lib/navigation";
+import type { NavigationPath } from "@/lib/navigation/types";
 import { CheckCircleIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_BOUNCE_IN, ANIMATE_FADE_OUT, ANIMATE_PING, ANIMATE_PULSE, ANIMATE_SPIN, ANIMATE_SCALE_IN, ANIMATE_SCALE_SPRING, ANIM_DELAY_150, FOCUS_RING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { SERVICE_UNAVAILABLE_PAGE_CODES } from "@/constants/httpStatus";
@@ -258,7 +259,7 @@ function useErrorOverrides(defaultTitle: string, defaultSubtitle: string, titleP
  * @returns {{ home: string, homeHref: string }} `home` (path + search) is for navigation only;
  *   `homeHref` is the PATH, the only part ever written into a DOM href (CWE-598).
  */
-function useSmartHome(returnTo: unknown): { home: string; homeHref: string } {
+function useSmartHome(returnTo: unknown): { home: NavigationPath; homeHref: NavigationPath } {
     // resolveHomeHref reads the signed-in hint from storage, which the prerender cannot see:
     // use the signed-out answer ("/") until hydrated so the first client pass matches the HTML.
     const hydrated = useHydrated();
@@ -283,7 +284,7 @@ export interface ErrorLayoutProps {
     code: string;
     title: string;
     subtitle: string;
-    linkTo: string;
+    linkTo: NavigationPath;
     linkLabel: string;
     accentClass: string;
     bgClass: string;
@@ -636,7 +637,7 @@ export function BadRequest({ title: titleProp, subtitle: subtitleProp, cta: ctaP
             linkTo={homeHref}
             linkLabel={ctaProp ?? "Start fresh"}
             caption={caption}
-            accentClass="text-warn-500 dark:text-warn-400"
+            accentClass="text-(--warn-foreground)"
             bgClass="bg-gradient-to-br from-white via-warn-50/30 to-yellow-50/20 dark:from-[var(--bg-surface)] dark:via-[var(--bg-surface-2)] dark:to-[var(--bg-surface)]"
             requestId={requestId} illustration={art?.illustration}
             leftDecor={art?.left}
@@ -689,7 +690,7 @@ export function InvalidToken({ title: titleProp, subtitle: subtitleProp, cta: ct
     }, []);
 
     return (
-        <ErrorLayout code="498" title={title} subtitle={subtitle} linkTo="/auth" linkLabel={ctaProp ?? "Get a fresh token"} caption={caption} accentClass="text-danger-400" bgClass="bg-gradient-to-br from-white via-danger-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#160606] dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />
+        <ErrorLayout code="498" title={title} subtitle={subtitle} linkTo="/auth" linkLabel={ctaProp ?? "Get a fresh token"} caption={caption} accentClass="text-(--danger-foreground)" bgClass="bg-gradient-to-br from-white via-danger-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#160606] dark:to-[var(--bg-surface)]" requestId={requestId} illustration={art?.illustration} leftDecor={art?.left} rightDecor={art?.right} />
     );
 }
 
@@ -851,7 +852,7 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta:
                     action that clears this state. */}
                 <div className="p-4 text-center border bg-white/60 dark:bg-white/5 border-(--turquoise-foreground)/20 rounded-xl" aria-live="polite">
                     <p className="mb-1 text-xs tracking-wide uppercase text-grey-500 dark:text-grey-400 font-aumovio">{expired ? "You can try again" : "You can try again in"}</p>
-                    <p className={`font-aumovio-bold tabular-nums text-3xl ${expired ? "text-success-500 dark:text-success-400" : "text-(--turquoise-foreground)"}`}>{expired ? "Ready" : formatCountdown(shownRemaining)}</p>
+                    <p className={`font-aumovio-bold tabular-nums text-3xl ${expired ? "text-(--success-foreground)" : "text-(--turquoise-foreground)"}`}>{expired ? "Ready" : formatCountdown(shownRemaining)}</p>
                 </div>
 
                 <Button variant="primary" fullWidth disabled={!expired} onClick={handleRetry}>

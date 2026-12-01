@@ -314,7 +314,7 @@ function AdminManagementView() {
             {/* View-level API error — suppressed while any modal is open (modal renders its own) */}
             {!hook.addModalOpen && !hook.editModalOpen && !hook.resetPwModalOpen && !hook.resetSigModalOpen && !hook.revokeModalOpen && !hook.permissionsModalOpen && <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} />}
             {/* ── Error state ──────────────────────────────────────────────── */}
-            {hook.listError && !hook.listLoading && <div className="p-4 rounded-xl border border-danger-400/30 bg-danger-100 dark:bg-danger-400/10 text-danger-400 text-sm font-aumovio">Failed to load admin list. Please refresh the page.</div>}
+            {hook.listError && !hook.listLoading && <div className="p-4 rounded-xl border border-danger-400/30 bg-danger-100 dark:bg-danger-400/10 text-(--danger-foreground) text-sm font-aumovio">Failed to load admin list. Please refresh the page.</div>}
 
             <div className="flex flex-col gap-4 flex-1 min-h-0">
                 {/* Toolbar */}

@@ -24,7 +24,7 @@ export function ErrorFallback({ requestId = null, error = null, onRetry }: Error
             {/* ── Icon ── */}
             <div
                 className="w-12 h-12 mb-4 rounded-full bg-danger-100 dark:bg-danger-400/10
-                        flex items-center justify-center text-danger-400 text-xl font-aumovio-bold"
+                        flex items-center justify-center text-(--danger-foreground) text-xl font-aumovio-bold"
             >
                 !
             </div>
@@ -53,7 +53,7 @@ export function ErrorFallback({ requestId = null, error = null, onRetry }: Error
             {/* ── Dev-only message ── */}
             {process.env.NODE_ENV !== "production" && error && (
                 <pre
-                    className="mt-4 text-left text-xs text-danger-400 bg-danger-100 dark:bg-danger-400/10
+                    className="mt-4 text-left text-xs text-(--danger-foreground) bg-danger-100 dark:bg-danger-400/10
                             p-3 rounded-lg max-w-full overflow-auto"
                 >
                     {error.message}

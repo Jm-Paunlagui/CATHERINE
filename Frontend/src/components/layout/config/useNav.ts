@@ -25,13 +25,14 @@ import { translateGroup, translateLink, type NavGroupConfig, type NavLinkConfig 
 import type { IconComponent } from "@/components/ui/types";
 import type { BadgeProps } from "@/components/ui/Badge";
 import type { AuthUser } from "@/types/auth";
+import type { AppPath } from "@/lib/navigation/types";
 
 /** One actionable entry of the profile menu. */
 export interface NavProfileAction {
     id: string;
     name: string;
     label: string;
-    href?: string;
+    href?: AppPath;
     /** Component ref so the renderer can apply className. */
     icon: IconComponent;
     danger: boolean;

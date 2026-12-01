@@ -67,7 +67,7 @@ export const GRADIENT_COLOR_TEXT = "bg-linear-to-r from-(--gradient-text-from) t
 export const SECONDARY_COLOR_TEXT = "text-white font-aumovio drop-shadow-sm";
 export const ACCENT_COLOR_TEXT = "text-(--secondary-foreground) font-aumovio-bold";
 export const OPTIONS_COLOR_TEXT = "text-white font-aumovio";
-export const WARNING_COLOR_TEXT = "text-danger-400 font-aumovio-bold";
+export const WARNING_COLOR_TEXT = "text-(--warn-foreground) font-aumovio-bold";
 
 // ============================================================================
 // BACKGROUNDS (interactive)
@@ -213,15 +213,15 @@ export const ICON_TILE_NEUTRAL = "bg-(--tile-bg) border-(--tile-border)";
  * StatCard, AttackDemoCard and the e2e harness so the contrast spec measures production classes.
  */
 export const ICON_TILE_TONE = {
-    orange: { badge: "bg-orange-400/10 dark:bg-orange-400/15", icon: "text-(--accent-icon)" },
-    purple: { badge: "bg-purple-400/10 dark:bg-purple-400/15", icon: "text-(--secondary-foreground)" },
-    blue: { badge: "bg-blue-400/10 dark:bg-blue-400/15", icon: "text-(--blue-foreground)" },
-    turquoise: { badge: "bg-turquoise-400/10 dark:bg-turquoise-400/15", icon: "text-(--turquoise-foreground)" },
-    yellow: { badge: "bg-yellow-400/10 dark:bg-yellow-400/15", icon: "text-(--yellow-foreground)" },
-    success: { badge: "bg-success-400/10 dark:bg-success-400/15", icon: "text-(--success-icon)" },
-    danger: { badge: "bg-danger-400/10 dark:bg-danger-400/15", icon: "text-(--danger-icon)" },
-    warn: { badge: "bg-warn-400/10 dark:bg-warn-400/15", icon: "text-(--warn-icon)" },
-    grey: { badge: "bg-grey-400/10 dark:bg-grey-400/15", icon: "text-grey-400" },
+    orange: { badge: "bg-orange-400/10 dark:bg-orange-400/15", icon: "text-(--accent-icon)", text: "text-(--accent-foreground)" },
+    purple: { badge: "bg-purple-400/10 dark:bg-purple-400/15", icon: "text-(--secondary-foreground)", text: "text-(--secondary-foreground)" },
+    blue: { badge: "bg-blue-400/10 dark:bg-blue-400/15", icon: "text-(--blue-foreground)", text: "text-(--blue-foreground)" },
+    turquoise: { badge: "bg-turquoise-400/10 dark:bg-turquoise-400/15", icon: "text-(--turquoise-foreground)", text: "text-(--turquoise-foreground)" },
+    yellow: { badge: "bg-yellow-400/10 dark:bg-yellow-400/15", icon: "text-(--yellow-foreground)", text: "text-(--yellow-foreground)" },
+    success: { badge: "bg-success-400/10 dark:bg-success-400/15", icon: "text-(--success-icon)", text: "text-(--success-foreground)" },
+    danger: { badge: "bg-danger-400/10 dark:bg-danger-400/15", icon: "text-(--danger-icon)", text: "text-(--danger-foreground)" },
+    warn: { badge: "bg-warn-400/10 dark:bg-warn-400/15", icon: "text-(--warn-icon)", text: "text-(--warn-foreground)" },
+    grey: { badge: "bg-grey-400/10 dark:bg-grey-400/15", icon: "text-grey-400", text: "text-grey-600 dark:text-grey-300" },
 } as const;
 
 // ============================================================================
@@ -247,9 +247,9 @@ export const STATUS_INDICATOR_ERROR = "w-2.5 h-2.5 bg-[var(--status-danger-base)
 // STATUS TEXT / BG / BORDER MAPS  (keyed by colour name)
 // ============================================================================
 export const STATUS_TEXT_COLORS = {
-    green: "text-success-400 dark:text-success-300     font-aumovio-bold",
-    red: "text-danger-400 dark:text-danger-300       font-aumovio-bold",
-    warning: "text-warn-500 dark:text-warn-300         font-aumovio-bold",
+    green: "text-(--success-foreground)                font-aumovio-bold",
+    red: "text-(--danger-foreground)                  font-aumovio-bold",
+    warning: "text-(--warn-foreground)                  font-aumovio-bold",
     blue: "text-(--blue-foreground)                  font-aumovio-bold",
     purple: "text-(--secondary-foreground)             font-aumovio-bold",
     cyan: "text-(--turquoise-foreground)             font-aumovio-bold",
@@ -289,18 +289,18 @@ export const STATUS_BORDER_COLORS = {
 // SYSTEM HEALTH STATUS COLORS
 // ============================================================================
 export const HEALTH_STATUS_COLORS = {
-    healthy: "text-success-400 dark:text-success-300 drop-shadow-sm",
-    warning: "text-warn-500 dark:text-warn-300       drop-shadow-sm",
-    error: "text-danger-400 dark:text-danger-300   drop-shadow-sm",
+    healthy: "text-(--success-foreground) drop-shadow-sm",
+    warning: "text-(--warn-foreground) drop-shadow-sm",
+    error: "text-(--danger-foreground) drop-shadow-sm",
     unknown: "text-grey-500 dark:text-grey-400      drop-shadow-sm",
 };
 
 // ============================================================================
 // ALERT STYLES
 // ============================================================================
-export const ALERT_ERROR = "bg-danger-100 dark:bg-danger-400/15 border border-danger-400/30 text-danger-400 px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
-export const ALERT_SUCCESS = "bg-success-100 dark:bg-success-400/15 border border-success-400/30 text-success-400 px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
-export const ALERT_WARNING = "bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30 text-warn-400 px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
+export const ALERT_ERROR = "bg-danger-100 dark:bg-danger-400/15 border border-danger-400/30 text-(--danger-foreground) px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
+export const ALERT_SUCCESS = "bg-success-100 dark:bg-success-400/15 border border-success-400/30 text-(--success-foreground) px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
+export const ALERT_WARNING = "bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30 text-(--warn-foreground) px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
 export const ALERT_INFO = "bg-purple-100/15 dark:bg-purple-400/10 border border-purple-400/25 text-(--secondary-foreground) px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
 
 // ============================================================================
@@ -315,10 +315,10 @@ export const CARD_PURPLE = "bg-purple-100/25 dark:bg-purple-400/15 p-6 rounded-l
 // ============================================================================
 // FORM VALIDATION
 // ============================================================================
-export const INPUT_ERROR = "outline-danger-400 placeholder-danger-400/70 text-danger-400 bg-danger-100/20 dark:bg-danger-400/10 border-danger-400/50";
-export const ERROR_MESSAGE = "font-aumovio-bold text-danger-400  bg-danger-100 dark:bg-danger-400/15 border border-danger-400/30  rounded-lg p-4 wrap-break-word shadow-sm";
-export const SUCCESS_MESSAGE = "font-aumovio-bold text-success-400 bg-success-100 dark:bg-success-400/15 border border-success-400/30 rounded-lg shadow-sm";
-export const WARNING_MESSAGE = "font-aumovio-bold text-warn-400    bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30    rounded-lg shadow-sm";
+export const INPUT_ERROR = "outline-danger-400 placeholder:text-(--danger-foreground) text-(--danger-foreground) bg-danger-100/20 dark:bg-danger-400/10 border-danger-400/50";
+export const ERROR_MESSAGE = "font-aumovio-bold text-(--danger-foreground)  bg-danger-100 dark:bg-danger-400/15 border border-danger-400/30  rounded-lg p-4 wrap-break-word shadow-sm";
+export const SUCCESS_MESSAGE = "font-aumovio-bold text-(--success-foreground) bg-success-100 dark:bg-success-400/15 border border-success-400/30 rounded-lg shadow-sm";
+export const WARNING_MESSAGE = "font-aumovio-bold text-(--warn-foreground)    bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30    rounded-lg shadow-sm";
 export const INFO_MESSAGE = "font-aumovio-bold text-(--secondary-foreground)  bg-purple-100/15 dark:bg-purple-400/10 border border-purple-400/25 rounded-lg shadow-sm";
 
 // ============================================================================
@@ -334,7 +334,7 @@ export const PRIMARY_RADIO = `bg-white dark:bg-(--bg-surface-2) border border-pu
 export const DANGER_RADIO = `bg-white dark:bg-(--bg-surface-2) border border-danger-400/30 dark:border-danger-400/40 rounded-lg shadow-sm cursor-pointer focus:outline-none
   hover:bg-danger-100/70 dark:hover:bg-danger-400/15 hover:shadow-md
   peer-checked:ring-2 peer-checked:ring-danger-400/50
-  peer-checked:text-danger-400 peer-checked:bg-danger-100 dark:peer-checked:bg-danger-400/20
+  peer-checked:text-(--danger-foreground) peer-checked:bg-danger-100 dark:peer-checked:bg-danger-400/20
   peer-checked:border-danger-400 peer-checked:shadow-lg
   ${DEFAULT_BUTTON_TRANSITION}`;
 

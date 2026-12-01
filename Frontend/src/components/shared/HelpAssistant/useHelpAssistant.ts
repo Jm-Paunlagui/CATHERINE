@@ -46,6 +46,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useHydrated } from "@/hooks/useHydrated";
 import { useLocation, useNavigate } from "@/lib/navigation";
+import type { AppPath } from "@/lib/navigation/types";
 import { AuthService } from "@/lib/auth/AuthService";
 import { HELP_CATEGORIES, ROLE_TIERS } from "@/features/support/help/help.data";
 import { buildVocabulary, expandSynonyms, findSuggestion, scoreArticle, tokenize } from "@/features/support/help/helpSearch";
@@ -412,7 +413,7 @@ export function useHelpAssistant(): UseHelpAssistantResult {
     const goToHelpCenter = useCallback(() => {
         setOpen(false);
         setExpandedArticleId(null);
-        const dest = q ? `/about/help?q=${encodeURIComponent(query.trim())}` : "/about/help";
+        const dest = (q ? `/about/help?q=${encodeURIComponent(query.trim())}` : "/about/help") as AppPath;
         navigate(dest);
     }, [navigate, q, query]);
 
@@ -420,7 +421,7 @@ export function useHelpAssistant(): UseHelpAssistantResult {
         (categoryId: string) => {
             setOpen(false);
             setExpandedArticleId(null);
-            navigate(`/about/help?category=${encodeURIComponent(categoryId)}`);
+            navigate(`/about/help?category=${encodeURIComponent(categoryId)}` as AppPath);
         },
         [navigate],
     );

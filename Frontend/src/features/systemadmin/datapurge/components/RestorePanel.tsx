@@ -124,7 +124,7 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
             )}
 
             {hook.restoreFileError && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-danger-100 dark:bg-danger-400/10 border border-danger-400/30 text-danger-400 text-sm">
+                <div className="flex items-center gap-2 p-3 rounded-lg bg-danger-100 dark:bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">
                     <ExclamationTriangleIcon className="w-4 h-4 shrink-0" />
                     {hook.restoreFileError}
                 </div>
@@ -138,7 +138,7 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
                         <p className="font-aumovio-bold text-black/85 dark:text-white/85 truncate">{hook.restoreFile.name}</p>
                         <p className="text-sm text-black/50 dark:text-white/50 mt-1">{hook.formatFileSize(hook.restoreFile.size)}</p>
                     </div>
-                    <button onClick={hook.handleRemoveRestoreFile} type="button" aria-label="Remove file" className={`text-grey-400 hover:text-danger-400 ${TRANSITION_COLORS} p-1 rounded`}>
+                    <button onClick={hook.handleRemoveRestoreFile} type="button" aria-label="Remove file" className={`text-grey-400 hover:text-(--danger-icon) ${TRANSITION_COLORS} p-1 rounded`}>
                         <XMarkIcon className="w-5 h-5" />
                     </button>
                 </div>
@@ -255,7 +255,7 @@ function RestorePreviewReport({ hook }: { hook: UseDataPurgeResult }) {
                         <code className="text-sm text-grey-100 break-all">{hook.restoreExpectedPhrase ?? "…"}</code>
                     </div>
                     <Input id="restoreConfirmPhrase" name="restoreConfirmPhrase" label="Confirmation phrase" type="text" value={hook.restoreConfirmPhraseTyped} onChange={(e) => hook.setRestoreConfirmPhraseTyped(e.target.value)} placeholder="Type the confirmation phrase" autoComplete="off" required />
-                    {hook.restoreConfirmPhraseTyped && <span className={`flex items-center gap-1 text-xs ${hook.restoreConfirmMatches ? "text-success-400" : "text-danger-400"}`}>{hook.restoreConfirmMatches ? "✓ Phrase matches" : "✗ Phrase does not match"}</span>}
+                    {hook.restoreConfirmPhraseTyped && <span className={`flex items-center gap-1 text-xs ${hook.restoreConfirmMatches ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{hook.restoreConfirmMatches ? "✓ Phrase matches" : "✗ Phrase does not match"}</span>}
                 </form>
 
                 <div className="flex justify-end gap-2">

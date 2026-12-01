@@ -15,19 +15,21 @@
  * only one that needs a local <Suspense> (Next bails the nearest boundary to client rendering during
  * static prerender). `useLocation()` never reads it in render; use `readSearch()` in effects/handlers.
  *
- * Prefetch: Link prefetches its route on INTENT only (pointer enter, focus, touch
- * start) via the adapter's optional `prefetch`. No viewport prefetch: IIS serves
- * static files with caching disabled, so every prefetch costs several requests.
- * Best effort, internal links only; opt out with `prefetch={false}`.
+ * Link delegates client navigation and native prefetch to next/link. Its default
+ * prefetch policy follows Next.js; pass `prefetch={false}` to opt out.
  */
+import NextLink from "next/link";
+import type { Route } from "next";
 import { useCallback, useEffect, useMemo, type AnchorHTMLAttributes, type MouseEvent, type ReactNode } from "react";
 
 import { localizePath, splitLocalePath, type Locale } from "@/i18n/config";
 import { useLocale } from "@/i18n/LocaleProvider";
+import type { AppPath, LinkTarget, NavigationPath } from "./types";
 import { useAdapterQuery, useNavigationAdapter } from "./adapter";
 import { beginNavigation, readNavigationState, setNavigationState } from "./state";
 
 export { MemoryNavigationProvider, NextNavigationProvider, useInRouterContext, type MemoryEntry } from "./adapter";
+export type { AppPath, LinkTarget, NavigationPath } from "./types";
 
 /**
  * Locale segment of the CURRENT URL ("/de/x/" → "de"), or null when the URL has none.
@@ -65,7 +67,7 @@ export interface NavigateOptions {
     state?: unknown;
 }
 
-export type NavigateFunction = (to: string | number, options?: NavigateOptions) => void;
+export type NavigateFunction = (to: NavigationPath | number, options?: NavigateOptions) => void;
 
 export function useNavigate(): NavigateFunction {
     const nav = useNavigationAdapter();
@@ -108,7 +110,7 @@ export function useSearchParams(): [URLSearchParams, SetSearchParams] {
 }
 
 /** Declarative redirect. Renders nothing; navigates after commit. */
-export function Navigate({ to, replace = false, state }: { to: string; replace?: boolean; state?: unknown }) {
+export function Navigate({ to, replace = false, state }: { to: NavigationPath; replace?: boolean; state?: unknown }) {
     const navigate = useNavigate();
     useEffect(() => {
         navigate(to, { replace, state });
@@ -119,66 +121,67 @@ export function Navigate({ to, replace = false, state }: { to: string; replace?:
 type AnchorProps = Omit<AnchorHTMLAttributes<HTMLAnchorElement>, "href" | "className" | "children">;
 
 export interface LinkProps extends AnchorProps {
-    to: string;
+    to: LinkTarget;
     replace?: boolean;
+    scroll?: boolean;
     state?: unknown;
     className?: string;
     children?: ReactNode;
-    /** Prefetch the route's RSC payload on hover/focus/touch (production adapter only). Default true. */
-    prefetch?: boolean;
+    /** Next.js prefetch policy; unset uses Next's native default. */
+    prefetch?: boolean | null;
 }
 
 function isPlainLeftClick(e: MouseEvent<HTMLAnchorElement>): boolean {
     return e.button === 0 && !e.metaKey && !e.altKey && !e.ctrlKey && !e.shiftKey;
 }
 
-function useLinkHandlers(to: string, replace: boolean, state: unknown, target: string | undefined, onClick: AnchorProps["onClick"], prefetch: boolean) {
+function isInternalTarget(to: LinkTarget): to is NavigationPath {
+    return to.startsWith("/") && !to.startsWith("//");
+}
+
+function useLinkHandlers(to: LinkTarget, state: unknown, target: string | undefined, onClick: AnchorProps["onClick"]) {
     const locale = useLocale();
     const navigate = useNavigate();
     const nav = useNavigationAdapter();
     const href = localizePath(to, locale);
-    const internal = to.startsWith("/") && !to.startsWith("//");
-    const handleClick = (e: MouseEvent<HTMLAnchorElement>) => {
+    const internal = isInternalTarget(to);
+    const handleClick = (e: MouseEvent<HTMLAnchorElement>, replace: boolean) => {
         onClick?.(e);
         if (e.defaultPrevented || !internal || (target && target !== "_self") || !isPlainLeftClick(e)) return;
-        e.preventDefault();
-        navigate(to, { replace, state });
-    };
-    const handlePrefetch = () => {
-        if (!prefetch || !internal || (target && target !== "_self") || !nav.prefetch) return;
-        try {
-            nav.prefetch(href);
-        } catch {
-            /* best-effort */
+        if (nav.kind === "memory") {
+            e.preventDefault();
+            navigate(to, { replace, state });
+            return;
         }
+        beginNavigation();
+        setNavigationState(to, state);
     };
-    return { href, handleClick, handlePrefetch };
+    return { href, handleClick, kind: nav.kind };
 }
 
 /** Locale-aware anchor. Modifier / middle clicks keep native new-tab behaviour. */
-export function Link({ to, replace = false, state, target, onClick, prefetch = true, onPointerEnter, onFocus, onTouchStart, children, ...rest }: LinkProps) {
-    const { href, handleClick, handlePrefetch } = useLinkHandlers(to, replace, state, target, onClick, prefetch);
+export function Link({ to, replace = false, scroll, state, target, onClick, prefetch, children, ...rest }: LinkProps) {
+    const { href, handleClick, kind } = useLinkHandlers(to, state, target, onClick);
+    const clickHandler = (event: MouseEvent<HTMLAnchorElement>) => handleClick(event, replace);
+    if (kind === "memory") {
+        return (
+            <a {...rest} href={href} target={target} onClick={clickHandler}>
+                {children}
+            </a>
+        );
+    }
     return (
-        <a
+        <NextLink
             {...rest}
-            href={href}
+            href={href as Route}
             target={target}
-            onClick={handleClick}
-            onPointerEnter={(e) => {
-                onPointerEnter?.(e);
-                handlePrefetch();
-            }}
-            onFocus={(e) => {
-                onFocus?.(e);
-                handlePrefetch();
-            }}
-            onTouchStart={(e) => {
-                onTouchStart?.(e);
-                handlePrefetch();
-            }}
+            replace={replace}
+            scroll={scroll}
+            prefetch={prefetch}
+            onClick={clickHandler}
         >
             {children}
-        </a>
+        </NextLink>
     );
 }
 

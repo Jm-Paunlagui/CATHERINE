@@ -20,9 +20,9 @@ const TONES: Record<CalloutTone, string> = {
 
 const TITLE_TONES: Record<CalloutTone, string> = {
     blue: "text-blue-500 dark:text-blue-300",
-    warn: "text-warn-500 dark:text-warn-300",
-    danger: "text-danger-500 dark:text-danger-300",
-    success: "text-success-500 dark:text-success-300",
+    warn: "text-(--warn-foreground)",
+    danger: "text-(--danger-foreground)",
+    success: "text-(--success-foreground)",
 };
 
 /**

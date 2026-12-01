@@ -99,10 +99,10 @@ function RequestPreview({ scenario }: { scenario: DemoScenario }) {
         GET: "text-success-400",
         POST: "text-blue-400",
         PUT: "text-warn-400",
-        DELETE: "text-danger-400",
-        TRACE: "text-danger-400",
-        TRACK: "text-danger-400",
-        PROPFIND: "text-danger-400",
+        DELETE: "text-danger-300",
+        TRACE: "text-danger-300",
+        TRACK: "text-danger-300",
+        PROPFIND: "text-danger-300",
         SEARCH: "text-warn-400",
     };
 
@@ -156,7 +156,7 @@ function ResponseDisplay({ result, scenario }: { result: ProbeResult; scenario: 
                 <FontAwesomeIcon icon={isBlocked ? faShieldHalved : faCircleCheck} className={`w-5 h-5 ${isBlocked ? "text-(--danger-icon)" : "text-(--success-icon)"}`} />
 
                 <div className="flex-1">
-                    <p className={`text-sm font-aumovio-bold ${isBlocked ? "text-danger-400" : "text-success-400"}`}>{isBlocked ? "🛡️ Request Blocked by Middleware" : "✅ Request Passed Through"}</p>
+                    <p className={`text-sm font-aumovio-bold ${isBlocked ? "text-(--danger-foreground)" : "text-(--success-foreground)"}`}>{isBlocked ? "🛡️ Request Blocked by Middleware" : "✅ Request Passed Through"}</p>
                     <p className="text-xs text-grey-500 dark:text-grey-400 mt-0.5">{isExpected ? "This is the expected behavior." : "⚠️ Unexpected result — check backend configuration."}</p>
                 </div>
 

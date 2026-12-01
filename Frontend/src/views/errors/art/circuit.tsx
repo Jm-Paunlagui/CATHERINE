@@ -60,7 +60,7 @@ export function CircuitLeftDecor() {
             {["0xA3B2", "FF:EE:00", "0x??", "NUL\x00"].map((hex, i) => (
                 <div
                     key={i}
-                    className="absolute font-mono text-xs text-danger-400/50"
+                    className="absolute font-mono text-xs text-danger-400/50" aria-hidden="true"
                     style={{
                         left: 10 + (i % 2) * 45,
                         top: `${62 + i * 8}%`,
@@ -193,7 +193,7 @@ export function CircuitRightDecor() {
             {["3F", "A9", "00", "FF", "B2", "7C", "E1", "44"].map((hex, i) => (
                 <div
                     key={i}
-                    className="absolute font-mono text-xs font-bold text-danger-400/60"
+                    className="absolute font-mono text-xs font-bold text-danger-400/60" aria-hidden="true"
                     style={{
                         right: 8 + (i % 4) * 18,
                         top: `${i * 12}%`,
@@ -410,7 +410,7 @@ export function InvalidTokenIllustration() {
             {["0xA3", "FF", "??", "NaN", "err"].map((t, i) => (
                 <div
                     key={i}
-                    className="absolute font-mono text-xs text-danger-400/60 font-aumovio-bold"
+                    className="absolute font-mono text-xs text-danger-400/60 font-aumovio-bold" aria-hidden="true"
                     style={{
                         top: [10, 60, 140, 20, 160][i],
                         left: [120, 160, 140, 60, 40][i],
@@ -421,7 +421,7 @@ export function InvalidTokenIllustration() {
                     {t}
                 </div>
             ))}
-            <div className="absolute bottom-0 px-3 py-1 text-xs -translate-x-1/2 border rounded-md left-1/2 bg-danger-100 dark:bg-danger-400/15 border-danger-400/30 text-danger-400 font-aumovio-bold whitespace-nowrap">VERIFICATION FAILED</div>
+            <div aria-hidden="true" className="absolute bottom-0 px-3 py-1 text-xs -translate-x-1/2 border rounded-md left-1/2 bg-danger-100 dark:bg-danger-400/15 border-danger-400/30 text-danger-400 font-aumovio-bold whitespace-nowrap">VERIFICATION FAILED</div>
         </div>
     );
 }

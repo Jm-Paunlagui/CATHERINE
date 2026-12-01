@@ -54,7 +54,7 @@ export function Input({ label, name, type = "text", value, onChange, placeholder
             {label && (
                 <label htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">
                     {label}
-                    {required && <span className="text-danger-400 ml-0.5">*</span>}
+                    {required && <span className="text-(--danger-foreground) ml-0.5">*</span>}
                 </label>
             )}
             <div className="relative">
@@ -77,7 +77,7 @@ export function Input({ label, name, type = "text", value, onChange, placeholder
                     className={`w-full bg-white dark:bg-(--bg-surface-2) font-aumovio
             text-black/85 dark:text-(--text-primary)
             border ${TRANSITION_COLORS} 
-            placeholder-grey-400 dark:placeholder-grey-600
+            ${error ? "placeholder:text-(--danger-foreground)" : "placeholder-grey-400 dark:placeholder-grey-600"}
             disabled:opacity-50 disabled:cursor-not-allowed
             ${LeftIcon ? "pl-9" : ""} ${hasRight ? "pr-10" : ""} ${type === "number" ? NUMBER_CLS : ""}
             ${SZ[size] ?? SZ.md}
@@ -91,7 +91,7 @@ export function Input({ label, name, type = "text", value, onChange, placeholder
                     rightElement && <span className="absolute -translate-y-1/2 right-3 top-1/2">{rightElement}</span>
                 )}
             </div>
-            {error && <p className="mt-2 text-xs text-danger-400 font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
             {!error && helper && <p className="mt-2 text-xs text-grey-400">{helper}</p>}
         </div>
     );

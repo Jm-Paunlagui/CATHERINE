@@ -18,9 +18,9 @@ import type { ThreatStat } from "@/features/home/home.content";
 
 const ICON_COLORS: Readonly<Record<ThreatStat["color"], string>> = {
     orange: "text-(--accent-icon) bg-orange-400/10 dark:bg-orange-400/15 border-orange-400/20",
-    purple: "text-purple-400 bg-purple-400/10 dark:bg-purple-400/15 border-purple-400/20",
+    purple: `${ICON_TILE_TONE.purple.icon} ${ICON_TILE_TONE.purple.badge} border-purple-400/20`,
     danger: `${ICON_TILE_TONE.danger.icon} ${ICON_TILE_TONE.danger.badge} border-danger-400/20`,
-    blue: "text-blue-400 bg-blue-400/10 dark:bg-blue-400/15 border-blue-400/20",
+    blue: `${ICON_TILE_TONE.blue.icon} ${ICON_TILE_TONE.blue.badge} border-blue-400/20`,
 };
 
 export interface StatCardProps extends Partial<Pick<ThreatStat, "source" | "sourceUrl" | "color">>, Pick<ThreatStat, "icon" | "value" | "label"> {

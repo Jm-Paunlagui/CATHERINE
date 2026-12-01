@@ -176,7 +176,7 @@ function StepBackup({ hook }: { hook: UseDataPurgeResult }) {
             {hook.backupError && <ApiErrorAlert error={hook.backupError} onDismiss={() => {}} />}
 
             {hook.backupDownloaded && (
-                <div className={`flex flex-col gap-1 text-success-400 text-sm font-aumovio-bold ${ANIMATE_BOUNCE_IN}`}>
+                <div className={`flex flex-col gap-1 text-(--success-foreground) text-sm font-aumovio-bold ${ANIMATE_BOUNCE_IN}`}>
                     <span className="flex items-center gap-2">
                         <CheckCircleIcon className="w-5 h-5 shrink-0" />
                         Backup archive downloaded. You may now proceed to authorisation.
@@ -248,8 +248,8 @@ function StepFinalConfirm({ hook }: { hook: UseDataPurgeResult }) {
                     <div className="flex items-start gap-2">
                         <FontAwesomeIcon icon={faShieldHalved} className="text-(--danger-icon) mt-1 shrink-0" />
                         <div>
-                            <p className="text-sm font-aumovio-bold text-danger-600 dark:text-danger-300">This scope includes T_ADMINS_DEV — every admin login will be destroyed</p>
-                            <p className="text-xs mt-1 text-danger-600/90 dark:text-danger-300/80">The backup archive is a downloadable file only — with no admin rows left, nobody can log in to upload it back. The command below is the sole recovery path. Read it and keep it before you continue.</p>
+                            <p className="text-sm font-aumovio-bold text-(--danger-foreground)">This scope includes T_ADMINS_DEV — every admin login will be destroyed</p>
+                            <p className="text-xs mt-1 text-(--danger-foreground)">The backup archive is a downloadable file only — with no admin rows left, nobody can log in to upload it back. The command below is the sole recovery path. Read it and keep it before you continue.</p>
                         </div>
                     </div>
 
@@ -283,7 +283,7 @@ function StepFinalConfirm({ hook }: { hook: UseDataPurgeResult }) {
                     <code className="text-sm text-grey-100 break-all">{hook.purgeConfirmPhrase ?? "…"}</code>
                 </div>
                 <Input id="purgeConfirmPhrase" name="purgeConfirmPhrase" label="Confirmation phrase" type="text" value={hook.confirmPhraseTyped} onChange={(e) => hook.setConfirmPhraseTyped(e.target.value)} placeholder="Type the confirmation phrase" autoComplete="off" required />
-                {hook.confirmPhraseTyped && <span className={`flex items-center gap-1 text-xs ${matches ? "text-success-400" : "text-danger-400"}`}>{matches ? "✓ Phrase matches" : "✗ Phrase does not match"}</span>}
+                {hook.confirmPhraseTyped && <span className={`flex items-center gap-1 text-xs ${matches ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{matches ? "✓ Phrase matches" : "✗ Phrase does not match"}</span>}
             </form>
         </div>
     );

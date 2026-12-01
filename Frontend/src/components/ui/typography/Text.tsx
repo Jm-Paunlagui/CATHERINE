@@ -30,7 +30,7 @@ export function Text({ variant = "bold", color, className = "", children }: Text
                 {children}
             </code>
         );
-    if (variant === "mark") return <mark className={`bg-warn-100 dark:bg-warn-400/20 text-black dark:text-warn-100 px-0.5 rounded ${col} ${className}`}>{children}</mark>;
+    if (variant === "mark") return <mark className={`bg-warn-100 dark:bg-warn-400/20 text-(--warn-foreground) dark:text-(--warn-foreground) px-0.5 rounded ${col} ${className}`}>{children}</mark>;
     if (variant === "del") return <del className={`line-through text-grey-400 dark:text-white/70 ${col} ${className}`}>{children}</del>;
     if (variant === "bold") return <strong className={`font-aumovio-bold dark:text-white/70 ${col} ${className}`}>{children}</strong>;
     if (variant === "italic") return <em className={`italic dark:text-white/70 ${col} ${className}`}>{children}</em>;

@@ -26,10 +26,10 @@ type ChipKey = CountedStatus | "Excluded";
 const ORDER: CountedStatus[] = ["Create", "Update", "Retain", "Conflict", "Pending"];
 
 const CHIP_COLORS: Record<ChipKey, string> = {
-    Create:   "bg-success-100/20 dark:bg-success-400/10 border border-success-400/30 text-success-400",
+    Create:   "bg-success-100/20 dark:bg-success-400/10 border border-success-400/30 text-(--success-foreground)",
     Update:   "bg-orange-100/20 dark:bg-orange-400/10 border border-orange-400/30 text-(--accent-foreground)",
     Retain:   "bg-grey-100 dark:bg-(--bg-surface-3) border border-grey-200 dark:border-grey-700 text-grey-500 dark:text-white/50",
-    Conflict: "bg-danger-100/20 dark:bg-danger-400/10 border border-danger-400/30 text-danger-400",
+    Conflict: "bg-danger-100/20 dark:bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground)",
     Pending:  "bg-blue-100/20 dark:bg-blue-400/10 border border-blue-400/30 text-(--blue-foreground)",
     Excluded: "bg-grey-100 dark:bg-(--bg-surface-3) border border-grey-300 dark:border-grey-600 text-grey-400",
 };
