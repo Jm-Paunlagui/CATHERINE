@@ -707,11 +707,3 @@ export const RIPPLE_HOST = "ripple-host";
  * Apply to custom interactive elements that bypass Browser defaults.
  */
 export const FOCUS_RING = "focus-ring";
-
-// ============================================================================
-// UTILITY — Email not set (re-exported for backward-compatible import paths)
-// ============================================================================
-// The `EMAIL_NOT_SET` component lives in `pre-set-styles.components.jsx` so
-// that this file remains constants-only (required by react-refresh/only-export-components).
-// All existing call sites can keep importing { EMAIL_NOT_SET } from "@/assets/styles/pre-set-styles".
-export { EMAIL_NOT_SET } from "@/assets/styles/pre-set-styles.components";

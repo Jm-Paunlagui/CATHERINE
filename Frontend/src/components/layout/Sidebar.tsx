@@ -10,13 +10,10 @@
  * ────────────────
  *   Heroicon forwardRef — icon: UserCircleIcon         (typeof === "object", has .render)
  *   React Icons element — icon: <MdDataUsage size={16} /> (JSX ReactNode)
- *   FontAwesome object  — icon: faHome                 (has .iconName)
  *   Function component  — icon: MyIcon                 (typeof === "function")
  */
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
-import type { IconDefinition } from "@fortawesome/fontawesome-svg-core";
 import { useCallback, useState, type ComponentType, type ReactNode } from "react";
 import { NavLink, useLocation } from "@/lib/navigation";
 
@@ -144,8 +141,8 @@ type IconComponentLike = ComponentType<{ className?: string }>;
 
 interface NavIconProps {
     /**
-     * Heterogeneous by design: a component (function or forwardRef object), a FontAwesome
-     * IconDefinition, or a JSX element — discriminated at runtime below.
+     * Heterogeneous by design: a component (function or forwardRef object) or a JSX
+     * element — discriminated at runtime below.
      */
     icon?: unknown;
     className?: string;
@@ -161,9 +158,6 @@ function NavIcon({ icon, className = "w-4 h-4 shrink-0" }: NavIconProps) {
         // React.forwardRef component (Heroicons v2)
         const Icon = icon as unknown as IconComponentLike;
         return <Icon className={className} />;
-    }
-    if (typeof icon === "object" && "iconName" in icon) {
-        return <FontAwesomeIcon icon={icon as IconDefinition} className={className} />;
     }
     // JSX element (React Icons, etc.)
     return <span className="shrink-0 flex items-center justify-center">{icon as ReactNode}</span>;

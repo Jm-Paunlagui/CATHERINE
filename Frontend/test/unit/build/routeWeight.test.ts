@@ -1,6 +1,7 @@
 /**
  * build/route-weight — per-route first-load weight of the export.
- * Fixture out/ in a tmp dir: a chunk referenced twice counts once; a missing chunk throws.
+ * Fixture out/ in a tmp dir: a chunk referenced twice counts once; a missing chunk throws;
+ * jsGzipModern drops chunks loaded only via <script noModule>.
  */
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -57,6 +58,27 @@ describe("measureRoute", () => {
         expect(w).toMatchObject({ locale: "en-US", route: "home" });
     });
 
+    it("jsGzipModern excludes noModule-only chunks; jsGzip still counts them", () => {
+        const app = "console.log('app');".repeat(60);
+        const poly = "/* polyfills */ var p = 1;".repeat(90);
+        const both = "console.log('both');".repeat(40);
+        writeChunk("_next/static/chunks/app.js", app);
+        writeChunk("_next/static/chunks/polyfills.js", poly);
+        writeChunk("_next/static/chunks/both.js", both);
+        const html =
+            '<html><body><script src="/_next/static/chunks/polyfills.js" noModule=""></script>' +
+            '<script src="/_next/static/chunks/app.js" async=""></script>' +
+            '<script nomodule src="/_next/static/chunks/both.js"></script>' +
+            '<script src="/_next/static/chunks/both.js" async=""></script></body></html>';
+        writeRoute("en-US", "auth", html);
+
+        const gz = (s: string) => gzipSync(Buffer.from(s)).length;
+        const w = measureRoute(out, "en-US", "auth");
+        expect(w.scripts).toBe(3);
+        expect(w.jsGzip).toBe(gz(app) + gz(poly) + gz(both));
+        expect(w.jsGzipModern).toBe(gz(app) + gz(both));
+    });
+
     it("throws a stale-out hint when a referenced chunk is missing", () => {
         writeRoute("en-US", "home", '<script src="/_next/static/chunks/gone.js"></script>');
         expect(() => measureRoute(out, "en-US", "home")).toThrow("route-weight: /_next/static/chunks/gone.js missing — out/ is stale, run bun run build");
@@ -71,7 +93,7 @@ describe("PUBLIC_ROUTES / table", () => {
     });
 
     it("renders one markdown row per measurement", () => {
-        const row = { locale: "en-US", route: CONTROL_ROUTE, scripts: 1, jsRaw: 2, jsGzip: 3, inlineScripts: 4, inlineBytes: 5, htmlBytes: 6, rscTxtBytes: 7 };
+        const row = { locale: "en-US", route: CONTROL_ROUTE, scripts: 1, jsRaw: 2, jsGzip: 3, jsGzipModern: 3, inlineScripts: 4, inlineBytes: 5, htmlBytes: 6, rscTxtBytes: 7 };
         const lines = toMarkdownTable([row]).split("\n");
         expect(lines).toHaveLength(3);
         expect(lines[2]).toContain("dashboard (protected control)");

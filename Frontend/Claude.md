@@ -907,8 +907,7 @@ const filtered = useMemo(() => rows.filter((r) => r.active), [rows]);
 src/
 ├── assets/styles/
 │   ├── index.css           # @theme tokens, @font-face, animations
-│   ├── pre-set-styles.js   # Tailwind class constants + animation system
-│   └── pre-set-styles.components.jsx  # component exports split out for Fast Refresh
+│   └── pre-set-styles.js   # Tailwind class constants + animation system
 ├── components/
 │   ├── charts/             # ApexCharts wrappers
 │   ├── feedback/           # ErrorBoundary, LoadingSpinner

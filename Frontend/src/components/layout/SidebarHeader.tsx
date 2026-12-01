@@ -15,8 +15,7 @@ import { NavLink } from "@/lib/navigation";
 
 import { ANIMATE_SCALE_IN, ANIMATE_SCALE_OUT, TRANSITION_COLORS, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
 import { useVersion } from "@/contexts/version/VersionContext";
-import PersonalizeModal from "@/features/personalize/PersonalizeModal";
-import ProfileModal from "@/components/feedback/ProfileModal";
+import { LazyPersonalizeModal, LazyProfileModal } from "@/components/layout/lazyModals";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import Logo from "@/components/ui/Logo";
@@ -185,11 +184,11 @@ export default function SidebarHeader() {
                 </div>
             </header>
 
-            {/* Profile modal — portalled to body */}
-            <ProfileModal open={profileOpen} onClose={closeProfile} user={user} />
+            {/* Profile modal — portalled to body; lazy chunk, mounted only while open */}
+            {profileOpen && <LazyProfileModal open onClose={closeProfile} user={user} />}
 
-            {/* Personalize modal — portalled to body */}
-            <PersonalizeModal open={personalizeOpen} onClose={() => setPersonalizeOpen(false)} />
+            {/* Personalize modal — portalled to body; lazy chunk, mounted only while open */}
+            {personalizeOpen && <LazyPersonalizeModal open onClose={() => setPersonalizeOpen(false)} />}
         </>
     );
 }

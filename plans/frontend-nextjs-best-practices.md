@@ -35,15 +35,10 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 LocaleSwitcher changes (`682f5cd`, `1c4583f`) are also pushed.
 
-To resume: implement P1 phase 1 from the P1 analysis below. Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline; never copy or commit a `.env`.
+To resume: D-2 Prettier pass (alone), then gates E1–E4. Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline; never copy or commit a `.env`.
 
 **Next queue, in order:**
-1. P1 phase 1:
-   - Fix 1: FontAwesome out of shell (−29.5 KB on auth, logout and error routes)
-   - Fix 2: lazy Personalize/Profile modals (~8 KB)
-   - Fix 3: lazy HelpAssistant panel (~6–8 KB)
-   - Fix 4: route-weight `noModule` column
-   - Then D-2 Prettier pass
+1. D-2 Prettier pass (run alone)
 2. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
 
 **Open owner sign-offs** (token values only, easy to change):
@@ -300,6 +295,15 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
   - **Phase 2 (follow-ups):** headlessui (~28.8 KB, escalate React), palettes boot, lazy toastify, FA → react-icons on content routes, axios (escalate).
   - **Acceptance:** identical jsGzip across locales, dashboard not growing, no new inline scripts, CSP header ≤ 8 KB.
   - T-HELP-ARTICLES already removed `help.data` (−10.9 KB net).
+  - **Phase 1 done:** fixes 1–4 landed. Saved: auth/logout/error routes −42 KB; other routes ~−13 KB.
+
+    | Route (en-US) | jsGzip before → after (tool) | jsGzipModern |
+    |---|--:|--:|
+    | auth | 375,322 → 333,046 | 293,085 |
+    | home | 376,234 → 363,053 | 323,092 |
+    | dashboard | 372,814 → 359,632 | 319,671 |
+
+    Locales identical. CSP header 5,613 B. Auth/logout/error land ~3 KB over the 330 KB tool target; the noModule-excluded (real) number is 293 KB. Escape is inert during the brief Help panel chunk load. Phase 2 open.
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 

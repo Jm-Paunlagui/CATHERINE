@@ -19,8 +19,7 @@ import type { LinkTarget } from "@/lib/navigation/types";
 import { ANIMATE_SCALE_IN, ANIMATE_SCALE_OUT, ANIMATE_SLIDE_DOWN, BASE_COLOR_TEXT, DELAY_1, MAIN_FOREGROUND_COLOR_TEXT, MAIN_OVERLAY_COLOR_BG, MAIN_PULSE_COLOR_BG, SECONDARY_COLOR_TEXT, SUBTITLE_COLOR_TEXT, TITLE_COLOR_TEXT, TRANSITION_COLORS, TRANSITION_SNAP, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
 
 import { useVersion } from "@/contexts/version/VersionContext";
-import PersonalizeModal from "@/features/personalize/PersonalizeModal";
-import ProfileModal from "@/components/feedback/ProfileModal";
+import { LazyPersonalizeModal, LazyProfileModal } from "@/components/layout/lazyModals";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import Logo from "@/components/ui/Logo";
@@ -474,11 +473,11 @@ export default function Navbar() {
                 )}
             </Menu>
 
-            {/* Profile modal — portalled to body */}
-            <ProfileModal open={profileOpen} onClose={closeProfile} user={user} />
+            {/* Profile modal — portalled to body; lazy chunk, mounted only while open */}
+            {profileOpen && <LazyProfileModal open onClose={closeProfile} user={user} />}
 
-            {/* Personalize modal — portalled to body */}
-            <PersonalizeModal open={personalizeOpen} onClose={() => setPersonalizeOpen(false)} />
+            {/* Personalize modal — portalled to body; lazy chunk, mounted only while open */}
+            {personalizeOpen && <LazyPersonalizeModal open onClose={() => setPersonalizeOpen(false)} />}
         </>
     );
 }

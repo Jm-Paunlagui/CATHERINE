@@ -199,9 +199,14 @@ describe("<HelpAssistant /> with the lazy corpus", () => {
         );
     }
 
-    function typeQuery(value: string) {
-        const input = screen.getByRole("dialog").querySelector("input");
-        if (!input) throw new Error("search input missing");
+    // The panel is a lazy next/dynamic chunk: it appears asynchronously after the open.
+    async function typeQuery(value: string) {
+        const dialog = await screen.findByRole("dialog");
+        const input = await waitFor(() => {
+            const el = dialog.querySelector("input");
+            if (!el) throw new Error("search input missing");
+            return el;
+        });
         fireEvent.change(input, { target: { value } });
     }
 
@@ -216,7 +221,7 @@ describe("<HelpAssistant /> with the lazy corpus", () => {
         expect(hits).toHaveLength(0);
 
         fireEvent.click(fab);
-        typeQuery("session timeout");
+        await typeQuery("session timeout");
         expect(await screen.findByText(getDictionary("en-US").helpAssistant.loading)).toBeInTheDocument();
         expect(await screen.findByText(/articles? found/, {}, { timeout: 3000 })).toBeInTheDocument();
         expect(screen.queryByText(getDictionary("en-US").helpAssistant.loading)).toBeNull();
@@ -236,7 +241,7 @@ describe("<HelpAssistant /> with the lazy corpus", () => {
         const de = getDictionary("de");
         renderAssistant("de");
         fireEvent.click(await screen.findByRole("button", { name: FAB_LABEL }));
-        typeQuery("Passwort");
+        await typeQuery("Passwort");
         expect(await screen.findByText(de.helpAssistant.loadError)).toBeInTheDocument();
 
         const hits = serveCorpus();

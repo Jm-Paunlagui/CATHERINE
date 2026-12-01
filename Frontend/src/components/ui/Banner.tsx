@@ -18,9 +18,7 @@
  *                amber/red/green block does not glare on a dark page) and a 2 px palette hairline
  *                (--color-gradient-from -> --color-gradient-to) along the bottom edge.
  */
-import { faBullhorn } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
-import { XMarkIcon } from "@heroicons/react/24/outline";
+import { MegaphoneIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useState, type ReactNode } from "react";
 import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_OPACITY } from "@/assets/styles/pre-set-styles";
@@ -106,7 +104,7 @@ export function Banner({ variant = "promo", sticky = false, dismissible = true, 
         <div className={`w-full z-50 font-aumovio ${BANNERS[variant]} ${sticky ? "sticky top-0" : ""} ${toneClass} ${className}`.replace(/\s+/g, " ").trim()}>
             <div className={`${contained ? "max-w-7xl mx-auto justify-between" : "w-full justify-start"} px-4 py-3 flex items-center gap-4 flex-wrap`}>
                 <div className="flex items-center gap-2 text-sm font-aumovio-bold">
-                    {Icon ? <Icon className={`w-4 h-4 shrink-0 ${toneIconClass} ${iconClassName}`.replace(/\s+/g, " ").trim()} aria-hidden="true" /> : <FontAwesomeIcon icon={faBullhorn} className="w-4 h-4 shrink-0" />}
+                    {Icon ? <Icon className={`w-4 h-4 shrink-0 ${toneIconClass} ${iconClassName}`.replace(/\s+/g, " ").trim()} aria-hidden="true" /> : <MegaphoneIcon className="w-4 h-4 shrink-0" aria-hidden="true" />}
                     <span>{children}</span>
                 </div>
                 {(actions.length > 0 || dismissible) && (

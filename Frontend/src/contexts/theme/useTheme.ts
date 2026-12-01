@@ -4,9 +4,7 @@
  * Split out of ThemeContext.jsx: react-refresh/only-export-components
  * requires a file to export EITHER components OR non-components, never both.
  * ThemeContext.jsx exports the `ThemeProvider` component, so the context
- * object and the `useTheme` hook (both non-components) live here instead —
- * mirrors the pre-set-styles.js / pre-set-styles.components.jsx split.
- * `.js` (no JSX) is deliberate, same reasoning as that precedent.
+ * object and the `useTheme` hook (both non-components) live here instead.
  */
 import { createContext, useContext, type Dispatch, type SetStateAction } from "react";
 

@@ -3,6 +3,7 @@
  *
  * Measures, for each public route (plus a protected "dashboard" control row):
  *  - unique <script src> chunks, raw bytes and gzip bytes (each chunk counted once per route)
+ *  - jsGzipModern: jsGzip minus <script noModule> chunks (legacy polyfills modern browsers never fetch)
  *  - inline <script> bodies (RSC flight payload + bootstrap) count and bytes
  *  - index.html bytes and the route's own *.txt RSC files
  *
@@ -44,6 +45,8 @@ export interface RouteWeight {
     scripts: number;
     jsRaw: number;
     jsGzip: number;
+    /** jsGzip excluding chunks referenced only by `<script noModule>` (skipped by module-capable browsers). */
+    jsGzipModern: number;
     inlineScripts: number;
     inlineBytes: number;
     htmlBytes: number;
@@ -51,7 +54,9 @@ export interface RouteWeight {
 }
 
 const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
-const SCRIPT_SRC_RE = /<script\b[^>]*\bsrc="([^"]+)"/g;
+const SCRIPT_TAG_RE = /<script\b([^>]*)>/gi;
+const SRC_ATTR_RE = /\bsrc="([^"]+)"/;
+const NOMODULE_ATTR_RE = /\bnomodule\b/i;
 
 /** Measure one route of an export. O(total bytes of the route's HTML + its unique chunks). */
 export function measureRoute(outDir: string, locale: string, route: string): RouteWeight {
@@ -59,18 +64,26 @@ export function measureRoute(outDir: string, locale: string, route: string): Rou
     const html = readFileSync(path.join(routeDir, "index.html"), "utf8");
 
     const srcs = new Set<string>();
-    for (const m of html.matchAll(SCRIPT_SRC_RE)) {
-        const src = (m[1] ?? "").split("?")[0] ?? "";
-        if (src) srcs.add(src);
+    // A chunk counts as modern if ANY tag loads it without noModule.
+    const modernSrcs = new Set<string>();
+    for (const m of html.matchAll(SCRIPT_TAG_RE)) {
+        const attrs = m[1] ?? "";
+        const src = (SRC_ATTR_RE.exec(attrs)?.[1] ?? "").split("?")[0] ?? "";
+        if (!src) continue;
+        srcs.add(src);
+        if (!NOMODULE_ATTR_RE.test(attrs)) modernSrcs.add(src);
     }
     let jsRaw = 0;
     let jsGzip = 0;
+    let jsGzipModern = 0;
     for (const src of srcs) {
         const file = path.join(outDir, src.replace(/^\//, ""));
         if (!existsSync(file)) throw new Error(`route-weight: ${src} missing — out/ is stale, run bun run build`);
         const buf = readFileSync(file);
         jsRaw += buf.length;
-        jsGzip += gzipSync(buf).length;
+        const gz = gzipSync(buf).length;
+        jsGzip += gz;
+        if (modernSrcs.has(src)) jsGzipModern += gz;
     }
 
     let inlineScripts = 0;
@@ -87,7 +100,7 @@ export function measureRoute(outDir: string, locale: string, route: string): Rou
         if (e.isFile() && e.name.endsWith(".txt")) rscTxtBytes += statSync(path.join(routeDir, e.name)).size;
     }
 
-    return { locale, route, scripts: srcs.size, jsRaw, jsGzip, inlineScripts, inlineBytes, htmlBytes: Buffer.byteLength(html, "utf8"), rscTxtBytes };
+    return { locale, route, scripts: srcs.size, jsRaw, jsGzip, jsGzipModern, inlineScripts, inlineBytes, htmlBytes: Buffer.byteLength(html, "utf8"), rscTxtBytes };
 }
 
 export function measureAll(outDir: string, locale: string): RouteWeight[] {
@@ -95,8 +108,8 @@ export function measureAll(outDir: string, locale: string): RouteWeight[] {
 }
 
 export function toMarkdownTable(rows: readonly RouteWeight[]): string {
-    const head = "| route | scripts | jsRaw | jsGzip | inline# | inlineB | htmlB | rscTxtB |\n|---|--:|--:|--:|--:|--:|--:|--:|";
-    const body = rows.map((r) => `| ${r.route === CONTROL_ROUTE ? "dashboard (protected control)" : r.route} | ${r.scripts} | ${r.jsRaw} | ${r.jsGzip} | ${r.inlineScripts} | ${r.inlineBytes} | ${r.htmlBytes} | ${r.rscTxtBytes} |`);
+    const head = "| route | scripts | jsRaw | jsGzip | jsGzipModern | inline# | inlineB | htmlB | rscTxtB |\n|---|--:|--:|--:|--:|--:|--:|--:|--:|";
+    const body = rows.map((r) => `| ${r.route === CONTROL_ROUTE ? "dashboard (protected control)" : r.route} | ${r.scripts} | ${r.jsRaw} | ${r.jsGzip} | ${r.jsGzipModern} | ${r.inlineScripts} | ${r.inlineBytes} | ${r.htmlBytes} | ${r.rscTxtBytes} |`);
     return [head, ...body].join("\n");
 }
 
