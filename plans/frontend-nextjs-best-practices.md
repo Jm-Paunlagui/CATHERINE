@@ -10,10 +10,11 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 **Status legend:** ☐ todo · ◐ in progress · ☑ done · ⏸ blocked / needs decision
 
-## ▶ RESUME HERE (updated 2026-12-02)
+## ▶ RESUME HERE (updated 2026-12-01)
 
-**Branch** `frontend-nextjs-ts` (PR #22). **Latest unit-verified merged state:** `4747928` (B1-ERR-TEXT).
-**Latest local validation:** B2, B1-Z, V2, and C3+C4 are complete locally, uncommitted, and not pushed.
+**Branch** `frontend-nextjs-ts` (PR #22). **Latest feature commit:** `f4ba452` (`feat(i18n): localize public pages and UI messages`).
+
+**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS are pushed. T-HELP-ARTICLES is owner-approved; pre-change Help tests and route weights for all three locales are captured, but implementation remains pending.
 
 **Done (merged + pushed):**
 - D-1 rename (`*Middleware` → `*Service`)
@@ -24,24 +25,17 @@ strict TypeScript architecture, within the constraints of a **static export serv
 - V1: icon contrast tokens, `button-contrast` 780/780
 - B1-0: foundations + route-weight baseline
 - B1-DOCS, B1-HOME, B1-HELP
+- B1 batch 2 + ERR-TEXT, B2, B1-Z, V2, C3+C4 (`f22a6aa`)
+- T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS (`f4ba452`)
 
-**B1 batch 2 is merged locally, not pushed:** CHLOG, AUTH, ERR-ART. Per-unit gates passed; see the table below.
-**B1-ERR-TEXT is also merged locally, not pushed:** localized copy now reaches all eight routes and the global 404.
-**Ad-hoc (owner request, not pushed):** `682f5cd` + `1c4583f` — LocaleSwitcher uses design-system `Select`; `Select` selected/hover now `--accent` (palette-aware), opt-in `leftIcon` + `triggerClassName`. 460/460 component/security tests, typecheck clean, verified dark/light × orange/purple in browser.
+LocaleSwitcher changes (`682f5cd`, `1c4583f`) are also pushed.
 
-To resume the next unit:
-1. `git worktree list`
-2. Use the existing worktree branch or create an isolated worktree.
-3. Its brief is in plan `b1-server-components-plan.md` §5. The same lessons apply:
-   - The worktree may start on `main`: `git reset --hard <base>` if it is clean.
-   - Never import the `DocsPage` barrel from server files.
-   - Set `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline. Never copy or commit a `.env`.
-   - Build before typecheck, so `next-env.d.ts` exists.
-4. Verify the unit before merging; run the full gate after B1-Z.
+To resume: implement T-HELP-ARTICLES from `b1-server-components-plan.md` §5. The owner approved the narrow `[lang]/layout.tsx`/`AppShell.tsx` data-plumbing exception and payload trade-off. Compare route weights for all three locales against the captured pre-change baseline. Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline; never copy or commit a `.env`.
 
 **Next queue, in order:**
-1. P1 perf: first-load JS is ~380–410 KB gzip per route
-2. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
+1. T-HELP-ARTICLES: implement and measure per-route payload changes
+2. P1 perf: first-load JS is ~380–410 KB gzip per route
+3. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
 
 **Open owner sign-offs** (token values only, easy to change):
 - warn icon light `#8c7600` (live)
@@ -49,7 +43,7 @@ To resume the next unit:
 **Follow-ups spawned:**
 - button-constant contrast unit (`DANGER_BUTTON` / `WARNING_BUTTON`)
 - `--status-*-text` audit
-- T-* text-extraction units, listed in the B1 plan
+- T-HELP-ARTICLES (approved; implementation pending)
 - S2 backend CSRF IP binding (Backend plan)
 - integrity rows missing `id`
 - datapurge authorise raw Axios message
@@ -60,7 +54,7 @@ To resume the next unit:
 - I verify every unit myself before committing.
 - Playwright reuses running servers, so kill :5173/:5174 before comparisons.
 
-### B1 batch 2 — completed locally (2026-12-01)
+### B1 batch 2 — complete and pushed (`f22a6aa`)
 
 | Unit | Worktree branch | Unit commit | Verified result |
 |---|---|---|---|
@@ -68,18 +62,18 @@ To resume the next unit:
 | B1-AUTH | `wip/b1-auth` | `c7e1968` | Focused + related regressions 81/81; lint, build (88 pages), typecheck pass. Logo verified at (8,8) in 1280×800 browser view. |
 | B1-ERR-ART | `wip/b1-err-art` | `de773c8` | Error view/security/app tests 398/398; `test:built` 15/15; lint, typecheck, build (88 pages); all eight routes pass +15% byte gate (maximum +4.34%); built-export Playwright 9/9. Merged with batch at `53449b8`. |
 
-### B1-ERR-TEXT — completed locally (2026-12-01)
+### B1-ERR-TEXT — complete and pushed (`f22a6aa`)
 
-Unit commit `49e38d1`, merged as `4747928` (not pushed). All eight localized error routes and global 404 now receive dictionary copy, CTA, caption, and server-rendered art. Error view/security/app suite 409/409; typecheck, changed-file ESLint, build (88 pages; largest CSP header 5613 B), `test:built` 15/15, and export Playwright 9/9 pass. Whole-repo `bun run lint` fails on generated `Frontend/dist/` assets; changed-file lint is clean.
+Unit commit `49e38d1`, merged as `4747928` and included in pushed commit `f22a6aa`. All eight localized error routes and global 404 now receive dictionary copy, CTA, caption, and server-rendered art. Error view/security/app suite 409/409; typecheck, changed-file ESLint, build (88 pages; largest CSP header 5613 B), `test:built` 15/15, and export Playwright 9/9 pass. Whole-repo `bun run lint` fails on generated `Frontend/dist/` assets; changed-file lint is clean.
 
 
-### B2 — completed locally (uncommitted)
+### B2 — complete and pushed (`f22a6aa`)
 
 Added static protected-boundary checks for all nine protected pages and built-export sentinels that must occur in client JS but not in any exported HTML/RSC `.txt`. Requires all 27 protected locale/route output directories; existing loading-screen and per-user-data assertions remain.
 
 Validation: protected-boundary unit tests 13/13; build and `test:built` 16/16 pass; `git diff --check` clean.
 
-### B1-Z — completed locally (uncommitted)
+### B1-Z — complete and pushed (`f22a6aa`)
 
 Added public server-content sentinel checks, German heading and visible-HTML checks, plus de hydration coverage for all five docs pages and eight error routes. All seven public sentinels were unique across `Frontend/src`.
 
@@ -230,8 +224,8 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave B — Server Components for public pages (after A1)
 
-- ☑ **B1 · Public feature views → Server Components** — core units, T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS are complete locally. T-HELP-ARTICLES has owner approval and a measured pre-change baseline; implementation remains pending. Details are in the B1 plan. Owner `senior-nextjs-engineer-planner` (per-feature plan) → executor(s). The client island strategy is decided per feature by the planner.
-  - **Detailed plan:** [b1-server-components-plan.md](b1-server-components-plan.md) — units B1-0 → {DOCS, HOME, HELP, CHLOG, AUTH, ERR-ART} → ERR-TEXT, B2, B1-Z; deferred T-* text units. E-1..E-4 accepted. B1-0 starts after V1 commits.
+- ☑ **B1 · Public feature views → Server Components** — core units, T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS are complete and pushed. T-HELP-ARTICLES has owner approval and a measured pre-change baseline; implementation remains pending. Details are in the B1 plan. Owner `senior-nextjs-engineer-planner` (per-feature plan) → executor(s). The client island strategy is decided per feature by the planner.
+  - **Detailed plan:** [b1-server-components-plan.md](b1-server-components-plan.md) — units B1-0 → {DOCS, HOME, HELP, CHLOG, AUTH, ERR-ART} → ERR-TEXT, B2, B1-Z; T-HELP-ARTICLES remains pending. E-1..E-4 accepted. B1-0 starts after V1 commits.
   - Static content (home sections, `about/*` docs, help articles, error-page copy) becomes Server Components; interactive parts become small `"use client"` islands (`hook` + interactive sub-components).
   - Respect the three-layer rule (Frontend/CLAUDE.md §3): views that need a hook stay client, and the static shell moves up into a server component.
   - Acceptance:
@@ -239,7 +233,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
     - The `"use client"` count drops.
     - Bundle size per public route is reported before and after.
     - Hook-object pattern tests still green.
-- ☑ **B2 · Protected routes keep client rendering, cleanly** — complete locally (uncommitted).
+- ☑ **B2 · Protected routes keep client rendering, cleanly** — complete and pushed (`f22a6aa`).
   - The route-group `layout.tsx` stays a server component and renders a client `ProtectedRoute`.
   - Protected views stay `"use client"`. Confirm no protected content leaks into the RSC payload (`.txt` files in `out/`).
   - Acceptance: grep the `out/**/__next*.txt` payloads of a protected route for a protected-only string → absent.
@@ -247,19 +241,19 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave C — Next conventions (after A1; parallel with B)
 
-- ☑ **C1 · `loading.tsx` + `error.tsx` per segment** — owner `senior-nextjs-engineer`.
-  - Add `[lang]/loading.tsx` and `[lang]/error.tsx`, plus group-level ones where the UX differs (protected groups: auth-check loading).
+- ☑ **C1 · Segment error boundary; no `loading.tsx`** — owner `senior-nextjs-engineer`.
+  - Add `[lang]/error.tsx`. Do not add `[lang]/loading.tsx`: its streamed Suspense hid prerendered content, conflicting with visible static HTML.
   - `error.tsx` reuses `ErrorBoundary`'s fallback UI and reports to `clientLogger`.
-  - Slim `AppShell`: drop its own `Suspense`/`ErrorBoundary` where segment files now cover it. Keep the root boundary for the shell chrome.
-  - Acceptance: a thrown render error in a page shows `error.tsx` and "Try again" calls `reset()`; tests for both.
+  - Remove the `AppShell` Suspense wrapper so public pages render as plain visible HTML; retain the root error boundary for shell chrome.
+  - Acceptance: a thrown render error shows `error.tsx`, "Try again" calls `reset()`, and public HTML is not hidden in a stream; tests cover both.
 - ☑ **C2 · `next/font/local`** — owner `senior-nextjs-engineer`.
   - Move the AUMOVIO Screen `.ttf` files to `next/font/local` in `[lang]/layout.tsx` (with `display: "swap"` and a CSS variable), and remove the `@font-face` rules from `index.css`.
   - Acceptance: fonts preload in `<head>`, no layout shift on first paint, and CSP (`font-src 'self'`) still passes.
-- ☑ **C3 · `typedRoutes`** — complete locally (uncommitted). Depends on D1.
+- ☑ **C3 · `typedRoutes`** — complete and pushed (`f22a6aa`). Depends on D1.
   - Enable `typedRoutes: true`. Type `@/lib/navigation` `to` as a locale-free route union derived from the app tree (or `Route` via the D1 outcome).
   - Fixed the failing route call sites and narrowed static navigation config. Sanitizer-validated runtime return paths have their own brand and remain supported.
   - Acceptance: typo'd href fails `tsc`, with an `expectTypeOf` test. Typecheck passes.
-- ☑ **C4 · Navigation per D1** — complete locally (uncommitted).
+- ☑ **C4 · Navigation per D1** — complete and pushed (`f22a6aa`).
   - `Link` wraps `next/link`; removed hand-rolled intent prefetch and the adapter prefetch seam.
   - Native Next default includes visible static-route prefetch (intentionally replaces the old intent-only behavior); `prefetch={false}` opts out. Locale prefixing and one-shot state remain covered.
   - Focused navigation/i18n tests: 42/42; `test:built`: 43/43; export Playwright: 20/20; build: 88 pages; typecheck and changed-file ESLint clean.
@@ -267,20 +261,20 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 ### Wave S — security fixes from §2b (parallel with A; disjoint files)
 
 - ☑ **S1** request cache + cross-tab sign-out (see §2b) — `senior-react-engineer`.
-- ☐ **S3** folded into A1 (theme script rules + tamper test).
+- ☑ **S3** folded into A1 (theme script rules + tamper test).
 - ☐ **S2** Backend CSRF session binding — tracked for a Backend plan, not here.
 
 ### Wave V — accessibility findings
 
 - ☑ **V1 · Icon-tile glyph contrast (WCAG 1.4.11, I2 ≥ 3:1)** — `senior-uiux-designer` (token proposal) → `senior-react-engineer`. Found once `e2e/button-contrast.spec.ts` tile keys were fixed (`4652d6b`; the old keys never matched, so these tests never ran). `text-success-400`/`text-warn-400` on `bg-*-400/10` ≈ 1.8–1.96:1 in light mode (39 palettes); danger 2.99:1 dark in the-divine / not-enough. 41 tests red. Do not weaken I2.
   - **Design:** [v1-icon-tile-contrast-plan.md](v1-icon-tile-contrast-plan.md) (tokens `--success-icon|--warn-icon|--danger-icon`, light static, dark runtime-solved). Executor waits for C1+C2 (both edit `index.css`). Owner sign-off pending: warn-700 `#8c7600` (olive) look.
-- ☑ **V2 · Semantic TEXT contrast (SC 1.4.3, ≥4.6:1)** — complete locally (uncommitted). Common semantic foregrounds and grade-specific pill foregrounds are palette/theme solved; grade identity is preserved. Errored `Input` placeholders use the danger foreground.
+- ☑ **V2 · Semantic TEXT contrast (SC 1.4.3, ≥4.6:1)** — complete and pushed (`f22a6aa`). Common semantic foregrounds and grade-specific pill foregrounds are palette/theme solved; grade identity is preserved. Errored `Input` placeholders use the danger foreground.
   - **Design:** [v2-semantic-text-contrast-plan.md](v2-semantic-text-contrast-plan.md). Owner-approved starting anchors: light warn `#665600`, dark danger `#eaabb6`. Follow-ups: button-constant contrast unit, `--status-*-text` audit.
   - **Validation:** focused unit tests 173/173; browser contrast matrix 80/80; typecheck, build (88 pages), changed-file ESLint, and `git diff --check` pass.
 
 ### Wave P — performance
 
-- ☐ **P1 · First-load JS ~380–410 KB gzip on every route** (baseline `plans/b1-route-weight.md`) — `senior-performance-engineer` after B1-Z. Find what sits in the shared chunk (exceljs, mermaid, apexcharts, react-markdown, FA, help.data?) and lazy-load route/feature-specific libraries; target and per-route deltas measured with `report:route-weight`.
+- ☐ **P1 · First-load JS ~380–410 KB gzip on every route** (baseline `plans/b1-route-weight.md`) — `senior-performance-engineer` after T-HELP-ARTICLES. Find what sits in the shared chunk (exceljs, mermaid, apexcharts, react-markdown, FA, help.data?) and lazy-load route/feature-specific libraries; target and per-route deltas measured with `report:route-weight`.
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
@@ -363,5 +357,6 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-11-30 | Batch 2 resume notes saved: plans/b1-wip/ (UNRUN, UNTESTED scripts — read before running with `python3 -I` from Frontend/: chlog-components-text.py adds `text` props to ChangelogForm/DateJourneyNav/DateJourneyPanel/ReleaseControl; err-art-rewire.py wires `art?: ErrorArt` into ClientErrorResponses pages) + ERR-ART byte-gate baseline JSON. State: CHLOG tsc fails until components take `text`; ERR-ART tsc fails until rewire (ClientErrorResponses 4145→1125 lines, references moved art); AUTH code done, untested. |
 | 2026-12-01 | B1 batch 2 complete and locally merged (`53449b8`): CHLOG `339a799`, AUTH `c7e1968`, ERR-ART `de773c8`. Per-unit tests/build/typecheck/lint passed; ERR-ART byte gate max +4.34% and export E2E 9/9. Not pushed. Next: ERR-TEXT, B2, B1-Z. |
 | 2026-12-01 | B1-ERR-TEXT complete and locally merged (`4747928`, unit `49e38d1`): dictionary copy/CTA/caption wired through eight routes and global 404. Error view/security/app 409/409, build, test:built 15/15, export E2E 9/9; targeted ESLint clean. Whole-repo lint fails on generated `Frontend/dist/` assets. Next: B2, B1-Z. |
-| 2026-12-02 | B2 and B1-Z complete locally. V2 semantic text contrast complete: common + grade-specific foregrounds preserve pill grades; owner approved `#665600` light warn and `#eaabb6` dark danger anchors. Fixed errored Input placeholder contrast and corrected browser sampling to use unoccupied padding. Focused unit 173/173, browser matrix 80/80, typecheck/build/lint/diff checks pass. |
-| 2026-12-02 | C3+C4 complete locally: generated-route-derived `AppPath`, `typedRoutes`, and `next/link` wrapper with native prefetch; safe sanitized return paths retain support. Focused navigation/i18n 42/42, typecheck, changed-file ESLint, build (88 pages), `test:built` 43/43, and export Playwright 20/20 pass. Next: P1, E1–E4. |
+| 2026-12-01 | B2 and B1-Z complete and pushed. V2 semantic text contrast complete: common + grade-specific foregrounds preserve pill grades; owner approved `#665600` light warn and `#eaabb6` dark danger anchors. Fixed errored Input placeholder contrast and corrected browser sampling to use unoccupied padding. Focused unit 173/173, browser matrix 80/80, typecheck/build/lint/diff checks pass (`f22a6aa`). |
+| 2026-12-01 | C3+C4 complete and pushed (`f22a6aa`): generated-route-derived `AppPath`, `typedRoutes`, and `next/link` wrapper with native prefetch; safe sanitized return paths retain support. Focused navigation/i18n 42/42, typecheck, changed-file ESLint, build (88 pages), `test:built` 43/43, and export Playwright 20/20 pass. Next: T-HELP-ARTICLES, P1, E1–E4. |
+| 2026-12-01 | Pushed `f4ba452`: T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS complete. T-HELP-ARTICLES is approved with its pre-change tests and three-locale route weights captured; implementation remains pending. |
