@@ -4,11 +4,13 @@
  * @fileoverview CSRF protection middleware using double-submit cookie pattern.
  * Uses csrf-csrf library with HTTP-only cookies,
  * forced token rotation, and multiple token sources.
+ * Token bound to sha256(access-cookie fid); IP fallback pre-login.
  */
 
 import type { NextFunction, Request, Response } from "express";
 import { doubleCsrf } from "csrf-csrf";
 import { logger } from "../../utils/logger";
+import { csrfSessionIdentifier, resolveCsrfBinding } from "../../utils/auth/csrfSessionBinding";
 import { middlewareMessages } from "../../constants/messages";
 import { getStatusTitle } from "../../constants/responses";
 
@@ -44,8 +46,7 @@ class CsrfMiddleware {
 
     const { generateCsrfToken, doubleCsrfProtection } = doubleCsrf({
       getSecret: () => this._secret,
-      getSessionIdentifier: (req) =>
-        req.ip ?? req.connection?.remoteAddress ?? "anonymous",
+      getSessionIdentifier: csrfSessionIdentifier,
       cookieName: this._cookieName,
       cookieOptions: {
         httpOnly: true,
@@ -114,6 +115,7 @@ class CsrfMiddleware {
         endpoint: req.originalUrl,
         cookieName: this._cookieName,
         tokenLength: token.length,
+        binding: resolveCsrfBinding(req).source,
         operation: "CSRF_TOKEN_GENERATE",
       });
 
@@ -254,6 +256,7 @@ class CsrfMiddleware {
               req.body?.csrfToken
             ),
             hasCookie: !!req.cookies?.[this._cookieName],
+            binding: resolveCsrfBinding(req).source,
             operation: "CSRF_TOKEN_INVALID",
           },
         );

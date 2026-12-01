@@ -76,7 +76,7 @@ function refreshCookie(token, secret?) {
     return `${COOKIE_NAMES.REFRESH}=${encodeURIComponent(signCookie(token, secret))}`;
 }
 
-/** Fetches a CSRF token plus its cookie pairs (session id is req.ip, so reusable). */
+/** Fetches a CSRF token plus its cookie pairs (no access cookie sent → binding falls back to IP, so reusable). */
 async function getCsrf() {
     const res = await request(app).get("/api/v1/csrf/token");
     const pairs = (res.headers["set-cookie"] || []).map((c) => c.split(";")[0]);

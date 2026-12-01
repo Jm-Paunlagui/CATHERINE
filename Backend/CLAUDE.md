@@ -754,6 +754,10 @@ app.use(/* CSRF gate */);                 // 9.  CSRF — AFTER cookie-parser so
                                           //     token header on the request that fetches the token).
                                           //     POST /api/v1/metrics/frontend is exempt (unauthenticated
                                           //     fetch keepalive telemetry sink with its own limiter).
+                                          //     Token bound to sha256(access-cookie fid) via
+                                          //     utils/auth/csrfSessionBinding; IP fallback when no valid
+                                          //     access cookie. Login / change-password / logout invalidate
+                                          //     the token; client refetches (HttpClient 403 retry).
 app.use(defaultErrorHandler.captureResponseBody); // 10. Capture body for logging
 app.use(defaultIpFilter.handle);          // 11. IP allowlist (ENABLE_IP_FILTER)
 app.use(defaultRateLimiter.handle);       // 12. Rate limiting — Sliding Window Counter over NodeCache

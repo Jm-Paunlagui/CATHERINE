@@ -1,5 +1,9 @@
 import type { NextFunction, Request, Response } from "express";
+import { randomUUID } from "crypto";
 import { CsrfMiddleware, defaultCsrf } from "../../../src/middleware/security/CsrfMiddleware";
+import { logger } from "../../../src/utils/logger";
+
+const { signToken } = require("../helpers/auth");
 
 const SECRET = "csrf-secret-for-security-tests-0123456789";
 
@@ -31,9 +35,9 @@ function mkReq(over: Record<string, unknown> = {}): Request {
 }
 
 /** Issues a token and returns the pair a legitimate browser would send back. */
-function issue(csrf: CsrfMiddleware, ip = "9.9.9.9") {
+function issue(csrf: CsrfMiddleware, ip = "9.9.9.9", signedCookies?: Record<string, unknown>) {
     const res = mkRes();
-    const req = mkReq({ ip, method: "GET" });
+    const req = mkReq({ ip, method: "GET", ...(signedCookies ? { signedCookies } : {}) });
     csrf.tokenHandler(req, res);
     const cookie = res.cookies[csrf._cookieName];
     return { token: res.body.token as string, cookieValue: cookie.v, res };
@@ -159,7 +163,7 @@ describe("CsrfMiddleware: attack scenarios on protected methods", () => {
         expect(protect(c, mkReq({ ip: "1.1.1.1", headers: { "x-csrf-token": b.token }, cookies: { [c._cookieName]: a.cookieValue } })).res.statusCode).toBe(403);
     });
 
-    it("binds the token to the client session (replay from a different IP fails)", () => {
+    it("anonymous token is IP-bound (replay from a different IP fails)", () => {
         const a = issue(c, "1.1.1.1");
         const { res } = protect(c, mkReq({ ip: "6.6.6.6", headers: { "x-csrf-token": a.token }, cookies: { [c._cookieName]: a.cookieValue } }));
         expect(res.statusCode).toBe(403);
@@ -190,12 +194,65 @@ describe("CsrfMiddleware: attack scenarios on protected methods", () => {
         }
     });
 
-    it("uses the socket address then 'anonymous' as the session identifier", () => {
+    it("uses req.ip, then socket address, then 'unknown'", () => {
         const a = issue(c, undefined as unknown as string);
         expect(a.token).toBeTruthy();
-        const req = mkReq({ ip: undefined, connection: { remoteAddress: "5.5.5.5" }, headers: { "x-csrf-token": a.token }, cookies: { [c._cookieName]: a.cookieValue } });
-        // different identifier (socket vs anonymous) -> token no longer binds
+        const req = mkReq({ ip: undefined, socket: { remoteAddress: "5.5.5.5" }, headers: { "x-csrf-token": a.token }, cookies: { [c._cookieName]: a.cookieValue } });
+        // different identifier (socket vs unknown) -> token no longer binds
         expect(protect(c, req).res.statusCode).toBe(403);
+    });
+});
+
+describe("CsrfMiddleware: session binding", () => {
+    let c: CsrfMiddleware;
+    beforeEach(() => { c = new CsrfMiddleware({ secret: SECRET }); });
+    afterEach(() => vi.restoreAllMocks());
+
+    const FID_A = randomUUID();
+    const FID_B = randomUUID();
+    /** Signed access-cookie jar as cookie-parser would expose it. */
+    const accessCookie = (fid: string, over: Record<string, unknown> = {}) =>
+        ({ "app.access-token": signToken({ fid, jti: randomUUID(), ...over }) });
+    const send = (ip: string, pair: { token: string; cookieValue: string }, signedCookies?: Record<string, unknown>) =>
+        protect(c, mkReq({ ip, ...(signedCookies ? { signedCookies } : {}), headers: { "x-csrf-token": pair.token }, cookies: { [c._cookieName]: pair.cookieValue } }));
+
+    it("a token minted for session A is refused for session B on the same IP", () => {
+        const a = issue(c, "1.1.1.1", accessCookie(FID_A));
+        expect(send("1.1.1.1", a, accessCookie(FID_B)).res.statusCode).toBe(403);
+        expect(send("1.1.1.1", a, accessCookie(FID_A)).next).toHaveBeenCalledOnce();
+    });
+
+    it("a session token survives an IP change", () => {
+        const a = issue(c, "1.1.1.1", accessCookie(FID_A));
+        expect(send("6.6.6.6", a, accessCookie(FID_A)).next).toHaveBeenCalledOnce();
+    });
+
+    it("a session token survives access-token rotation (same fid, new jti/iat)", () => {
+        const a = issue(c, "1.1.1.1", accessCookie(FID_A, { iat: Math.floor(Date.now() / 1000) - 120 }));
+        expect(send("1.1.1.1", a, accessCookie(FID_A)).next).toHaveBeenCalledOnce();
+    });
+
+    it("an anonymous token is refused once the request carries a session (login invalidates)", () => {
+        const a = issue(c, "1.1.1.1");
+        expect(send("1.1.1.1", a, accessCookie(FID_A)).res.statusCode).toBe(403);
+    });
+
+    it("a session token is refused once the access cookie is gone (logout invalidates)", () => {
+        const a = issue(c, "1.1.1.1", accessCookie(FID_A));
+        expect(send("1.1.1.1", a).res.statusCode).toBe(403);
+    });
+
+    it("the failure log carries the binding source but never the identifier", () => {
+        const warn = vi.spyOn(logger, "warning");
+        const a = issue(c, "1.1.1.1", accessCookie(FID_A));
+        send("1.1.1.1", a, accessCookie(FID_B));
+        expect(warn).toHaveBeenCalled();
+        const [msg, meta] = warn.mock.calls.at(-1)!;
+        expect(meta).toMatchObject({ binding: "session" });
+        const logged = JSON.stringify([msg, meta]);
+        expect(logged).not.toContain("session:");
+        expect(logged).not.toContain(FID_A);
+        expect(logged).not.toContain(FID_B);
     });
 });
 
