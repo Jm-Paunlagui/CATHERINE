@@ -1,7 +1,7 @@
 # CATHERINE — Developer Documentation Index
 
 Technical documentation for the CATHERINE template platform, organized to mirror
-the application's **role-based navigation** (`Frontend/src/components/layout/config/nav.config.jsx`).
+the application's **role-based navigation** (`Frontend/src/components/layout/config/nav.config.tsx`).
 Each folder below is a nav **group**; each file documents a nav **item** (or a
 cross-cutting concern under `Others`).
 
@@ -41,7 +41,7 @@ Two consequences for anyone editing these files:
 - **A new `.md` file needs no code change to appear.** It shows up once the
   service's 5-minute manifest TTL expires.
 - **Root-level files (this README) are served under a synthetic `Overview`
-  section**, mapped in the freshness map to `DevDocsService.js` — see below.
+  section**, mapped in the freshness map to `DevDocsService.ts` — see below.
 
 ---
 
@@ -51,7 +51,7 @@ Two consequences for anyone editing these files:
 | Nav item | Doc |
 |---|---|
 | Logging & Observability (`/system/logging-and-observability`) | [`System Admin/logging-observability-documentation.md`](System%20Admin/logging-observability-documentation.md) |
-| Metrics (`/system/metrics`) | [`System Admin/metrics-alerting-documentation.md`](System%20Admin/metrics-alerting-documentation.md) |
+| Metrics (Metrics + Health tabs of `/system/logging-and-observability`; no separate route) | [`System Admin/metrics-alerting-documentation.md`](System%20Admin/metrics-alerting-documentation.md) |
 | Admin Management (`/system/admin-management`) | [`System Admin/admin-management-documentation.md`](System%20Admin/admin-management-documentation.md) |
 | Data Integrity (`/system/data-integrity`) | [`System Admin/data-integrity-documentation.md`](System%20Admin/data-integrity-documentation.md) |
 | Data Purge (`/system/data-purge`) | [`System Admin/data-management-documentation.md`](System%20Admin/data-management-documentation.md) |

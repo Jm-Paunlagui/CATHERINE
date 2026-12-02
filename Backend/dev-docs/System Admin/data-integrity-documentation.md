@@ -2,7 +2,7 @@
 
 > **Scope:** The **Data Integrity** page (Integrity Center) — System → **Data Integrity** (`/system/data-integrity`), **SUPER_ADMIN only**. A generic, registry-driven HMAC tamper monitor: for every table a project registers, it re-computes each row's `ROW_HASH`, lists the rows that no longer match, offers a browse-all mode with a per-row verdict, an Excel/CSV export, a cache-busting re-scan and (for tables flagged `live`) an SSE live-tail.
 > **Source (BE):** `Backend/src/routes/integrity.route.ts`, `Backend/src/controllers/IntegrityController.ts`, `Backend/src/controllers/IntegrityStreamController.ts`, `Backend/src/services/IntegrityService.ts`, `Backend/src/models/integrity.model.ts`, `Backend/src/services/TamperDetectionService.ts`, `Backend/src/utils/encryption/CryptoVault.ts` (data-signing section), `Backend/src/utils/integrity/signedFields.ts`, `Backend/src/constants/messages/integrity.messages.ts`, `INTEGRITY_ERRORS` / `STREAM_ERRORS` in `Backend/src/constants/errors/index.ts`, `INTEGRITY_*` in `Backend/src/constants/responses/index.ts`, the `integrity` cache store in `Backend/src/app.ts`.
-> **Source (FE):** `Frontend/src/features/systemadmin/integrity/` — `IntegrityCenter.view.jsx`, `integrity.hook.js`, `integrity.api.js`, `components/IntegrityTablePanel.jsx`, `components/ScopeFilters.jsx`, `components/shared/integrityColumns.jsx`, `components/shared/IntegrityBadge.jsx`. Route in `Frontend/src/App.jsx`; nav item in `Frontend/src/components/layout/config/nav.config.jsx`.
+> **Source (FE):** `Frontend/src/features/systemadmin/integrity/` — `IntegrityCenter.view.tsx`, `integrity.hook.ts`, `integrity.api.ts`, `components/IntegrityTablePanel.tsx`, `components/ScopeFilters.tsx`, `components/shared/integrityColumns.tsx`, `components/shared/IntegrityBadge.tsx`. Route is the App Router segment `Frontend/src/app/[lang]/(super-admin)/system/data-integrity/page.tsx`; nav item in `Frontend/src/components/layout/config/nav.config.tsx`.
 > **Verified 2026-10-29 against source.** `TABLE_REGISTRY` is `Object.freeze({})` with a commented `orders` example; `_FIELD_BUILDERS` holds exactly one domain, `T_SYSTEM_CONFIG`. The template therefore ships with **zero** tables in the Integrity Center. No test was run for this revision; §8 cites only test files confirmed to exist.
 >
 > **Related docs:** `Others/auth-documentation.md` (`AuthMiddleware.authenticate`, `requireAccess`), `Others/infrastructure-health-csrf-client-documentation.md` (CSRF and the HTTP client).
@@ -21,12 +21,12 @@ The Integrity Center is the operator's view of that check. It is **generic**: it
 
 | Piece | State in the template |
 | ----- | --------------------- |
-| `TABLE_REGISTRY` (`integrity.model.js`) | Empty frozen object; one commented example (`orders` / `T_ORDERS`) |
-| `_FIELD_BUILDERS` (`TamperDetectionService.js`) | One domain: `T_SYSTEM_CONFIG` (`CONFIG_KEY`, `CONFIG_VALUE`) |
+| `TABLE_REGISTRY` (`integrity.model.ts`) | Empty frozen object; one commented example (`orders` / `T_ORDERS`) |
+| `_FIELD_BUILDERS` (`TamperDetectionService.ts`) | One domain: `T_SYSTEM_CONFIG` (`CONFIG_KEY`, `CONFIG_VALUE`) |
 | Signed table in use | `T_SYSTEM_CONFIG_DEV` (via `SystemConfigService`), **not** registered in the Integrity Center |
-| FE column registry (`integrityColumns.jsx` `COLUMNS`) | Empty; columns are derived from the first row |
+| FE column registry (`integrityColumns.tsx` `COLUMNS`) | Empty; columns are derived from the first row |
 
-**What the screen shows with zero registered tables:** `GET /integrity/tables` returns `tables: []`, so the view renders an info `Alert` titled **"No tables registered"**, telling the operator to register a table in `Backend/src/models/integrity.model.ts` (`IntegrityCenter.view.jsx`). No tabs and no table panel are shown, and no tamper, browse or stream request is made, because `activeTab` stays `null` and every data `useRequest` key is `null`.
+**What the screen shows with zero registered tables:** `GET /integrity/tables` returns `tables: []`, so the view renders an info `Alert` titled **"No tables registered"**, telling the operator to register a table in `Backend/src/models/integrity.model.ts` (`IntegrityCenter.view.tsx`). No tabs and no table panel are shown, and no tamper, browse or stream request is made, because `activeTab` stays `null` and every data `useRequest` key is `null`.
 
 The signed config store still protects itself without the Integrity Center: `SystemConfigService.getRaw` verifies each row before trusting it, and falls back to the key's safe default if the row is unsigned or fails verification.
 
@@ -39,15 +39,15 @@ The signed config store still protects itself without the Integrity Center: `Sys
 ```mermaid
 flowchart LR
     subgraph FE["Frontend (React 19)"]
-        V["IntegrityCenter.view.jsx"] --> H["integrity.hook.js<br/>useIntegrity()"]
-        V --> P["IntegrityTablePanel.jsx"]
-        P --> SF["ScopeFilters.jsx"]
-        P --> B["IntegrityBadge.jsx"]
-        H --> C["integrityColumns.jsx<br/>getColumns()"]
-        H --> A["integrity.api.js<br/>httpClient + EventSource"]
+        V["IntegrityCenter.view.tsx"] --> H["integrity.hook.ts<br/>useIntegrity()"]
+        V --> P["IntegrityTablePanel.tsx"]
+        P --> SF["ScopeFilters.tsx"]
+        P --> B["IntegrityBadge.tsx"]
+        H --> C["integrityColumns.tsx<br/>getColumns()"]
+        H --> A["integrity.api.ts<br/>httpClient + EventSource"]
     end
     subgraph BE["Backend (Express v5)"]
-        R["integrity.route.js<br/>authenticate + requireSuperAdmin"] --> IC["IntegrityController"]
+        R["integrity.route.ts<br/>authenticate + requireSuperAdmin"] --> IC["IntegrityController"]
         R --> ISC["IntegrityStreamController<br/>(shared poller)"]
         IC --> S["IntegrityService<br/>cache-aside sweep"]
         ISC --> S
@@ -65,8 +65,8 @@ flowchart LR
 ```mermaid
 sequenceDiagram
     participant SA as SUPER_ADMIN (browser)
-    participant Hook as integrity.hook.js
-    participant API as integrity.api.js
+    participant Hook as integrity.hook.ts
+    participant API as integrity.api.ts
     participant Ctl as IntegrityController
     participant Svc as IntegrityService
     participant Cache as cache 'integrity'
@@ -109,7 +109,7 @@ sequenceDiagram
 
 ```mermaid
 sequenceDiagram
-    participant Hook as integrity.hook.js
+    participant Hook as integrity.hook.ts
     participant ES as EventSource
     participant SC as IntegrityStreamController
     participant Svc as IntegrityService
@@ -140,17 +140,17 @@ sequenceDiagram
 
 | File | Role |
 | ---- | ---- |
-| `Frontend/src/features/systemadmin/integrity/IntegrityCenter.view.jsx` | Page shell: header, `ApiErrorAlert`, empty-registry `Alert` or pill `Tabs`; wrapped in `ErrorBoundary` |
-| `Frontend/src/features/systemadmin/integrity/integrity.hook.js` | `useIntegrity()`: catalog, active tab, filters, mode, paging, fetch, re-scan, export, SSE |
-| `Frontend/src/features/systemadmin/integrity/integrity.api.js` | `integrityApi`: `httpClient` calls and `createStream` (native `EventSource`) |
-| `Frontend/src/features/systemadmin/integrity/components/IntegrityTablePanel.jsx` | Filters, "Show all rows" toggle, live dot, scan summary, Export, Re-scan, alerts, `Table`, `Pagination` |
-| `Frontend/src/features/systemadmin/integrity/components/ScopeFilters.jsx` | Inputs driven by the catalog: date range, enum `Select`s, free-text inputs |
-| `Frontend/src/features/systemadmin/integrity/components/shared/integrityColumns.jsx` | `getColumns(tableKey, sampleRow)`: registered columns, or columns derived from the first row |
-| `Frontend/src/features/systemadmin/integrity/components/shared/IntegrityBadge.jsx` | Verdict pill: VERIFIED green, TAMPERED red, otherwise grey dash |
+| `Frontend/src/features/systemadmin/integrity/IntegrityCenter.view.tsx` | Page shell: header, `ApiErrorAlert`, empty-registry `Alert` or pill `Tabs`; wrapped in `ErrorBoundary` |
+| `Frontend/src/features/systemadmin/integrity/integrity.hook.ts` | `useIntegrity()`: catalog, active tab, filters, mode, paging, fetch, re-scan, export, SSE |
+| `Frontend/src/features/systemadmin/integrity/integrity.api.ts` | `integrityApi`: `httpClient` calls and `createStream` (native `EventSource`) |
+| `Frontend/src/features/systemadmin/integrity/components/IntegrityTablePanel.tsx` | Filters, "Show all rows" toggle, live dot, scan summary, Export, Re-scan, alerts, `Table`, `Pagination` |
+| `Frontend/src/features/systemadmin/integrity/components/ScopeFilters.tsx` | Inputs driven by the catalog: date range, enum `Select`s, free-text inputs |
+| `Frontend/src/features/systemadmin/integrity/components/shared/integrityColumns.tsx` | `getColumns(tableKey, sampleRow)`: registered columns, or columns derived from the first row |
+| `Frontend/src/features/systemadmin/integrity/components/shared/IntegrityBadge.tsx` | Verdict pill: VERIFIED green, TAMPERED red, otherwise grey dash |
 
 ### 3.2 Routing and access
 
-`App.jsx` lazy-loads `DataIntegrityView` from `./features/systemadmin/integrity/IntegrityCenter.view` and mounts it at `system/data-integrity`, inside `<ProtectedRoute role={[ROLES.SADMIN]} />` (`ROLES.SADMIN = "SUPER_ADMIN"`). The nav item **Data Integrity** (`/system/data-integrity`) is in the SUPER_ADMIN-only `SYSTEM_GROUP` of `nav.config.jsx`. Both are convenience guards only. The real control is the router-level `requireSuperAdmin` on the backend (§4.1).
+The App Router page `Frontend/src/app/[lang]/(super-admin)/system/data-integrity/page.tsx` renders `IntegrityCenter.view` at `system/data-integrity`; the route group layout `(super-admin)/layout.tsx` wraps it in `<ProtectedRoute role={[ROLES.SADMIN]}>` (`ROLES.SADMIN = "SUPER_ADMIN"`). The nav item **Data Integrity** (`/system/data-integrity`) is in the SUPER_ADMIN-only `SYSTEM_GROUP` of `nav.config.tsx`. Both are convenience guards only. The real control is the router-level `requireSuperAdmin` on the backend (§4.1).
 
 ### 3.3 Hook behaviour (`useIntegrity`)
 
@@ -159,7 +159,7 @@ sequenceDiagram
 - **Mode:** `"tamper"` (default) calls `getTamper`; `"all"` ("Show all rows") calls `browse`. Changing tab resets filters, mode and page.
 - **Data key:** `buildKey(table, mode, filters, page, limit)` with `staleTime: 0`. A fetch error sets `dataError`, so a failure never falls through to the "all verified" empty text.
 - **Re-scan:** `integrityApi.rescan`, then `invalidateCache(cacheKey)` + `refetch()`, then a success toast. A failure goes to `apiError`.
-- **Export:** `integrityApi.exportRows(table, { ...filters, mode })` → `exportRowsToFile` (`Frontend/src/utils/excelUtils.js`). The file name is `integrity_<table>_<mode>`, the header is the displayed columns plus `integrity`. A warning toast is shown when the result is `truncated` or `sweepTruncated`.
+- **Export:** `integrityApi.exportRows(table, { ...filters, mode })` → `exportRowsToFile` (`Frontend/src/utils/excelUtils.ts`). The file name is `integrity_<table>_<mode>`, the header is the displayed columns plus `integrity`. A warning toast is shown when the result is `truncated` or `sweepTruncated`.
 - **Live-tail:** opened only when `activeConfig.live` is true. The stream is closed while the tab is hidden (`visibilitychange`) and re-opened when it is visible again. Its scope is the text and enum filters only; the date range is not sent. `update` events add to `liveNewCount`; **"N new — load"** clears the counter and refetches. The `tampered[]` array in the event is not displayed.
 - **Page sizes:** `[25, 50, 100, 200]`, default 50.
 
@@ -174,7 +174,7 @@ sequenceDiagram
 | No rows, tamper mode | Table empty text "No tampered rows — all verified ✓" |
 | No rows, browse mode | "No rows in scope." |
 
-Only the verdict column is added generically (`INTEGRITY_COLUMN` in `IntegrityTablePanel.jsx`). `getColumns` hides `integrity`, `ROW_HASH`, `SYSSIGNATURE` and `contentDigest`.
+Only the verdict column is added generically (`INTEGRITY_COLUMN` in `IntegrityTablePanel.tsx`). `getColumns` hides `integrity`, `ROW_HASH`, `SYSSIGNATURE` and `contentDigest`.
 
 ---
 
@@ -245,13 +245,13 @@ A thin layer: every method is `catchAsync` and calls `IntegrityService`.
 
 ### 4.6 How a project registers a signed table
 
-To make a table show up as a tab, follow these steps in order. The example names (`orders`, `T_ORDERS`, `ORDER_ID`) come from the comment in `integrity.model.js`.
+To make a table show up as a tab, follow these steps in order. The example names (`orders`, `T_ORDERS`, `ORDER_ID`) come from the comment in `integrity.model.ts`.
 
 1. **Schema.** Give the table a numeric PK (used for keyset paging and the live cursor) and a `ROW_HASH VARCHAR2(64)` column, like `T_SYSTEM_CONFIG_DEV` in `Backend/sql/01_schema.sql`. Index the column you will use as the `date` filter, so a scoped sweep stays bounded.
-2. **Field builder.** In `TamperDetectionService.js`, add a function that returns exactly the signed fields as stable strings, and register it in `_FIELD_BUILDERS` under a permanent domain string (for example `T_ORDERS`). Include the PK only if its value is known when you sign (the `CONFIG_KEY` rationale). For money columns, build the projection with `makeSignedFields({ domain, fields, moneyFields })`. **Never copy a field list anywhere else.**
+2. **Field builder.** In `TamperDetectionService.ts`, add a function that returns exactly the signed fields as stable strings, and register it in `_FIELD_BUILDERS` under a permanent domain string (for example `T_ORDERS`). Include the PK only if its value is known when you sign (the `CONFIG_KEY` rationale). For money columns, build the projection with `makeSignedFields({ domain, fields, moneyFields })`. **Never copy a field list anywhere else.**
 3. **Sign on every write.** In the service that writes the table: `ROW_HASH = await CryptoVault.signRecord(domain, TamperDetectionService.buildSignedFields(domain, row))`, on every insert **and** every update that changes a signed column. A write that skips this step will read as TAMPERED.
 4. **Verifier.** Add a verify function, for example `static verifyOrderRow(row) { return TamperDetectionService.verifyRow("T_ORDERS", row); }`. The registry example refers to `verifyOrderRow`, which does not exist until you add it.
-5. **Registry entry.** Add the entry inside the `Object.freeze({ ... })` literal in `integrity.model.js`:
+5. **Registry entry.** Add the entry inside the `Object.freeze({ ... })` literal in `integrity.model.ts`:
    - `key`, `label`, `table`, `pk`
    - `project`: every signed column + `ROW_HASH` + the PK, plus any display-only columns. **Never project secrets**, because tampered rows are sent to the client as they are.
    - `verifyFn`
@@ -259,7 +259,7 @@ To make a table show up as a tab, follow these steps in order. The example names
    - `numericFilters`, optional `enums` (`{ column, source?, label? }`)
    - `live: true` only for append-only tables
 6. **Unkeyed alternative (not recommended).** If the database computes the hash with `STANDARD_HASH`, a `verifyFn` can wrap `CryptoVault.verifyRowHash(canonical, row.ROW_HASH)`. Anyone with write access to the database can recompute an unkeyed hash, so this detects accidental drift, not deliberate tampering (§7).
-7. **Columns (optional).** Register `<key>: [col("COLUMN", "Label", text), ...]` in `COLUMNS` of `integrityColumns.jsx`. Without it, columns are derived from the first row: the first column is shown as an id cell, `*_AT`/`*DATE*` columns as dates, and the rest as text.
+7. **Columns (optional).** Register `<key>: [col("COLUMN", "Label", text), ...]` in `COLUMNS` of `integrityColumns.tsx`. Without it, columns are derived from the first row: the first column is shown as an id cell, `*_AT`/`*DATE*` columns as dates, and the rest as text.
 8. **Restore coverage (optional).** If the table is in `Backend/src/constants/purgeTables.ts`, set its `rowHashDomain`. `DataRestoreService._verifyThenSign` then checks each archived hash before re-signing (all four template entries are currently `null`).
 
 **What the UI then shows:** a pill tab with `label`. It opens in tampered-only mode with the filters you declared (From/To if you declared `date`, a dropdown per enum, a text box per other key). A **Live / Offline** dot appears for `live` tables. The scan summary reads "Scanned <time> · N rows". Export and Re-scan are available, and every row carries a Verified/Tampered badge in "Show all rows" mode. Rows written before signing was in place have `ROW_HASH = NULL`; `verifyRecord` returns `false` for them, so they show as **Tampered** until they are re-signed.
@@ -291,7 +291,7 @@ Each row carries its projected columns plus `id` (`Number(row[pk])`) and `integr
 | 400 `UNKNOWN_TABLE` | `:table` not in the registry (with zero tables registered, every `:table` route) | `IntegrityService._requireTable` |
 | 400 `INVALID_DATE_RANGE` | Unparseable date or `from > to` | `IntegrityController.parseFilters` |
 | 400 `STREAM_ERRORS.TABLE_NOT_STREAMABLE` | `/stream` for an unknown or non-`live` table | `IntegrityStreamController.stream` |
-| 403 (CSRF) | POST `/rescan` without a valid CSRF token | `defaultCsrf` in `app.js` |
+| 403 (CSRF) | POST `/rescan` without a valid CSRF token | `defaultCsrf` in `app.ts` |
 
 SSE pre-upgrade refusals use the standard error envelope, including `requestId` (`Backend/src/utils/sse/ssePreflight.ts`). After the upgrade, failures are sent as `event: error` frames.
 
@@ -299,7 +299,7 @@ SSE pre-upgrade refusals use the standard error envelope, including `requestId` 
 
 ## 6. Technicalities
 
-- **Cache.** Store `integrity` (`ttl: 180, checkPeriod: 60, maxKeys: 500`, `app.js`). Only the **sweep result** and the filter options are cached, at the service layer. HTTP responses are not cached, and export always reads a fresh `listPage` in `all` mode (the tampered set may still come from the cached sweep).
+- **Cache.** Store `integrity` (`ttl: 180, checkPeriod: 60, maxKeys: 500`, `src/config/cacheStores.ts`). Only the **sweep result** and the filter options are cached, at the service layer. HTTP responses are not cached, and export always reads a fresh `listPage` in `all` mode (the tampered set may still come from the cached sweep).
 - **Sweep cost.** Time grows with the number of scanned rows, in batches; memory holds one batch plus the tampered rows. A sweep stops at 200,000 rows with `truncated: true`, and the FE asks the operator to narrow the date range.
 - **Browse triggers a sweep.** `browsePage` also calls `_sweptTampered` for `tamperedInScope`, so the first browse on a cold cache pays for a full scoped sweep.
 - **Pagination.** Tamper mode pages an in-memory list; browse uses `skip`/`limit` with `count()` (offset paging gets slower on deep pages).
@@ -307,7 +307,7 @@ SSE pre-upgrade refusals use the standard error envelope, including `requestId` 
 - **Cursor.** Baseline = `MAX(pk)` within the scope when the first connection for that scope arrives. `listSince` returns rows with PK greater than the cursor, so the live-tail assumes PKs only ever increase.
 - **Pool.** The model reads through `appDb`, not `appDbBulk`.
 - **DEMO_MODE.** With the empty registry, the feature makes no Oracle calls. A table registered while `DEMO_MODE=true` would reach `appDb` and fail, because no pool is opened in demo mode and the model has no demo store.
-- **Logging.** All log strings are templates in `integrity.messages.js`. Security events: `INTEGRITY_TAMPER_FOUND` (sweep) and `INTEGRITY_TAMPER_LIVE` (stream).
+- **Logging.** All log strings are templates in `integrity.messages.ts`. Security events: `INTEGRITY_TAMPER_FOUND` (sweep) and `INTEGRITY_TAMPER_LIVE` (stream).
 
 ---
 
@@ -337,13 +337,13 @@ SSE pre-upgrade refusals use the standard error envelope, including `requestId` 
 
 ## 8. Verification Q&A
 
-Evidence is cited as `file:symbol`. **Tests: not run for this revision.** The only test files that exercise this area are `Backend/test/server/unit/utils/cryptoVaultRowHash.test.js` (`CryptoVault.verifyRowHash`) and `Backend/test/unit/signedFields.test.js` (`makeSignedFields`, `canonicalMoney`, `canonicalPlain`). A search of `Backend/test/` and `Frontend/test/` found **no** test for `IntegrityController`, `IntegrityStreamController`, `IntegrityService`, `IntegrityModel`, `TamperDetectionService`, or any `features/systemadmin/integrity` component. `CryptoVault.js` also has an inline self-test (`require.main === module`, "TEST GROUP 8: HMAC-SHA256 Data Signing") that runs only when the file is executed directly.
+Evidence is cited as `file:symbol`. **Tests: not run for this revision.** The only test files that exercise this area are `Backend/test/server/unit/utils/cryptoVaultRowHash.test.ts` (`CryptoVault.verifyRowHash`) and `Backend/test/unit/signedFields.test.ts` (`makeSignedFields`, `canonicalMoney`, `canonicalPlain`). A search of `Backend/test/` and `Frontend/test/` found **no** test for `IntegrityController`, `IntegrityStreamController`, `IntegrityService`, `IntegrityModel`, `TamperDetectionService`, or any `features/systemadmin/integrity` component. `CryptoVault.ts` also has an inline self-test (`import.meta.main`, "TEST GROUP 8: HMAC-SHA256 Data Signing") that runs only when the file is executed directly.
 
 **Q1. Does the template register any table in the Integrity Center?**
 No. Evidence: `Backend/src/models/integrity.model.ts:TABLE_REGISTRY` is `Object.freeze({})`; the `orders` entry is a comment.
 
 **Q2. What does the screen show then?**
-An info alert "No tables registered", with no tabs or panel. Evidence: `Frontend/src/features/systemadmin/integrity/IntegrityCenter.view.jsx:IntegrityCenterView` (the `tabs.length === 0` branch); `integrity.hook.js:useIntegrity` (`activeTab` stays `null`, so no data key).
+An info alert "No tables registered", with no tabs or panel. Evidence: `Frontend/src/features/systemadmin/integrity/IntegrityCenter.view.tsx:IntegrityCenterView` (the `tabs.length === 0` branch); `integrity.hook.ts:useIntegrity` (`activeTab` stays `null`, so no data key).
 
 **Q3. Which tables does the template actually sign?**
 Only the `T_SYSTEM_CONFIG` domain (physical table `T_SYSTEM_CONFIG_DEV`). Evidence: `Backend/src/services/TamperDetectionService.ts:_FIELD_BUILDERS`; `Backend/src/models/system.config.model.ts:TABLE`; `Backend/src/services/SystemConfigService.ts:set` / `getRaw`.
@@ -352,25 +352,25 @@ Only the `T_SYSTEM_CONFIG` domain (physical table `T_SYSTEM_CONFIG_DEV`). Eviden
 Only `SUPER_ADMIN`. Evidence: `Backend/src/routes/integrity.route.ts:requireSuperAdmin` with `router.use(AuthMiddleware.authenticate, requireSuperAdmin)`; `Backend/src/middleware/authentication/AuthMiddleware.ts:requireAccess` (401/403).
 
 **Q5. Can `:table` or a filter key inject SQL?**
-No. `:table` only looks up the frozen registry, and filter keys are mapped through `cfg.filters`. Evidence: `integrity.model.js:getTableConfig`, `_buildMatch`; `IntegrityController.js:parseFilters` (`FILTER_KEY_PATTERN`, `NON_FILTER_KEYS`).
+No. `:table` only looks up the frozen registry, and filter keys are mapped through `cfg.filters`. Evidence: `integrity.model.ts:getTableConfig`, `_buildMatch`; `IntegrityController.ts:parseFilters` (`FILTER_KEY_PATTERN`, `NON_FILTER_KEYS`).
 
 **Q6. How is a row judged TAMPERED?**
-`verifyFn(row)` returns `false`. The shipped path is `verifyRecord`: HMAC over `buildPayload`, compared with `timingSafeEqual`. Evidence: `TamperDetectionService.js:verifyRow`; `CryptoVault.js:verifyRecord`, `verifySignature`, `buildPayload`.
+`verifyFn(row)` returns `false`. The shipped path is `verifyRecord`: HMAC over `buildPayload`, compared with `timingSafeEqual`. Evidence: `TamperDetectionService.ts:verifyRow`; `CryptoVault.ts:verifyRecord`, `verifySignature`, `buildPayload`.
 
 **Q7. Is a sweep bounded?**
-Yes: batch 5,000, cap 200,000, `truncated` flag. Evidence: `integrity.model.js:DEFAULT_SWEEP_BATCH`, `DEFAULT_SWEEP_CAP`, `sweepTampered`; FE alert in `IntegrityTablePanel.jsx` ("Partial scan").
+Yes: batch 5,000, cap 200,000, `truncated` flag. Evidence: `integrity.model.ts:DEFAULT_SWEEP_BATCH`, `DEFAULT_SWEEP_CAP`, `sweepTampered`; FE alert in `IntegrityTablePanel.tsx` ("Partial scan").
 
 **Q8. Is a stale "clean" result possible?**
-Yes, within the 180 s TTL. Re-scan deletes the exact key first. Evidence: `Backend/src/app.ts` (`integrity` store); `IntegrityService.js:_sweptTampered`, `rescan`.
+Yes, within the 180 s TTL. Re-scan deletes the exact key first. Evidence: `Backend/src/config/cacheStores.ts` (`integrity` store); `IntegrityService.ts:_sweptTampered`, `rescan`.
 
 **Q9. Which tables can stream?**
-Only entries with `live: true`; others get 400 before the upgrade. Evidence: `IntegrityStreamController.js:stream` (`!cfg || !cfg.live`); `Backend/src/utils/sse/ssePreflight.ts:sendSsePreflightError`.
+Only entries with `live: true`; others get 400 before the upgrade. Evidence: `IntegrityStreamController.ts:stream` (`!cfg || !cfg.live`); `Backend/src/utils/sse/ssePreflight.ts:sendSsePreflightError`.
 
 **Q10. Does the money canonicaliser make the signer and verifier agree?**
-Yes, if a domain uses it. Evidence: `Backend/src/utils/integrity/signedFields.ts:canonicalMoney`; test file `Backend/test/unit/signedFields.test.js` (not run for this revision).
+Yes, if a domain uses it. Evidence: `Backend/src/utils/integrity/signedFields.ts:canonicalMoney`; test file `Backend/test/unit/signedFields.test.ts` (not run for this revision).
 
 **Q11. Is `verifyRowHash` safe against length and case quirks?**
-It compares byte lengths and upper-cases both sides. Evidence: `CryptoVault.js:verifyRowHash`; test file `Backend/test/server/unit/utils/cryptoVaultRowHash.test.js` (not run for this revision). No source caller uses it.
+It compares byte lengths and upper-cases both sides. Evidence: `CryptoVault.ts:verifyRowHash`; test file `Backend/test/server/unit/utils/cryptoVaultRowHash.test.ts` (not run for this revision). No source caller uses it.
 
 **Q12. Does a restored row keep a bad hash's verdict?**
 Yes, for tables with a `rowHashDomain`: the original hash is verified before re-signing, and an invalid row is restored with `ROW_HASH = NULL`. Evidence: `Backend/src/services/DataRestoreService.ts:_verifyThenSign`; `Backend/src/constants/purgeTables.ts` (`rowHashDomain: null` on every template entry, so this does not apply yet).

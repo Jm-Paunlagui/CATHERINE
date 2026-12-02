@@ -1,9 +1,9 @@
 # Architecture — Technical Documentation
 
 > **Scope:** The **Architecture page** — Support → **Architecture** (`/support/architecture`), **SUPER_ADMIN only**. An interactive map of the whole system (actors, frontend, Express edge, every API module, shared services, the runtime band, Oracle pools and table groups, external systems) with step-through request flows and a JSON export for AI agents.
-> **Source (FE):** `Frontend/src/features/support/architecture/` — `Architecture.view.jsx`, `architecture.hook.js`, `architecture.api.js` — a thin feature over the shared engine in `Frontend/src/components/shared/systemMap/` (`index.js` — the barrel the features import from — `SystemMapView.jsx`, `useSystemMap.js`, `systemMapLayout.js`, `systemMapTones.js`, `SystemMapCanvas.jsx`, `FlowPanel.jsx`, `NodeDetails.jsx`, `systemMap.css`), which Support → Runtime also uses. Route registered in `Frontend/src/App.jsx`; nav item (SUPER_ADMIN block only) in `Frontend/src/components/layout/config/nav.config.jsx`.
+> **Source (FE):** `Frontend/src/features/support/architecture/` — `Architecture.view.tsx`, `architecture.hook.ts`, `architecture.api.ts` — a thin feature over the shared engine in `Frontend/src/components/shared/systemMap/` (`index.ts` — the barrel the features import from — `SystemMapView.tsx`, `useSystemMap.ts`, `systemMapLayout.ts`, `systemMapTones.ts`, `SystemMapCanvas.tsx`, `FlowPanel.tsx`, `NodeDetails.tsx`, `systemMap.types.ts`, `systemMap.css`), which Support → Runtime also uses. Route is the Next.js App Router segment `Frontend/src/app/[lang]/(super-admin)/support/architecture/page.tsx`; nav item (SUPER_ADMIN block only) in `Frontend/src/components/layout/config/nav.config.tsx`.
 > **Source (BE):** `Backend/src/routes/architecture.route.ts`, `src/controllers/ArchitectureController.ts`, `src/services/ArchitectureService.ts`, `src/constants/architectureModel.ts` (the hand-authored map, its `LAYOUT` and `META`), `src/utils/systemMap.ts` (shared validator/assembler), `src/constants/messages/architecture.messages.ts`, `ARCHITECTURE_ERRORS` in `src/constants/errors/index.ts`, `ARCHITECTURE_MAP_FETCHED` in `src/constants/responses/index.ts`.
-> **Verified 2026-10-29.** Re-checked against the CATHERINE source: `Backend/src/constants/architectureModel.ts` (`MAP_VERIFIED_AT = "2026-10-26"`, `META.system` "CATHERINE — project-agnostic Express + React template"), `Backend/src/utils/systemMap.ts`, `architecture.route.js` (`requireSuperAdmin` = `requireAccess(user.role === "SUPER_ADMIN")` on `router.use`), `ArchitectureController.js` (`private, no-store, max-age=0`, `MAP_SERVED`), `ArchitectureService.js`, `architecture.messages.js`, and on the frontend `architecture.hook.js` (`cacheKey "architecture/map"`, `downloadName "architecture.json"`), `useSystemMap.js` (`staleTime 300_000`, `PLAY_INTERVAL_MS 1600`), `SystemMapCanvas.jsx` (`HOVER_LOCK_MS 250`), `App.jsx` and `nav.config.jsx`. Node, edge and flow counts in §1 were counted by hand from the model on that date. A search of `Backend/test/` and `Frontend/test/` found **no** system-map, architecture or runtime test of any kind; §6 and §8 say so instead of citing suites. No test counts are quoted.
+> **Verified 2026-10-29.** Re-checked against the CATHERINE source: `Backend/src/constants/architectureModel.ts` (`MAP_VERIFIED_AT = "2026-10-26"`, `META.system` "CATHERINE — project-agnostic Express + React template"), `Backend/src/utils/systemMap.ts`, `architecture.route.ts` (`requireSuperAdmin` = `requireAccess(user.role === "SUPER_ADMIN")` on `router.use`), `ArchitectureController.ts` (`private, no-store, max-age=0`, `MAP_SERVED`), `ArchitectureService.ts`, `architecture.messages.ts`, and on the frontend `architecture.hook.ts` (`cacheKey "architecture/map"`, `downloadName "architecture.json"`), `useSystemMap.ts` (`staleTime 300_000`, `PLAY_INTERVAL_MS 1600`), `SystemMapCanvas.tsx` (`HOVER_LOCK_MS 250`), the route guard (then `App.jsx`, now `src/app/[lang]/(super-admin)/layout.tsx`) and `nav.config.tsx`. Node, edge and flow counts in §1 were counted by hand from the model on that date. A search of `Backend/test/` and `Frontend/test/` found **no** system-map, architecture or runtime test of any kind; §6 and §8 say so instead of citing suites. No test counts are quoted.
 >
 > **Related docs:**
 > - `Support/runtime-documentation.md` — the sibling map of how the server runs (same engine, same route, same gate).
@@ -16,9 +16,9 @@
 
 ## 1. Overview
 
-The Architecture page draws the system as 50 nodes and 97 edges in eight layers, plus 12 request flows (anatomy of an API request, login & session refresh, integrity tamper sweep, data purge with mandatory backup, scheduled DB backup, metrics/alerts/logs, opening the Architecture page, admin provisioning, restore from a signed archive, health probes, version history and Dev Docs, restart detection & boot emails). Counts are by hand from `architectureModel.js` on 2026-10-29; the page header shows the live numbers. Selecting a flow highlights its path and numbers each step on the diagram; the steps can be walked with Prev/Next/Play or the arrow keys. Selecting a node shows its files, endpoints, connections and the flows it appears in. **Download JSON** exports `{ meta, layers, edgeKinds, nodes, edges, flows }` for AI agents and tooling.
+The Architecture page draws the system as 50 nodes and 97 edges in eight layers, plus 12 request flows (anatomy of an API request, login & session refresh, integrity tamper sweep, data purge with mandatory backup, scheduled DB backup, metrics/alerts/logs, opening the Architecture page, admin provisioning, restore from a signed archive, health probes, version history and Dev Docs, restart detection & boot emails). Counts are by hand from `architectureModel.ts` on 2026-10-29; the page header shows the live numbers. Selecting a flow highlights its path and numbers each step on the diagram; the steps can be walked with Prev/Next/Play or the arrow keys. Selecting a node shows its files, endpoints, connections and the flows it appears in. **Download JSON** exports `{ meta, layers, edgeKinds, nodes, edges, flows }` for AI agents and tooling.
 
-The map is **hand-authored**, not inferred at runtime: `src/constants/architectureModel.ts` is the source of truth. Its file header names a drift test (`test/server/unit/architecture/systemMap.test.js`) that does **not** exist in this repo yet (§6) — today only `buildSystemMap` guards it, at request time.
+The map is **hand-authored**, not inferred at runtime: `src/constants/architectureModel.ts` is the source of truth. Its file header says `buildSystemMap` (`src/utils/systemMap.ts`) is meant to reject a drifted map; the only system-map test, `Backend/test/server/unit/utils/systemMap.test.ts`, exercises `buildSystemMap` against fixtures, not the shipped model (§6) — today only `buildSystemMap` guards it, at request time.
 
 It is SUPER_ADMIN-only — narrower than Dev Docs, which also admits ADMIN — because it lists every endpoint, table, signing step and permission predicate in one place.
 
@@ -28,14 +28,14 @@ It is SUPER_ADMIN-only — narrower than Dev Docs, which also admits ADMIN — b
 sequenceDiagram
     autonumber
     participant SA as Super Admin
-    participant V as Architecture.view.jsx
+    participant V as Architecture.view.tsx
     participant H as useArchitecture()
     participant API as GET /api/v1/architecture
     participant S as ArchitectureService
-    participant M as architectureModel.js + systemMap.js
+    participant M as architectureModel.ts + systemMap.ts
 
     SA->>V: Open Support → Architecture
-    V->>H: mount (lazy route, ProtectedRoute SUPER_ADMIN)
+    V->>H: mount (route segment, ProtectedRoute SUPER_ADMIN)
     H->>API: architectureApi.getMap() via HttpClient
     API->>API: authenticate + requireSuperAdmin (router.use)
     API->>S: getMap()
@@ -54,15 +54,15 @@ The page appears on its own map as the flow **"Open the Architecture page"**.
 
 | File | Role |
 | --- | --- |
-| `features/support/architecture/architecture.api.js` | `getMap()` → `GET architecture` through `HttpClient`. |
-| `features/support/architecture/architecture.hook.js` | `useArchitecture()` = `useSystemMap({ cacheKey, fetchMap, downloadName, forbiddenMessage, loadErrorMessage })`. |
-| `features/support/architecture/Architecture.view.jsx` | `<SystemMapView hook={hook} title="Architecture" … />`. |
-| `components/shared/systemMap/useSystemMap.js` | Fetch via `useRequest` (5-min stale), derived indexes, URL-held selection, search, layer toggles, autoplay, camera requests, JSON download. |
-| `components/shared/systemMap/systemMapLayout.js` | Pure geometry and highlight rules: `computeLayout`, `edgeGeometry`, `pointAt`, `computeHighlight`, `stepBadges`, `searchNodes`, `agentJson`, `validateMap`, `bboxOf`, `buildAdjacency`. No React, no DOM. |
-| `components/shared/systemMap/systemMapTones.js` | Palette- and theme-aware layer / edge-kind tones (`tonesById`); the API's hex colours are never painted. |
-| `components/shared/systemMap/SystemMapView.jsx` | Header, counts, Download JSON, diagram + Flows/Details rail (`Tabs`), keyboard shortcuts. |
-| `components/shared/systemMap/SystemMapCanvas.jsx` | The SVG: pan/zoom, nodes, edges, step badges, edge tooltips, legend, layer toggles. |
-| `components/shared/systemMap/{FlowPanel,NodeDetails}.jsx` | The two rail tabs. A flow's optional `ref` shows as a badge. |
+| `features/support/architecture/architecture.api.ts` | `getMap()` → `GET architecture` through `HttpClient`. |
+| `features/support/architecture/architecture.hook.ts` | `useArchitecture()` = `useSystemMap({ cacheKey, fetchMap, downloadName, forbiddenMessage, loadErrorMessage })`. |
+| `features/support/architecture/Architecture.view.tsx` | `<SystemMapView hook={hook} title="Architecture" … />`. |
+| `components/shared/systemMap/useSystemMap.ts` | Fetch via `useRequest` (5-min stale), derived indexes, URL-held selection, search, layer toggles, autoplay, camera requests, JSON download. |
+| `components/shared/systemMap/systemMapLayout.ts` | Pure geometry and highlight rules: `computeLayout`, `edgeGeometry`, `pointAt`, `computeHighlight`, `stepBadges`, `searchNodes`, `agentJson`, `validateMap`, `bboxOf`, `buildAdjacency`. No React, no DOM. |
+| `components/shared/systemMap/systemMapTones.ts` | Palette- and theme-aware layer / edge-kind tones (`tonesById`); the API's hex colours are never painted. |
+| `components/shared/systemMap/SystemMapView.tsx` | Header, counts, Download JSON, diagram + Flows/Details rail (`Tabs`), keyboard shortcuts. |
+| `components/shared/systemMap/SystemMapCanvas.tsx` | The SVG: pan/zoom, nodes, edges, step badges, edge tooltips, legend, layer toggles. |
+| `components/shared/systemMap/{FlowPanel,NodeDetails}.tsx` | The two rail tabs. A flow's optional `ref` shows as a badge. |
 | `components/shared/systemMap/systemMap.css` | SVG state styling; every surface/text colour is a theme variable, so light and dark both work. |
 
 - **Selection lives in the URL** (`?flow=<id>&step=<n>` or `?node=<id>`), like Dev Docs' `?doc=`, so a link to "step 7 of the data purge" can be shared. `step` is 1-based and clamped to the flow's length.
@@ -98,15 +98,15 @@ Both data files sit under `src/` deliberately: they are required modules, so the
 
 ## 6. Technicalities
 
-**Completeness.** The template's map covers the modules mounted in `Backend/src/routes/index.ts` (health, csrf, client, auth, admin-management, audit-logs, metrics, changelog, dev-docs, architecture, integrity, data-purge), the two pools `appDb` / `appDbBulk`, and the table groups `T_USERS_DEV` / `T_ADMINS_DEV` / refresh-token ledger, audit and alert tables, and backup governance tables. The changelog is the encrypted file `data/changelog.enc`, not a database table. No automated completeness check exists in this repo; whether every `src/**/*.js` file is on a node was **not** re-verified for this document.
+**Completeness.** The template's map covers the modules mounted in `Backend/src/routes/index.ts` (health, csrf, client, auth, admin-management, audit-logs, metrics, changelog, dev-docs, architecture, integrity, data-purge), the two pools `appDb` / `appDbBulk`, and the table groups `T_USERS_DEV` / `T_ADMINS_DEV` / refresh-token ledger, audit and alert tables, and backup governance tables. The changelog is the encrypted file `data/changelog.enc`, not a database table. No automated completeness check exists in this repo; whether every `src/**/*.ts` file is on a node was **not** re-verified for this document.
 
-**Keeping the map honest.** The model's file header describes `test/server/unit/architecture/systemMap.test.js`, which would fail when:
+**Keeping the map honest.** The model's file header says `buildSystemMap` (`src/utils/systemMap.ts`) is meant to reject the map when:
 
 1. the shipped model does not build (unknown node, flow step with no edge, unplaced node);
 2. any `Backend/...` path on a node no longer exists;
 3. the endpoints the model lists differ from the endpoints the route files declare.
 
-**That test is not in this repo.** Until it is added, only rule 1 is enforced — by `buildSystemMap` when the first request arrives (a broken model is a 500, §5). Rules 2 and 3 are on whoever changes a route or moves a file: **adding a route means adding it to `architectureModel.js`** (to the module node's `endpoints`, via `eps(...)`), and **adding a file means adding it to some node's `files`**.
+**No test checks the shipped model.** `Backend/test/server/unit/utils/systemMap.test.ts` covers `buildSystemMap` shaping and validation errors against fixtures only. Until a model test is added, only rule 1 is enforced — by `buildSystemMap` when the first request arrives (a broken model is a 500, §5). Rules 2 and 3 are on whoever changes a route or moves a file: **adding a route means adding it to `architectureModel.ts`** (to the module node's `endpoints`, via `eps(...)`), and **adding a file means adding it to some node's `files`**.
 
 **Test coverage by category** (both maps share it):
 
@@ -119,11 +119,11 @@ Both data files sit under `src/` deliberately: they are required modules, so the
 | Reliability | none in this repo | none in this repo |
 | Chaos | none in this repo | none in this repo |
 
-**Bad payloads never draw half a map.** `validateMap` (`systemMapLayout.js`) checks a payload before anything is drawn; an empty body, a missing layout, or an edge/step pointing at something that does not exist becomes one "map data is incomplete" alert instead of a blank page or a geometry crash. `validateMap` never throws: it returns a list of problems, and a null step, a null flow, a null layer, a layout column without a node list, a flow without `nodes` or `steps`, and node `files` / `endpoints` that are not lists of text are each reported as a problem rather than raised. The server side is just as strict: `buildSystemMap` (`src/utils/systemMap.ts`) walks every flow's steps with an indexed loop, so a sparse hole (a `,,` typo), an `undefined` step or a `steps` value that is not an array is rejected with the validator's "model is invalid" error instead of being served as a null step or crashing with a raw `TypeError`.
+**Bad payloads never draw half a map.** `validateMap` (`systemMapLayout.ts`) checks a payload before anything is drawn; an empty body, a missing layout, or an edge/step pointing at something that does not exist becomes one "map data is incomplete" alert instead of a blank page or a geometry crash. `validateMap` never throws: it returns a list of problems, and a null step, a null flow, a null layer, a layout column without a node list, a flow without `nodes` or `steps`, and node `files` / `endpoints` that are not lists of text are each reported as a problem rather than raised. The server side is just as strict: `buildSystemMap` (`src/utils/systemMap.ts`) walks every flow's steps with an indexed loop, so a sparse hole (a `,,` typo), an `undefined` step or a `steps` value that is not an array is rejected with the validator's "model is invalid" error instead of being served as a null step or crashing with a raw `TypeError`.
 
 What the test cannot catch: a wrong *description*, a missing *edge*, or a flow that no longer reflects the code path. Those are on whoever changes the behaviour; bump `MAP_VERIFIED_AT` after re-checking.
 
-**Adding a node** also means placing it in `LAYOUT` in `architectureModel.js` (a column or the runtime band) — the builder refuses an unplaced node.
+**Adding a node** also means placing it in `LAYOUT` in `architectureModel.ts` (a column or the runtime band) — the builder refuses an unplaced node.
 
 **Scope choices.** Project services are folded into their API module node; only cross-cutting services are separate (`META.caveats`). Related tables are grouped into one node. A project built on this template adds its own API module nodes, table groups and flows.
 
@@ -143,8 +143,8 @@ What the test cannot catch: a wrong *description*, a missing *edge*, or a flow t
 
 **Q: Can an ADMIN or USER read the map?**
 No — 403 from the server.
-**Evidence (API):** source only — `architecture.route.js`: `router.use(authenticate)`, then `router.use(requireSuperAdmin)` where `requireSuperAdmin = AuthMiddleware.requireAccess((user) => user.role === "SUPER_ADMIN", …)`.
-**Evidence (UI):** source only — `useSystemMap.js` shows `forbiddenMessage` ("The architecture map is available to Super Admins only.") on a 403. _Status: no test in this repo._
+**Evidence (API):** source only — `architecture.route.ts`: `router.use(authenticate)`, then `router.use(requireSuperAdmin)` where `requireSuperAdmin = AuthMiddleware.requireAccess((user) => user.role === "SUPER_ADMIN", …)`.
+**Evidence (UI):** source only — `useSystemMap.ts` shows `forbiddenMessage` ("The architecture map is available to Super Admins only.") on a 403. _Status: no test in this repo._
 
 **Q: Does a refused caller still receive part of the map in the error body?**
 No.
@@ -154,11 +154,11 @@ No.
 **Q: Who sees the Architecture nav item?**
 SUPER_ADMIN only; ADMIN sees Dev Docs but not Architecture.
 **Evidence (API):** none — UI-only; the nav item is client configuration (the server-side gate is covered above).
-**Evidence (UI):** source only — `nav.config.jsx` lists "Architecture" (`/support/architecture`) in the SUPER_ADMIN-only group and `DEV_DOCS_ITEM` for ADMIN + SUPER_ADMIN; `App.jsx` wraps the route in `ProtectedRoute role={[ROLES.SADMIN]}`. _Status: no test in this repo._
+**Evidence (UI):** source only — `nav.config.tsx` lists "Architecture" (`/support/architecture`) in the SUPER_ADMIN-only group and `DEV_DOCS_ITEM` for ADMIN + SUPER_ADMIN; `src/app/[lang]/(super-admin)/layout.tsx` wraps the route in `ProtectedRoute role={[ROLES.SADMIN]}`. _Status: no test in this repo._
 
 **Q: Is the response cacheable by a browser or proxy?**
 No — `private, no-store`.
-**Evidence (API):** source only — `ArchitectureController.js` sets `Cache-Control: private, no-store, max-age=0`; the route has no cache middleware.
+**Evidence (API):** source only — `ArchitectureController.ts` sets `Cache-Control: private, no-store, max-age=0`; the route has no cache middleware.
 **Evidence (UI):** none — backend-only. `Cache-Control` has no on-screen representation. _Status: no test in this repo._
 
 **Q: What happens if the model fails validation?**
@@ -168,23 +168,23 @@ No — `private, no-store`.
 
 **Q: What stops the map drifting from the code?**
 Today, only `buildSystemMap` (unknown node / layer / edge kind, duplicate node / edge / flow, a flow step with no edge, an unplaced or doubly placed node). The path and endpoint-parity checks described in the model's header are not implemented in this repo.
-**Evidence (API):** source only — `Backend/src/utils/systemMap.ts`. `test/server/unit/architecture/systemMap.test.js` does not exist.
+**Evidence (API):** source only — `Backend/src/utils/systemMap.ts`. `Backend/test/server/unit/utils/systemMap.test.ts` tests the builder against fixtures, not the shipped model.
 **Evidence (UI):** none — backend-only. _Status: no test in this repo._
 
 **Q: Can a flow step be linked to directly?**
 Yes — `?flow=<id>&step=<n>`; an out-of-range step is clamped.
 **Evidence (API):** none — UI-only; selection is held in the browser URL.
-**Evidence (UI):** source only — URL-held selection in `useSystemMap.js`. _Status: no test in this repo._
+**Evidence (UI):** source only — URL-held selection in `useSystemMap.ts`. _Status: no test in this repo._
 
 **Q: How does the diagram show a step that is a response rather than a request?**
 The step's `reverse` flag: the edge animates backwards and the step list shows `⇠`.
 **Evidence (API):** source only — `buildSystemMap` looks up `${from}->${to}`, then `${to}->${from}` and sets `reverse = true` when only the latter exists.
-**Evidence (UI):** source only — `FlowPanel.jsx` / `SystemMapCanvas.jsx`. _Status: no test in this repo._
+**Evidence (UI):** source only — `FlowPanel.tsx` / `SystemMapCanvas.tsx`. _Status: no test in this repo._
 
 **Q: Does the downloaded JSON include the diagram layout?**
 No — it carries `meta, layers, edgeKinds, nodes, edges, flows` only.
 **Evidence (API):** none — UI-only; the API serves `layout` because the page needs it, and the page strips it from the download.
-**Evidence (UI):** source only — `agentJson(map)` in `systemMapLayout.js`, used by the Download JSON handler in `useSystemMap.js`. _Status: no test in this repo._
+**Evidence (UI):** source only — `agentJson(map)` in `systemMapLayout.ts`, used by the Download JSON handler in `useSystemMap.ts`. _Status: no test in this repo._
 
 **Q: Is everything in the codebase actually on a map?**
 Not guaranteed. No completeness check exists in this repo; a new source file, feature folder or table can be left off the map without anything failing.
@@ -194,12 +194,12 @@ Not guaranteed. No completeness check exists in this repo; a new source file, fe
 **Q: What does the page do with a payload it cannot draw?**
 Shows one alert; never a blank page, never a crash.
 **Evidence (API):** none — UI-only; the API validates its own models (see the build check above).
-**Evidence (UI):** source only — `useSystemMap.js` runs `validateMap(data)` and, when problems are found, shows `${loadErrorMessage} The map data is incomplete.` _Status: no test in this repo._
+**Evidence (UI):** source only — `useSystemMap.ts` runs `validateMap(data)` and, when problems are found, shows `${loadErrorMessage} The map data is incomplete.` _Status: no test in this repo._
 
 **Q: What happens when the map is malformed in a way that used to crash the page (a null step, a null flow or layer, a column with no node list, a flow with no nodes or steps)?**
 One "Could not load the … map" alert ending "The map data is incomplete."; never a crash and never half a diagram. `validateMap` reports each defect instead of throwing, and the server's builder refuses to serve the same defects in the first place.
 **Evidence (API):** source only — the indexed loop in `buildSystemMap` (`"flow … step N: not a [from, to, action, detail] step"`, `"flow …: steps is not an array"`).
-**Evidence (UI):** source only — `validateMap` in `systemMapLayout.js`. _Status: no test in this repo._
+**Evidence (UI):** source only — `validateMap` in `systemMapLayout.ts`. _Status: no test in this repo._
 
 **Q: Can a map string inject script?**
 No — every field renders as text.

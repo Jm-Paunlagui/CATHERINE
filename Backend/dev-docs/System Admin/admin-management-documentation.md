@@ -4,7 +4,7 @@
 >
 > **Primary source files:**
 > Backend: `Backend/src/routes/admin-management.route.ts`, `Backend/src/controllers/AdminManagementController.ts`, `Backend/src/services/AdminManagementService.ts`, `Backend/src/services/AdminAccessEmailService.ts`, `Backend/src/models/admin.model.ts`, `Backend/src/models/user.model.ts`, `Backend/src/utils/encryption/adminTempPassword.ts`, `Backend/sql/01_schema.sql`.
-> Frontend: `Frontend/src/features/systemadmin/adminmanagement/` (`adminmanagement.api.js`, `adminmanagement.hook.js`, `AdminManagement.view.jsx`, `components/*`), `Frontend/src/App.jsx`.
+> Frontend: `Frontend/src/features/systemadmin/adminmanagement/` (`adminmanagement.api.ts`, `adminmanagement.hook.ts`, `AdminManagement.view.tsx`, `components/*`), `Frontend/src/app/[lang]/(super-admin)/system/admin-management/page.tsx`.
 >
 > **Verified 2026-10-29 against source.** Tests were not run for this revision.
 
@@ -30,7 +30,7 @@ Access Control is the page where a Super Admin decides which accounts are privil
 | `ADMIN`       | 2                      | API only: search, list, **add a `USER`**, **Reset Password on a `USER` row that is not its own**. Nothing else. |
 | `USER`        | 1                      | No access (403 at the router).                                                                          |
 
-The role values come from `CK_T_ADMINS_DEV_ROLE` in `Backend/sql/01_schema.sql` and `VALID_ROLES` in `AdminManagementService`. The frontend route `system/admin-management` is **SUPER_ADMIN-only** (`Frontend/src/App.jsx`). The ADMIN branch of the role policy can therefore only be reached through the API, not through the UI (see §6).
+The role values come from `CK_T_ADMINS_DEV_ROLE` in `Backend/sql/01_schema.sql` and `VALID_ROLES` in `AdminManagementService`. The frontend route `system/admin-management` is **SUPER_ADMIN-only** (`Frontend/src/app/[lang]/(super-admin)/layout.tsx`). The ADMIN branch of the role policy can therefore only be reached through the API, not through the UI (see §6).
 
 ### Invariants
 
@@ -49,16 +49,16 @@ The role values come from `CK_T_ADMINS_DEV_ROLE` in `Backend/sql/01_schema.sql` 
 ```mermaid
 flowchart TD
     subgraph FE["Frontend (React 19)"]
-        V["AdminManagement.view.jsx"] --> H["useAdminManagement()<br/>adminmanagement.hook.js"]
-        RM["RevokeAdminModal.jsx"] --> H
-        H --> A["adminManagementApi<br/>adminmanagement.api.js"]
+        V["AdminManagement.view.tsx"] --> H["useAdminManagement()<br/>adminmanagement.hook.ts"]
+        RM["RevokeAdminModal.tsx"] --> H
+        H --> A["adminManagementApi<br/>adminmanagement.api.ts"]
         A --> HC["HttpClient (cookie JWT + CSRF)"]
     end
 
     HC -->|"/api/v1/admin-management/*"| R
 
     subgraph BE["Backend (Express v5)"]
-        R["admin-management.route.js<br/>authenticate → requireAdmin"] --> C["AdminManagementController"]
+        R["admin-management.route.ts<br/>authenticate → requireAdmin"] --> C["AdminManagementController"]
         R -.->|"GET / read"| CACHE[("adminList cache<br/>TTL 600s")]
         R -.->|"mutations: delByPattern"| CACHE
         C --> S["AdminManagementService"]
@@ -149,18 +149,18 @@ erDiagram
 
 | File | Layer | Responsibility |
 | ---- | ----- | -------------- |
-| `Frontend/src/features/systemadmin/adminmanagement/adminmanagement.api.js` | API | `adminManagementApi` — 10 Axios calls. No state. |
-| `Frontend/src/features/systemadmin/adminmanagement/adminmanagement.hook.js` | Hook | `useAdminManagement()`, `accessPolicy()`, `needsOverrideEmail()`; all modal, form, search and revoke-stepper state. |
-| `Frontend/src/features/systemadmin/adminmanagement/AdminManagement.view.jsx` | View | "Access Control" page: table, paginated list, Add/Edit/Reset/Permissions modals. Wrapped in `ErrorBoundary`. |
-| `Frontend/src/features/systemadmin/adminmanagement/components/RevokeAdminModal.jsx` | Component | 3-step stepper: Backup → Choose Action → Processing. |
-| `Frontend/src/features/systemadmin/adminmanagement/components/PermissionFlagsFieldset.jsx` | Component | Flag toggles (Add and Permissions modals). |
-| `Frontend/src/features/systemadmin/adminmanagement/components/PermissionCluster.jsx` | Component | Compact flag display in the table row. |
-| `Frontend/src/features/systemadmin/adminmanagement/components/TempPasswordBadge.jsx` | Component | Shows an outstanding temporary-password expiry. |
-| `Frontend/src/features/systemadmin/adminmanagement/components/TemporaryPasswordRecipient.jsx` | Component | Masked recipient hint, plus the override-email input when it is needed. |
+| `Frontend/src/features/systemadmin/adminmanagement/adminmanagement.api.ts` | API | `adminManagementApi` — 10 Axios calls. No state. |
+| `Frontend/src/features/systemadmin/adminmanagement/adminmanagement.hook.ts` | Hook | `useAdminManagement()`, `accessPolicy()`, `needsOverrideEmail()`; all modal, form, search and revoke-stepper state. |
+| `Frontend/src/features/systemadmin/adminmanagement/AdminManagement.view.tsx` | View | "Access Control" page: table, paginated list, Add/Edit/Reset/Permissions modals. Wrapped in `ErrorBoundary`. |
+| `Frontend/src/features/systemadmin/adminmanagement/components/RevokeAdminModal.tsx` | Component | 3-step stepper: Backup → Choose Action → Processing. |
+| `Frontend/src/features/systemadmin/adminmanagement/components/PermissionFlagsFieldset.tsx` | Component | Flag toggles (Add and Permissions modals). |
+| `Frontend/src/features/systemadmin/adminmanagement/components/PermissionCluster.tsx` | Component | Compact flag display in the table row. |
+| `Frontend/src/features/systemadmin/adminmanagement/components/TempPasswordBadge.tsx` | Component | Shows an outstanding temporary-password expiry. |
+| `Frontend/src/features/systemadmin/adminmanagement/components/TemporaryPasswordRecipient.tsx` | Component | Masked recipient hint, plus the override-email input when it is needed. |
 
 ### 3.2 Routing
 
-`Frontend/src/App.jsx` lazy-loads `AdminManagementView` and mounts it at `system/admin-management` inside `<ProtectedRoute role={[ROLES.SADMIN]} />`. `ROLES` is `{ SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" }`. The guard is a convenience only. The control is server-side.
+The App Router page `Frontend/src/app/[lang]/(super-admin)/system/admin-management/page.tsx` renders `AdminManagement.view`; the route group layout `(super-admin)/layout.tsx` wraps it in `<ProtectedRoute role={[ROLES.SADMIN]}>`. `ROLES` (`Frontend/src/types/auth.ts`) is `{ SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" }`. The guard is a convenience only. The control is server-side.
 
 ### 3.3 Hook state and behaviour
 
@@ -373,19 +373,19 @@ The `:empId` parameter is the account **USERNAME**, not a numeric id. Search res
 Test files referenced below exist in the repository. **The tests were not run for this revision.** No pass counts are claimed.
 
 **Q1. Can an ADMIN only manage USER accounts?**
-Yes. `AdminManagementService._assertCanManage` allows an ADMIN `create` only when `newRole === "USER"` and `resetPassword` only on a `USER` target that is not itself. `changeRole` and `resetSignature` are always refused. The route adds `requireSuperAdmin` on PUT, reset-signature, permissions, revoke-backup, revoke, delete and unblock-ip (`Backend/src/routes/admin-management.route.ts`). Evidence: `Backend/test/server/integration/admin-management/admin-management.test.js` — "returns 403 for ADMIN role (role change is SUPER_ADMIN only)", "returns 403 for ADMIN role" in the reset-signature and DELETE suites, "returns 201 for ADMIN role" on POST (service stubbed). No test exercises `_assertCanManage` directly.
+Yes. `AdminManagementService._assertCanManage` allows an ADMIN `create` only when `newRole === "USER"` and `resetPassword` only on a `USER` target that is not itself. `changeRole` and `resetSignature` are always refused. The route adds `requireSuperAdmin` on PUT, reset-signature, permissions, revoke-backup, revoke, delete and unblock-ip (`Backend/src/routes/admin-management.route.ts`). Evidence: `Backend/test/server/integration/admin-management/admin-management.test.ts` — "returns 403 for ADMIN role (role change is SUPER_ADMIN only)", "returns 403 for ADMIN role" in the reset-signature and DELETE suites, "returns 201 for ADMIN role" on POST (service stubbed). No test exercises `_assertCanManage` directly.
 
 **Q2. What stops the last SUPER_ADMIN from being removed?**
-`AdminModel.withLastSuperAdminGuard` locks the active SUPER_ADMIN rows `FOR UPDATE` in one transaction and throws 409 `ADMIN_ERRORS.LAST_ACTIVE_SUPER_ADMIN`. It is invoked via `AdminManagementService._withSuperAdminGuard` from `updateAdmin` (demotion), `updatePermissions` (deactivation), `revokeAccess` and `deleteAdmin`. Evidence: `Backend/test/server/unit/models/adminModel.test.js` — "throws 409 LAST_ACTIVE_SUPER_ADMIN and never runs fn for the last one".
+`AdminModel.withLastSuperAdminGuard` locks the active SUPER_ADMIN rows `FOR UPDATE` in one transaction and throws 409 `ADMIN_ERRORS.LAST_ACTIVE_SUPER_ADMIN`. It is invoked via `AdminManagementService._withSuperAdminGuard` from `updateAdmin` (demotion), `updatePermissions` (deactivation), `revokeAccess` and `deleteAdmin`. Evidence: `Backend/test/server/unit/models/adminModel.test.ts` — "throws 409 LAST_ACTIVE_SUPER_ADMIN and never runs fn for the last one".
 
 **Q3. Is the admin search injection-safe and bounded?**
-Yes. `AdminModel.search` binds `:q` (upper-cased, `%`-wrapped, `escapeLike`-escaped) with `ESCAPE '\'` and binds `:lim`, clamped to 1..50 by `clampLimit`. Evidence: `Backend/test/server/unit/models/adminModel.test.js` — "binds an upper-cased, %-wrapped needle and uses ESCAPE", "escapes LIKE wildcards and the escape character". The service returns at most 20 rows (`SEARCH_LIMIT`). No test file references the `/search` route.
+Yes. `AdminModel.search` binds `:q` (upper-cased, `%`-wrapped, `escapeLike`-escaped) with `ESCAPE '\'` and binds `:lim`, clamped to 1..50 by `clampLimit`. Evidence: `Backend/test/server/unit/models/adminModel.test.ts` — "binds an upper-cased, %-wrapped needle and uses ESCAPE", "escapes LIKE wildcards and the escape character". The service returns at most 20 rows (`SEARCH_LIMIT`). No test file references the `/search` route.
 
 **Q4. Can a password be supplied by the operator?**
 No. `addAdmin` refuses `retainPassword` / `newPassword` (400 `PASSWORD_FIELDS_NOT_ACCEPTED`). `updateAdmin` refuses `changePassword: true` / `newPassword` (400 `EDIT_PASSWORD_NOT_ACCEPTED`). Evidence: integration suite — "returns 400 ValidationError when retainPassword is sent", "…when newPassword is sent", "…when changePassword is true", "treats changePassword: false as absent and succeeds", "returns the delivery summary and never a password field".
 
 **Q5. How long is a temporary password valid, and is the expiry tamper-proof?**
-72 h (`TEMP_PASSWORD_TTL_MS` in `Backend/src/utils/encryption/adminTempPassword.ts`). The expiry is part of `PASSWORD` (the `$t$` marker), which is in `AdminModel.buildSignedFields`, so editing it breaks `SYSSIGNATURE`. Related evidence: `Backend/test/server/unit/utils/cryptoVault.adminMode.test.js` exists for admin hash mode. No dedicated test file for `adminTempPassword.js` was found.
+72 h (`TEMP_PASSWORD_TTL_MS` in `Backend/src/utils/encryption/adminTempPassword.ts`). The expiry is part of `PASSWORD` (the `$t$` marker), which is in `AdminModel.buildSignedFields`, so editing it breaks `SYSSIGNATURE`. Related evidence: `Backend/test/server/unit/utils/cryptoVault.adminMode.test.ts` exists for admin hash mode. `Backend/test/server/unit/utils/adminTempPassword.crypto.test.ts` now exists for `adminTempPassword.ts` (its contents were not re-read for this revision).
 
 **Q6. Are Revoke and Delete impossible without a backup?**
 Yes. The route requires `backupToken` (400 when missing). `_verifyRevokeBackupToken` returns 428 when the token is missing, invalid, bound to another caller, or scoped to another target. Evidence: integration DELETE suite — "returns 400 with details when backupToken is missing", "returns 400 when the body is absent". No test file references `/revoke` or `/revoke-backup`.
@@ -397,13 +397,13 @@ Yes. `credentialEmailRateLimiter` allows 5 per 60 s, keyed by user. Evidence: in
 Yes. `_fetchAndVerify` returns 422 `SIGNATURE_RESET_REQUIRED`, and `resetSignature` is the repair path (SUPER_ADMIN only). Evidence: integration suite — "returns 422 DataIntegrityError when SYSSIGNATURE is broken" (PUT), "returns 422 when SYSSIGNATURE is broken" (reset-password, DELETE), "allows SUPER_ADMIN to reset any admin's signature".
 
 **Q9. Are mutations CSRF-protected, and are stack traces hidden?**
-Evidence: `Backend/test/server/security/admin-management-auth.test.js` — "CSRF protection on mutating routes" (missing or forged token → 403 for POST, PUT, both PATCH resets and DELETE) and "no stack trace leakage". The permissions, revoke and unblock-ip routes are not in its `ADMIN_MUTATING_ROUTES` list.
+Evidence: `Backend/test/server/security/admin-management-auth.test.ts` — "CSRF protection on mutating routes" (missing or forged token → 403 for POST, PUT, both PATCH resets and DELETE) and "no stack trace leakage". The permissions, revoke and unblock-ip routes are not in its `ADMIN_MUTATING_ROUTES` list.
 
 **Q10. Who can call `/security/unblock-ip`, and is it cluster-wide?**
-SUPER_ADMIN only (route). The controller calls `defaultSecurityFilter.unblockClusterWide` (`Backend/src/middleware/security/SecurityFilterMiddleware.ts`). No test file references the route or `unblock`. `Backend/test/server/unit/middleware/securityFilter.test.js` exists but contains no `unblock` match.
+SUPER_ADMIN only (route). The controller calls `defaultSecurityFilter.unblockClusterWide` (`Backend/src/middleware/security/SecurityFilterMiddleware.ts`). No test file references the route or `unblock`. `Backend/test/server/unit/middleware/securityFilter.test.ts` exists but contains no `unblock` match.
 
 **Q11. Who can open the page in the UI?**
-SUPER_ADMIN only: `ProtectedRoute role={[ROLES.SADMIN]}` in `Frontend/src/App.jsx`. Frontend tests only touch the path indirectly (`Frontend/test/helpers/auth.js` usage comment; `Frontend/test/unit/constants/httpStatus.test.js` uses the `admin-management` URL for status-handling plans). No frontend test covers `accessPolicy`, `useAdminManagement` or `RevokeAdminModal`.
+SUPER_ADMIN only: `ProtectedRoute role={[ROLES.SADMIN]}` in `Frontend/src/app/[lang]/(super-admin)/layout.tsx`. Frontend tests only touch the path indirectly (`Frontend/test/helpers/auth.ts` usage comment; `Frontend/test/unit/constants/httpStatus.test.ts` uses the `admin-management` URL for status-handling plans). No frontend test covers `accessPolicy`, `useAdminManagement` or `RevokeAdminModal`.
 
 **Q12. Do new admins receive server notifications by default?**
 No. `AdminModel.insertAdmin` writes all four `CAN_RECEIVE_SRV_*` as 'N'. The service calls `setNotifyFlags` only when a requested flag is 'Y'. This is backed by the source alone. No test covers it.
