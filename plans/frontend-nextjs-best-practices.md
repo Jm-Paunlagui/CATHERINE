@@ -369,8 +369,11 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 - Feature-page text extraction to dictionaries (pairs well with B1: do it per feature while converting)
 - Integrity table rows missing `id`
 - Data-purge authorise raw error message
-- Stale `.jsx` paths in Backend docs
+- ~~Stale `.jsx` paths in Backend docs~~ — done 2026-12-02 (migration-residue sweep)
 - Version bump
+- Order-dependent Vitest flakes (fail at HEAD too): `/bad-request` route-table case; `errorPageServerStatus.matrix` B2 (fails alone, passes in full run order)
+- Residue not yet swept: ~150 `.js`/`.jsx` header comments inside `src/features/**`; `architectureModel.ts` META "React 19 + Vite SPA" + `.jsx` file arrays; `runtimeModel.ts:454`; `CryptoVault.ts` / `helpTelemetry.ts` headers; `Frontend/.env.example` `roleRedirect.js`
+- Dev-docs claims needing code check: "no test" notes in personalize / changelog / data-management §8; infra B.5 says ErrorBoundary shows a dev stack (it shows a message)
 
 ## 7. Log
 
@@ -407,3 +410,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-02 | Axios first-use loading completed after approval: 5-second cap on both lazy loaders, shared pending load, one interceptor setup, cancellation and retry behavior preserved; security-demo Axios is lazy. Isolated typecheck/build (88 pages; CSP max 5,667 B), full unit 1,580/1,580, built-export 77/77, Chromium 36/36, and changed-file ESLint pass. Built guard excludes Axios from locale/404 first-load assets. Measured jsGzipModern savings: home −18,271 B; docs target routes −18,204 B each. E4 release publication remains owner-gated. |
 | 2026-12-02 | Axios optimization pushed as `e0249e2`. Owner approved `1.0.0-dev.57` and changelog publication; package version updated and release copy drafted. Publication awaits an authenticated SUPER_ADMIN Version History session; the available local browser is signed out. |
 | 2026-12-02 | Published and expanded the `1.0.0-dev.57` changelog entry in the local Version History after reviewing changes since `dev.56`; verified the entry and version after reload. |
+| 2026-12-02 | Migration-residue sweep: CORS Setup + Getting Started rewritten for Next.js (`allowedDevOrigins`, `NEXT_PUBLIC_*`, Next banner); docs pages cite `.ts` backend paths + `@paunlagui/mira`; ~98 `src`/test-helper comments de-Vited; Backend dev-docs + CLAUDE.md ~660 path fixes; 5 type escapes removed (generic `Select` with discriminated `onChange`). Test setup shims jsdom `Storage`/`localStorage`/`sessionStorage` under Node ≥25 (native webstorage shadowed jsdom → 30 failures). tsc/eslint/prettier clean; Frontend 1828/1830 (2 pre-existing order flakes); Backend tsc + dev-docs 75/75. |
