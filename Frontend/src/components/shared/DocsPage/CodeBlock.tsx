@@ -7,8 +7,7 @@
  * Connection, …). Dark terminal surface with a header bar + Copy button.
  */
 
-import { faCheck, faCopy } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { FaCheck, FaCopy } from "react-icons/fa6";
 import { useCallback, useState, type ReactNode } from "react";
 import { TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
 import { useOptionalDictionary } from "@/i18n/LocaleProvider";
@@ -56,7 +55,7 @@ export function CodeBlock({ children, title, language = "bash" }: CodeBlockProps
                         ${copied ? "text-success-400 bg-success-400/10" : "text-grey-400 hover:text-white hover:bg-white/10"}`}
                     aria-label="Copy code"
                 >
-                    <FontAwesomeIcon icon={copied ? faCheck : faCopy} className="w-3 h-3" />
+                    {copied ? <FaCheck aria-hidden="true" focusable="false" className="w-3 h-3" /> : <FaCopy aria-hidden="true" focusable="false" className="w-3 h-3" />}
                     {copied ? copiedLabel : copyLabel}
                 </button>
             </div>

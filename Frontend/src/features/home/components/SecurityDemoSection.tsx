@@ -8,7 +8,7 @@
  * @param {object[]} props.attackDemos  Attack demo card data from the hook.
  */
 
-import { faCircleCheck } from "@fortawesome/free-solid-svg-icons";
+import { FaCircleCheck } from "react-icons/fa6";
 import { Callout } from "@/components/shared/DocsPage/Callout";
 import { Badge } from "@/components/ui/Badge";
 import { H2, H3 } from "@/components/ui/typography/Heading";
@@ -54,7 +54,7 @@ export default function SecurityDemoSection({ attackDemos, text, liveDemoText }:
 
             <div className="mt-8" />
 
-            <Callout tone="success" icon={faCircleCheck} title={text.defenseTitle}>
+            <Callout tone="success" icon={FaCircleCheck} title={text.defenseTitle}>
                 {text.defenseCallout}
             </Callout>
         </section>

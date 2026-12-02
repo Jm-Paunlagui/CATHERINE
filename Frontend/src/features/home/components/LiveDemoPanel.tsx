@@ -9,8 +9,7 @@
  * which owns the useSecurityDemo hook.
  */
 
-import { faCircleCheck, faPlay, faShieldHalved } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { FaCircleCheck, FaPlay, FaShieldHalved } from "react-icons/fa6";
 import { useMemo, useState } from "react";
 import { ANIMATE_FADE_IN_UP, BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
 import { Badge, type BadgeProps } from "@/components/ui/Badge";
@@ -150,12 +149,13 @@ function RequestPreview({ scenario, text }: { scenario: DemoScenario; text: Home
 function ResponseDisplay({ result, scenario, text }: { result: ProbeResult; scenario: DemoScenario; text: HomeText["liveDemo"] }) {
     const isBlocked = result.blocked;
     const isExpected = (scenario.expect === "block" && isBlocked) || (scenario.expect === "pass" && !isBlocked);
+    const VerdictIcon = isBlocked ? FaShieldHalved : FaCircleCheck;
 
     return (
         <div className={`${ANIMATE_FADE_IN_UP} space-y-4`}>
             {/* Verdict banner */}
             <div className={`flex items-center gap-3 p-4 rounded-xl border ${isBlocked ? "bg-danger-400/5 dark:bg-danger-400/8 border-danger-400/20" : "bg-success-400/5 dark:bg-success-400/8 border-success-400/20"}`}>
-                <FontAwesomeIcon icon={isBlocked ? faShieldHalved : faCircleCheck} className={`w-5 h-5 ${isBlocked ? "text-(--danger-icon)" : "text-(--success-icon)"}`} />
+                <VerdictIcon aria-hidden="true" focusable="false" className={`w-5 h-5 ${isBlocked ? "text-(--danger-icon)" : "text-(--success-icon)"}`} />
 
                 <div className="flex-1">
                     <p className={`text-sm font-aumovio-bold ${isBlocked ? "text-(--danger-foreground)" : "text-(--success-foreground)"}`}>{isBlocked ? text.responseBlocked : text.responsePassed}</p>
@@ -228,7 +228,7 @@ export default function LiveDemoPanel({ scenarios, activeId, setActiveId, active
             {/* Header */}
             <div className="flex items-center gap-3 mb-6">
                 <div className="w-10 h-10 rounded-lg bg-purple-400/10 dark:bg-purple-400/15 border border-purple-400/20 flex items-center justify-center">
-                    <FontAwesomeIcon icon={faShieldHalved} className="w-4 h-4 text-purple-400" />
+                    <FaShieldHalved aria-hidden="true" focusable="false" className="w-4 h-4 text-purple-400" />
                 </div>
 
                 <div>
@@ -266,7 +266,7 @@ export default function LiveDemoPanel({ scenarios, activeId, setActiveId, active
             {/* Fire button */}
             <div className="flex items-center gap-4 mt-6">
                 <Button variant={activeScenario.expect === "block" ? "danger" : "primary"} size="md" loading={loading} onClick={handleRun}>
-                    {!loading && <FontAwesomeIcon icon={faPlay} className="w-3 h-3" />}
+                    {!loading && <FaPlay aria-hidden="true" focusable="false" className="w-3 h-3" />}
                     {loading ? text.sending : text.fireRequest}
                 </Button>
 

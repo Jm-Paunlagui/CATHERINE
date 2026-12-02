@@ -16,10 +16,9 @@
  * "On this page" rail (shared DocShell).
  */
 
-import { faArrowRightArrowLeft, faBan, faBolt, faCalculator, faCoins, faDatabase, faFileExcel, faKey, faScaleBalanced, faShieldHalved, faSignature, faTableCells, faTowerBroadcast, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
-import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import { FaArrowRightArrowLeft, FaBan, FaBolt, FaCalculator, FaCoins, FaDatabase, FaFileExcel, FaKey, FaScaleBalanced, FaShieldHalved, FaSignature, FaTableCells, FaTowerBroadcast, FaTriangleExclamation } from "react-icons/fa6";
 import type { ReactNode } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { IconType } from "react-icons";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Callout } from "@/components/shared/DocsPage/Callout";
 import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
@@ -46,11 +45,13 @@ const sections = (text: MoneyText) => [
 ];
 
 // ── Capability card ───────────────────────────────────────────────────────────
-function CapabilityCard({ icon, title, children }: { icon: IconDefinition; title: string; children: ReactNode }) {
+function CapabilityCard({ icon, title, children }: { icon: IconType; title: string; children: ReactNode }) {
+    const Icon = icon;
+
     return (
         <div className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
             <div className="w-10 h-10 rounded-xl bg-orange-400/10 dark:bg-orange-400/15 flex items-center justify-center mb-3">
-                <FontAwesomeIcon icon={icon} className="text-(--accent-icon)" />
+                <Icon aria-hidden="true" focusable="false" className="text-(--accent-icon)" />
             </div>
             <h3 className={`font-bold text-sm ${TITLE_COLOR_TEXT}`}>{title}</h3>
             <p className={`text-xs mt-1.5 ${BASE_COLOR_TEXT} opacity-70 leading-relaxed`}>{children}</p>
@@ -91,7 +92,7 @@ export function MoneyPage({ lang }: { lang: Locale }) {
                         {text.hero.badges.license}
                     </Badge>
                 </div>
-                <Callout tone="danger" icon={faScaleBalanced} title={text.hero.calloutTitle}>
+                <Callout tone="danger" icon={FaScaleBalanced} title={text.hero.calloutTitle}>
                     {rich(text.hero.callout)}
                 </Callout>
             </header>
@@ -102,8 +103,8 @@ export function MoneyPage({ lang }: { lang: Locale }) {
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(text.why.intro, { codeClassName: "font-mono text-xs" })}</p>
                 <div className="grid gap-4 sm:grid-cols-2 mb-6">
                     {[
-                        { icon: faBan, ...text.why.cards.fractions },
-                        { icon: faTriangleExclamation, ...text.why.cards.scale },
+                        { icon: FaBan, ...text.why.cards.fractions },
+                        { icon: FaTriangleExclamation, ...text.why.cards.scale },
                     ].map((p, i) => (
                         <div key={p.title} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                             <CapabilityCard icon={p.icon} title={p.title}>
@@ -121,7 +122,7 @@ Money.from(0.1);                                        // throws — a number i
 
 // Serialises as a STRING everywhere, never a number.
 JSON.stringify({ amount: Money.from("1500.5") });      // {"amount":"1500.5000"}`}</CodeBlock>
-                <Callout tone="warn" icon={faBan} title={text.why.precisionTitle}>
+                <Callout tone="warn" icon={FaBan} title={text.why.precisionTitle}>
                     {rich(text.why.precisionBody, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -150,7 +151,7 @@ formatMoney("1.2345",    "KWD");  // "KD 1.234"`}</CodeBlock>
                         </tbody>
                     </table>
                 </div>
-                <Callout tone="danger" icon={faShieldHalved} title={text.currency.invariantTitle}>
+                <Callout tone="danger" icon={FaShieldHalved} title={text.currency.invariantTitle}>
                     {rich(text.currency.invariant)}
                 </Callout>
             </section>
@@ -176,7 +177,7 @@ await ledger.insertOne({ DIRECTION: "CREDIT", AMOUNT: amount });
 
 // A fetchTypeHandler reads any NUMBER with scale > 0 back as a STRING, so the
 // read side is exact too. Scale-0 columns (IDs, counts) stay numbers.`}</CodeBlock>
-                <Callout tone="blue" icon={faDatabase} title={text.table.calloutTitle}>
+                <Callout tone="blue" icon={FaDatabase} title={text.table.calloutTitle}>
                     {rich(text.table.callout, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -203,7 +204,7 @@ const ledgerSig = makeSignedFields({
 
 const sig = await ledgerSig.sign(row);      // canonical, deterministic
 const ok  = await ledgerSig.verify(row, sig);`}</CodeBlock>
-                <Callout tone="warn" icon={faSignature} title={text.signing.calloutTitle}>
+                <Callout tone="warn" icon={FaSignature} title={text.signing.calloutTitle}>
                     {rich(text.signing.callout, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -244,7 +245,7 @@ poller.subscribe(req, res, { scope: accountId });
 
 // Client — connect, receive, tear down cleanly on unmount.
 const { data } = useLiveStream(\`/api/v1/ledger/\${accountId}/stream\`);`}</CodeBlock>
-                <Callout tone="danger" icon={faTowerBroadcast} title={text.streaming.calloutTitle}>
+                <Callout tone="danger" icon={FaTowerBroadcast} title={text.streaming.calloutTitle}>
                     {rich(text.streaming.callout, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -261,7 +262,7 @@ sheet.addRow([exportCurrencyBasis({
   baseCurrency: "PHP",
   asOf: row.CREATED_AT,   // rate as of the row's own date
 })]);`}</CodeBlock>
-                <Callout tone="warn" icon={faFileExcel} title={text.export.calloutTitle}>
+                <Callout tone="warn" icon={FaFileExcel} title={text.export.calloutTitle}>
                     {rich(text.export.callout, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -272,15 +273,15 @@ sheet.addRow([exportCurrencyBasis({
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{text.accounting.intro}</p>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {[
-                        { icon: faScaleBalanced, ...text.accounting.cards.postedDerived },
-                        { icon: faCalculator, ...text.accounting.cards.allocation },
-                        { icon: faKey, ...text.accounting.cards.ledger },
-                        { icon: faTableCells, ...text.accounting.cards.entry },
-                        { icon: faArrowRightArrowLeft, ...text.accounting.cards.rates },
-                        { icon: faCoins, ...text.accounting.cards.base },
-                        { icon: faShieldHalved, ...text.accounting.cards.duties },
-                        { icon: faBolt, ...text.accounting.cards.close },
-                        { icon: faDatabase, ...text.accounting.cards.retention },
+                        { icon: FaScaleBalanced, ...text.accounting.cards.postedDerived },
+                        { icon: FaCalculator, ...text.accounting.cards.allocation },
+                        { icon: FaKey, ...text.accounting.cards.ledger },
+                        { icon: FaTableCells, ...text.accounting.cards.entry },
+                        { icon: FaArrowRightArrowLeft, ...text.accounting.cards.rates },
+                        { icon: FaCoins, ...text.accounting.cards.base },
+                        { icon: FaShieldHalved, ...text.accounting.cards.duties },
+                        { icon: FaBolt, ...text.accounting.cards.close },
+                        { icon: FaDatabase, ...text.accounting.cards.retention },
                     ].map((c, i) => (
                         <div key={c.title} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                             <CapabilityCard icon={c.icon} title={c.title}>
@@ -289,7 +290,7 @@ sheet.addRow([exportCurrencyBasis({
                         </div>
                     ))}
                 </div>
-                <Callout tone="success" icon={faScaleBalanced} title={text.accounting.calloutTitle}>
+                <Callout tone="success" icon={FaScaleBalanced} title={text.accounting.calloutTitle}>
                     {rich(text.accounting.callout, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>

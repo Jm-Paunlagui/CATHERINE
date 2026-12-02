@@ -5,7 +5,7 @@
  * @param {object[]} props.threatStats  Stat card data array from the hook.
  */
 
-import { faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
+import { FaTriangleExclamation } from "react-icons/fa6";
 import { Callout } from "@/components/shared/DocsPage/Callout";
 import { Badge } from "@/components/ui/Badge";
 import { H2 } from "@/components/ui/typography/Heading";
@@ -58,7 +58,7 @@ export default function CybersecuritySection({ threatStats, text, statSourcePref
                 ))}
             </div>
 
-            <Callout tone="danger" icon={faTriangleExclamation} title={text.calloutTitle}>
+            <Callout tone="danger" icon={FaTriangleExclamation} title={text.calloutTitle}>
                 {text.callout.before}
                 <a href={IBM_URL} target="_blank" rel="noopener noreferrer" className="text-(--danger-foreground) hover:underline underline-offset-2">
                     {text.callout.link}

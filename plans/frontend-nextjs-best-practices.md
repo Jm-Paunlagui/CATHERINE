@@ -14,7 +14,7 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 **Branch** `frontend-nextjs-ts` (PR #22). **Pre-gate checkpoint:** `1b6ee33` (D-2 Prettier), after `ac6d375` (S2), `2d204ca` (locale picker test), `2c8192a` (Help JSON), and `438cdd9` (P1 phase 1). Gate work is local.
 
-**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, T-HELP-ARTICLES, Backend S2, P1 phase 1, and D-2 are complete. E1's Windows prefetch blocker is fixed and verified against the built export. E2 review found no Critical, High, or Medium regression. P1 phase 2 menus/palette save 38,692 B gzip; lazy Toastify saves another 9,959 B per sampled route.
+**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, T-HELP-ARTICLES, Backend S2, P1 phase 1 and 2, and D-2 are complete. E1's Windows prefetch blocker is fixed and verified against the built export. E2 and focused code review found no merge-blocking regression. Phase 2 also migrates public content icons; measured modern JS gzip drops 27,546–27,751 B per target route versus the recent export baseline (exact baseline source revision unverified).
 
 **Done (local or pushed):**
 - D-1 rename (`*Middleware` → `*Service`)
@@ -32,13 +32,15 @@ strict TypeScript architecture, within the constraints of a **static export serv
   - Rejected first version: layout-prop delivery added about 52/57 KB raw HTML to every route.
   - Net vs pre-change: about −10.9 KB jsGzip on every route, with HTML/RSC unchanged (±150 B). about/help gains about 47/52 KB HTML.
   - Largest CSP header: 5,613 B.
+- P1 phase 2: accessible in-house menus, deferred palette registry, lazy Toastify (including fast-rejection handling), and public home/about `react-icons/fa6` migration. Existing `Frontend/out/` was preserved; final build and export checks ran in an isolated worktree.
 
 LocaleSwitcher changes (`682f5cd`, `1c4583f`) are also pushed.
 
 Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for validation; never copy or commit a `.env`.
 
 **Next queue, in order:**
-1. Finish E4 release handoff: owner decision on version and changelog publication. Keep the version unchanged until then.
+1. Axios performance candidate: owner decision on first-use loading inside `HttpClient` while keeping Axios + `useRequest`, including acceptable added latency for the first fallback-readiness probe. Keep current eager loading until approved.
+2. Finish E4 release handoff: owner decision on version and changelog publication. Keep the version unchanged until then.
 
 **Open owner sign-offs** (token values only, easy to change):
 - warn icon light `#8c7600` (live)
@@ -49,7 +51,7 @@ Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for val
 - German Help corpus + new `helpAssistant.loading/loadError` strings: machine-drafted, need native review
 - HelpAssistant panel UI copy (starter prompts, "articles found") still English
 - Optional: `csrfService.clearToken()` after login/change-password (S2 already recovers via 403 retry)
-- P1 phase 2: Headless UI → accessible in-house menus, palette registry deferral, and lazy Toastify are complete. Toastify is loaded on first notification; first toast stays queued and visible. Savings: 9,959 B gzip per sampled route beyond the menu/palette result. Remaining candidates: FontAwesome → react-icons on content routes; axios remains escalated.
+- P1 phase 2: accessible in-house menus, palette registry deferral, lazy Toastify, and the public content-route FontAwesome → react-icons migration are complete. Toastify is loaded on first notification; first toast stays queued and visible. The fast-reject `toast.promise` window is closed. Axios lazy loading remains owner-gated; see Next queue.
 - integrity rows missing `id`
 - datapurge authorise raw Axios message
 
@@ -291,11 +293,13 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
     | 4 | route-weight `jsGzipModern` column excluding `noModule` | report only |
 
   - **Phase 1 target:** auth/logout/error ≤ 330 KB (tool), home/docs ≤ 360 KB (tool).
-  - **Phase 2 (follow-ups):** accessible in-house menus replaced Headless UI and removed its dependency; palette registry is deferred. Remaining candidates: lazy toastify, FA → react-icons on content routes, axios (escalate).
+  - **Phase 2 (follow-ups):** accessible in-house menus replaced Headless UI and removed its dependency; palette registry, Toastify, and public content icons are deferred/replaced as measured below. Axios remains escalated for an owner decision.
   - **Acceptance:** identical jsGzip across locales, dashboard not growing, no new inline scripts, CSP header ≤ 8 KB.
   - T-HELP-ARTICLES already removed `help.data` (−10.9 KB net).
   - **Phase 1 done:** fixes 1–4 landed. Saved: auth/logout/error routes −42 KB; other routes ~−13 KB.
-  - **Phase 2 completed items:** accessible in-house profile menus replaced Headless UI in both layout headers, including keyboard navigation, Escape/outside close, and focus handling; unused dependency removed. Palette registry now loads on demand; saved palette applies after hydration while mode/transparency apply immediately, and stale loads cannot override newer choices. The Toastify API and container load only after the first notification; Toastify's own event queue preserves that first toast while the chunk mounts. Built-export guards confirm palette and ToastContainer sentinels are absent from initial page output. Menu/palette work saved 38,692 B gzip per sampled route; Toastify saves another 9,959 B (home 324,361 → 314,402; `jsGzipModern` 284,400 → 274,441). Sampled route weights match across locales. Remaining candidates: content-route FontAwesome → react-icons migration; axios remains escalated.
+  - **Phase 2 completed items:** accessible in-house profile menus replaced Headless UI in both layout headers, including keyboard navigation, Escape/outside close, and focus handling; unused dependency removed. Palette registry now loads on demand; saved palette applies after hydration while mode/transparency apply immediately, and stale loads cannot override newer choices. The Toastify API and container load only after the first notification; Toastify's event queue preserves that first toast while the chunk mounts. `toast.promise` now observes fast rejections before the chunk loads while returning the original promise. Public home/about content icons migrated from FontAwesome to named `react-icons/fa6` exports without changing page/client boundaries or adding dependencies. Built-export guards confirm palette and ToastContainer sentinels are absent from initial page output.
+
+    The existing export (Dec 2, 09:28 +08) was used as the before baseline; timestamps align, but its exact source revision is unverified. After-build verification ran in an isolated worktree, preserving the existing `Frontend/out/`. `jsGzipModern` reductions: home 274,441 → 246,895 B (−27,546); getting-started, database-connection, and mira-orm 266,630 → 239,005 B each (−27,625); money and cors-setup 265,695 → 237,944 B each (−27,751). JavaScript weights match across en-US, en-PH, and de. No measured non-target route increased (help/changelog −299 B; auth/logout/error pages −30 B; dashboard −299 B). Build: 88 pages, largest CSP header 5,721 B; built-export tests 76/76; Chromium export tests 36/36. Axios remains owner-gated: current global auth/readiness imports put Axios in initial public-route JS; first-use loading inside `HttpClient` needs an approved readiness-delay budget. E4 version/changelog publication also awaits owner decision.
 
     | Route (en-US) | jsGzip before → after (tool) | jsGzipModern |
     |---|--:|--:|
@@ -397,3 +401,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-01 | S2 committed (`ac6d375`); Backend `test:security` 856/856 passes. i18n-shell test fixed for the Select-based picker (`2d204ca`). T-HELP-ARTICLES is done with option B (static `/<lang>/help-articles.json`, lazy fetch, `about/help` seed); the layout-prop version was rejected for adding ~52 KB of HTML per route. Frontend 1784/1784; `test:built` 55/55; build 88 pages; CSP header 5,613 B. P1 analysis is done (phase 1 fixes 1–4). |
 | 2026-12-01 | D-2 done: Prettier applied to 166 Frontend files (src/test/e2e). The contrast guard's `aria-hidden` exemption is now tag-scoped, and an unused import was removed. Frontend 1785/1785; `test:built` 55/55; build, typecheck and lint pass. Next: gates E1–E4. |
 | 2026-12-02 | E1–E3 verified: fixed 86 nested Windows RSC filenames in the export; Chromium 35/35 with HTTP 200 on the prefetch request; built-output 72/72. Build, types and changed-file lint/format pass. Full Vitest 1810/1811, route-table rerun 53/53. E4 docs and draft ready; release decision remains open. |
+| 2026-12-02 | P1 phase 2 complete for menus, palette, Toastify, and public content icons. Fast `toast.promise` rejection regression covered; full unit suite after toast fix, before icon migration: 1569/1569. Icon-change typecheck/lint and shared-boundary tests 25/25 pass; isolated build 88 pages (CSP max 5,721 B), built tests 76/76, Chromium export tests 36/36. Target modern JS gzip down 27.5–27.8 KB per route across all locales. Baseline export timestamp is recent but exact source revision unverified. Axios first-use loading and E4 release publication remain owner-gated. |

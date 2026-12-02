@@ -10,7 +10,6 @@
  * @param {number}   [props.index]      Stagger delay index.
  */
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, BASE_COLOR_TEXT, TITLE_COLOR_TEXT, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Card } from "@/components/ui/Card";
 import { List } from "@/components/ui/typography/List";
@@ -37,12 +36,14 @@ export interface DefenseLayerCardProps extends Omit<DefenseLayer, "color"> {
 }
 
 export default function DefenseLayerCard({ icon, title, description, items, color = "orange", index = 0 }: DefenseLayerCardProps) {
+    const Icon = icon;
+
     return (
         <Card variant="outlined" hover className={`${ANIMATE_FADE_IN_UP} ${staggerDelay(index)}`}>
             <div className={`-m-5 md:-m-6 p-5 md:p-6 rounded-xl border ${COLORS[color]}`}>
                 <div className="flex items-center gap-3 mb-4">
                     <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${COLORS[color]} border`}>
-                        <FontAwesomeIcon icon={icon} className={`w-4 h-4 ${ICON_COLORS[color]}`} />
+                        <Icon aria-hidden="true" focusable="false" className={`w-4 h-4 ${ICON_COLORS[color]}`} />
                     </div>
                     <h4 className={`text-base font-aumovio-bold ${TITLE_COLOR_TEXT}`}>{title}</h4>
                 </div>

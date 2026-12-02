@@ -13,10 +13,9 @@
  * Every fact here is verified against the live backend source — no fabrication.
  */
 
-import { faCircleCheck, faCode, faDatabase, faLayerGroup, faPlug, faRoute, faServer, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
-import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import { FaCircleCheck, FaCode, FaDatabase, FaLayerGroup, FaPlug, FaRoute, FaServer, FaTriangleExclamation } from "react-icons/fa6";
 import type { ReactNode } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { IconType } from "react-icons";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Callout } from "@/components/shared/DocsPage/Callout";
 import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
@@ -30,11 +29,13 @@ import { rich } from "@/i18n/rich";
 import type { Locale } from "@/i18n/config";
 
 // ── Architecture piece card ───────────────────────────────────────────────────
-function PieceCard({ icon, file, desc, color }: { icon: IconDefinition; file: string; desc: ReactNode; color: string }) {
+function PieceCard({ icon, file, desc, color }: { icon: IconType; file: string; desc: ReactNode; color: string }) {
+    const Icon = icon;
+
     return (
         <div className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
             <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mb-3`}>
-                <FontAwesomeIcon icon={icon} className="text-(--accent-icon)" />
+                <Icon aria-hidden="true" focusable="false" className="text-(--accent-icon)" />
             </div>
             <code className="text-xs font-mono text-(--accent-foreground)">{file}</code>
             <p className={`text-xs mt-1.5 ${BASE_COLOR_TEXT} opacity-70 leading-relaxed`}>{desc}</p>
@@ -80,11 +81,11 @@ export function DatabaseConnectionPage({ lang }: { lang: Locale }) {
                 {/* The five pieces */}
                 <div className="grid gap-4 sm:grid-cols-2 mt-8">
                     {Object.values(t.pieces).map((p, i) => {
-                        const icons = [faPlug, faLayerGroup, faServer, faRoute];
+                        const icons = [FaPlug, FaLayerGroup, FaServer, FaRoute];
                         const colors = ["bg-blue-400/10 dark:bg-blue-400/15", "bg-purple-400/10 dark:bg-purple-400/15", "bg-orange-400/10 dark:bg-orange-400/15", "bg-cyan-400/10 dark:bg-cyan-400/15"];
                         return (
                             <div key={p.file} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
-                                <PieceCard icon={icons[i] ?? faPlug} color={colors[i] ?? colors[0] ?? ""} {...p} />
+                                <PieceCard icon={icons[i] ?? FaPlug} color={colors[i] ?? colors[0] ?? ""} {...p} />
                             </div>
                         );
                     })}
@@ -126,7 +127,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
 # RPT_DB_PORT=1521
 # RPT_DB_SERVICE_NAME=XEPDB1`}</CodeBlock>
 
-                <Callout tone="blue" icon={faCircleCheck} title={t.envSetup.demoTitle}>
+                <Callout tone="blue" icon={FaCircleCheck} title={t.envSetup.demoTitle}>
                     {rich(t.envSetup.demo, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -180,7 +181,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
 };`}</CodeBlock>
                 <p className={`mt-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.registry.useConnection, { codeClassName: "font-mono text-xs" })}</p>
 
-                <Callout tone="warn" icon={faTriangleExclamation} title={t.registry.oracleTitle}>
+                <Callout tone="warn" icon={FaTriangleExclamation} title={t.registry.oracleTitle}>
                     {rich(t.registry.oracleBefore, { codeClassName: "font-mono text-xs" })}
                     <a href="#roadmap" className="text-(--accent-foreground) underline underline-offset-2">
                         {t.registry.oracleLink}
@@ -197,7 +198,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
                 <ul className={`space-y-2 mb-6 text-sm ${BASE_COLOR_TEXT} opacity-85`}>
                     {Object.values(t.adapter.items).map(({ name, value }) => (
                         <li key={name} className="flex gap-2.5">
-                            <FontAwesomeIcon icon={faCircleCheck} className="text-(--success-icon) mt-1 w-3.5 h-3.5 shrink-0" />
+                            <FaCircleCheck aria-hidden="true" focusable="false" className="text-(--success-icon) mt-1 w-3.5 h-3.5 shrink-0" />
                             <span>
                                 <strong className={TITLE_COLOR_TEXT}>{name}</strong> — {value}
                             </span>
@@ -282,7 +283,7 @@ const rows = await db.withConnection("appDb", async (conn) => {
                     ]}
                 />
 
-                <Callout tone="danger" icon={faTriangleExclamation} title={t.querying.bindTitle}>
+                <Callout tone="danger" icon={FaTriangleExclamation} title={t.querying.bindTitle}>
                     {t.querying.bindText}
                 </Callout>
             </section>
@@ -333,7 +334,7 @@ await db.withTransaction("appDb", async (conn) => {
                     ]}
                 />
 
-                <Callout tone="warn" icon={faTriangleExclamation} title={t.transactions.autoCommitTitle}>
+                <Callout tone="warn" icon={FaTriangleExclamation} title={t.transactions.autoCommitTitle}>
                     {rich(t.transactions.autoCommitBefore, { codeClassName: "font-mono text-xs" })}
                     <code className="font-mono text-xs">{t.transactions.autoCommitCode}</code>
                     {t.transactions.autoCommitMiddle}
@@ -353,14 +354,14 @@ await db.withTransaction("appDb", async (conn) => {
                 <div className="grid gap-4 sm:grid-cols-2">
                     <div className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
                         <div className="w-10 h-10 rounded-xl bg-orange-400/10 dark:bg-orange-400/15 flex items-center justify-center mb-3">
-                            <FontAwesomeIcon icon={faDatabase} className="text-(--accent-icon)" />
+                            <FaDatabase aria-hidden="true" focusable="false" className="text-(--accent-icon)" />
                         </div>
                         <h3 className={`font-bold text-sm ${TITLE_COLOR_TEXT}`}>{t.orm.wrapperTitle}</h3>
                         <p className={`text-xs mt-1.5 ${BASE_COLOR_TEXT} opacity-70 leading-relaxed`}>{t.orm.wrapperDesc}</p>
                     </div>
                     <div className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
                         <div className="w-10 h-10 rounded-xl bg-blue-400/10 dark:bg-blue-400/15 flex items-center justify-center mb-3">
-                            <FontAwesomeIcon icon={faCode} className="text-(--accent-icon)" />
+                            <FaCode aria-hidden="true" focusable="false" className="text-(--accent-icon)" />
                         </div>
                         <h3 className={`font-bold text-sm ${TITLE_COLOR_TEXT}`}>{t.orm.sqlTitle}</h3>
                         <p className={`text-xs mt-1.5 ${BASE_COLOR_TEXT} opacity-70 leading-relaxed`}>{t.orm.sqlDesc}</p>

@@ -5,7 +5,7 @@
  * @param {object[]} props.roadmapItems  Timeline data from the hook.
  */
 
-import { faRocket } from "@fortawesome/free-solid-svg-icons";
+import { FaRocket } from "react-icons/fa6";
 import { Callout } from "@/components/shared/DocsPage/Callout";
 import { Badge } from "@/components/ui/Badge";
 import { Timeline } from "@/components/ui/Timeline";
@@ -51,7 +51,7 @@ export default function RoadmapSection({ roadmapItems, text, badgeStatus }: Road
                 connect
             />
 
-            <Callout tone="blue" icon={faRocket} title={text.calloutTitle}>
+            <Callout tone="blue" icon={FaRocket} title={text.calloutTitle}>
                 {text.callout}
             </Callout>
         </section>

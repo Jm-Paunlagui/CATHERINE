@@ -9,9 +9,8 @@
  * developers can read it before setting up the database).
  */
 
-import { faArrowRight, faChartBar, faCircleCheck, faShieldHalved, faUserShield } from "@fortawesome/free-solid-svg-icons";
+import { FaArrowRight, FaChartBar, FaCircleCheck, FaShieldHalved, FaUserShield } from "react-icons/fa6";
 import type { ReactNode } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, ANIM_DELAY_100, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
 import { DocShell } from "@/components/shared/DocsPage/DocShell";
@@ -44,7 +43,7 @@ function StepCard({ number, title, children, className = "" }: { number: number 
 function PrereqRow({ name, version, note, required = true, optionalLabel }: { name: string; version?: string; note?: ReactNode; required?: boolean; optionalLabel: string }) {
     return (
         <div className={`flex items-start gap-3 p-3 rounded-lg ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
-            <FontAwesomeIcon icon={faCircleCheck} className={`mt-0.5 ${required ? "text-(--success-icon)" : "text-grey-400"}`} />
+            <FaCircleCheck aria-hidden="true" focusable="false" className={`mt-0.5 ${required ? "text-(--success-icon)" : "text-grey-400"}`} />
             <div className="min-w-0 flex-1">
                 <div className="flex items-center gap-2 flex-wrap">
                     <span className={`font-semibold text-sm ${TITLE_COLOR_TEXT}`}>{name}</span>
@@ -466,25 +465,25 @@ cp .env.example .env`}</CodeBlock>
                 <div className="grid gap-4 sm:grid-cols-2">
                     {[
                         {
-                            icon: faChartBar,
+                            icon: FaChartBar,
                             ...t.features.items.observability,
                             color: "text-purple-400",
                             bg: "bg-purple-400/10 dark:bg-purple-400/15",
                         },
                         {
-                            icon: faUserShield,
+                            icon: FaUserShield,
                             ...t.features.items.admin,
                             color: "text-(--danger-foreground)",
                             bg: "bg-danger-400/10 dark:bg-danger-400/15",
                         },
                         {
-                            icon: faArrowRight,
+                            icon: FaArrowRight,
                             ...t.features.items.history,
                             color: "text-blue-400",
                             bg: "bg-blue-400/10 dark:bg-blue-400/15",
                         },
                         {
-                            icon: faShieldHalved,
+                            icon: FaShieldHalved,
                             ...t.features.items.security,
                             color: "text-(--accent-icon)",
                             bg: "bg-orange-400/10 dark:bg-orange-400/15",
@@ -492,7 +491,7 @@ cp .env.example .env`}</CodeBlock>
                     ].map((f, i) => (
                         <div key={f.title} className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SPRING} ${HOVER_LIFT} ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                             <div className={`w-10 h-10 rounded-xl ${f.bg} flex items-center justify-center mb-3`}>
-                                <FontAwesomeIcon icon={f.icon} className={`${f.color}`} />
+                                <f.icon aria-hidden="true" focusable="false" className={`${f.color}`} />
                             </div>
                             <h3 className={`font-bold text-sm ${TITLE_COLOR_TEXT}`}>{f.title}</h3>
                             <p className={`text-xs mt-1.5 ${BASE_COLOR_TEXT} opacity-70 leading-relaxed`}>{f.desc}</p>

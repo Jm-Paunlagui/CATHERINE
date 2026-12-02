@@ -7,8 +7,7 @@
  * @param {string}  props.announcement  Badge text above the title.
  */
 
-import { faShieldHalved } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { FaShieldHalved } from "react-icons/fa6";
 import { ANIMATE_FADE_IN_UP, ANIMATE_FLOAT, ANIMATE_FLOAT_SM, HOVER_LIFT, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { VersionBadge } from "@/components/ui/VersionBadge";
 import type { HomeText } from "@/features/home/i18n/en-US";
@@ -39,7 +38,7 @@ export default function HeroSection({ announcement, text }: HeroSectionProps) {
                         uppercase tracking-widest bg-(--color-gradient-text)/15 text-(--color-gradient-text) border border-(--color-gradient-text)/25
                         backdrop-blur-sm ${ANIMATE_FADE_IN_UP}`}
                 >
-                    <FontAwesomeIcon icon={faShieldHalved} className="w-3 h-3" />
+                    <FaShieldHalved aria-hidden="true" focusable="false" className="w-3 h-3" />
                     {announcement}
                 </span>
 

@@ -11,10 +11,9 @@
  * src/middleware/security/CorsMiddleware.js, vite.config.js, and .env.example.
  */
 
-import { faCircleCheck, faGlobe, faNetworkWired, faServer, faShieldHalved, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
-import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import { FaCircleCheck, FaGlobe, FaNetworkWired, FaServer, FaShieldHalved, FaTriangleExclamation } from "react-icons/fa6";
 import type { ReactNode } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { IconType } from "react-icons";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Callout } from "@/components/shared/DocsPage/Callout";
 import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
@@ -27,11 +26,13 @@ import { rich } from "@/i18n/rich";
 import type { Locale } from "@/i18n/config";
 
 // ── Step / point card ─────────────────────────────────────────────────────────
-function PointCard({ icon, title, children, color }: { icon: IconDefinition; title: string; children: ReactNode; color: string }) {
+function PointCard({ icon, title, children, color }: { icon: IconType; title: string; children: ReactNode; color: string }) {
+    const Icon = icon;
+
     return (
         <div className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
             <div className={`w-10 h-10 rounded-xl ${color} flex items-center justify-center mb-3`}>
-                <FontAwesomeIcon icon={icon} className="text-(--accent-icon)" />
+                <Icon aria-hidden="true" focusable="false" className="text-(--accent-icon)" />
             </div>
             <h3 className={`font-bold text-sm ${TITLE_COLOR_TEXT}`}>{title}</h3>
             <p className={`text-xs mt-1.5 ${BASE_COLOR_TEXT} opacity-70 leading-relaxed`}>{children}</p>
@@ -83,7 +84,7 @@ export function CORSSetupPage({ lang }: { lang: Locale }) {
                 <div className="grid gap-4 sm:grid-cols-2 mb-6">
                     {Object.values(t.lanIp.cards).map((card, i) => (
                         <div key={card.title} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
-                            <PointCard icon={i === 0 ? faServer : faGlobe} title={card.title} color={i === 0 ? "bg-cyan-400/10 dark:bg-cyan-400/15" : "bg-blue-400/10 dark:bg-blue-400/15"}>
+                            <PointCard icon={i === 0 ? FaServer : FaGlobe} title={card.title} color={i === 0 ? "bg-cyan-400/10 dark:bg-cyan-400/15" : "bg-blue-400/10 dark:bg-blue-400/15"}>
                                 {card.body}
                             </PointCard>
                         </div>
@@ -113,7 +114,7 @@ ipconfig
 
 # Linux / macOS
 ip addr | grep "inet "`}</CodeBlock>
-                <Callout tone="blue" icon={faNetworkWired} title={t.findIp.calloutTitle}>
+                <Callout tone="blue" icon={FaNetworkWired} title={t.findIp.calloutTitle}>
                     {t.findIp.callout}
                 </Callout>
             </section>
@@ -130,7 +131,7 @@ ip addr | grep "inet "`}</CodeBlock>
                 <p className={`mb-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.configure.origins, { codeClassName: "font-mono text-xs" })}</p>
                 <CodeBlock title={t.configure.backendEnvTitle}>{`CORS_ORIGINS=http://192.168.0.193:5173,http://localhost:5173`}</CodeBlock>
 
-                <Callout tone="warn" icon={faTriangleExclamation} title={t.configure.restartTitle}>
+                <Callout tone="warn" icon={FaTriangleExclamation} title={t.configure.restartTitle}>
                     {rich(t.configure.restart, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -155,7 +156,7 @@ ip addr | grep "inet "`}</CodeBlock>
                         </tbody>
                     </table>
                 </div>
-                <Callout tone="success" icon={faCircleCheck} title={t.resolve.developmentTitle}>
+                <Callout tone="success" icon={FaCircleCheck} title={t.resolve.developmentTitle}>
                     {rich(t.resolve.development, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -182,7 +183,7 @@ ip addr | grep "inet "`}</CodeBlock>
                 <ul className={`space-y-2 mb-6 text-sm ${BASE_COLOR_TEXT} opacity-85`}>
                     {Object.values(t.production.items).map((item) => (
                         <li key={item.title} className="flex gap-2.5">
-                            <FontAwesomeIcon icon={faShieldHalved} className="text-(--accent-icon) mt-1 w-3.5 h-3.5 shrink-0" />
+                            <FaShieldHalved aria-hidden="true" focusable="false" className="text-(--accent-icon) mt-1 w-3.5 h-3.5 shrink-0" />
                             <span>
                                 {rich(`**${item.title}**`)} — {item.body}
                             </span>
@@ -192,7 +193,7 @@ ip addr | grep "inet "`}</CodeBlock>
                 <CodeBlock title={t.production.envTitle}>{`NODE_ENV=production
 CORS_ORIGINS=https://app.example.com
 CORS_ALLOW_BROAD_PATTERNS=false   # keep false for internet-facing deployments`}</CodeBlock>
-                <Callout tone="danger" icon={faTriangleExclamation} title={t.production.wildcardTitle}>
+                <Callout tone="danger" icon={FaTriangleExclamation} title={t.production.wildcardTitle}>
                     {rich(t.production.wildcard, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>

@@ -5,8 +5,24 @@
  * identifiers, URLs, dates, status keys, icons and presentation variants remain
  * structural.
  */
-import { faBolt, faBomb, faBug, faClock, faCode, faDatabase, faEye, faFingerprint, faGears, faLock, faMagnifyingGlass, faNetworkWired, faShieldHalved, faSkullCrossbones, faTerminal } from "@fortawesome/free-solid-svg-icons";
-import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import {
+    FaBolt,
+    FaBomb,
+    FaBug,
+    FaClock,
+    FaCode,
+    FaDatabase,
+    FaEye,
+    FaFingerprint,
+    FaGears,
+    FaLock,
+    FaMagnifyingGlass,
+    FaNetworkWired,
+    FaShieldHalved,
+    FaSkullCrossbones,
+    FaTerminal,
+} from "react-icons/fa6";
+import type { IconType } from "react-icons";
 import type { ScrollSpySection } from "@/components/shared/DocsPage/useScrollSpy";
 import type { WhereToGoNextItem } from "@/components/shared/DocsPage/WhereToGoNext";
 import type { AccordionItem } from "@/components/ui/Accordion";
@@ -25,7 +41,7 @@ export type AttackSeverity = "Critical" | "High" | "Medium" | "Low";
 
 /** Threat-landscape statistic with source attribution. */
 export interface ThreatStat {
-    icon: IconDefinition;
+    icon: IconType;
     value: string;
     label: string;
     color: ThreatStatColor;
@@ -35,7 +51,7 @@ export interface ThreatStat {
 
 /** Attack category card. */
 export interface AttackDemo {
-    icon: IconDefinition;
+    icon: IconType;
     title: string;
     description: string;
     severity: AttackSeverity;
@@ -44,7 +60,7 @@ export interface AttackDemo {
 
 /** Defense pillar card. */
 export interface DefenseLayer {
-    icon: IconDefinition;
+    icon: IconType;
     title: string;
     description: string;
     items: string[];
@@ -105,23 +121,23 @@ export function getHomeContent(text: HomeText): HomeContent {
     ];
 
     const threatStats: ThreatStat[] = [
-        { icon: faSkullCrossbones, value: "$4.88M", label: text.threatStats.labels[0]!, color: "danger", source: text.threatStats.sources[0]!, sourceUrl: "https://www.ibm.com/reports/data-breach" },
-        { icon: faBug, value: "40,000+", label: text.threatStats.labels[1]!, color: "orange", source: text.threatStats.sources[1]!, sourceUrl: "https://nvd.nist.gov/general/nvd-dashboard" },
-        { icon: faClock, value: "31%", label: text.threatStats.labels[2]!, color: "purple", source: text.threatStats.sources[2]!, sourceUrl: "https://www.verizon.com/business/resources/reports/dbir/" },
-        { icon: faBolt, value: "48%", label: text.threatStats.labels[3]!, color: "blue", source: text.threatStats.sources[3]!, sourceUrl: "https://www.verizon.com/business/resources/reports/dbir/" },
+        { icon: FaSkullCrossbones, value: "$4.88M", label: text.threatStats.labels[0]!, color: "danger", source: text.threatStats.sources[0]!, sourceUrl: "https://www.ibm.com/reports/data-breach" },
+        { icon: FaBug, value: "40,000+", label: text.threatStats.labels[1]!, color: "orange", source: text.threatStats.sources[1]!, sourceUrl: "https://nvd.nist.gov/general/nvd-dashboard" },
+        { icon: FaClock, value: "31%", label: text.threatStats.labels[2]!, color: "purple", source: text.threatStats.sources[2]!, sourceUrl: "https://www.verizon.com/business/resources/reports/dbir/" },
+        { icon: FaBolt, value: "48%", label: text.threatStats.labels[3]!, color: "blue", source: text.threatStats.sources[3]!, sourceUrl: "https://www.verizon.com/business/resources/reports/dbir/" },
     ];
 
     const attacks: ReadonlyArray<Pick<AttackDemo, "icon" | "severity" | "cwe">> = [
-        { icon: faDatabase, severity: "Critical", cwe: "CWE-89" },
-        { icon: faCode, severity: "High", cwe: "CWE-79" },
-        { icon: faTerminal, severity: "High", cwe: "CWE-22" },
-        { icon: faFingerprint, severity: "Critical", cwe: "CWE-287" },
-        { icon: faNetworkWired, severity: "High", cwe: "CWE-352" },
-        { icon: faMagnifyingGlass, severity: "Medium", cwe: "CWE-200" },
-        { icon: faBolt, severity: "Medium", cwe: "CWE-307" },
-        { icon: faEye, severity: "Medium", cwe: "CWE-209" },
-        { icon: faSkullCrossbones, severity: "Critical", cwe: "CWE-94" },
-        { icon: faBomb, severity: "High", cwe: "CWE-400" },
+        { icon: FaDatabase, severity: "Critical", cwe: "CWE-89" },
+        { icon: FaCode, severity: "High", cwe: "CWE-79" },
+        { icon: FaTerminal, severity: "High", cwe: "CWE-22" },
+        { icon: FaFingerprint, severity: "Critical", cwe: "CWE-287" },
+        { icon: FaNetworkWired, severity: "High", cwe: "CWE-352" },
+        { icon: FaMagnifyingGlass, severity: "Medium", cwe: "CWE-200" },
+        { icon: FaBolt, severity: "Medium", cwe: "CWE-307" },
+        { icon: FaEye, severity: "Medium", cwe: "CWE-209" },
+        { icon: FaSkullCrossbones, severity: "Critical", cwe: "CWE-94" },
+        { icon: FaBomb, severity: "High", cwe: "CWE-400" },
     ];
     const attackDemos: AttackDemo[] = attacks.map((item, index) => ({
         ...item,
@@ -130,10 +146,10 @@ export function getHomeContent(text: HomeText): HomeContent {
     }));
 
     const defenseMetadata: ReadonlyArray<Pick<DefenseLayer, "icon" | "color"> & { textKey: keyof HomeText["defenseLayers"] }> = [
-        { icon: faShieldHalved, color: "orange", textKey: "perimeter" },
-        { icon: faLock, color: "purple", textKey: "authentication" },
-        { icon: faDatabase, color: "blue", textKey: "data" },
-        { icon: faGears, color: "success", textKey: "resilience" },
+        { icon: FaShieldHalved, color: "orange", textKey: "perimeter" },
+        { icon: FaLock, color: "purple", textKey: "authentication" },
+        { icon: FaDatabase, color: "blue", textKey: "data" },
+        { icon: FaGears, color: "success", textKey: "resilience" },
     ];
     const defenseLayers: DefenseLayer[] = defenseMetadata.map(({ textKey, ...metadata }) => ({ ...metadata, ...text.defenseLayers[textKey] }));
 

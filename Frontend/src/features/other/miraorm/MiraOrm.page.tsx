@@ -11,10 +11,9 @@
  * right-hand "On this page" rail (shared DocShell).
  */
 
-import { faBolt, faBug, faCode, faCubes, faDiagramProject, faGaugeHigh, faScaleBalanced, faShieldHalved, faSitemap, faTableCells, faTriangleExclamation, faVial } from "@fortawesome/free-solid-svg-icons";
-import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import { FaBolt, FaBug, FaCode, FaCubes, FaDiagramProject, FaGaugeHigh, FaScaleBalanced, FaShieldHalved, FaSitemap, FaTableCells, FaTriangleExclamation, FaVial } from "react-icons/fa6";
 import type { ReactNode } from "react";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import type { IconType } from "react-icons";
 import { ANIMATE_ENTER_UP, ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, GRADIENT_COLOR_TEXT, HOVER_LIFT, STANDARD_BORDER, TITLE_COLOR_TEXT, TRANSITION_SPRING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Callout } from "@/components/shared/DocsPage/Callout";
 import { CodeBlock } from "@/components/shared/DocsPage/CodeBlock";
@@ -28,11 +27,13 @@ import { rich } from "@/i18n/rich";
 import { getMiraOrmText } from "./i18n";
 
 // ── Capability card ───────────────────────────────────────────────────────────
-function CapabilityCard({ icon, title, children }: { icon: IconDefinition; title: string; children: ReactNode }) {
+function CapabilityCard({ icon, title, children }: { icon: IconType; title: string; children: ReactNode }) {
+    const Icon = icon;
+
     return (
         <div className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
             <div className="w-10 h-10 rounded-xl bg-orange-400/10 dark:bg-orange-400/15 flex items-center justify-center mb-3">
-                <FontAwesomeIcon icon={icon} className="text-(--accent-icon)" />
+                <Icon aria-hidden="true" focusable="false" className="text-(--accent-icon)" />
             </div>
             <h3 className={`font-bold text-sm ${TITLE_COLOR_TEXT}`}>{title}</h3>
             <p className={`text-xs mt-1.5 ${BASE_COLOR_TEXT} opacity-70 leading-relaxed`}>{children}</p>
@@ -43,14 +44,14 @@ function CapabilityCard({ icon, title, children }: { icon: IconDefinition; title
 // ── Pros / cons list ──────────────────────────────────────────────────────────
 function ProsCons({ title, tone, points }: { title: string; tone: "pro" | "con"; points: string[] }) {
     const dot = tone === "pro" ? "text-success-400" : "text-warn-500 dark:text-warn-400";
-    const icon = tone === "pro" ? faShieldHalved : faTriangleExclamation;
+    const Icon = tone === "pro" ? FaShieldHalved : FaTriangleExclamation;
     return (
         <div className={`p-5 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
             <h4 className={`font-bold text-sm mb-3 ${TITLE_COLOR_TEXT}`}>{title}</h4>
             <ul className="space-y-2">
                 {points.map((p) => (
                     <li key={p} className={`flex gap-2.5 text-xs ${BASE_COLOR_TEXT} opacity-85`}>
-                        <FontAwesomeIcon icon={icon} className={`${dot} mt-0.5 w-3 h-3 shrink-0`} />
+                        <Icon aria-hidden="true" focusable="false" className={`${dot} mt-0.5 w-3 h-3 shrink-0`} />
                         <span>{p}</span>
                     </li>
                 ))}
@@ -120,10 +121,10 @@ const admin = await users.findOne({ USERNAME: "admin" }); // → bound WHERE cla
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{text.why.intro}</p>
                 <div className="grid gap-4 sm:grid-cols-2">
                     {[
-                        { icon: faShieldHalved, ...text.why.cards.injection },
-                        { icon: faBolt, ...text.why.cards.intent },
-                        { icon: faCubes, ...text.why.cards.model },
-                        { icon: faCode, ...text.why.cards.escape },
+                        { icon: FaShieldHalved, ...text.why.cards.injection },
+                        { icon: FaBolt, ...text.why.cards.intent },
+                        { icon: FaCubes, ...text.why.cards.model },
+                        { icon: FaCode, ...text.why.cards.escape },
                     ].map((p, i) => (
                         <div key={p.title} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                             <CapabilityCard icon={p.icon} title={p.title}>
@@ -140,14 +141,14 @@ const admin = await users.findOne({ USERNAME: "admin" }); // → bound WHERE cla
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(text.capabilities.intro, { codeClassName: "font-mono text-xs" })}</p>
                 <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
                     {[
-                        { icon: faCubes, ...text.capabilities.cards.crud },
-                        { icon: faTableCells, ...text.capabilities.cards.operators },
-                        { icon: faDiagramProject, ...text.capabilities.cards.aggregation },
-                        { icon: faSitemap, ...text.capabilities.cards.joins },
-                        { icon: faBolt, ...text.capabilities.cards.analytics },
-                        { icon: faCode, ...text.capabilities.cards.schema },
-                        { icon: faShieldHalved, ...text.capabilities.cards.transactions },
-                        { icon: faGaugeHigh, ...text.capabilities.cards.performance },
+                        { icon: FaCubes, ...text.capabilities.cards.crud },
+                        { icon: FaTableCells, ...text.capabilities.cards.operators },
+                        { icon: FaDiagramProject, ...text.capabilities.cards.aggregation },
+                        { icon: FaSitemap, ...text.capabilities.cards.joins },
+                        { icon: FaBolt, ...text.capabilities.cards.analytics },
+                        { icon: FaCode, ...text.capabilities.cards.schema },
+                        { icon: FaShieldHalved, ...text.capabilities.cards.transactions },
+                        { icon: FaGaugeHigh, ...text.capabilities.cards.performance },
                     ].map((c, i) => (
                         <div key={c.title} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                             <CapabilityCard icon={c.icon} title={c.title}>
@@ -156,7 +157,7 @@ const admin = await users.findOne({ USERNAME: "admin" }); // → bound WHERE cla
                         </div>
                     ))}
                 </div>
-                <Callout tone="blue" icon={faCode} title={text.capabilities.calloutTitle}>
+                <Callout tone="blue" icon={FaCode} title={text.capabilities.calloutTitle}>
                     {rich(text.capabilities.callout, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -182,7 +183,7 @@ await users.updateMany({ IS_ACTIVE: "N" }, { $set: { IS_ACTIVE: "Y" } });
 // Delete + count
 await users.deleteOne({ USERNAME: "demo" });
 const total = await users.countDocuments({ IS_ACTIVE: "Y" });`}</CodeBlock>
-                <Callout tone="warn" icon={faBolt} title={text.crud.lazyTitle}>
+                <Callout tone="warn" icon={FaBolt} title={text.crud.lazyTitle}>
                     {rich(text.crud.lazyBody, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -245,7 +246,7 @@ const page = await users
   },
   { $project: { orderId: 1, amount: 1, "cust.name": 1 } },
 ]);`}</CodeBlock>
-                <Callout tone="warn" icon={faTriangleExclamation} title={text.aggregation.errorTitle}>
+                <Callout tone="warn" icon={FaTriangleExclamation} title={text.aggregation.errorTitle}>
                     {rich(text.aggregation.errorBody, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>
@@ -366,7 +367,7 @@ await dcl.grant(["SELECT", "INSERT"], "users", "app_user");`}</CodeBlock>
             {/* ── ORM vs Raw SQL ────────────────────────────────────────────────── */}
             <section id="orm-vs-sql" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>
-                    <FontAwesomeIcon icon={faScaleBalanced} className="text-(--accent-icon) mr-2" />
+                    <FaScaleBalanced aria-hidden="true" focusable="false" className="text-(--accent-icon) mr-2" />
                     {text.comparison.title}
                 </h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{text.comparison.intro}</p>
@@ -376,7 +377,7 @@ await dcl.grant(["SELECT", "INSERT"], "users", "app_user");`}</CodeBlock>
                     <ProsCons title={text.comparison.groups.sqlPro.title} tone="pro" points={Object.values(text.comparison.groups.sqlPro.points)} />
                     <ProsCons title={text.comparison.groups.sqlCon.title} tone="con" points={Object.values(text.comparison.groups.sqlCon.points)} />
                 </div>
-                <Callout tone="blue" icon={faScaleBalanced} title={text.comparison.ruleTitle}>
+                <Callout tone="blue" icon={FaScaleBalanced} title={text.comparison.ruleTitle}>
                     {rich(text.comparison.rule)}
                 </Callout>
             </section>
@@ -387,7 +388,7 @@ await dcl.grant(["SELECT", "INSERT"], "users", "app_user");`}</CodeBlock>
                 <ul className={`space-y-2 text-sm ${BASE_COLOR_TEXT} opacity-85`}>
                     {Object.entries(text.bestPractices.items).map(([id, item]) => (
                         <li key={id} className="flex gap-2.5">
-                            <FontAwesomeIcon icon={faShieldHalved} className="text-(--accent-icon) mt-1 w-3.5 h-3.5 shrink-0" />
+                            <FaShieldHalved aria-hidden="true" focusable="false" className="text-(--accent-icon) mt-1 w-3.5 h-3.5 shrink-0" />
                             <span>
                                 <strong className={TITLE_COLOR_TEXT}>{item.title}</strong> — {item.body}
                             </span>
@@ -399,7 +400,7 @@ await dcl.grant(["SELECT", "INSERT"], "users", "app_user");`}</CodeBlock>
             {/* ── Debugging ─────────────────────────────────────────────────────── */}
             <section id="debugging" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>
-                    <FontAwesomeIcon icon={faBug} className="text-(--accent-icon) mr-2" />
+                    <FaBug aria-hidden="true" focusable="false" className="text-(--accent-icon) mr-2" />
                     {text.debugging.title}
                 </h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{text.debugging.intro}</p>
@@ -428,7 +429,7 @@ const plan = await perf.explainPlan(users.find({ status: "active" }));`}</CodeBl
             {/* ── Testing ───────────────────────────────────────────────────────── */}
             <section id="testing" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>
-                    <FontAwesomeIcon icon={faVial} className="text-(--accent-icon) mr-2" />
+                    <FaVial aria-hidden="true" focusable="false" className="text-(--accent-icon) mr-2" />
                     {text.testing.title}
                 </h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(text.testing.intro, { codeClassName: "font-mono text-xs" })}</p>
@@ -478,7 +479,7 @@ it("inserts and reads back a user", async () => {
                         },
                     ]}
                 />
-                <Callout tone="blue" icon={faVial} title={text.testing.calloutTitle}>
+                <Callout tone="blue" icon={FaVial} title={text.testing.calloutTitle}>
                     {rich(text.testing.callout, { codeClassName: "font-mono text-xs" })}
                 </Callout>
             </section>

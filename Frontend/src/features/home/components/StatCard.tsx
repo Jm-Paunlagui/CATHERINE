@@ -11,7 +11,6 @@
  * @param {number}  [props.index]    Stagger delay index.
  */
 
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { ANIMATE_FADE_IN_UP, ICON_TILE_TONE, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { Card } from "@/components/ui/Card";
 import type { ThreatStat } from "@/features/home/home.content";
@@ -30,11 +29,13 @@ export interface StatCardProps extends Partial<Pick<ThreatStat, "source" | "sour
 }
 
 export default function StatCard({ icon, value, label, source, sourceUrl, color = "orange", index = 0, sourcePrefix = "Source:" }: StatCardProps) {
+    const Icon = icon;
+
     return (
         <Card variant="glass" hover className={`${ANIMATE_FADE_IN_UP} ${staggerDelay(index)}`}>
             <div className="flex flex-col items-center text-center gap-3 py-2">
                 <div className={`w-12 h-12 rounded-xl flex items-center justify-center border ${ICON_COLORS[color]}`}>
-                    <FontAwesomeIcon icon={icon} className="w-5 h-5" />
+                    <Icon aria-hidden="true" focusable="false" className="w-5 h-5" />
                 </div>
 
                 <div>

@@ -34,8 +34,7 @@
  *     is not part of `sections` and is never a scrollspy target.
  */
 
-import { faChevronDown, faChevronRight, faListUl } from "@fortawesome/free-solid-svg-icons";
-import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { FaChevronDown, FaChevronRight, FaListUl } from "react-icons/fa6";
 import { useState, type MouseEvent, type ReactNode } from "react";
 
 import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
@@ -79,7 +78,7 @@ function SectionRailItem({ section, active, onJump }: SectionRailItemProps) {
 
                 <span className={`flex-1 min-w-0 block text-sm leading-tight truncate ${active ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>{section.label}</span>
 
-                <FontAwesomeIcon icon={faChevronRight} className={`w-2.5 h-2.5 shrink-0 ${TRANSITION_COLORS} ${active ? "text-(--accent-icon)" : "text-grey-300 dark:text-white/20 group-hover:text-grey-400"}`} />
+                <FaChevronRight aria-hidden="true" focusable="false" className={`w-2.5 h-2.5 shrink-0 ${TRANSITION_COLORS} ${active ? "text-(--accent-icon)" : "text-grey-300 dark:text-white/20 group-hover:text-grey-400"}`} />
             </a>
         </li>
     );
@@ -149,10 +148,10 @@ export function DocShell({ sections = [], title: titleProp, railTop, header = nu
                         {/* Header — a disclosure toggle on mobile, a plain heading on desktop */}
                         <button type="button" onClick={() => setNavOpen(!navOpen)} aria-expanded={navOpen} className="w-full flex items-center justify-between gap-2 lg:pointer-events-none">
                             <span className="flex items-center gap-2">
-                                <FontAwesomeIcon icon={faListUl} className="w-3.5 h-3.5 text-(--accent-icon)" />
+                                <FaListUl aria-hidden="true" focusable="false" className="w-3.5 h-3.5 text-(--accent-icon)" />
                                 <span className={`text-sm font-semibold ${BASE_COLOR_TEXT}`}>{title}</span>
                             </span>
-                            <FontAwesomeIcon icon={faChevronDown} className={`w-3 h-3 text-grey-400 lg:hidden ${TRANSITION_COLORS} ${navOpen ? "rotate-180" : ""}`} />
+                            <FaChevronDown aria-hidden="true" focusable="false" className={`w-3 h-3 text-grey-400 lg:hidden ${TRANSITION_COLORS} ${navOpen ? "rotate-180" : ""}`} />
                         </button>
                         <span className="block mt-1 w-10 h-0.5 rounded-full bg-(--accent-icon)" />
                         <p className={`mt-2 text-xs ${BASE_COLOR_TEXT} opacity-45`}>
