@@ -162,8 +162,12 @@ function renderCell(row: AuditLogRow, col: { key: string }): ReactNode {
         }
 
         default:
-            return (row as unknown as Record<string, ReactNode>)[col.key] ?? "—";
+            return isAuditLogKey(row, col.key) ? (row[col.key] ?? "—") : "—";
     }
+}
+
+function isAuditLogKey(row: AuditLogRow, key: string): key is keyof AuditLogRow {
+    return Object.hasOwn(row, key);
 }
 
 // ─── Component ─────────────────────────────────────────────────────────────────

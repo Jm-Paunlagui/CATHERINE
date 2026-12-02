@@ -1,5 +1,5 @@
 /**
- * useRequest.js — Request deduplication + cache hook.
+ * useRequest.ts — Request deduplication + cache hook.
  *
  * Solves:
  *   1. Multiple components mounting at the same time triggering the same API
@@ -84,8 +84,6 @@ const MAX_CACHE_SIZE = 200;
 
 /**
  * Set a value in CACHE, evicting the oldest entry when the size limit is reached.
- * @param {string} key
- * @param {{ data: any, timestamp: number }} value
  */
 function _cacheSet(key: string, value: CacheEntry): void {
     if (CACHE.size >= MAX_CACHE_SIZE && !CACHE.has(key)) {

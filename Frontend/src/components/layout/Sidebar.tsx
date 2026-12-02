@@ -1,9 +1,9 @@
 /**
- * Sidebar.jsx — Collapsible left sidebar (Aumovio Design System v3.0)
+ * Sidebar.tsx — Collapsible left sidebar (Aumovio Design System v3.0)
  *
  * CUSTOMISATION
  * ─────────────
- * Edit nav.config.jsx to change links, groups, and role assignments.
+ * Edit nav.config.tsx to change links, groups, and role assignments.
  * This file is the renderer only — no link or auth logic lives here.
  *
  * ICON FLEXIBILITY
@@ -139,6 +139,11 @@ const resolveColor = (key: string | null | undefined): GroupColors => (key ? (GR
 // ── Flexible icon renderer ────────────────────────────────────────────────────
 type IconComponentLike = ComponentType<{ className?: string }>;
 
+/** React.forwardRef components (Heroicons v2) are objects carrying a `render` function. */
+function isForwardRefIcon(icon: object): icon is IconComponentLike {
+    return "render" in icon && typeof icon.render === "function";
+}
+
 interface NavIconProps {
     /**
      * Heterogeneous by design: a component (function or forwardRef object) or a JSX
@@ -154,9 +159,8 @@ function NavIcon({ icon, className = "w-4 h-4 shrink-0" }: NavIconProps) {
         const Icon = icon as IconComponentLike;
         return <Icon className={className} />;
     }
-    if (typeof icon === "object" && "render" in icon && typeof icon.render === "function") {
-        // React.forwardRef component (Heroicons v2)
-        const Icon = icon as unknown as IconComponentLike;
+    if (typeof icon === "object" && isForwardRefIcon(icon)) {
+        const Icon = icon;
         return <Icon className={className} />;
     }
     // JSX element (React Icons, etc.)

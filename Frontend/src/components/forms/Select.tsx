@@ -6,7 +6,7 @@
  *   value, onChange, label, placeholder, error, disabled, multiple, size, id, name
  *
  * Replaces native <select> with a fully styled custom dropdown that matches
- * the PageSizeSelect pattern in Pagination.jsx.
+ * the PageSizeSelect pattern in Pagination.tsx.
  */
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
@@ -23,23 +23,33 @@ const SZ = {
 
 export type SelectValue = string | number;
 
-export interface SelectOption {
-    value: SelectValue;
+export interface SelectOption<V extends SelectValue = SelectValue> {
+    value: V;
     label: ReactNode;
     group?: string;
 }
 
-export interface SelectProps {
-    options?: SelectOption[];
+/** Method syntax keeps handler params bivariant, so narrower handlers stay assignable. */
+type SelectChangeProps<V extends SelectValue> =
+    | {
+          multiple?: false;
+          /** Emits the chosen option's value, or "" when the placeholder row clears it. */
+          onChange?(value: V | ""): void;
+      }
+    | {
+          multiple: true;
+          /** Emits the selected values as strings. */
+          onChange?(value: string[]): void;
+      };
+
+export type SelectProps<V extends SelectValue = SelectValue> = SelectChangeProps<V> & {
+    options?: readonly SelectOption<V>[];
     /** Single mode: the selected value. Multiple mode: array of selected values. */
     value?: SelectValue | readonly SelectValue[] | null;
-    /** Single mode emits the option value ("" when cleared); multiple mode emits string[]. Method syntax = bivariant handler param. */
-    onChange?(value: any): void; // eslint-disable-line @typescript-eslint/no-explicit-any -- single/multiple mode emit different shapes; consumers narrow
     label?: ReactNode;
     placeholder?: string;
     error?: ReactNode;
     disabled?: boolean;
-    multiple?: boolean;
     size?: keyof typeof SZ;
     id?: string;
     name?: string;
@@ -53,29 +63,29 @@ export interface SelectProps {
     leftIcon?: ReactNode;
     /** Replaces the trigger's default field surface, border, text and focus classes (e.g. header chrome). `error` styling is not applied. */
     triggerClassName?: string;
-}
+};
 
-export function Select({
-    options = [],
-    value,
-    onChange,
-    label,
-    placeholder = "Select…",
-    error,
-    disabled = false,
-    multiple = false,
-    size = "md",
-    id,
-    name,
-    /** When true the dropdown renders with position:fixed so it escapes
-     *  overflow:hidden / overflow:auto ancestors (e.g. inside a Modal). */
-    fixed = false,
-    /** Extra classes for the ROOT wrapper (sizing/spacing of the whole control). */
-    className = "",
-    "aria-label": ariaLabel,
-    leftIcon,
-    triggerClassName,
-}: SelectProps) {
+export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V>) {
+    const {
+        options = [],
+        value,
+        label,
+        placeholder = "Select…",
+        error,
+        disabled = false,
+        multiple = false,
+        size = "md",
+        id,
+        name,
+        /** When true the dropdown renders with position:fixed so it escapes
+         *  overflow:hidden / overflow:auto ancestors (e.g. inside a Modal). */
+        fixed = false,
+        /** Extra classes for the ROOT wrapper (sizing/spacing of the whole control). */
+        className = "",
+        "aria-label": ariaLabel,
+        leftIcon,
+        triggerClassName,
+    } = props;
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -136,20 +146,21 @@ export function Select({
         setOpen((o) => !o);
     };
 
-    const handleSingle = (optValue: SelectValue) => {
-        onChange?.(optValue);
+    const handleSingle = (optValue: V) => {
+        if (!props.multiple) props.onChange?.(optValue);
         setOpen(false);
     };
 
     const handleMultiToggle = (optValue: SelectValue) => {
+        if (!props.multiple) return;
         const str = String(optValue);
         const next = selectedValues.includes(str) ? selectedValues.filter((v) => v !== str) : [...selectedValues, str];
-        onChange?.(next);
+        props.onChange?.(next);
     };
 
     // ── Option list renderer ──────────────────────────────────────────────────
 
-    const renderItems = (opts: SelectOption[]) =>
+    const renderItems = (opts: readonly SelectOption<V>[]) =>
         opts.map((o) => {
             const isActive = multiple ? selectedValues.includes(String(o.value)) : String(o.value) === String(value);
             return (
@@ -222,7 +233,7 @@ export function Select({
                                 {placeholder && !multiple && (
                                     <li
                                         onClick={() => {
-                                            onChange?.("");
+                                            if (!props.multiple) props.onChange?.("");
                                             setOpen(false);
                                         }}
                                         className={`flex items-center cursor-pointer italic ${TRANSITION_COLORS} ${itemSz}

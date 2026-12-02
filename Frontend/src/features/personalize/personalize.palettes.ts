@@ -457,21 +457,27 @@ function computeStatusColor(hue: number, saturation: number, surfaceHex: string,
     }
 }
 
+type LevelInputs = readonly [number, number, number, number, number];
+
+/** Maps each of the five elevation inputs to a hex value, preserving the tuple shape. */
+function mapLevels(inputs: LevelInputs, toHex: (input: number) => string): SurfaceLevels {
+    return [toHex(inputs[0]), toHex(inputs[1]), toHex(inputs[2]), toHex(inputs[3]), toHex(inputs[4])];
+}
+
 /**
  * Generate the 5-level dark mode elevation ladder from a base darkSurface hex.
  * Each step lightens the hue/saturation slightly, creating perceptible depth.
  * @param {string} darkSurfaceHex
- * @param {number[]} [steps]
- * @returns {string[]} 5 hex values, darkest (content) to lightest (floating)
+ * @param {LevelInputs} [steps]
+ * @returns {SurfaceLevels} 5 hex values, darkest (content) to lightest (floating)
  */
-function generateDarkElevation(darkSurfaceHex: string, steps: number[] = [0, 4, 8, 12, 16]): SurfaceLevels {
+function generateDarkElevation(darkSurfaceHex: string, steps: LevelInputs = [0, 4, 8, 12, 16]): SurfaceLevels {
     const { h, s, l } = hexToHsl(darkSurfaceHex);
-    // Callers always supply the five-step ladder; the tuple type documents that.
-    return steps.map((step) => {
+    return mapLevels(steps, (step) => {
         const newL = Math.min(l + step, 25);
         const newS = Math.min(s + step / 4, s + 5);
         return hslToHex(h, newS, newL);
-    }) as unknown as SurfaceLevels;
+    });
 }
 
 /**
@@ -479,20 +485,20 @@ function generateDarkElevation(darkSurfaceHex: string, steps: number[] = [0, 4, 
  * Content area is lightest (96% L), navbar most tinted (90% L).
  * Level 4 (floating) is pure white for maximum pop.
  * @param {string} tintSourceHex
- * @param {number[]} [lightness]
- * @returns {string[]} 5 hex values
+ * @param {LevelInputs} [lightness]
+ * @returns {SurfaceLevels} 5 hex values
  */
-function generateLightElevation(tintSourceHex: string, lightness: number[] = [96, 94, 92, 90, 100]): SurfaceLevels {
+function generateLightElevation(tintSourceHex: string, lightness: LevelInputs = [96, 94, 92, 90, 100]): SurfaceLevels {
     const { h, s } = hexToHsl(tintSourceHex);
     const baseSat = Math.max(Math.min(s * 0.5, 18), 6);
     const isRedZone = h >= 330 || h <= 30;
     const finalBaseSat = isRedZone ? Math.min(baseSat, 10) : baseSat;
-    return lightness.map((l) => {
+    return mapLevels(lightness, (l) => {
         if (l === 100) return "#ffffff";
         const satBoost = (96 - l) * 0.4;
         const sat = Math.min(finalBaseSat + satBoost, 22);
         return hslToHex(h, sat, l);
-    }) as unknown as SurfaceLevels;
+    });
 }
 
 /**
