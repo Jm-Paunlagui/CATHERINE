@@ -8,7 +8,6 @@
 import { useCallback, useRef, useState } from "react";
 import { useNavigate } from "@/lib/navigation";
 import type { NavigationPath } from "@/lib/navigation/types";
-import { isAxiosError } from "axios";
 import { extractApiError, toast, type ExtractedApiError } from "@/components/ui/toast.utils";
 import AuthService from "@/lib/auth/AuthService";
 import { hardReplace } from "@/lib/navigation/hard";
@@ -38,6 +37,15 @@ export interface UseAuthResult {
 }
 
 const SESSION_TIMEOUT_MS = parseInt(process.env.NEXT_PUBLIC_SESSION_TIMEOUT_MS ?? String(30 * 60 * 1000), 10);
+
+function retryAfterHeaderOf(error: unknown): unknown {
+    if (typeof error !== "object" || error === null || !("isAxiosError" in error) || error.isAxiosError !== true || !("response" in error)) return undefined;
+    const response = error.response;
+    if (typeof response !== "object" || response === null || !("headers" in response)) return undefined;
+    const headers = response.headers;
+    if (typeof headers !== "object" || headers === null || !("retry-after" in headers)) return undefined;
+    return headers["retry-after"];
+}
 
 /** Authentication state and actions, with localized fallback feedback supplied by the view. */
 export const useAuth = (hookText: AuthHookText): UseAuthResult => {
@@ -124,7 +132,7 @@ export const useAuth = (hookText: AuthHookText): UseAuthResult => {
                     const details = body?.error?.details ?? [];
                     const retryDetail = details.find((d) => d.field === "retryAfter");
                     // Body detail first; the Retry-After header (now CORS-exposed) is the fallback.
-                    const secs = retryDetail ? parseInt(String(retryDetail.issue), 10) : Math.ceil(parseRetryAfterSeconds(isAxiosError(err) ? err.response?.headers?.["retry-after"] : undefined) ?? NaN);
+                    const secs = retryDetail ? parseInt(String(retryDetail.issue), 10) : Math.ceil(parseRetryAfterSeconds(retryAfterHeaderOf(err)) ?? NaN);
                     if (!isNaN(secs)) setRateLimitSeconds(secs);
                 } else if (status === 423) {
                     setAccountLocked(true);

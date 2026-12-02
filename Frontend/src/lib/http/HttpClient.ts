@@ -19,7 +19,7 @@
  */
 
 import { currentAppPath, hardReplace } from "@/lib/navigation/hard";
-import axios, { type AxiosError, type AxiosInstance, type AxiosRequestConfig, type AxiosResponse, type InternalAxiosRequestConfig } from "axios";
+import type { AxiosError, AxiosInstance, AxiosRequestConfig, AxiosResponse, InternalAxiosRequestConfig } from "axios";
 import { API_BASE_URL as BASE_URL } from "@/config/apiBase";
 import { returnToFor } from "@/utils/returnTo";
 import { SERVER_SHUTTING_DOWN_TYPE, resolveStatusHandling } from "@/constants/httpStatus";
@@ -77,31 +77,23 @@ const CHANGE_PASSWORD_ROUTE = "/auth/change-password";
 // CsrfService. Only idempotent methods are re-sent — the API has no
 // idempotency keys, so a mutating retry could double-write.
 const SHED_RETRY_METHODS = ["get", "head", "options"];
+const AXIOS_MODULE_LOAD_TIMEOUT_MS = 5_000;
+
+class HttpClientCanceledError extends Error {
+    readonly code = "ERR_CANCELED";
+    readonly __CANCEL__ = true;
+    readonly isAxiosError = true;
+
+    constructor(readonly config?: AxiosRequestConfig) {
+        super("canceled");
+        this.name = "CanceledError";
+    }
+}
 
 class HttpClient {
-    private readonly _client: AxiosInstance;
-
-    constructor() {
-        this._client = axios.create({
-            baseURL: BASE_URL,
-            withCredentials: true,
-            // Default request budget so a hung/slow backend surfaces a
-            // synthetic timeout error instead of leaving the UI waiting
-            // indefinitely (Axios's own default is 0 = unlimited). Endpoints
-            // that are known to genuinely run long — binary exports
-            // (responseType: 'arraybuffer'), Excel verify/save uploads —
-            // set their own larger per-call override in their *.api.js file;
-            // this value is only the floor for everything else.
-            timeout: 30_000,
-            headers: { "Content-Type": "application/json" },
-        });
-
-        this._setupRequestInterceptor();
-        this._setupResponseInterceptor();
-        // CSRF is acquired lazily: CsrfProvider initialises it at app boot and the request
-        // interceptor fetches it before the first mutating request. Nothing here touches the
-        // network, so merely importing this module (prerender, 404 page) makes no request.
-    }
+    private _client: AxiosInstance | null = null;
+    private _clientPromise: Promise<AxiosInstance> | null = null;
+    private _axiosModule: typeof import("axios") | null = null;
 
     // ─── Navigation seam ──────────────────────────────────────────────────────
 
@@ -158,13 +150,13 @@ class HttpClient {
      * @returns {Promise<void>}
      */
     _waitUnlessAborted(ms: number, config: AxiosRequestConfig): Promise<void> {
-        return sleepUnlessAborted(ms, config?.signal, () => new axios.CanceledError("canceled", config as InternalAxiosRequestConfig));
+        return sleepUnlessAborted(ms, config?.signal, () => this._createCanceledError(config));
     }
 
     // ─── Setup ────────────────────────────────────────────────────────────────
 
-    _setupRequestInterceptor(): void {
-        this._client.interceptors.request.use(
+    private _setupRequestInterceptor(client: AxiosInstance): void {
+        client.interceptors.request.use(
             async (config: InternalAxiosRequestConfig): Promise<InternalAxiosRequestConfig> => {
                 // Send time, so an OK that left the server BEFORE a drain began
                 // cannot clear the "restarting" banner (see utils/serverStatus).
@@ -209,8 +201,8 @@ class HttpClient {
         );
     }
 
-    _setupResponseInterceptor(): void {
-        this._client.interceptors.response.use(
+    private _setupResponseInterceptor(client: AxiosInstance): void {
+        client.interceptors.response.use(
             (response: AxiosResponse<Partial<ApiErrorEnvelope> | undefined>) => {
                 if (response.config?._serverStatusProbe) return response;
                 if (response.status === 503 && response.data?.error?.type === SERVER_SHUTTING_DOWN_TYPE) {
@@ -242,7 +234,7 @@ class HttpClient {
                 // outages. SHUTDOWN is emitted BEFORE any shed wait so the banner
                 // appears at once, not after the retries finish.
                 const errType = error.response?.data?.error?.type;
-                if (axios.isAxiosError(error) && error.code === "ERR_NETWORK") {
+                if (error.isAxiosError === true && error.code === "ERR_NETWORK") {
                     reportServerStatus(SERVER_STATUS_KIND.NETWORK_FAILURE);
                 } else if (status === 503 && errType === SERVER_SHUTTING_DOWN_TYPE) {
                     reportServerStatus(SERVER_STATUS_KIND.SHUTDOWN);
@@ -260,7 +252,7 @@ class HttpClient {
                 if (isShedRetryable(status, errType) && originalRequest && SHED_RETRY_METHODS.includes(originalRequest.method?.toLowerCase() ?? "") && (originalRequest._shedRetry ?? 0) < SHED_RETRY_MAX) {
                     originalRequest._shedRetry = (originalRequest._shedRetry ?? 0) + 1;
                     await this._waitUnlessAborted(this._shedRetryDelayMs(error.response?.headers?.["retry-after"]), originalRequest);
-                    return this._client(originalRequest);
+                    return client(originalRequest);
                 }
 
                 // ── Status → UI reaction, resolved from ONE table ─────────────
@@ -355,7 +347,7 @@ class HttpClient {
                         const newToken = await CsrfService.forceRefresh();
                         if (newToken) {
                             originalRequest.headers["x-csrf-token"] = newToken;
-                            return this._client(originalRequest);
+                            return client(originalRequest);
                         }
                     } catch {
                         /* fall through */
@@ -370,28 +362,110 @@ class HttpClient {
     // ─── Public HTTP methods ──────────────────────────────────────────────────
 
     get<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
-        return this._client.get(url, config);
+        return this._getAxiosFor(config).then((client) => client.get<T>(url, config));
     }
 
     post<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
-        return this._client.post(url, data, config);
+        return this._getAxiosFor(config).then((client) => client.post<T>(url, data, config));
     }
 
     put<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
-        return this._client.put(url, data, config);
+        return this._getAxiosFor(config).then((client) => client.put<T>(url, data, config));
     }
 
     patch<T = unknown>(url: string, data?: unknown, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
-        return this._client.patch(url, data, config);
+        return this._getAxiosFor(config).then((client) => client.patch<T>(url, data, config));
     }
 
     delete<T = unknown>(url: string, config?: AxiosRequestConfig): Promise<AxiosResponse<T>> {
-        return this._client.delete(url, config);
+        return this._getAxiosFor(config).then((client) => client.delete<T>(url, config));
     }
 
-    /** Direct access to the Axios instance for edge cases */
-    get axios(): AxiosInstance {
-        return this._client;
+    /**
+     * Loads Axios and returns the shared configured instance.
+     *
+     * @returns {Promise<AxiosInstance>} The singleton instance with HttpClient interceptors.
+     * @throws Rejects when Axios cannot load or exceeds the 5-second cold-load limit.
+     * @example const axios = await httpClient.getAxios();
+     */
+    getAxios(): Promise<AxiosInstance> {
+        if (this._client) return Promise.resolve(this._client);
+        if (!this._clientPromise) {
+            this._clientPromise = this._loadAxios().finally(() => {
+                this._clientPromise = null;
+            });
+        }
+        return this._clientPromise;
+    }
+
+    private _getAxiosFor(config?: AxiosRequestConfig): Promise<AxiosInstance> {
+        const signal = config?.signal;
+        if (!signal) return this.getAxios();
+        if (signal.aborted) return Promise.reject(this._createCanceledError(config));
+
+        return new Promise<AxiosInstance>((resolve, reject) => {
+            let settled = false;
+            const createCanceledError = () => this._createCanceledError(config);
+            const cleanup = () => signal.removeEventListener?.("abort", onAbort);
+            function onAbort() {
+                if (settled) return;
+                settled = true;
+                cleanup();
+                reject(createCanceledError());
+            }
+            signal.addEventListener?.("abort", onAbort, { once: true });
+            this.getAxios().then(
+                (client) => {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    resolve(client);
+                },
+                (error: unknown) => {
+                    if (settled) return;
+                    settled = true;
+                    cleanup();
+                    reject(error);
+                },
+            );
+        });
+    }
+
+    private _createCanceledError(config?: AxiosRequestConfig): Error {
+        const axiosModule = this._axiosModule;
+        return axiosModule ? new axiosModule.default.CanceledError("canceled", config as InternalAxiosRequestConfig) : new HttpClientCanceledError(config);
+    }
+
+    private async _loadAxios(): Promise<AxiosInstance> {
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        try {
+            const axiosModule = await Promise.race([
+                import("axios"),
+                new Promise<never>((_, reject) => {
+                    timeout = setTimeout(() => reject(new Error(`Axios module load exceeded ${AXIOS_MODULE_LOAD_TIMEOUT_MS} ms`)), AXIOS_MODULE_LOAD_TIMEOUT_MS);
+                }),
+            ]);
+            this._axiosModule = axiosModule;
+            const client = axiosModule.default.create({
+                baseURL: BASE_URL,
+                withCredentials: true,
+                // Default request budget so a hung/slow backend surfaces a
+                // synthetic timeout error instead of leaving the UI waiting
+                // indefinitely (Axios's own default is 0 = unlimited). Endpoints
+                // that are known to genuinely run long — binary exports
+                // (responseType: 'arraybuffer'), Excel verify/save uploads —
+                // set their own larger per-call override in their *.api.js file;
+                // this value is only the floor for everything else.
+                timeout: 30_000,
+                headers: { "Content-Type": "application/json" },
+            });
+            this._setupRequestInterceptor(client);
+            this._setupResponseInterceptor(client);
+            this._client = client;
+            return client;
+        } finally {
+            if (timeout !== undefined) clearTimeout(timeout);
+        }
     }
 }
 

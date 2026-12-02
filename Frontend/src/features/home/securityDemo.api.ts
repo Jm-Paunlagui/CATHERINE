@@ -13,12 +13,13 @@
  * @module securityDemo.api
  */
 
-import axios, { isAxiosError } from "axios";
+import type { AxiosInstance } from "axios";
 import { API_BASE_URL } from "@/config/apiBase";
 
 // Strip trailing "api/v1/" to get the server root — the SecurityFilterMiddleware
 // runs on ALL paths, not just /api/v1/ routes.
 const SERVER_ROOT = API_BASE_URL.replace(/api\/v1\/?$/, "");
+const AXIOS_MODULE_LOAD_TIMEOUT_MS = 5_000;
 
 /** Attack scenario definition. Every one maps to a real middleware defense. */
 export interface DemoScenario {
@@ -51,18 +52,45 @@ export interface ProbeResult {
     simulated?: boolean;
 }
 
-/**
- * Standalone axios instance for demo probes.
- * - No withCredentials (no cookies sent — we want unauthenticated probes)
- * - Short timeout to keep the demo snappy
- * - validateStatus: never throw — we want to inspect 4xx/5xx responses
- */
-const probe = axios.create({
-    baseURL: SERVER_ROOT,
-    timeout: 10_000,
-    validateStatus: () => true, // never throw on any status code
-    withCredentials: false,
-});
+let probePromise: Promise<AxiosInstance> | null = null;
+
+/** Lazily creates the unauthenticated standalone client used by demo probes. */
+function getProbe(): Promise<AxiosInstance> {
+    if (!probePromise) {
+        probePromise = (async () => {
+            let timeout: ReturnType<typeof setTimeout> | undefined;
+            try {
+                const { default: axios } = await Promise.race([
+                    import("axios"),
+                    new Promise<never>((_, reject) => {
+                        timeout = setTimeout(() => reject(new Error(`Axios module load exceeded ${AXIOS_MODULE_LOAD_TIMEOUT_MS} ms`)), AXIOS_MODULE_LOAD_TIMEOUT_MS);
+                    }),
+                ]);
+                return axios.create({
+                    baseURL: SERVER_ROOT,
+                    timeout: 10_000,
+                    validateStatus: () => true,
+                    withCredentials: false,
+                });
+            } finally {
+                if (timeout !== undefined) clearTimeout(timeout);
+            }
+        })().catch((error: unknown) => {
+            probePromise = null;
+            throw error;
+        });
+    }
+    return probePromise;
+}
+
+function responseOf(error: unknown): { status?: number; data?: unknown } | undefined {
+    if (typeof error !== "object" || error === null || !("isAxiosError" in error) || error.isAxiosError !== true || !("response" in error)) return undefined;
+    const response = error.response;
+    if (typeof response !== "object" || response === null) return undefined;
+    const status = "status" in response && typeof response.status === "number" ? response.status : undefined;
+    const data = "data" in response ? response.data : undefined;
+    return { status, data };
+}
 
 /** Header values arrive as AxiosHeaderValue; the demo only displays them as text. */
 const header = (value: unknown): string | undefined => (value == null ? undefined : typeof value === "string" ? value : String(value));
@@ -77,6 +105,7 @@ export async function fireProbe(scenario: Pick<DemoScenario, "path"> & Partial<P
     const start = performance.now();
 
     try {
+        const probe = await getProbe();
         const response = await probe.request({
             method: scenario.method || "GET",
             url: scenario.path,
@@ -113,7 +142,7 @@ export async function fireProbe(scenario: Pick<DemoScenario, "path"> & Partial<P
         const elapsed = Math.round(performance.now() - start);
 
         // Network error (CORS block, timeout, server down)
-        const response = isAxiosError(err) ? err.response : undefined;
+        const response = responseOf(err);
         const message = err instanceof Error ? err.message : undefined;
         return {
             success: false,
