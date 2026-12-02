@@ -1,14 +1,17 @@
 /**
  * CORSSetup.page.tsx — Server Component. How to configure cross-origin access for CATHERINE.
  *
- * CATHERINE binds to all interfaces by default — backend HOST=0.0.0.0 and Vite
- * server.host=true — so you reach it at your machine's LAN IP, not localhost.
+ * CATHERINE listens on all interfaces by default — backend HOST=0.0.0.0 and
+ * `next dev` without -H — so you reach it at your machine's LAN IP, not localhost.
+ * Next.js 16 blocks cross-origin access to dev resources (/_next/*, HMR socket)
+ * unless the host is in `allowedDevOrigins` (Frontend/next.config.ts).
  * This page documents that, plus the real CorsMiddleware behaviour
  * (CORS_ORIGINS allow-list + dynamic patterns, dev vs production, CWE-942).
  *
  * Accessible at /about/cors-setup (public). Renders inside the app shell with a
  * right-hand "On this page" rail (shared DocShell). Verified against
- * src/middleware/security/CorsMiddleware.js, vite.config.js, and .env.example.
+ * Backend/src/middleware/security/CorsMiddleware.ts, Frontend/next.config.ts,
+ * next/dist/server/lib/router-utils/block-cross-site-dev.js, and both .env.example files.
  */
 
 import { FaCircleCheck, FaGlobe, FaNetworkWired, FaServer, FaShieldHalved, FaTriangleExclamation } from "react-icons/fa6";
@@ -93,21 +96,23 @@ export function CORSSetupPage({ lang }: { lang: Locale }) {
 
                 <CodeBlock title={t.lanIp.backendEnvTitle}>{`HOST=0.0.0.0   # bind all interfaces — reachable at your LAN IP
 PORT=2108`}</CodeBlock>
-                <div className="h-3" />
-                <CodeBlock title={t.lanIp.viteConfigTitle} language="js">{`server: {
-  host: true,   // bind 0.0.0.0 — expose the dev server on your LAN
-  port: 5173,
-},`}</CodeBlock>
+                <p className={`mt-6 mb-3 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.lanIp.devOriginsIntro, { codeClassName: "font-mono text-xs" })}</p>
+                <CodeBlock title={t.lanIp.nextConfigTitle} language="ts">{`const nextConfig: NextConfig = {
+    output: "export",
+    // …existing options…
+
+    // Dev-only: hostnames (no scheme, no port) allowed to load /_next/* and the HMR socket.
+    allowedDevOrigins: ["192.168.0.193"], // or a pattern, e.g. "192.168.*.*"
+};`}</CodeBlock>
             </section>
 
             {/* ── Find your IP ──────────────────────────────────────────────────── */}
             <section id="find-ip" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.findIp.title}</h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.findIp.intro)}</p>
-                <CodeBlock title={t.findIp.viteOutputTitle}>{`  VITE v7  ready
-
-  ➜  Local:   http://localhost:5173/
-  ➜  Network: http://192.168.0.193:5173/   ←  your LAN IP`}</CodeBlock>
+                <CodeBlock title={t.findIp.devOutputTitle}>{`▲ Next.js 16.4.6 (Turbopack)
+- Local:         http://localhost:5173
+- Network:       http://192.168.0.193:5173   ←  your LAN IP`}</CodeBlock>
                 <div className="h-3" />
                 <CodeBlock title={t.findIp.lookupTitle}>{`# Windows — read the "IPv4 Address" line
 ipconfig
@@ -125,7 +130,7 @@ ip addr | grep "inet "`}</CodeBlock>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.configure.intro, { codeClassName: "font-mono text-xs" })}</p>
 
                 <h3 className={`text-lg font-bold mb-3 ${TITLE_COLOR_TEXT}`}>{t.configure.frontendStep}</h3>
-                <CodeBlock title={t.configure.frontendEnvTitle}>{`VITE_API_BASE_URL=http://192.168.0.193:2108/api/v1/`}</CodeBlock>
+                <CodeBlock title={t.configure.frontendEnvTitle}>{`NEXT_PUBLIC_API_BASE_URL=http://192.168.0.193:2108/api/v1/`}</CodeBlock>
 
                 <h3 className={`text-lg font-bold mb-3 mt-8 ${TITLE_COLOR_TEXT}`}>{t.configure.backendStep}</h3>
                 <p className={`mb-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.configure.origins, { codeClassName: "font-mono text-xs" })}</p>

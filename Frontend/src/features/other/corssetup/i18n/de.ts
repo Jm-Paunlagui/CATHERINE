@@ -18,28 +18,30 @@ const de: CORSSetupText = {
         titleLead: "CORS",
         titleSuffix: "Einrichtung",
         summary: "CATHERINE bindet standardmäßig an **alle Netzwerkschnittstellen** — Sie erreichen die Anwendung daher über die **LAN-IP** Ihres Rechners und nicht über `localhost`. Diese Seite zeigt, wie Sie Frontend, API-Basis-URL und `CORS_ORIGINS` im Backend konfigurieren, damit der Browser mit der API kommunizieren darf.",
-        badges: ["HOST=0.0.0.0", "Vite host: true", "CORS mit Zugangsdaten", "CWE-942 abgesichert"],
+        badges: ["HOST=0.0.0.0", "allowedDevOrigins", "CORS mit Zugangsdaten", "CWE-942 abgesichert"],
     },
     lanIp: {
         title: "Verwenden Sie Ihre LAN-IP statt localhost",
-        intro: "Beide Server binden an `0.0.0.0` (alle Schnittstellen). Daher ist die Anwendung für andere Geräte in Ihrem Netzwerk über die IP-Adresse Ihres Rechners erreichbar — z. B. Frontend `http://192.168.0.193:5173`, API `http://192.168.0.193:2108`. `localhost` funktioniert nur direkt auf dem Host-Rechner.",
+        intro: "Beide Server lauschen auf allen Schnittstellen (Backend `HOST=0.0.0.0`; `next dev` läuft ohne `-H`). Daher ist die Anwendung für andere Geräte in Ihrem Netzwerk über die IP-Adresse Ihres Rechners erreichbar — z. B. Frontend `http://192.168.0.193:5173`, API `http://192.168.0.193:2108`. `localhost` funktioniert nur direkt auf dem Host-Rechner.",
         cards: {
             backend: {
                 title: "Backend — HOST=0.0.0.0",
                 body: "Express lauscht auf allen Schnittstellen (Backend/.env). Erreichbar unter http://<your-lan-ip>:2108.",
             },
             frontend: {
-                title: "Frontend — Vite host: true",
-                body: "Vite bindet an 0.0.0.0 und gibt eine Netzwerk-URL aus. Erreichbar unter http://<your-lan-ip>:5173.",
+                title: "Frontend — next dev auf Port 5173",
+                body: "Der Next.js-Entwicklungsserver lauscht auf allen Schnittstellen und gibt eine Netzwerk-URL aus. Die Seite lädt unter http://<your-lan-ip>:5173 — die Entwicklungsressourcen benötigen jedoch allowedDevOrigins (siehe unten).",
             },
         },
         backendEnvTitle: "Backend/.env",
-        viteConfigTitle: "Frontend/vite.config.js",
+        devOriginsIntro:
+            "Next.js 16 blockiert ursprungsübergreifende Zugriffe auf seine Entwicklungsressourcen (`/_next/*`, den Hot-Reload-WebSocket) von jedem Host außer `localhost` — sie antworten mit `403`, und im Terminal erscheint die Warnung `Blocked cross-origin request to Next.js dev resource`. Wenn Sie den Entwicklungsserver über Ihre LAN-IP öffnen, tragen Sie diesen Host in `allowedDevOrigins` in `Frontend/next.config.ts` ein (nur Hostnamen — ohne Schema und Port; `*` steht für genau ein Segment) und starten Sie `bun run dev` neu. Die Einstellung wirkt nur auf `next dev`; der statische Export bleibt unverändert.",
+        nextConfigTitle: "Frontend/next.config.ts",
     },
     findIp: {
         title: "IP-Adresse Ihres Rechners finden",
-        intro: "Am einfachsten: Starten Sie das Frontend — Vite gibt die **Netzwerk**-URL aus. Oder ermitteln Sie die Adresse direkt.",
-        viteOutputTitle: "bun run dev — Vite-Ausgabe",
+        intro: "Am einfachsten: Starten Sie das Frontend — `next dev` gibt die **Netzwerk**-URL aus. Oder ermitteln Sie die Adresse direkt.",
+        devOutputTitle: "bun run dev — Next.js-Ausgabe",
         lookupTitle: "Direkt ermitteln",
         calloutTitle: "Ihre IP-Adresse kann sich ändern",
         callout: "Eine per DHCP zugewiesene LAN-IP kann sich nach einer erneuten Verbindung ändern. Für eine stabile Adresse legen Sie eine statische IP-Adresse oder eine DHCP-Reservierung im Router fest und verwenden Sie diese anschließend überall unten.",
@@ -53,7 +55,7 @@ const de: CORSSetupText = {
         origins: "`CORS_ORIGINS` ist eine durch Kommas getrennte Zulassungsliste von **Browser-Ursprüngen** (Schema + Host + Port, ohne Pfad). Fügen Sie den IP-Ursprung hinzu, unter dem Sie die Anwendung tatsächlich öffnen.",
         backendEnvTitle: "Backend/.env",
         restartTitle: "Nach Änderungen an .env neu starten",
-        restart: "Umgebungsvariablen werden beim Start eingelesen. Starten Sie nach Änderungen das Backend neu (und bei Änderungen an `VITE_*` auch den Vite-Entwicklungsserver).",
+        restart: "Das Backend liest `Backend/.env` beim Start ein — starten Sie es nach Änderungen neu. `NEXT_PUBLIC_*`-Werte werden beim Start von `next dev` (und bei `next build`) in das Bundle eingebettet; starten Sie daher nach Änderungen an `Frontend/.env` `bun run dev` neu oder erstellen Sie den Build neu.",
     },
     resolve: {
         title: "So wird ein Ursprung aufgelöst",
@@ -116,15 +118,19 @@ const de: CORSSetupText = {
             },
             failedApiCalls: {
                 symptom: "UI wird geladen, aber alle API-Aufrufe schlagen fehl",
-                fix: "VITE_API_BASE_URL verweist auf den falschen Host oder Port. Erforderlich ist http://<your-lan-ip>:2108/api/v1/ (mit abschließendem Schrägstrich).",
+                fix: "NEXT_PUBLIC_API_BASE_URL in Frontend/.env verweist auf den falschen Host oder Port. Erforderlich ist http://<your-lan-ip>:2108/api/v1/ (mit abschließendem Schrägstrich).",
             },
             otherDevice: {
                 symptom: "Funktioniert auf localhost, aber nicht auf einem anderen Gerät",
                 fix: "Sie haben die UI über die LAN-IP geöffnet, aber CORS_ORIGINS enthält nur localhost. Fügen Sie den Ursprung http://<your-lan-ip>:5173 hinzu.",
             },
+            devOriginBlocked: {
+                symptom: 'Terminal: "Blocked cross-origin request to Next.js dev resource" (kein Hot Reload über die LAN-IP)',
+                fix: "Der Host, über den Sie den Entwicklungsserver geöffnet haben, steht nicht in allowedDevOrigins. Tragen Sie den Hostnamen (z. B. 192.168.0.193, ohne Schema und Port) in allowedDevOrigins in Frontend/next.config.ts ein und starten Sie bun run dev neu.",
+            },
             envNotUpdated: {
                 symptom: "Änderungen an .env zeigen keine Wirkung",
-                fix: "Starten Sie das Backend neu (und bei Änderungen an VITE_* auch den Vite-Entwicklungsserver) — Umgebungsvariablen werden beim Start eingelesen.",
+                fix: "Starten Sie das Backend nach Änderungen an Backend/.env neu. NEXT_PUBLIC_*-Werte werden beim Start von next dev bzw. beim Build eingebettet — starten Sie nach Änderungen an Frontend/.env bun run dev neu (oder erstellen Sie den Build neu).",
             },
             missingSession: {
                 symptom: "Anmeldung erfolgreich, aber Sitzung/Cookie fehlt",
@@ -138,7 +144,7 @@ const de: CORSSetupText = {
             gettingStarted: { label: "Erste Schritte", to: "/about/getting-started", desc: "Vollständige Einrichtung — Voraussetzungen, Geheimnisse und Start der Anwendung." },
             databaseConnection: { label: "Datenbankverbindung", to: "/about/database-connection", desc: "Verbindungsregister, Pools und das integrierte ORM." },
             envReference: { code: "Backend/.env.example", desc: "Der CORS-Abschnitt — CORS_ORIGINS und CORS_ALLOW_BROAD_PATTERNS." },
-            middlewareReference: { code: "Backend/src/middleware/security/CorsMiddleware.js", desc: "Die netzwerkbewusste CORS-Implementierung." },
+            middlewareReference: { code: "Backend/src/middleware/security/CorsMiddleware.ts", desc: "Die netzwerkbewusste CORS-Implementierung." },
         },
     },
     footer: "CATHERINE Template · Netzwerkbewusstes CORS · gegen CWE-942 gehärtet",

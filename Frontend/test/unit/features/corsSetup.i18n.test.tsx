@@ -23,7 +23,10 @@ describe("CORS Setup page locales", () => {
 
         const blocks = [...container.querySelectorAll("pre code")];
         expect(blocks.map((block) => block.textContent)).toContain("HOST=0.0.0.0   # bind all interfaces — reachable at your LAN IP\nPORT=2108");
-        expect(blocks.map((block) => block.textContent)).toContain("  VITE v7  ready\n\n  ➜  Local:   http://localhost:5173/\n  ➜  Network: http://192.168.0.193:5173/   ←  your LAN IP".trim());
+        expect(blocks.map((block) => block.textContent)).toContain("▲ Next.js 16.4.6 (Turbopack)\n- Local:         http://localhost:5173\n- Network:       http://192.168.0.193:5173   ←  your LAN IP");
+        expect(blocks.some((block) => block.textContent?.includes('allowedDevOrigins: ["192.168.0.193"]'))).toBe(true);
+        expect(blocks.map((block) => block.textContent)).toContain("NEXT_PUBLIC_API_BASE_URL=http://192.168.0.193:2108/api/v1/");
+        expect(container.textContent).not.toMatch(/Vite|VITE_|vite\.config/);
         expect([...container.querySelectorAll("#overview, #lan-ip, #find-ip, #configure, #how-it-works, #allowed, #production, #troubleshooting, #next")].map((element) => element.id)).toEqual(["overview", "lan-ip", "find-ip", "configure", "how-it-works", "allowed", "production", "troubleshooting", "next"]);
     });
 

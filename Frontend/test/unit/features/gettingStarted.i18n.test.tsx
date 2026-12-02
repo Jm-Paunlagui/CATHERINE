@@ -22,11 +22,12 @@ function keyShape(value: unknown): unknown {
 describe("Getting Started page locales", () => {
     it("preserves source copy, rich formatting, identifiers and code sample bodies", () => {
         const text = getGettingStartedText("en-US");
-        expect(text.hero.summary).toBe("A production-grade full-stack starter with **React 19 + Vite + Tailwind v4** on the frontend and **Node.js + Express 5 + OracleDB** on the backend — complete with JWT auth, RBAC, audit logging, an observability dashboard, admin management, and version history.");
+        expect(text.hero.summary).toBe("A production-grade full-stack starter with **Next.js App Router + React 19 + TypeScript + Tailwind v4** on the frontend (static export served by IIS) and **Bun + Express 5 + TypeScript + OracleDB** on the backend — complete with JWT auth, RBAC, audit logging, an observability dashboard, admin management, and version history.");
+        expect(JSON.stringify(text)).not.toMatch(/Vite|VITE_/);
 
         const { container } = renderWithProviders(<GettingStartedPage lang="en-US" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Set up the CATHERINE Template" })).toBeInTheDocument();
-        expect(container.querySelector("header strong")).toHaveTextContent("React 19 + Vite + Tailwind v4");
+        expect(container.querySelector("header strong")).toHaveTextContent("Next.js App Router + React 19 + TypeScript + Tailwind v4");
         expect(screen.getByRole("heading", { level: 2, name: "Quick Start — Demo Mode" })).toBeInTheDocument();
         expect(screen.getByRole("navigation", { name: "On This Page" })).toBeInTheDocument();
 

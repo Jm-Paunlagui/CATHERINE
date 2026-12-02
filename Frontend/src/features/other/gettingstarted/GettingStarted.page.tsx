@@ -363,9 +363,9 @@ cp .env.example .env`}</CodeBlock>
                                 </tr>
                             </thead>
                             <tbody>
-                                <EnvRow name="VITE_API_BASE_URL" purpose={t.frontend.envRows.api} />
-                                <EnvRow name="VITE_APP_NAME" purpose={t.frontend.envRows.name} />
-                                <EnvRow name="VITE_SESSION_TIMEOUT_MS" purpose={t.frontend.envRows.timeout} />
+                                <EnvRow name="NEXT_PUBLIC_API_BASE_URL" purpose={t.frontend.envRows.api} />
+                                <EnvRow name="NEXT_PUBLIC_APP_NAME" purpose={t.frontend.envRows.name} />
+                                <EnvRow name="NEXT_PUBLIC_SESSION_TIMEOUT_MS" purpose={t.frontend.envRows.timeout} />
                             </tbody>
                         </table>
                     </div>
@@ -384,7 +384,7 @@ cp .env.example .env`}</CodeBlock>
 # HOST=0.0.0.0 → reachable at http://192.168.0.193:2108`}</CodeBlock>
                 <div className="h-4" />
                 <CodeBlock title="Terminal 2 — Frontend">{`cd Frontend && bun run dev
-# Vite prints the Network URL → http://192.168.0.193:5173`}</CodeBlock>
+# next dev prints the Network URL → http://192.168.0.193:5173`}</CodeBlock>
 
                 <p className={`mt-6 text-sm ${BASE_COLOR_TEXT} opacity-75`}>
                     {rich(t.running.bodyBefore, { codeClassName: "font-mono text-xs" })}
