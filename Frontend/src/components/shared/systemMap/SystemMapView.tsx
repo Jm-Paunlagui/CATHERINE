@@ -1,5 +1,5 @@
 /**
- * SystemMapView.jsx — the shared page body for the Support system maps
+ * SystemMapView.tsx — the shared page body for the Support system maps
  * (Architecture, Runtime): header with counts and Download JSON, the diagram,
  * and a Flows / Details rail (stacked below on mobile).
  *

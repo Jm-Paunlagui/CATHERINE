@@ -7,7 +7,7 @@
  *    items     — [{ label, href?, icon? }]  (last item = current, no link)
  *
  * 2. **Auto** — set `auto` prop. Reads the current URL and cross-references
- *    nav.config.jsx so that group segments (e.g. "System") become hover
+ *    nav.config.tsx so that group segments (e.g. "System") become hover
  *    dropdowns listing the group's child pages instead of dead links.
  *
  * Sidebar layout:

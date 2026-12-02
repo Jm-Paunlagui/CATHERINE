@@ -1,9 +1,9 @@
 /**
- * useTheme.js — Theme context object + consumer hook.
+ * useTheme.ts — Theme context object + consumer hook.
  *
- * Split out of ThemeContext.jsx: react-refresh/only-export-components
+ * Split out of ThemeContext.tsx: react-refresh/only-export-components
  * requires a file to export EITHER components OR non-components, never both.
- * ThemeContext.jsx exports the `ThemeProvider` component, so the context
+ * ThemeContext.tsx exports the `ThemeProvider` component, so the context
  * object and the `useTheme` hook (both non-components) live here instead.
  */
 import { createContext, useContext, type Dispatch, type SetStateAction } from "react";

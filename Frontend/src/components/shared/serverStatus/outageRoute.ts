@@ -1,5 +1,5 @@
 /**
- * outageRoute.js — The one route that owns the "service is unavailable" screen.
+ * outageRoute.ts — The one route that owns the "service is unavailable" screen.
  *
  * Shared by the banner (silent there), the server lock (never locks there) and the outage
  * redirect (never redirects from there). Pure; no React.

@@ -9,7 +9,7 @@
  * implementation for that value, consumed by `ApiErrorAlert`,
  * `ErrorBoundary`, and `EmailFailureModal` so the three call sites do not
  * each re-implement the same button + clipboard + reset-timer logic (see
- * `Clipboard.jsx` for the sibling copy-to-clipboard component this mirrors).
+ * `Clipboard.tsx` for the sibling copy-to-clipboard component this mirrors).
  *
  * Renders `null` when `requestId` is falsy — callers never need to wrap it
  * in a conditional.

@@ -1,5 +1,5 @@
 /**
- * lastLocation.js — the last in-app page a signed-in user was allowed onto.
+ * lastLocation.ts — the last in-app page a signed-in user was allowed onto.
  *
  * WHY: "Back to home" from an error page, and a signed-in user opening "/" or "/auth", should land
  * where that user left off — not on the login form while their session is still valid.

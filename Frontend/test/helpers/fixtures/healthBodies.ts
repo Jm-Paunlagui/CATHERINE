@@ -1,5 +1,5 @@
 /**
- * healthBodies.js — GET health/ready bodies as the API sends them.
+ * healthBodies.ts — GET health/ready bodies as the API sends them.
  *
  * DB down (a gating pool is down): 503, error.type "ServiceUnavailableError", data.ready:false with per-pool
  * checks. The pool names and details are deliberately recognisable so security tests can prove they never

@@ -1,5 +1,5 @@
 /**
- * useLiveStream.js — Shared Server-Sent Events (SSE) connection lifecycle.
+ * useLiveStream.ts — Shared Server-Sent Events (SSE) connection lifecycle.
  *
  * One effect (open on deps, `cancelled` guard, `esRef`, close on cleanup,
  * `isLive` from `onopen`, clear on error) shared by every live view, each

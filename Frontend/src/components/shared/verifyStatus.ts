@@ -1,5 +1,5 @@
 /**
- * verifyStatus.js — Shared status vocabulary for the upload-stepper verify stage.
+ * verifyStatus.ts — Shared status vocabulary for the upload-stepper verify stage.
  *
  * SINGLE SOURCE OF TRUTH for which row-classification statuses are "Conflict" types
  * and their human-friendly subtype labels. Imported by both VerifyStatusBadge (the

@@ -1,5 +1,5 @@
 /**
- * ErrorBoundary.jsx — Catches render errors in the component tree.
+ * ErrorBoundary.tsx — Catches render errors in the component tree.
  *
  * Usage:
  *   <ErrorBoundary fallback={<p>Something went wrong</p>}>

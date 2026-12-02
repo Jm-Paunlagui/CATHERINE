@@ -46,7 +46,7 @@ const CONFIG_BASE = {
 };
 
 // `warn` is an accepted alias for `warning`. The design tokens these variants are
-// built from are named warn-* (see Button.jsx's warning variant), so variant="warn"
+// built from are named warn-* (see Button.tsx's warning variant), so variant="warn"
 // is the natural slip — and the `?? CONFIG.info` fallback below makes it SILENT:
 // four call sites were rendering blue "info" chrome on warning content.
 const CONFIG = { ...CONFIG_BASE, warn: CONFIG_BASE.warning };

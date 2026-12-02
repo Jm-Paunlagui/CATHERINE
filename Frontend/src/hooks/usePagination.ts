@@ -1,5 +1,5 @@
 /**
- * usePagination.js — Client-side pagination state.
+ * usePagination.ts — Client-side pagination state.
  *
  * Usage:
  *   const { page, pageSize, totalPages, paginatedItems,

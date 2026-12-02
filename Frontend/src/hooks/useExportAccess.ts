@@ -1,5 +1,5 @@
 /**
- * useExportAccess.js — resolves whether the signed-in user may bulk-export.
+ * useExportAccess.ts — resolves whether the signed-in user may bulk-export.
  *
  * Bulk export is an ADMIN / SUPER_ADMIN capability across every view that
  * offers it. Data

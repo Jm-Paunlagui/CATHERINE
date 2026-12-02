@@ -1,5 +1,5 @@
 /**
- * NodeDetails.jsx — the Details tab: one node's role, files, endpoints,
+ * NodeDetails.tsx — the Details tab: one node's role, files, endpoints,
  * connections and the flows it appears in. With nothing selected it explains
  * the layers instead.
  */

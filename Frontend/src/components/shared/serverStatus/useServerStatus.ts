@@ -1,5 +1,5 @@
 /**
- * useServerStatus.js — Reads the server-status store and owns the ONE readiness
+ * useServerStatus.ts — Reads the server-status store and owns the ONE readiness
  * probe loop.
  *
  * WHAT THIS FILE DOES

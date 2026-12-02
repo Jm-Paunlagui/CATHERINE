@@ -1,5 +1,5 @@
 /**
- * ExcludeRestoreButton.jsx — Shared per-row Exclude / Restore toggle for Excel upload Step 2 verify tables.
+ * ExcludeRestoreButton.tsx — Shared per-row Exclude / Restore toggle for Excel upload Step 2 verify tables.
  *
  * Renders a single button that toggles a row between "excluded" and "active" states.
  * Renders nothing (null) when the row's status is not in `excludableStatuses` — Retain rows

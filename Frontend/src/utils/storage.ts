@@ -1,5 +1,5 @@
 /**
- * storage.js — localStorage + sessionStorage wrappers.
+ * storage.ts — localStorage + sessionStorage wrappers.
  * SSR-safe, JSON-serialised, never throws.
  */
 

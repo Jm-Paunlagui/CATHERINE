@@ -1,5 +1,5 @@
 /**
- * HelpAssistant.jsx — Global, platform-wide help launcher (tier-2 shared).
+ * HelpAssistant.tsx — Global, platform-wide help launcher (tier-2 shared).
  *
  * WHAT THIS FILE DOES
  * ───────────────────
@@ -89,7 +89,7 @@ export function HelpAssistant() {
 
     // The launcher element, so focus can be RESTORED to it when the panel closes
     // (accessibility: keyboard/AT users are returned to the control they invoked
-    // instead of being dropped at the top of the document — mirrors Modal.jsx).
+    // instead of being dropped at the top of the document — mirrors Modal.tsx).
     const fabRef = useRef<HTMLButtonElement | null>(null);
     const restoreFocusRef = useRef(false);
 

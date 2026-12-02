@@ -1,5 +1,5 @@
 /**
- * clientLogger.js
+ * clientLogger.ts
  * ───────────────
  * Forwards uncaught frontend errors (currently from ErrorBoundary) to the
  * backend `POST /client/errors` endpoint so they land in the central log

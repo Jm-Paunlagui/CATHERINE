@@ -41,8 +41,8 @@ export function CsrfProvider({ children }: { children: ReactNode }) {
     const [csrfToken, setCsrfToken] = useState<string | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
-    // Structured failure for consumers that must branch on status (main.jsx's
-    // boot gate): { status, retryAfter-source headers/data, requestId }.
+    // Structured failure for consumers that must branch on status
+    // (CsrfBootRedirect): { status, retryAfter-source headers/data, requestId }.
     const [errorDetail, setErrorDetail] = useState<CsrfErrorDetail | null>(null);
     const [isInitialized, setIsInitialized] = useState(false);
     const initialized = useRef(false);

@@ -545,7 +545,7 @@
 @variant dark (&:where([data-theme=dark], [data-theme=dark] *));
 
 /* ─── Error-page decor palette (theme-aware SVG tokens) ─────────────────────
-   The playful HTTP error pages (ClientErrorResponses.jsx) render rich SVG
+   The playful HTTP error pages (ClientErrorResponses.tsx) render rich SVG
    decorations (terminals, vaults, servers, space scenes …). SVG fill/stroke
    attributes cannot use Tailwind `dark:` variants, so those decors were
    previously hard-coded to a dark aesthetic and looked wrong in light mode.
@@ -1871,7 +1871,7 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
 }
 
 /* ── Server lock: controls dim while the server is restarting/unavailable ──
-   ServerLockGuard sets `data-server-locked` on <html>; serverLockDom.js sets `inert` + `data-server-inert` on each
+   ServerLockGuard sets `data-server-locked` on <html>; serverLockDom.ts sets `inert` + `data-server-inert` on each
    control. This block is only the LOOK and keys on `data-server-inert`, so it dims exactly what JS inerted
    (never an element that was already inert for another reason, never a late-mounted control JS has not locked yet):
    the existing disabled look (opacity 50%, no shadow), no overlay (the page
@@ -2470,7 +2470,7 @@ html[data-transparency="off"] *::after {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
 }
-/* Rule 2 — kill the filter:blur that Modal.jsx adds to #root via blur-sm.    */
+/* Rule 2 — kill the filter:blur that Modal.tsx adds to #root via blur-sm.    */
 /* This makes the toggle visibly work while a modal is open, because the      */
 /* blurred background the user sees comes from filter:blur on #root           */
 /* (a createPortal side-effect), not from backdrop-filter.                    */

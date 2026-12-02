@@ -1,9 +1,9 @@
 /**
- * Navbar.jsx — Responsive top navigation bar (Aumovio Design System v3.0)
+ * Navbar.tsx — Responsive top navigation bar (Aumovio Design System v3.0)
  *
  * CUSTOMISATION
  * ─────────────
- * Edit nav.config.jsx to change links, groups, and role assignments.
+ * Edit nav.config.tsx to change links, groups, and role assignments.
  * This file is the renderer only — no link or auth logic lives here.
  *
  * Layout: sticky top bar with centred desktop links + right-rail (theme toggle, avatar).

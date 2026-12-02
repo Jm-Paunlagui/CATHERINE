@@ -1,7 +1,7 @@
 /**
  * ServerStatusBanner — Global, always-mounted API reachability banner.
  *
- * Mounted once in App.jsx above the navbar so it shows on every route
+ * Mounted once in AppShell above the navbar so it shows on every route
  * (including /auth). The live region is ALWAYS in the DOM so screen readers
  * announce text the moment it appears. Text comes only from fixed constants in
  * `useServerStatus` — never a server message, URL, stack or request id.

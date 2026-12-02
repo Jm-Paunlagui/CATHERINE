@@ -15,7 +15,7 @@
  * for the user to sign in.
  *
  * Fallback: if the request fails, it falls back to the build-time config values
- * from src/config/appVersion.js (VITE_APP_VERSION / package.json + VITE_APP_STAGE),
+ * from src/config/appVersion.ts (NEXT_PUBLIC_APP_VERSION / package.json + NEXT_PUBLIC_APP_STAGE),
  * and is retried on navigation until it resolves.
  */
 

@@ -1,5 +1,5 @@
 /**
- * validators.js — Pure validation functions. No side effects.
+ * validators.ts — Pure validation functions. No side effects.
  */
 
 export const EMAIL_REGEX = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;

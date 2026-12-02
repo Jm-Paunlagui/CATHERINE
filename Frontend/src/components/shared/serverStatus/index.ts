@@ -1,5 +1,5 @@
 /**
- * index.js — Barrel for `src/components/shared/serverStatus/` (tier 3: the
+ * index.ts — Barrel for `src/components/shared/serverStatus/` (tier 3: the
  * banner is app-wide; HttpClient/SSE owners feed it via utils/serverStatus).
  */
 

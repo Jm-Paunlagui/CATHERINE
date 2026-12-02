@@ -1,5 +1,5 @@
 /**
- * excelStepperHelpers.js — Pure helper functions shared across all Excel
+ * excelStepperHelpers.ts — Pure helper functions shared across all Excel
  * upload stepper features.
  *
  * Plain JS module — no React, no JSX. All exports are named; no default export.

@@ -1,5 +1,5 @@
 /**
- * nav.config.jsx — Single source of truth for all navigation.
+ * nav.config.tsx — Single source of truth for all navigation.
  *
  * To configure this for a new project:
  *   1. Update PUBLIC_LINKS with unauthenticated routes.
@@ -18,7 +18,7 @@
  * filled sets (react-icons/md, react-icons/fa) here or the sidebar looks uneven.
  *
  * NOTE: This is the TEMPLATE information architecture. Every href below resolves
- * to a mounted route in App.jsx. Keep it that way — a nav entry with no route is
+ * to a page in the Next.js route tree (src/app/[lang]/**\/page.tsx). Keep it that way — a nav entry with no route is
  * a broken link in a boilerplate whose whole job is to be copied cleanly.
  */
 
@@ -86,7 +86,7 @@ const REFERENCE_GROUP_NO_VERSION: NavGroupConfig = {
 };
 
 // ── System group ──────────────────────────────────────────────────────────────
-// Operational tooling. SUPER_ADMIN only (matches the ProtectedRoute gates in App.jsx).
+// Operational tooling. SUPER_ADMIN only (matches the ProtectedRoute gate in src/app/[lang]/(super-admin)/layout.tsx).
 const SYSTEM_GROUP: NavGroupConfig = {
     label: "System",
     color: "purple",

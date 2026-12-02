@@ -1,5 +1,5 @@
 /**
- * smartHome.js — where "home" / "Try again" / "continue" should take the user.
+ * smartHome.ts — where "home" / "Try again" / "continue" should take the user.
  *
  * Resolution (6-case matrix: session valid|invalid x returnTo safe|absent|unsafe):
  *   signed in  → sanitized returnTo ?? last location ?? SIGNED_IN_HOME (the shared role landing)
@@ -17,10 +17,10 @@ import { readLastLocation, currentUserId } from "@/utils/lastLocation";
 import { sanitizeReturnTo } from "@/utils/returnTo";
 import type { AppPath, NavigationPath } from "@/lib/navigation/types";
 
-/** Routes a signed-out visitor may be returned to (App.jsx mounts these without ProtectedRoute). */
+/** Routes a signed-out visitor may be returned to (their pages sit outside the ProtectedRoute route-group layouts). */
 export const PUBLIC_RETURN_PATHS = Object.freeze(["/", "/home", "/about"]);
 
-/** Where a signed-in user lands with no better hint — every role's landing (features/auth/roleRedirect.js). */
+/** Where a signed-in user lands with no better hint — every role's landing (features/auth/roleRedirect.ts). */
 export const SIGNED_IN_HOME: AppPath = "/dashboard";
 
 function isPublicPath(value: string): boolean {

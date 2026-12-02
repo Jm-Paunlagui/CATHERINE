@@ -1,5 +1,5 @@
 /**
- * returnTo.js — Pure validator for the "where was the user" hint carried across a takeover.
+ * returnTo.ts — Pure validator for the "where was the user" hint carried across a takeover.
  *
  * WHAT THIS FILE DOES
  *   `HttpClient` stashes `location.pathname + location.search` when it hard-navigates to the 523

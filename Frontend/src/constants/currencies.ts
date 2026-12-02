@@ -1,7 +1,7 @@
 /**
- * currencies.js — Frontend mirror of the backend ISO 4217 currency registry.
+ * currencies.ts — Frontend mirror of the backend ISO 4217 currency registry.
  *
- * This is a DELIBERATE MIRROR of `Backend/src/constants/currencies.js`. The
+ * This is a DELIBERATE MIRROR of `Backend/src/constants/currencies.ts`. The
  * frontend never persists money and never talks to Oracle, so it only needs the
  * presentation facts: which codes exist, each code's display scale, its symbol,
  * and a locale for `Intl.NumberFormat`. Keep the two files in lock-step — a

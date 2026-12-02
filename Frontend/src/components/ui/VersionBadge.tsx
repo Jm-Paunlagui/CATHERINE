@@ -3,7 +3,7 @@
  *
  * Used in the navbar/sidebar to advertise the running build (e.g. "v1.23.4 · Beta")
  * and in the Version History page per release entry. Pulls its defaults from the
- * central src/config/appVersion.js single source of truth, but every part is
+ * central src/config/appVersion.ts single source of truth, but every part is
  * overridable so it can render an arbitrary version/stage (e.g. a changelog row).
  *
  * Props:

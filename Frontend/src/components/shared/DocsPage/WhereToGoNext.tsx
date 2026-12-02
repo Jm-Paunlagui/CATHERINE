@@ -1,5 +1,5 @@
 /**
- * WhereToGoNext.jsx — "Where to Go Next" link grid for documentation pages.
+ * WhereToGoNext.tsx — "Where to Go Next" link grid for documentation pages.
  *
  * Two item shapes:
  *   { label, desc, to }   → an in-app route → renders a React Router <Link> (clickable)

@@ -66,10 +66,10 @@ export function ButtonGroup({ items = [], active, onChange, variant = "primary",
             {items.map((item) => {
                 const isActive = item.id === active;
                 // `ghost` swaps the solid orange-fill active state for the subtle
-                // accent-tint treatment already used by Tabs.jsx's "boxed" variant
+                // accent-tint treatment already used by Tabs.tsx's "boxed" variant
                 // (bg-(--accent-subtle) + text-(--accent-foreground)) instead of
                 // an opaque bg-(--bg-surface) — matches the ghost convention in
-                // Button.jsx (transparent, bordered container carries the shape).
+                // Button.tsx (transparent, bordered container carries the shape).
                 const activeClass = isGhost ? "bg-(--accent-subtle) text-(--accent-foreground)" : "bg-orange-400 text-(--on-accent-text)";
                 const inactiveClass = isGhost ? "bg-transparent text-grey-600 dark:text-grey-300 hover:bg-(--accent-subtle) hover:text-(--accent-foreground)" : "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-grey-600 dark:text-grey-300 hover:bg-orange-50 dark:hover:bg-orange-400/10 hover:text-(--accent-foreground)";
                 return (

@@ -73,7 +73,7 @@ const CSRF_ERROR_CODES = ["CSRF_SECRET_MISSING", "CSRF_TOKEN_MISSING", "CSRF_TOK
 const PASSWORD_CHANGE_REQUIRED_TYPE = "PasswordChangeRequiredError";
 const CHANGE_PASSWORD_ROUTE = "/auth/change-password";
 
-// Shed-retry rules (PoolOverloadedError, ServerShuttingDown) live in utils/retryAfter.js, shared with
+// Shed-retry rules (PoolOverloadedError, ServerShuttingDown) live in utils/retryAfter.ts, shared with
 // CsrfService. Only idempotent methods are re-sent — the API has no
 // idempotency keys, so a mutating retry could double-write.
 const SHED_RETRY_METHODS = ["get", "head", "options"];
@@ -104,7 +104,7 @@ class HttpClient {
      * `window.location` is [Unforgeable] — `replace` is non-writable and
      * non-configurable — so a test cannot observe the URL a redirect targets,
      * and every status-to-route mapping below would otherwise be untestable
-     * (a gap `test/helpers/setup.js` documented but could not close). Spying on
+     * (a gap `test/helpers/setup.ts` documented but could not close). Spying on
      * this one prototype method restores that observability without exposing a
      * public setter that production code could repoint.
      *
@@ -256,7 +256,7 @@ class HttpClient {
                 }
 
                 // ── Status → UI reaction, resolved from ONE table ─────────────
-                // `resolveStatusHandling` (src/constants/httpStatus.js) owns the
+                // `resolveStatusHandling` (src/constants/httpStatus.ts) owns the
                 // takeover-vs-inline decision for every code the API can return.
                 // This block deliberately runs BEFORE the CSRF retry below for
                 // two reasons: a dead/tampered token (440/498) must never be
@@ -454,7 +454,7 @@ class HttpClient {
                 // indefinitely (Axios's own default is 0 = unlimited). Endpoints
                 // that are known to genuinely run long — binary exports
                 // (responseType: 'arraybuffer'), Excel verify/save uploads —
-                // set their own larger per-call override in their *.api.js file;
+                // set their own larger per-call override in their *.api.ts file;
                 // this value is only the floor for everything else.
                 timeout: 30_000,
                 headers: { "Content-Type": "application/json" },

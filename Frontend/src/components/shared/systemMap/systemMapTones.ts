@@ -1,5 +1,5 @@
 /**
- * systemMapTones.js — theme- and palette-aware colours for the system-map
+ * systemMapTones.ts — theme- and palette-aware colours for the system-map
  * diagrams.
  *
  * The API ships a hex `color` on every layer and edge kind (useful for the

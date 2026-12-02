@@ -1,5 +1,5 @@
 /**
- * retryAfter.js — Parse the HTTP `Retry-After` header into seconds.
+ * retryAfter.ts — Parse the HTTP `Retry-After` header into seconds.
  *
  * RFC 9110 allows two shapes: delta-seconds (`"120"`) or an HTTP-date
  * (`"Wed, 21 Oct 2026 07:28:00 GMT"`). The API only sends integers today, but

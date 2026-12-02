@@ -1,5 +1,5 @@
 /**
- * Callout.jsx — Tinted note/warning box for documentation pages.
+ * Callout.tsx — Tinted note/warning box for documentation pages.
  *
  * Shared (tier 3) by docs-style views. Three tones map to semantic tokens.
  */

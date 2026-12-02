@@ -8,13 +8,13 @@
  *
  * Non-dismissible via Escape or backdrop click: `Modal`'s `onClose` is a
  * no-op, mirroring the precedent in
- * `src/components/feedback/SessionWarningModal.jsx`. No `title` prop is
+ * `src/components/feedback/SessionWarningModal.tsx`. No `title` prop is
  * passed, so `Modal`'s built-in header (and its header-× close button) never
  * renders — this component draws its own header inside the body instead.
  *
  * Presentation only. All state (`open`, `items`, `smtpCause`) lives
  * in the calling feature's hook — this component never imports a feature
- * `.hook.js` or `.api.js` file.
+ * `.hook.ts` or `.api.ts` file.
  *
  * Security posture (CWE-209): the SMTP cause string is backend-supplied
  * operational text (connection/timeout errors), never a stack trace — safe

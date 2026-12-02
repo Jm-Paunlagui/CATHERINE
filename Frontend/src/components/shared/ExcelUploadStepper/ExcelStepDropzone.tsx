@@ -1,5 +1,5 @@
 /**
- * ExcelStepDropzone.jsx — Shared Step 1 component for all Excel upload steppers.
+ * ExcelStepDropzone.tsx — Shared Step 1 component for all Excel upload steppers.
  *
  * Renders the requirements info panel, react-dropzone area, file-type/size
  * error banner, file info card (with optional intra-file duplicate warning),

@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * ClientErrorResponses.jsx — Playful, creative HTTP error pages.
+ * ClientErrorResponses.tsx — Playful, creative HTTP error pages.
  *
  * Each error has its own:
  *   - Unique SVG illustration with animations
@@ -121,7 +121,7 @@ function injectKeyframes() {
  *     HARD navigation — `window.location.replace()` from HttpClient's takeover
  *       branch. A full document load DESTROYS router state, so `location.state`
  *       is always null here. The envelope arrives instead through the
- *       sessionStorage hand-off in `utils/storage.js`. Reaches /login-timeout,
+ *       sessionStorage hand-off in `utils/storage.ts`. Reaches /login-timeout,
  *       /invalid-token, /too-many-requests and /service-is-currently-unavailable
  *       — i.e. four of the eight screens, every one of which previously showed
  *       hardcoded copy no matter what the server said.
@@ -258,7 +258,7 @@ function useErrorOverrides(defaultTitle: string, defaultSubtitle: string, titleP
 
 /**
  * Where this page's "home" / "Try again" leads — the page the user left off on, not a bare "/" that
- * sent a still-signed-in user to the login form (see utils/smartHome.js for the 6-case matrix).
+ * sent a still-signed-in user to the login form (see utils/smartHome.ts for the 6-case matrix).
  *
  * @param {unknown} returnTo The stashed payload's returnTo (re-validated inside, CWE-601).
  * @returns {{ home: string, homeHref: string }} `home` (path + search) is for navigation only;

@@ -1,5 +1,5 @@
 /**
- * useReadinessWatch.js — Readiness poll. The fallback of the app-wide
+ * useReadinessWatch.ts — Readiness poll. The fallback of the app-wide
  * ServerStatusWatch: it runs only when the readiness push stream cannot be used.
  *
  * WHY

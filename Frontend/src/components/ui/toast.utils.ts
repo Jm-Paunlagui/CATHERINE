@@ -28,7 +28,7 @@ export interface ExtractedApiError {
  * development mode).
  *
  * `title` and `severity` fall back to the shared status map in
- * `src/constants/httpStatus.js` when the server sent no envelope — an Axios
+ * `src/constants/httpStatus.ts` when the server sent no envelope — an Axios
  * timeout, a DNS failure, or an edge-proxy 5xx all reach a catch block with
  * `response === undefined`, and an alert with a blank heading reads as a bug
  * in the app rather than a failure to reach it.

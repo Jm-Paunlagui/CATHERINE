@@ -1,5 +1,5 @@
 /**
- * useServerLock.js — Derives the app-wide "server lock" and the outage countdown from the
+ * useServerLock.ts — Derives the app-wide "server lock" and the outage countdown from the
  * server-status store (utils/serverStatus). No JSX, no router, no probe loop.
  *
  * WHAT THIS FILE DOES

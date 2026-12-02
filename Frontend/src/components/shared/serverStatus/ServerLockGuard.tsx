@@ -1,7 +1,7 @@
 /**
  * ServerLockGuard — Renders nothing; applies the server lock and the outage redirect.
  *
- * Mounted once in App.jsx beside `ServerStatusWatch`, inside the Router. While the server store shows a
+ * Mounted once in AppShell beside `ServerStatusWatch`, inside the NavigationProvider. While the server store shows a
  * visible restarting/unavailable episode every control is made inert (see `serverLockDom`), except on the
  * outage route itself. When the store escalates to danger it navigates to that route (`useOutageRedirect`).
  * The lock is a layout effect so nothing paints unlocked.

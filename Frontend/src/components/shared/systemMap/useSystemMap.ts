@@ -1,5 +1,5 @@
 /**
- * useSystemMap.js — shared state for the Support system-map pages
+ * useSystemMap.ts — shared state for the Support system-map pages
  * (Architecture, Runtime). Each feature wraps it with its own fetcher:
  * `useArchitecture()` / `useRuntime()`. Tier-3 shared: both features consume it.
  *

@@ -1,5 +1,5 @@
 /**
- * useServerStatusStream.js — The app-wide readiness push.
+ * useServerStatusStream.ts — The app-wide readiness push.
  *
  * WHY
  *   The banner used to learn about an outage only from real traffic, so an idle user (signed in or

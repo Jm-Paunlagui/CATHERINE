@@ -15,7 +15,7 @@ import { ClockIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN, FIELD_OPEN_ERROR } from "@/assets/styles/pre-set-styles";
 
-// Matches the SZ scale used by Input.jsx / SearchInput.jsx / ButtonGroup.jsx
+// Matches the SZ scale used by Input.tsx / SearchInput.tsx / ButtonGroup.tsx
 // so a Timepicker dropped next to those components lines up visually.
 const SZ = {
     sm: "px-3 py-2 text-xs rounded-lg",

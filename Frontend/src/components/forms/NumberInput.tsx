@@ -4,7 +4,7 @@
  * Props:
  *   value, onChange, min, max, step, label, error, disabled, size, id, name
  *
- * Label/control association mirrors Input.jsx's `id ?? name` pattern, with a
+ * Label/control association mirrors Input.tsx's `id ?? name` pattern, with a
  * `useId()` fallback so the <label htmlFor> / <input id> pair is always wired
  * up even when a call site passes neither `id` nor `name`.
  */

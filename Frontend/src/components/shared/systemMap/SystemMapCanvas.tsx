@@ -1,5 +1,5 @@
 /**
- * SystemMapCanvas.jsx — the interactive SVG diagram for a system map.
+ * SystemMapCanvas.tsx — the interactive SVG diagram for a system map.
  *
  * The camera (pan/zoom) lives in refs and is written straight to the viewport
  * `<g>`'s transform, so dragging and wheel-zooming never re-render the diagram (~320 nodes and edges, 1,000+ SVG
@@ -8,7 +8,7 @@
  *
  * Colours: surfaces and text use the theme's CSS variables, so the diagram
  * follows light/dark like the rest of the app. Layer and edge-kind tones come
- * from systemMapTones.js (`tonesById`, resolved in useSystemMap as `layerTone` /
+ * from systemMapTones.ts (`tonesById`, resolved in useSystemMap as `layerTone` /
  * `kindTone`); the map API's own hex values are never painted. The tones are
  * categorical, not semantic.
  */

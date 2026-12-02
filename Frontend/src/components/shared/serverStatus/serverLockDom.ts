@@ -1,5 +1,5 @@
 /**
- * serverLockDom.js — Imperative DOM side of the server lock (no React, no JSX).
+ * serverLockDom.ts — Imperative DOM side of the server lock (no React, no JSX).
  *
  * WHAT THIS FILE DOES
  *   `applyServerLock(doc)` makes every interactive control non-interactive while the server is

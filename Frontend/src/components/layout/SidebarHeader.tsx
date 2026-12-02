@@ -1,11 +1,11 @@
 /**
- * SidebarHeader.jsx — Top header bar for sidebar layout mode (Aumovio Design System v3.1)
+ * SidebarHeader.tsx — Top header bar for sidebar layout mode (Aumovio Design System v3.1)
  *
  * Displays the Logo + app name + version badge on the left, and Personalize +
  * Avatar profile dropdown on the right — mirroring the Navbar's right rail.
  * The navigation menu stays in the Sidebar; this is the chrome-only top bar.
  *
- * Only rendered in "sidebar" layout mode (see App.jsx).
+ * Only rendered in "sidebar" layout mode (see AppShell.tsx).
  */
 
 import { PaintBrushIcon } from "@heroicons/react/24/outline";

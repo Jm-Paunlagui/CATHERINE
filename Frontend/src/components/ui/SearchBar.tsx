@@ -1,5 +1,5 @@
 /**
- * SearchBar.jsx — Debounce-aware search input.
+ * SearchBar.tsx — Debounce-aware search input.
  *
  * Props:
  *   value        — controlled string value

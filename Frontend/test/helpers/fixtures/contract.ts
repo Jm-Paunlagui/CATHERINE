@@ -1,7 +1,7 @@
 /**
- * contract.js — builders for the backend's two response envelopes.
+ * contract.ts — builders for the backend's two response envelopes.
  *
- * Shapes mirror `Backend/src/constants/responses/index.js` exactly:
+ * Shapes mirror `Backend/src/constants/responses/index.ts` exactly:
  *
  *   sendSuccess → { status: "success", code, message, requestId, data }
  *   sendError   → { status: "error",   code, title, message, requestId,
@@ -19,7 +19,7 @@
  */
 
 // `title` is READ from the app's own map rather than duplicated here. A
-// hand-copied title table is exactly the artefact `httpStatus.test.js` exists
+// hand-copied title table is exactly the artefact `httpStatus.test.ts` exists
 // to catch — duplicating it in the fixtures would let both copies drift
 // together and make the contract test vacuous.
 import { getStatusTitle } from "@/constants/httpStatus";

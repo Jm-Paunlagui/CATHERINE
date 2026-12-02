@@ -47,7 +47,7 @@ import { LocaleProvider } from "@/i18n/LocaleProvider";
  * `TypeError: window.matchMedia is not a function` before the component under
  * test ever mounts.
  *
- * It lives here rather than in `test/helpers/setup.js` because this is the only
+ * It lives here rather than in `test/helpers/setup.ts` because this is the only
  * module that mounts `ThemeProvider`: the gap belongs to whoever opens it. If a
  * future suite needs OS-theme switching it should install its own richer
  * double — this one is deliberately inert.
@@ -90,7 +90,7 @@ const LAYOUT_KEY = "aumovio-layout";
  *        for tests that assert on back-navigation.
  * @param {"top"|"sidebar"} [options.layout] Shell mode. Written to
  *        `localStorage["aumovio-layout"]` before mount; omit to let
- *        `LayoutContext` fall back to `VITE_LAYOUT_MODE` (then `"sidebar"`).
+ *        `LayoutContext` fall back to `NEXT_PUBLIC_LAYOUT_MODE` (then `"sidebar"`).
  * @param {boolean} [options.withVersion=true] Mount `VersionProvider`. Set
  *        false for tests that must assert ZERO changelog traffic — the
  *        provider fetches `changelog` once per mount to resolve the version

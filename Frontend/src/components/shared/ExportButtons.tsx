@@ -1,5 +1,5 @@
 /**
- * ExportButtons.jsx — the single "Export Excel / Export CSV" control pair.
+ * ExportButtons.tsx — the single "Export Excel / Export CSV" control pair.
  *
  * Every table view that offers an export (e.g. Data Integrity) renders THIS
  * component. The pattern was

@@ -1,5 +1,5 @@
 /**
- * appVersion.js — Single source of truth for the application version & release stage.
+ * appVersion.ts — Single source of truth for the application version & release stage.
  *
  * Two things drive what the version badge shows across the app (navbar, sidebar,
  * version history):
@@ -7,14 +7,14 @@
  *   1. VERSION — the semantic version string, e.g. "1.23.4".
  *      Resolution order:
  *        a) process.env.NEXT_PUBLIC_APP_VERSION   (deployment override)
- *        b) __APP_VERSION__                    (injected from package.json by Vite)
+ *        b) process.env.NEXT_PUBLIC_PACKAGE_VERSION (package.json, inlined by next.config.ts)
  *        c) "0.0.0"                            (last-resort fallback)
  *
  *   2. STAGE — the release stage (developer preview → alpha → beta → rc → stable).
  *      Resolution order:
  *        a) process.env.NEXT_PUBLIC_APP_STAGE     (explicit override: dev|alpha|beta|rc|stable)
  *        b) the semver pre-release tag on the version (e.g. "1.2.0-beta.1" → beta)
- *        c) "stable" when the build is production ((process.env.NODE_ENV === "production") / VITE_ENV)
+ *        c) "stable" when the build is production (NODE_ENV === "production" or NEXT_PUBLIC_ENV=production)
  *        d) "dev" otherwise (you're running a development build)
  *
  * Standard release ladder (least → most stable):
@@ -84,7 +84,7 @@ export function parseStageFromVersion(version: string | null | undefined): Exclu
  * Resolves the effective stage id, applying the documented precedence.
  *
  * @param {string} version
- * @param {string} [explicit] - VITE_APP_STAGE override
+ * @param {string} [explicit] - NEXT_PUBLIC_APP_STAGE override
  * @param {boolean} [isProd]  - whether this is a production build
  * @returns {string} a valid key of STAGE_META
  */

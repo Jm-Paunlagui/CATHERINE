@@ -112,7 +112,7 @@ class AuthService {
      * Does NOT call the logout endpoint (that's the feature's job).
      *
      * Every real session-ending exit in this app funnels through here —
-     * `auth.hook.js`'s explicit `logout()`, `useSessionWarning`'s expiry
+     * `auth.hook.ts`'s explicit `logout()`, `useSessionWarning`'s expiry
      * teardown, and `HttpClient`'s own interceptor on a session-ending HTTP
      * status — so this is the single choke point for clearing per-session
      * client state (CWE-524): a shared browser must not carry this session's
@@ -124,7 +124,7 @@ class AuthService {
         AuthService.removeLocalStorage("user_session");
         AuthService.removeLocalStorage("user_display");
         AuthService.removeLocalStorage("user"); // remove legacy key from older sessions
-        AuthService.removeLocalStorage("session_exp"); // numeric ms expiry hint written by auth.hook.js login()
+        AuthService.removeLocalStorage("session_exp"); // numeric ms expiry hint written by auth.hook.ts login()
         clearLastLocation(); // the next person on a shared browser must not be "returned" to this user's page
         clearRequestCache(); // CWE-524: cached per-user responses must not outlive the session
         csrfService.clearToken(); // session-bound CSRF token lives in memory only; next mutation fetches a fresh one

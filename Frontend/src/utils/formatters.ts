@@ -1,5 +1,5 @@
 /**
- * formatters.js — Pure transformation utilities.
+ * formatters.ts — Pure transformation utilities.
  * No React, no HTTP, no side effects.
  */
 

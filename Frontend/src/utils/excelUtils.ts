@@ -1,5 +1,5 @@
 /**
- * excelUtils.js — Shared ExcelJS helpers for browser-side workbook generation.
+ * excelUtils.ts — Shared ExcelJS helpers for browser-side workbook generation.
  *
  * WHAT THIS FILE DOES
  * -------------------
@@ -384,7 +384,7 @@ export function buildSimpleSheet(wb: ExcelJS.Workbook, sheetName: string, rows: 
  * @returns {ExcelJS.Worksheet}
  */
 /** Symbol-free money format. Kept byte-identical to the backend's
- *  excelFormat.js MONEY_FMT so a figure looks the same whichever side wrote
+ *  excelFormat.ts MONEY_FMT so a figure looks the same whichever side wrote
  *  the workbook; the column header carries the currency. */
 export const MONEY_FMT = "#,##0.00;[Red]-#,##0.00";
 
@@ -402,7 +402,7 @@ export function buildSimpleSheetWithHeader(wb: ExcelJS.Workbook, sheetName: stri
     const labels = opts.labels ?? header;
     // Money columns get a money format and stay real NUMBERS, so Excel can still
     // sum them. Without this a currency column exports as a bare figure with no
-    // unit — the same defect excelFormat.js fixed on the backend.
+    // unit — the same defect excelFormat.ts fixed on the backend.
     const moneyKeys = new Set(opts.moneyKeys ?? []);
 
     ws.columns = header.map((key, i) => ({

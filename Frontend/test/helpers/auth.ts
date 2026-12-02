@@ -1,5 +1,5 @@
 /**
- * auth.js — put a signed-in user in front of the component under test.
+ * auth.ts — put a signed-in user in front of the component under test.
  *
  * Stubs the session THE WAY `AuthService.isAuth()` actually sees it, with
  * nothing internal to the middleware mocked:
@@ -17,7 +17,7 @@
  * result for five minutes, exactly as in production. The cache is cleared first
  * so the previous test's user cannot bleed through.
  *
- * ROLE MODEL — source of truth is `App.jsx` ROLES and the backend's
+ * ROLE MODEL — source of truth is `ROLES` in src/types/auth.ts and the backend's
  * `AuthService._issueTokens()` claim object. `role` is a STRING:
  *   "SUPER_ADMIN" | "ADMIN" | "USER"
  * The numeric form lives in `user.userLevel`, and the backend's

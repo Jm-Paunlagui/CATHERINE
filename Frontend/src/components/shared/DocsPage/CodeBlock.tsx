@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * CodeBlock.jsx — Copy-to-clipboard code block for documentation pages.
+ * CodeBlock.tsx — Copy-to-clipboard code block for documentation pages.
  *
  * Shared (tier 3) by every docs-style view (Getting Started, Database
  * Connection, …). Dark terminal surface with a header bar + Copy button.

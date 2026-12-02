@@ -7,7 +7,7 @@
  *   "… · Checking now…" once the probe is due) and a thin bar toward the next check: ONE linear CSS
  *   animation per probe round (svc-next-check, duration = the gap, negative delay = time already
  *   elapsed), so it fills continuously. Props only: it never imports the hook or the API;
- *   `ServiceUnavailable` (ClientErrorResponses.jsx) owns `useServiceRecovery` and hands `status` + `meta`.
+ *   `ServiceUnavailable` (ClientErrorResponses.tsx) owns `useServiceRecovery` and hands `status` + `meta`.
  *
  *   All text arrives as localized static props (never server response text). Colours are design
  *   tokens with light/dark parity (the --status-* / --accent vars flip with the theme). Motion uses the

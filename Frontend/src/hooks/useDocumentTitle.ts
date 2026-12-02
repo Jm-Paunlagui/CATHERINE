@@ -1,5 +1,5 @@
 /**
- * useDocumentTitle.js — Set document.title dynamically.
+ * useDocumentTitle.ts — Set document.title dynamically.
  *
  * Usage:
  *   useDocumentTitle('Admin Management');              // "Admin Management — App"
@@ -12,7 +12,7 @@ import { useEffect, useRef } from "react";
 /**
  * Sets the browser tab title reactively.
  * On unmount, reverts to the previous title (unless `keepOnUnmount` is true).
- * Falls back to `VITE_APP_NAME` env var or `"App"` when suffix is omitted.
+ * Falls back to `NEXT_PUBLIC_APP_NAME` env var or `"App"` when suffix is omitted.
  *
  * @param {string} title - The page-specific title segment (e.g. "Admin Management").
  * @param {string} [suffix] - App name suffix shown after the separator.
@@ -22,7 +22,7 @@ import { useEffect, useRef } from "react";
  * @returns {void}
  *
  * @example
- * // Basic usage — produces "Dashboard — App" (or VITE_APP_NAME when set)
+ * // Basic usage — produces "Dashboard — App" (or NEXT_PUBLIC_APP_NAME when set)
  * useDocumentTitle("Dashboard");
  *
  * @example

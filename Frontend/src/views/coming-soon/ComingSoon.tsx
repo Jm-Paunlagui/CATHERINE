@@ -1,5 +1,5 @@
 /**
- * ComingSoon.jsx — Under Construction / Coming Soon overlay.
+ * ComingSoon.tsx — Under Construction / Coming Soon overlay.
  *
  * Reusable for any page or view in the Aumovio design system.
  * Drop it in as a full-page wrapper or an inline section overlay.

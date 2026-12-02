@@ -1,5 +1,5 @@
 /**
- * pre-set-styles.js
+ * pre-set-styles.ts
  * ─────────────────
  * Centralised Tailwind class constants following the Aumovio brand guide.
  *
@@ -60,7 +60,7 @@ export const MAIN_COLOR_TEXT = "text-black/80 dark:text-(--text-primary) font-au
 export const MAIN_FOREGROUND_COLOR_TEXT = "text-(--nav-active-text) font-aumovio";
 export const MAIN_STRONG_COLOR_TEXT = "text-(--accent-foreground) drop-shadow-sm";
 export const MAIN_OVERLAY_COLOR_TEXT = "text-white drop-shadow-md";
-// Palette-adaptive gradient clip-text (mirrors Heading.jsx). Both stops are the
+// Palette-adaptive gradient clip-text (mirrors Heading.tsx). Both stops are the
 // contrast-safe --gradient-text-* tokens (≥3:1 on the content surface in both
 // modes), so headings never render the raw un-checked palette anchor.
 export const GRADIENT_COLOR_TEXT = "bg-linear-to-r from-(--gradient-text-from) to-(--gradient-text-to) bg-clip-text text-transparent font-aumovio-bold tracking-wide";

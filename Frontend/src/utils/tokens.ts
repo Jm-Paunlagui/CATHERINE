@@ -4,7 +4,7 @@
  * WHY THIS FILE EXISTS
  *   ApexCharts options are a plain JavaScript object built before render, so they
  *   cannot consume CSS custom properties (`var(--color-*)`) the way Tailwind
- *   utilities do. `chartDefaults.js` needs concrete hex strings for its `colors[]`
+ *   utilities do. `chartDefaults.ts` needs concrete hex strings for its `colors[]`
  *   palette, so this file mirrors the `@theme` brand anchors defined in
  *   `src/assets/styles/index.css`. These five anchors are the ONLY hard-coded hex
  *   values permitted in JS land — every other surface must use design tokens.

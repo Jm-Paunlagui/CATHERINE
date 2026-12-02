@@ -1,5 +1,5 @@
 /**
- * uploadOutcome.js — Canonical Step 3 result model for every Excel upload
+ * uploadOutcome.ts — Canonical Step 3 result model for every Excel upload
  * stepper.
  *
  * ── Why this exists ──────────────────────────────────────────────────────────
@@ -115,7 +115,7 @@ interface RawUploadResult {
     skippedRows?: unknown;
 }
 
-// ─── Vocabulary (mirrors Backend/src/utils/uploadOutcome.js) ────────────────
+// ─── Vocabulary (mirrors Backend/src/utils/uploadOutcome.ts) ────────────────
 
 /**
  * The five terminal buckets, in the fixed order every consumer renders them.

@@ -1,5 +1,5 @@
 /**
- * VerifyStatusBadge.jsx — Canonical badge for the row classification status
+ * VerifyStatusBadge.tsx — Canonical badge for the row classification status
  * returned by an upload wizard's POST /verify step.
  *
  * SINGLE SOURCE OF TRUTH. Every Excel Upload Stepper in the app renders the
@@ -27,7 +27,7 @@
  *                      uploaded file — additive, not a blocker)
  *   The verbose row.reason (when present) is kept as the hover tooltip.
  *
- *   This subtype list is a starter vocabulary — see `verifyStatus.js`, which
+ *   This subtype list is a starter vocabulary — see `verifyStatus.ts`, which
  *   owns it. Add or rename entries there to match your backend classifier.
  *
  * Override + fallback:

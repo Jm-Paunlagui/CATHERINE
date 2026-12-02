@@ -1,5 +1,5 @@
 /**
- * VerifyStatusSummary.jsx — Canonical status-count chip strip for the verify stage
+ * VerifyStatusSummary.tsx — Canonical status-count chip strip for the verify stage
  * of every Excel Upload Stepper, whatever the feature.
  *
  * SINGLE SOURCE OF TRUTH for the summary chips so every stepper renders identically.

@@ -1,5 +1,5 @@
 /**
- * StepUploadComplete.jsx — The single Step 3 ("Complete") screen for every
+ * StepUploadComplete.tsx — The single Step 3 ("Complete") screen for every
  * Excel upload stepper.
  *
  * SINGLE SOURCE OF TRUTH. Each feature's StepXComplete component is now a thin

@@ -1,5 +1,5 @@
 /**
- * useHelpAssistant.js — State + search for the global Help Assistant launcher.
+ * useHelpAssistant.ts — State + search for the global Help Assistant launcher.
  *
  * WHAT THIS FILE DOES
  * ───────────────────
@@ -10,7 +10,7 @@
  *
  * WHY NOT REUSE useHelp()
  * ───────────────────────
- * The Help Center hook (features/support/help/help.hook.js) writes ?q= and
+ * The Help Center hook (features/support/help/help.hook.ts) writes ?q= and
  * ?category= to the URL via useSearchParams. A GLOBAL launcher must not mutate
  * the address bar of whatever page the user is on — a search from the login
  * screen should never rewrite /auth?q=…. So this hook re-implements only the

@@ -1,9 +1,9 @@
 /**
- * httpStatus.js — The frontend's single source of truth for HTTP status handling.
+ * httpStatus.ts — The frontend's single source of truth for HTTP status handling.
  *
  * WHAT THIS FILE DOES
- *   Mirrors the backend's status catalogue (`Backend/src/constants/index.js`
- *   HTTP_STATUS + `Backend/src/constants/responses/index.js` HTTP_STATUS_TITLES)
+ *   Mirrors the backend's status catalogue (`Backend/src/constants/index.ts`
+ *   HTTP_STATUS + `Backend/src/constants/responses/index.ts` HTTP_STATUS_TITLES)
  *   and decides, for every code the API can return, how the UI reacts:
  *
  *     takeover → hard-navigate to a full-page <ClientErrorResponses> screen
@@ -39,7 +39,7 @@
 
 /**
  * Human-readable title per status code. Must stay identical to
- * `HTTP_STATUS_TITLES` in `Backend/src/constants/responses/index.js`.
+ * `HTTP_STATUS_TITLES` in `Backend/src/constants/responses/index.ts`.
  * The backend already sends `title` in every error envelope; this map is the
  * fallback for responses that never reached the server (network error,
  * Axios timeout) and the assertion target for the contract test.
@@ -96,7 +96,7 @@ export function getStatusTitle(code: number | null | undefined): string {
 /* ─── Full-page error routes ─────────────────────────────────────────────────── */
 
 /**
- * Route path for every page exported by `views/errors/ClientErrorResponses.jsx`.
+ * Route path for every page exported by `views/errors/ClientErrorResponses.tsx`.
  * Keys are the HTTP code the page is *named* after; the presence of a key here
  * does NOT mean the interceptor navigates there automatically — see
  * `TAKEOVER_ROUTE_BY_STATUS` for that. `/unauthorized`, `/bad-request`,
@@ -166,7 +166,7 @@ export const CONDITIONAL_TAKEOVER_STATUSES = Object.freeze(new Set([502, 503, 50
  * Only consulted for the four `CONDITIONAL_TAKEOVER_STATUSES`, which is what
  * makes `DatabaseError` safe to include here even though the ORA- classifier
  * also stamps it on ordinary constraint violations. Measured against
- * `Backend/src/middleware/errorHandling/OraCode.js`, the ORA status
+ * `Backend/src/middleware/errorHandling/OraCode.ts`, the ORA status
  * distribution is `{400:20, 403:5, 404:3, 408:1, 409:3, 422:1, 423:1,
  * 500:9, 503:20, 504:1, 507:2}` — no ORA code maps to 502 at all, and every one
  * of the twenty 503s and the single 504 is a connectivity or availability
@@ -267,7 +267,7 @@ export function getStatusSeverity(code: number | null | undefined): StatusSeveri
  * be hijacked by a global takeover.
  *
  * The sign-in flow is the whole of this list and is exempt by explicit
- * requirement: `auth.hook.js` shows an in-context lockout countdown for 429
+ * requirement: `auth.hook.ts` shows an in-context lockout countdown for 429
  * and 423, and a full-page takeover on the sign-in screen would strip away the
  * exact context a locked-out user needs. `auth/refresh` and
  * `auth/change-password` are exempt for the same reason — their owning flows

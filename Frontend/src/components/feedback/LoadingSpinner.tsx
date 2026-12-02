@@ -1,5 +1,5 @@
 /**
- * LoadingSpinner.jsx — Centered loading indicator.
+ * LoadingSpinner.tsx — Centered loading indicator.
  *
  * Props:
  *   size     — 'sm' | 'md' | 'lg'  (default: 'md')

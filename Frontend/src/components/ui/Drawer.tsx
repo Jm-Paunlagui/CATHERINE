@@ -14,7 +14,7 @@
  *   children
  *
  * Portal strategy: the drawer is portaled to `document.body`, mirroring
- * `Modal.jsx`. Without this, an ancestor with a persisting `transform`
+ * `Modal.tsx`. Without this, an ancestor with a persisting `transform`
  * (e.g. views using `animate-page-enter`, whose keyframes end with
  * `transform: translateY(0) scale(1)` under `animation-fill-mode: both`)
  * becomes the containing block for `position: fixed` descendants — the

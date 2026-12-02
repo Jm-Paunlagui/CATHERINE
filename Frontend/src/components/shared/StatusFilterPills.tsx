@@ -1,5 +1,5 @@
 /**
- * StatusFilterPills.jsx — inline pill row for filtering a list by status.
+ * StatusFilterPills.tsx — inline pill row for filtering a list by status.
  *
  * Deliberately dumb: no state, no data fetching, no page reset. The caller
  * owns `value` and decides what a change means — one list may filter

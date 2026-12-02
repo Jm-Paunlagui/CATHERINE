@@ -1,14 +1,14 @@
 /**
- * changelog.handlers.js — default handlers for the Version History feature.
+ * changelog.handlers.ts — default handlers for the Version History feature.
  *
- * `VersionProvider` (src/contexts/version/VersionContext.jsx) fetches
+ * `VersionProvider` (src/contexts/version/VersionContext.tsx) fetches
  * `GET changelog` once per mount to resolve the version badge, and that
  * provider sits in the chain `renderWithProviders` mounts — so this endpoint is
  * hit by essentially every component test in the suite. Without a default
  * handler, `onUnhandledRequest: "error"` would fail tests that have nothing to
  * do with the changelog.
  *
- * The endpoint is PUBLIC on the backend (`changelog.route.js` registers
+ * The endpoint is PUBLIC on the backend (`changelog.route.ts` registers
  * `GET /` with no `AuthService.authenticate`), so the badge resolves for
  * anonymous visitors too — one handler covers both the signed-in and
  * signed-out cases.

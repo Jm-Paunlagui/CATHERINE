@@ -24,7 +24,7 @@ import { assetSrc } from "@/components/ui/assetSrc";
 import { Modal } from "@/components/ui/Modal";
 import type { Role } from "@/types/auth";
 
-/* ── Colour palette — must stay in sync with Avatar.jsx ────────────────── */
+/* ── Colour palette — must stay in sync with Avatar.tsx ────────────────── */
 // All entries use palette-responsive CSS variable families so they shift
 // when the user picks a different accent in Personalize.
 // The FOREGROUND is a per-fill binary white/black token, never a hardcoded
@@ -35,7 +35,7 @@ import type { Role } from "@/types/auth";
 // `--on-*-text` token is computed against that family's own anchor, which is
 // why blue/turquoise/yellow cannot share `--on-accent-text`.
 //
-// Kept in step with `Avatar.jsx`'s identical PALETTE (same order, same hash),
+// Kept in step with `Avatar.tsx`'s identical PALETTE (same order, same hash),
 // which was converted in Personalize round 4; this copy was missed then.
 interface PaletteEntry {
     bg: string;
@@ -52,13 +52,13 @@ const PALETTE: readonly PaletteEntry[] = [
     { bg: "bg-purple-600", text: "text-(--on-secondary-text)" },
 ];
 
-/** Deterministic colour from a name string (same hash as Avatar.jsx). */
+/** Deterministic colour from a name string (same hash as Avatar.tsx). */
 function getColor(name = ""): PaletteEntry {
     const sum = [...name].reduce((acc, c) => acc + c.charCodeAt(0), 0);
     return PALETTE[sum % PALETTE.length] ?? PALETTE[0]!;
 }
 
-/** Extract initials — same logic as Avatar.jsx. */
+/** Extract initials — same logic as Avatar.tsx. */
 function getInitials(name = ""): string {
     const parts = name.trim().split(" ").filter(Boolean);
     if (!parts.length) return "?";
@@ -67,7 +67,7 @@ function getInitials(name = ""): string {
     return parts.length === 1 ? first.slice(0, 2).toUpperCase() : ((first[0] ?? "") + (last[0] ?? "")).toUpperCase();
 }
 
-/* ── Role helpers (mirrors Navbar.jsx) ─────────────────────────────────── */
+/* ── Role helpers (mirrors Navbar.tsx) ─────────────────────────────────── */
 function resolveRoleLabel(role: string | null | undefined): string {
     if (role === "SUPER_ADMIN") return "Super ADMIN";
     if (role === "ADMIN") return "ADMIN";

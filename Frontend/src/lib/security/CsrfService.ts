@@ -114,11 +114,10 @@ class CsrfService {
         // responds (stalled thread pool, half-open connection after a network
         // blip) leaves the promise pending forever — it neither resolves nor
         // rejects, so the retry/backoff loop below never fires either. That
-        // strands main.jsx's CsrfGate on <LoadingScreen /> permanently, because
-        // it only leaves that state on `isInitialized` or `error`, and a
-        // pending promise produces neither. Mirrors HttpClient's 30s Axios
-        // timeout, but shorter — this runs on the boot path where the user is
-        // staring at a spinner with nothing else on screen.
+        // strands CsrfBootRedirect (it only acts on `isInitialized` or `error`,
+        // and a pending promise produces neither) and every mutation awaiting
+        // the token. Mirrors HttpClient's 30s Axios timeout, but shorter —
+        // this runs on the boot path, before any mutation can proceed.
         this._requestTimeout = 10000;
 
         this._listeners = new Set();
@@ -171,7 +170,7 @@ class CsrfService {
      * GET-style fetch for the idempotent CSRF endpoints (`csrf/token`,
      * `csrf/status`). Resolves with an OK response; otherwise throws an error
      * shaped like an Axios one — `err.response = { status, statusText, headers,
-     * data }` plus `err.requestId` — so callers (CsrfContext → main.jsx) can
+     * data }` plus `err.requestId` — so callers (CsrfContext → CsrfBootRedirect) can
      * read the status, the `Retry-After` header and the envelope without
      * re-parsing a message string.
      *

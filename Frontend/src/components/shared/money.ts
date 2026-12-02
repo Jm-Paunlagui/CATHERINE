@@ -1,5 +1,5 @@
 /**
- * @fileoverview money.js — shared money formatting helpers (tier 3).
+ * @fileoverview money.ts — shared money formatting helpers (tier 3).
  *
  * WHAT THIS FILE DOES
  *   `formatMoney` — multi-currency, registry-driven money formatter (the money
@@ -11,7 +11,7 @@
  *
  * WHY A STRING-FIRST CONTRACT
  *   Money crosses the wire as a fixed-scale STRING ("1500.5000"), never a JS
- *   number (see Backend money.js toJSON === toStorage). `formatMoney` therefore
+ *   number (see Backend money.ts toJSON === toStorage). `formatMoney` therefore
  *   accepts the string directly and only coerces to a Number at the DISPLAY
  *   boundary — the one place a double is acceptable, because nothing is stored
  *   or posted from it. It never rounds the stored value; it formats it.

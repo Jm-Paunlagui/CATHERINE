@@ -3,7 +3,7 @@
  *
  * WHY THIS MODULE USES fetch INSTEAD OF httpClient:
  *   httpClient (Axios) depends on the CSRF middleware being initialized and on
- *   the user being authenticated. frontendMetrics.js is designed to run as early
+ *   the user being authenticated. frontendMetrics.ts is designed to run as early
  *   as possible — including on login pages where no auth token exists and before
  *   CsrfService has fetched its token. Using the browser's native fetch with
  *   keepalive: true ensures telemetry survives page unloads and works even when
@@ -165,7 +165,7 @@ function _scheduleRetry(events: MetricEvent[]): void {
  * import { frontendMetrics } from '@/utils/frontendMetrics';
  * import { initWebVitals } from '@/utils/webVitals';
  *
- * frontendMetrics.init(API_BASE_URL); // from src/config/apiBase.js
+ * frontendMetrics.init(API_BASE_URL); // from src/config/apiBase.ts
  * initWebVitals(({ name, value, rating }) => {
  *   frontendMetrics.recordVital(name, value, rating);
  * });

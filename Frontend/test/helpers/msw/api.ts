@@ -1,8 +1,8 @@
 /**
- * api.js — the one place a handler learns where the API lives.
+ * api.ts — the one place a handler learns where the API lives.
  *
- * `vitest.config.js` pins `VITE_API_BASE_URL` to `http://localhost:3000/api/v1/`,
- * which `src/config/apiBase.js` normalises to a trailing slash. Handlers must
+ * `vitest.config.ts` pins `NEXT_PUBLIC_API_BASE_URL` to `http://localhost:3000/api/v1/`,
+ * which `src/config/apiBase.ts` normalises to a trailing slash. Handlers must
  * register the SAME absolute origin or MSW's `onUnhandledRequest: "error"` turns
  * a typo into an unrelated-looking failure in whatever test happened to run first.
  *
@@ -15,7 +15,7 @@
  * raw `fetch` (`CsrfService`, `frontendMetrics`).
  */
 
-/** Base URL every handler registers against — matches vitest.config.js env. */
+/** Base URL every handler registers against — matches vitest.config.ts env. */
 export const API = "http://localhost:3000/api/v1";
 
 /**

@@ -1,5 +1,5 @@
 /**
- * ServerStatusWatch.jsx — App-wide, always-on readiness watch. Renders nothing.
+ * ServerStatusWatch.tsx — App-wide, always-on readiness watch. Renders nothing.
  *
  * Mounted ONCE in App next to <ServerStatusBanner />, so every route (sign-in, signed-in pages, public
  * pages) learns that the server or the database went down without any user action:

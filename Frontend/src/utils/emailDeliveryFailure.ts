@@ -1,5 +1,5 @@
 /**
- * @fileoverview emailDeliveryFailure.js — Pure helper shared by every feature
+ * @fileoverview emailDeliveryFailure.ts — Pure helper shared by every feature
  * hook that consumes the additive `emailDelivery` response field (Data
  * Protection + Email Protection reliability layer). Centralises the
  * "did email delivery fail on every tier?" decision and the shape handed to

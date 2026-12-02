@@ -1,5 +1,5 @@
 /**
- * DefRow.jsx — A two-column definition row (<tr>) for docs tables.
+ * DefRow.tsx — A two-column definition row (<tr>) for docs tables.
  *
  * Left cell = monospace name/key chip; right cell = description. Render inside a
  * <table><tbody> on a docs page. Shared (tier 3) by docs-style views.

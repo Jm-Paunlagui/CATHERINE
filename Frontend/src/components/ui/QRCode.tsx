@@ -1,7 +1,7 @@
 /**
  * @fileoverview QRCode — soft-edged ("modern") QR renderer with a centre logo.
  *
- * Two renderers, ONE geometry source (`./qr/qrGeometry.js`), so a code
+ * Two renderers, ONE geometry source (`./qr/qrGeometry.ts`), so a code
  * looks identical wherever it appears:
  *
  *   <QRCode>    — SVG. Resolution independent; used for on-screen QR (gallery
@@ -14,7 +14,7 @@
  *   Previously this wrapped `qrcode.react`'s <QRCodeSVG>, which renders hard
  *   square modules and exposes no matrix, so the corners could not be softened.
  *   We now build our own path data — rounded modules, rounded finder eyes, and a
- *   rounded logo plate. See `qr/qrGeometry.js` for the scannability constraints
+ *   rounded logo plate. See `qr/qrGeometry.ts` for the scannability constraints
  *   that the rounding respects (in particular: a logo FORCES EC level "H").
  *
  * The centre logo defaults to the app mark and can be disabled per call with

@@ -44,7 +44,7 @@ import { useScrollSpy, type ScrollSpySection } from "@/components/shared/DocsPag
 /**
  * Sticky offset for the rail, measured from the top of the SCROLLPORT.
  *
- * The scrollport is `#app-main-scroll` in BOTH layout modes: App.jsx renders
+ * The scrollport is `#app-main-scroll` in BOTH layout modes: AppShell renders
  * every chrome route in the fixed-height shell (`h-screen overflow-hidden`),
  * and the top bars — Navbar (top mode) or SidebarHeader (sidebar mode) plus
  * the Breadcrumb — render ABOVE and OUTSIDE that element. Nothing can cover
@@ -122,7 +122,7 @@ export function DocShell({ sections = [], title: titleProp, railTop, header = nu
      * Smooth-scroll to a section instead of letting the browser hard-jump.
      *
      * The URL hash is deliberately NOT written: this shell renders inside a
-     * react-router route, and a manual history write here would race the
+     * Next.js App Router page, and a manual history write here would race the
      * router's own history handling for no user-visible gain.
      *
      * @param {import('react').MouseEvent<HTMLAnchorElement>} e

@@ -1,5 +1,5 @@
 /**
- * useDebounce.js — Production-grade debounce hook.
+ * useDebounce.ts — Production-grade debounce hook.
  *
  * Features:
  *   - cancel()  — discard pending update

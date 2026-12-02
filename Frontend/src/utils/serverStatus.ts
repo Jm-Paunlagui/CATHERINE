@@ -1,5 +1,5 @@
 /**
- * serverStatus.js — Module-level pub/sub that turns transport signals into one
+ * serverStatus.ts — Module-level pub/sub that turns transport signals into one
  * "is the API reachable?" state machine. No React, no DOM, no window events.
  *
  * WHAT THIS FILE DOES

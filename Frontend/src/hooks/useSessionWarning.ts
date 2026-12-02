@@ -4,9 +4,9 @@
  * Reads `session_exp` (a non-PII numeric ms timestamp) from localStorage and
  * schedules a warning modal `WARNING_SECS` before the session expires.
  *
- * Config (Vite env vars):
- *   VITE_SESSION_TIMEOUT_MS   — total session lifetime in ms  (default: 30 min)
- *   VITE_SESSION_WARNING_SECS — modal countdown in seconds    (default: 30 s)
+ * Config (NEXT_PUBLIC_* env vars, inlined at build time):
+ *   NEXT_PUBLIC_SESSION_TIMEOUT_MS   — total session lifetime in ms  (default: 30 min)
+ *   NEXT_PUBLIC_SESSION_WARNING_SECS — modal countdown in seconds    (default: 30 s)
  *
  * Flow:
  *   1. On mount, read session_exp and schedule the warning timer.
@@ -69,7 +69,8 @@ export function useSessionWarning(): UseSessionWarningResult {
         CsrfService.clearToken();
 
         // Primary path: SPA navigation. In a backgrounded / throttled tab,
-        // react-router's navigate() can be deferred and occasionally no-ops,
+        // navigate() (the Next.js adapter's router.replace, a React transition)
+        // can be deferred and occasionally no-ops,
         // leaving the modal stuck. Schedule a hard-navigation fallback that
         // mirrors the proven HttpClient 440 path so the user is ALWAYS moved
         // off the app shell. If SPA nav already unmounted us, the location has

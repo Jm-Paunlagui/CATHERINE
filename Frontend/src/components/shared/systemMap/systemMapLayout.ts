@@ -1,5 +1,5 @@
 /**
- * systemMapLayout.js — pure geometry and highlight rules for the system-map
+ * systemMapLayout.ts — pure geometry and highlight rules for the system-map
  * diagrams (Architecture, Runtime). No React, no DOM: everything here is unit-tested in
  * jsdom, which cannot measure SVG paths, so edge midpoints are computed from
  * the bezier itself rather than with `getPointAtLength`.

@@ -1,5 +1,5 @@
 /**
- * FlowPanel.jsx — the Flows tab: a list of flows, or one flow's step player.
+ * FlowPanel.tsx — the Flows tab: a list of flows, or one flow's step player.
  *
  * The numbered step list is also the accessible reading of a flow: everything
  * the animated diagram shows is here as text, in order. A flow's optional `ref`

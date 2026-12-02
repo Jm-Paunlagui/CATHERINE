@@ -1,5 +1,5 @@
 /**
- * useOutageRedirect.js — Sends the user to the 523 page, in-app, once per outage episode.
+ * useOutageRedirect.ts — Sends the user to the 523 page, in-app, once per outage episode.
  *
  * WHAT THIS FILE DOES
  *   When the server-status store's own danger timer fires (`shouldRedirect`), stashes the

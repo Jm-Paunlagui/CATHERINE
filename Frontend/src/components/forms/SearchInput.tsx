@@ -1,4 +1,4 @@
-// (See full SearchBar in SearchBar.jsx — this is the standalone form version)
+// (See full SearchBar in SearchBar.tsx — this is the standalone form version)
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { FIELD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";

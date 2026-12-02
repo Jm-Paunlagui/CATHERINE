@@ -1,5 +1,5 @@
 /**
- * pagination.js — Shared page-size constants + adaptive option builder.
+ * pagination.ts — Shared page-size constants + adaptive option builder.
  *
  * Every paginated table in the app renders the same `Pagination` component and
  * must offer the same per-page vocabulary. Before this module each feature grew

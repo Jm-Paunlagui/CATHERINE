@@ -1,6 +1,6 @@
 /**
- * footers/index.jsx
- * ─────────────────
+ * Footer.tsx
+ * ──────────
  * Simple, reusable footer.
  * Replace the copy / links with your project's needs.
  */

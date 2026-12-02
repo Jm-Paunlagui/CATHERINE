@@ -1,5 +1,5 @@
 /**
- * serverStatus.api.js — Tier-3 HTTP layer for the server-reachability probe.
+ * serverStatus.api.ts — Tier-3 HTTP layer for the server-reachability probe.
  *
  * WHAT THIS FILE DOES
  *   One call: `GET health/ready`, flagged `_serverStatusProbe` so HttpClient

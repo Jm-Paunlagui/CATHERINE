@@ -1,5 +1,5 @@
 /**
- * useServiceRecovery.js — State machine behind the 523 "Service Unavailable" page.
+ * useServiceRecovery.ts — State machine behind the 523 "Service Unavailable" page.
  *
  * WHAT THIS FILE DOES
  *   A takeover hard-navigates (new document, idle store) and the page itself sends almost no

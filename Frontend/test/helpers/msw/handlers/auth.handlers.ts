@@ -1,10 +1,10 @@
 /**
- * auth.handlers.js — default auth handlers.
+ * auth.handlers.ts — default auth handlers.
  *
  * The default state of the suite is UNAUTHENTICATED: `auth/me` answers 401 in
  * the real error envelope (`AuthenticationError`, the message the backend's
  * `AuthService.requireAccess` actually sends). Tests that need a signed-in
- * user call `loginAs()` from `test/helpers/auth.js`, which overrides `auth/me`
+ * user call `loginAs()` from `test/helpers/auth.ts`, which overrides `auth/me`
  * per-test via `server.use()`.
  *
  * `AuthService.isAuth()` fast-fails without any network call when the
