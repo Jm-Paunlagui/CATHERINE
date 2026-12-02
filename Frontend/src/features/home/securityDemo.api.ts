@@ -1,5 +1,5 @@
 /**
- * securityDemo.api.js — Raw HTTP calls for the live security demo.
+ * securityDemo.api.ts — Raw HTTP calls for the live security demo.
  *
  * Uses a standalone axios instance WITHOUT CSRF/auth interceptors.
  * This is intentional — the demo needs to fire "malicious" requests that

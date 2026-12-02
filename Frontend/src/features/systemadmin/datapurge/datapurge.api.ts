@@ -5,8 +5,8 @@
  *
  * Backend base: /api/v1/data-purge (SUPER_ADMIN only)
  *
- * Endpoints (see `Backend/src/routes/data-purge.route.js` /
- * `DataPurgeController.js`):
+ * Endpoints (see `Backend/src/routes/data-purge.route.ts` /
+ * `DataPurgeController.ts`):
  *   GET  data-purge/scopes           → group catalogue + live per-table row counts. Never cached.
  *   POST data-purge/preview          body { groups?, tables? } → resolved closure, fidelity notes, confirm phrase. Read-only.
  *   POST data-purge/backup           body { groups?, tables? } → binary .zip; X-Backup-Token / X-Backup-Token-Expires-At / X-Confirm-Phrase response headers.

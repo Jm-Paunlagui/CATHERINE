@@ -1,5 +1,5 @@
 /**
- * BenchmarksSection.jsx — Section 6: Security Coverage benchmarks.
+ * BenchmarksSection.tsx — Section 6: Security Coverage benchmarks.
  */
 
 import { BASE_COLOR_BG, STANDARD_BORDER, TITLE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";

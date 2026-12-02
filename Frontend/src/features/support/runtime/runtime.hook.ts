@@ -1,5 +1,5 @@
 /**
- * runtime.hook.js — state for Support → Runtime.
+ * runtime.hook.ts — state for Support → Runtime.
  *
  * Thin wrapper over the shared `useSystemMap` (components/shared/systemMap):
  * this feature only supplies its fetcher and copy.

@@ -6,7 +6,7 @@
  *
  * IntegrityCenter.view.tsx imports this hook — never integrity.api.ts directly.
  *
- * Tabs come from the backend catalog (models/integrity.model.js registry), so a
+ * Tabs come from the backend catalog (models/integrity.model.ts registry), so a
  * project that registers a table gets a tab, its filters and its live-tail with
  * no FE wiring. Switching tab resets filters + page. Tampered-only is the default.
  */

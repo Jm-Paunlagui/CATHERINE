@@ -1,5 +1,5 @@
 /**
- * MermaidBlock.jsx — renders one ```mermaid fence.
+ * MermaidBlock.tsx — renders one ```mermaid fence.
  *
  * The corpus carries 103 diagrams across 29 of its 30 documents, so this is
  * not a garnish — if it does not work, the viewer does not work. Three things

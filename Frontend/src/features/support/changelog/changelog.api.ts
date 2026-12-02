@@ -1,5 +1,5 @@
 /**
- * changelog.api.js
+ * changelog.api.ts
  *
  * HTTP calls for the Version History / Changelog feature.
  * All requests are routed through HttpClient (CSRF auto-injected).

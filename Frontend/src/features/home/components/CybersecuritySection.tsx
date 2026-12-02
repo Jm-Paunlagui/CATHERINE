@@ -1,5 +1,5 @@
 /**
- * CybersecuritySection.jsx — Section 2: Cybersecurity in the Age of AI.
+ * CybersecuritySection.tsx — Section 2: Cybersecurity in the Age of AI.
  *
  * @param {object}   props
  * @param {object[]} props.threatStats  Stat card data array from the hook.

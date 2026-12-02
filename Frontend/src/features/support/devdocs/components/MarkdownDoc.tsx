@@ -1,5 +1,5 @@
 /**
- * MarkdownDoc.jsx — renders one document's markdown.
+ * MarkdownDoc.tsx — renders one document's markdown.
  *
  * NO RAW HTML, DELIBERATELY. `rehype-raw` is not installed and must not be
  * added. The corpus is first-party and version-controlled, so this is not the
@@ -15,7 +15,7 @@
  * pointing at anchors the document does not contain — an earlier version
  * collected entries during the render pass to guarantee it, which meant
  * writing to a ref mid-render and pushing state up through an effect for no
- * additional safety. See devdocsToc.js.
+ * additional safety. See devdocsToc.ts.
  */
 
 import { useCallback, useMemo, type ComponentPropsWithoutRef, type ElementType, type ReactElement, type ReactNode } from "react";

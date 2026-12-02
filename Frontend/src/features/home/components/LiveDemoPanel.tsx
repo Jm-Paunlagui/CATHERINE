@@ -1,5 +1,5 @@
 /**
- * LiveDemoPanel.jsx — Interactive live security demo.
+ * LiveDemoPanel.tsx — Interactive live security demo.
  *
  * Fires real HTTP requests against the running backend and displays the
  * actual response — status code, headers, body, and response time.

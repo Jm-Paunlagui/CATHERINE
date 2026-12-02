@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * DevDocs.view.jsx — the developer documentation viewer.
+ * DevDocs.view.tsx — the developer documentation viewer.
  *
- * ADMIN / SUPER_ADMIN only. The route guard in App.jsx and the nav entry's own
+ * ADMIN / SUPER_ADMIN only. The admin route-group layout and the nav entry's own
  * role list are conveniences: they keep a non-admin from landing on a page of
  * 403s. The control is server-side, on every /dev-docs endpoint. Nothing in
  * this file should ever be described as protecting the corpus.
@@ -172,7 +172,7 @@ export default function DevDocsView() {
                                         aria-label="On this page"
                                         // This element is BOTH the sticky rail and its own scroll container, so it
                                         // subtracts only the sticky top gap plus a bottom breather from the
-                                        // measured scrollport height (`--app-scroll-h`, App.jsx). The old
+                                        // measured scrollport height (`--app-scroll-h`, AppShell.tsx). The old
                                         // `100vh - 8rem` assumed the sidebar-mode chrome and left the rail
                                         // taller than the scrollport in top-bar mode, where sticky then has
                                         // nothing to hold on to.

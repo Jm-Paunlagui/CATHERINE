@@ -1,8 +1,8 @@
 /**
- * RevokeAdminModal.jsx — Access Control revoke/delete flow.
+ * RevokeAdminModal.tsx — Access Control revoke/delete flow.
  *
  * Presentation only. Receives the whole `useAdminManagement()` hook object
- * via props — never imports adminmanagement.hook.js or adminmanagement.api.js
+ * via props — never imports adminmanagement.hook.ts or adminmanagement.api.ts
  * directly. Three steps:
  *
  *   1. Backup     — mandatory `.zip` download before either action unlocks.

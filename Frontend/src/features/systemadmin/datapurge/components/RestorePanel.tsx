@@ -1,9 +1,9 @@
 /**
- * RestorePanel.jsx — dropzone → dry-run preview report → confirm.
+ * RestorePanel.tsx — dropzone → dry-run preview report → confirm.
  *
  * Presentation only. Receives the whole `useDataPurge()` hook object via
- * props (whole-hook pattern) — never imports datapurge.hook.js or
- * datapurge.api.js directly.
+ * props (whole-hook pattern) — never imports datapurge.hook.ts or
+ * datapurge.api.ts directly.
  *
  * NOT an Excel-upload stepper — the uploaded file is a `.zip` backup
  * archive, not an `.xlsx` workbook, so `ExcelStepDropzone` (Excel-only,

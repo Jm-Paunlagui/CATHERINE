@@ -1,5 +1,5 @@
 /**
- * devdocs.hook.js — state for the developer documentation viewer.
+ * devdocs.hook.ts — state for the developer documentation viewer.
  *
  * Business-logic layer. Imports devDocsApi; the view imports this and never
  * the API file directly.
@@ -14,7 +14,7 @@
  * briefly useState written from effects; both are pure functions of data this
  * hook already has, and an effect that calls setState synchronously is a
  * cascading render the linter is right to refuse. The TOC shares its slugify
- * with the renderer (devdocsToc.js), so the nav cannot point at anchors the
+ * with the renderer (devdocsToc.ts), so the nav cannot point at anchors the
  * document does not contain.
  */
 

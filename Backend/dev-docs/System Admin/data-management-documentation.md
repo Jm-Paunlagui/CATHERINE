@@ -434,7 +434,7 @@ Base path `/api/v1/data-purge`. Every route: `authenticate` → `requireSuperAdm
 
 ## 8. Verification Q&A
 
-No test was run for this revision. The repository has **no test file dedicated to data purge, backup, restore, the purge registry, backup tokens or delete votes**; searches of `Backend/test/**` and `Frontend/src/**` for `DataPurge`, `BackupStore`, `BackupToken`, `purgeTables`, `BackupVote`, `DataRestore` and `X-Backup-Token` found no match except `Backend/test/server/integration/admin-management/admin-management.test.ts`, which exercises a `backupToken` on the Access Control delete route only. Every other answer below rests on source.
+No test was run for this revision. Existing backend suites cover parts of these flows: `dataPurgeModel.test.ts`, `dataPurgeService.test.ts` and `dataPurgeService.wave2.test.ts`, controller/execute tests, restore integration tests, backup-store/token tests, and `data-purge-auth.security.test.ts`. Coverage is not exhaustive; answers below remain source-backed unless a test is named.
 
 | # | Question | Answer | Evidence |
 | --- | --- | --- | --- |

@@ -1,5 +1,5 @@
 /**
- * FidelityNoticePanel.jsx — fidelity-loss disclosures.
+ * FidelityNoticePanel.tsx — fidelity-loss disclosures.
  *
  * Presentation only. Renders the `fidelityNotes` string array the backend
  * derives from `DataPurgeService.buildFidelityNotes` — shared between the

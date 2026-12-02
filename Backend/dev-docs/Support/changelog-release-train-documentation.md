@@ -5,7 +5,7 @@
 > **Source (BE):** `Backend/src/routes/changelog.route.ts`, `src/controllers/{ChangelogController,ReleaseController}.ts`, `src/services/{ChangelogService,ReleaseService}.ts`, `src/models/changelog.model.ts`, `src/config/bootGuard.ts`, `CHANGELOG_ERRORS` in `src/constants/errors/index.ts`, `CHANGELOG_*` / `RELEASE_STATE_FETCHED` in `src/constants/responses/index.ts`; store `Backend/data/changelog.enc`; scripts `Backend/scripts/{dump-changelog,seed-changelog}.ts`.
 > Diagrams render in GitHub/GitLab/Obsidian/VS Code preview.
 >
-> **Verified 2026-10-29** against the source files above. The only test touching this feature in this repo is `Frontend/test/integration/changelog-httpclient.test.tsx` (CSRF injection over the real `HttpClient`); there is no backend changelog/release test. No tests were run for this revision. The sibling **Dev Docs** item has its own document, `Support/dev-docs-viewer-documentation.md`.
+> **Verified 2026-10-29** against the source files above. The repository has backend route, security, service, model, and release-train tests (`Backend/test/server/{integration/changelog/changelogRoutes.test.ts,security/changelog-auth.security.test.ts,unit/services/{changelogService,releaseService}.test.ts,unit/models/changelogModel.test.ts}`), plus frontend changelog HTTP and UI tests. Their coverage is cited below; they were not run for this document revision. The sibling **Dev Docs** item has its own document, `Support/dev-docs-viewer-documentation.md`.
 
 ## 1. Overview
 
@@ -256,7 +256,7 @@ Read-only service that derives the release-train state from the highest-preceden
 
 **Auth:** None. **Rate limit:** the SAME 30 req/min limiter instance as `/public` — one per-IP budget across both. `data` is exactly `/public`'s `data[0]` (`ChangelogService.latestPublic()` is `listPublic()[0] ?? null`, never a second sort), or `null` for an empty store.
 
-A performance-only route: `VersionContext` needs one field, and reading the whole public list for it on every landing-page visit grows with the store; this answers one entry. The badge falls back to `/public` on a 404, so a UI deployed ahead of the API shows the same version. No test in this repo covers this route (source only — `ChangelogService.latestPublic`, `VersionContext.tsx`).
+A performance-only route: `VersionContext` needs one field, and reading the whole public list for it on every landing-page visit grows with the store; this answers one entry. The badge falls back to `/public` on a 404, so a UI deployed ahead of the API shows the same version. `Backend/test/server/integration/changelog/changelogRoutes.test.ts` covers the latest route for populated and empty stores.
 
 ### `POST /api/v1/changelog` — Create Entry
 
@@ -406,37 +406,28 @@ The seed does not read the dump file; to carry UI-written entries into a re-seed
 
 ## 8. Verification Q&A
 
-> **No backend test for the changelog or release train exists in this repo**, and the only frontend test is `Frontend/test/integration/changelog-httpclient.test.tsx`. Answers below are read from source unless a test is named; none was run for this revision.
+> Backend coverage is in `changelogRoutes.test.ts`, `changelog-auth.security.test.ts`, `changelogService.test.ts`, `changelogModel.test.ts`, and `releaseService.test.ts`; frontend coverage includes `changelog-httpclient.test.tsx`, `changelog.page.test.tsx`, and `changelogHookText.test.tsx`. Answers below cite the most relevant suite; none was run for this document revision.
 
 > **Q:** Are mutating endpoints properly restricted to SUPER_ADMIN?
 > **A:** Yes, per source. POST/PUT/DELETE and `GET /release/current` all run `AuthMiddleware.authenticate` then `requireSuperAdmin` (`user.role === "SUPER_ADMIN"`), so USER and ADMIN are refused with 403.
-> **Evidence:** source only — `Backend/src/routes/changelog.route.ts`.
-> **Gap:** a security suite covering JWT bypass, role escalation (ADMIN/USER denied on mutations), CSRF and no stack-trace leakage.
-> _Status: no test in this repo._
+> **Evidence:** `Backend/test/server/security/changelog-auth.security.test.ts` verifies missing/forged credentials and that ADMIN/USER are denied on gated mutations; `changelogRoutes.test.ts` verifies SUPER_ADMIN mutations.
 
 > **Q:** Do mutations carry the CSRF token and GET requests not?
 > **A:** Yes. `list()` (GET) reaches the endpoint with no `x-csrf-token`; `create`/`update`/`delete` carry the bootstrapped token through the real `HttpClient`, and a 500 on create still proves the token was sent.
-> **Evidence (UI):** `Frontend/test/integration/changelog-httpclient.test.tsx` → `"rejects create() on a 500 but proves the CSRF token WAS sent — a server failure is not an injection failure"`, `"list() (GET) reaches the real endpoint carrying NO x-csrf-token and unwraps the success envelope"`.
-> _Status: not run for this revision._
+> **Evidence (UI):** `Frontend/test/integration/changelog-httpclient.test.tsx` → `"rejects create() on a 500 but proves the CSRF token WAS sent — a server failure is not an injection failure"`, `"list() (GET) reaches the real endpoint carrying NO x-csrf-token and unwraps the success envelope"`; `Backend/test/server/security/changelog-auth.security.test.ts` verifies a mutation without CSRF is rejected.
 
 > **Q:** Does the cross-process lock prevent concurrent write corruption?
 > **A:** By design, yes. `withLock()` wraps every create/update/delete/resetStore: exclusive `wx` lockfile, 25 ms retry, 5 s acquisition timeout → `STORE_UNAVAILABLE` (503), stale lock (>10 s) stolen.
-> **Evidence:** source only — `Backend/src/models/changelog.model.ts` (`_acquireLock`, `withLock`).
-> **Gap:** a chaos test for concurrent creates, a live lock → 503, and stale-lock recovery.
-> _Status: no test in this repo._
+> **Evidence:** `Backend/test/server/unit/models/changelogModel.test.ts` covers lock acquisition/release, stale-lock recovery, contention timeout, and bounded waiting; `_acquireLock` / `withLock` implement the cross-process lock.
 
 > **Q:** Does the public endpoint strip author information?
 > **A:** Yes, per source. `listPublic()` destructures out `authors` and `coAuthors`; `latestPublic()` is `listPublic()[0] ?? null`, so the badge read is stripped the same way.
-> **Evidence:** source only — `Backend/src/services/ChangelogService.ts`.
-> **Gap:** a security test that stubs `ChangelogModel.listAll` with fixtures carrying authors and asserts no name in either public body. A frontend MSW handler cannot cover this — it replaces the server with a fixture.
-> _Status: no test in this repo._
+> **Evidence:** `Backend/test/server/integration/changelog/changelogRoutes.test.ts` and `Backend/test/server/security/changelog-auth.security.test.ts` verify public author stripping; `Backend/test/server/unit/services/changelogService.test.ts` covers both `listPublic()` and `latestPublic()`.
 > **Evidence (UI):** none — backend-only; no screen shows this. The Version History view never renders `authors`/`coAuthors` for any role (only date/version/stage/type/message/whatChanged) — there is no screen where a stripping regression could even become visible.
 
 > **Q:** Does validation correctly reject invalid SemVer versions?
 > **A:** Yes, per source. `SEMVER_RE = /^\d+\.\d+\.\d+(?:-(?:dev|alpha|beta|rc)(?:\.\d+)+)?$/` is anchored; `DATE_RE` requires `YYYY-MM-DD`; `type` must be in `VALID_TYPES` (11 values). A failure is a 400 with a `details` array. The Create/Edit form has no client-side format gate — it surfaces whatever the backend returns.
-> **Evidence:** source only — `Backend/src/services/ChangelogService.ts`.
-> **Gap:** a unit test for the SemVer accept/reject matrix, the 11 types and partial-update acceptance.
-> _Status: no test in this repo._
+> **Evidence:** `Backend/test/server/unit/services/changelogService.test.ts` covers normalization and partial updates; `Backend/test/server/integration/changelog/changelogRoutes.test.ts` covers invalid versions/types and missing required fields.
 
 > **Q:** Does the frontend date journey support deep linking?
 > **A:** Yes. The selected date is mirrored to `?date=YYYY-MM-DD` query param. On mount, the hook reads the query param and selects the corresponding date group.
@@ -455,9 +446,9 @@ The seed does not read the dump file; to carry UI-written entries into a re-seed
 > **Evidence:** source only — `Frontend/src/features/support/changelog/changelog.hook.ts` (`status !== 401 && status !== 403`).
 > _Status: no test in this repo._
 
-**Tested:** frontend CSRF injection for the changelog api over the real `HttpClient` (`Frontend/test/integration/changelog-httpclient.test.tsx`, with MSW handlers in `Frontend/test/helpers/msw/handlers/changelog.handlers.ts`).
+**Tested:** backend route CRUD, public/latest projections, role/CSRF gates, validation, encrypted model persistence and locking, and release-train state are covered by the suites cited above. Frontend coverage includes the real-HttpClient CSRF contract, server page shell, and localized hook fallbacks.
 
-**Not tested in this repo:** every backend path — CRUD, the SUPER_ADMIN gate, author stripping on `/public` and `/public/latest`, validation, the file lock, encryption round-trip, `ReleaseService.getState()` drafts — and on the frontend the date journey, deep linking, `VersionContext` and the public fallback. The offline scripts in §6 have no tests. Recommended suites are owned by the test engineer.
+**Remaining gaps:** no direct frontend test was found for date-journey deep linking or `VersionContext` session-storage/fallback behavior. The offline scripts in §6 also have no tests. The listed suites were not run for this document revision.
 
 ---
 

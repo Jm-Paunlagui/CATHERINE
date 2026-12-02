@@ -1,5 +1,5 @@
 /**
- * SourcesSection.jsx — Section 9: Sources & References.
+ * SourcesSection.tsx — Section 9: Sources & References.
  *
  * All external sources cited on the home page, with links to the original reports.
  */

@@ -1,8 +1,8 @@
 /**
- * securityDemo.hook.js — State management for the live security demo.
+ * securityDemo.hook.ts — State management for the live security demo.
  *
  * Manages scenario selection, probe execution, and result display.
- * Consumes securityDemo.api.js for the actual HTTP calls.
+ * Consumes securityDemo.api.ts for the actual HTTP calls.
  *
  * @returns {object} Demo state and actions for SecurityDemoSection.
  */

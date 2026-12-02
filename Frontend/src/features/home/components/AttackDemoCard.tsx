@@ -1,5 +1,5 @@
 /**
- * AttackDemoCard.jsx — Shows a simulated attack type with CWE mapping.
+ * AttackDemoCard.tsx — Shows a simulated attack type with CWE mapping.
  *
  * @param {object}  props
  * @param {object}  props.icon        React icon component.

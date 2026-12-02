@@ -1,5 +1,5 @@
 /**
- * DateJourneyPanel.jsx — the content half of the date-wise journey.
+ * DateJourneyPanel.tsx — the content half of the date-wise journey.
  *
  * Shows the ONE selected date: a heading for the day, the releases shipped on
  * it as a dot-and-line timeline, and Older/Newer steppers that walk the

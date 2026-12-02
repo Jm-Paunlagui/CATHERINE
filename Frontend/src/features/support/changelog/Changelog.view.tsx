@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Changelog.view.jsx — Version History page (date-wise journey).
+ * Changelog.view.tsx — Version History page (date-wise journey).
  *
  * The page no longer dumps every release into one scroll. A right-hand rail
  * lists every release DATE newest-first; picking one swaps the panel beside

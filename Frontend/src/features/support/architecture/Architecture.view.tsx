@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * Architecture.view.jsx — Support → Architecture: an interactive map of the
+ * Architecture.view.tsx — Support → Architecture: an interactive map of the
  * whole system plus step-through request flows.
  *
- * SUPER_ADMIN only. The route guard in App.jsx and the nav entry existing only
+ * SUPER_ADMIN only. The super-admin route-group layout and restricted nav entry
  * in the SUPER_ADMIN block are conveniences that keep other roles off a page
  * of 403s. The control is `requireSuperAdmin` on GET /api/v1/architecture.
  *

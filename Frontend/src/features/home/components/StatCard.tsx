@@ -1,5 +1,5 @@
 /**
- * StatCard.jsx — Threat landscape statistic card with source attribution.
+ * StatCard.tsx — Threat landscape statistic card with source attribution.
  *
  * @param {object}  props
  * @param {object}  props.icon       FontAwesome icon definition.

@@ -1,5 +1,5 @@
 /**
- * DefenseLayerCard.jsx — Defense pillar card with check-list items.
+ * DefenseLayerCard.tsx — Defense pillar card with check-list items.
  *
  * @param {object}   props
  * @param {object}   props.icon         FontAwesome icon definition.

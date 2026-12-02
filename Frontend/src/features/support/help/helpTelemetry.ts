@@ -1,21 +1,20 @@
 /**
- * helpTelemetry.js — fire-and-forget "zero-result search" reporter for Help.
+ * helpTelemetry.ts — fire-and-forget "zero-result search" reporter for Help.
  *
  * WHAT THIS FILE DOES
  * ───────────────────
  * When a Help search (in either the full Help Center or the Help Assistant
  * launcher) returns NOTHING, this reports the query to the backend telemetry
  * endpoint `POST /client/help-miss`. Those misses are mined periodically to
- * grow the curated SYNONYMS table in helpSearch.js — a query users type but the
+ * grow the curated SYNONYMS table in helpSearch.ts — a query users type but the
  * corpus cannot answer is either a missing alias or a genuine content gap. This
  * is the data-driven feedback loop that keeps the deterministic engine getting
  * smarter WITHOUT adding a model: real user language in, hand-curated aliases
  * out.
  *
- * NOTE: the backend `client/help-miss` route is intentionally not shipped with
- * this template. Telemetry therefore degrades silently — every send is
- * swallowed (see below), so the Help surfaces work identically with or without
- * a backend collector. A downstream project can add the route to start mining.
+ * NOTE: the backend ships an authenticated, rate-limited `client/help-miss`
+ * route. Pre-auth searches cannot report, and network, CSRF, or auth failures
+ * are swallowed (see below), so telemetry never interrupts the Help surfaces.
  *
  * WHY FIRE-AND-FORGET
  * ───────────────────

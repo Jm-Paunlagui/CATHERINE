@@ -1,5 +1,5 @@
 /**
- * TamperedRestoreAlert.jsx — persistent danger alert shown when a restore
+ * TamperedRestoreAlert.tsx — persistent danger alert shown when a restore
  * finished but some rows failed their ORIGINAL signature check and were
  * restored with ROW_HASH = NULL (backend: `tamperedRowsRestoredUnsigned`).
  *

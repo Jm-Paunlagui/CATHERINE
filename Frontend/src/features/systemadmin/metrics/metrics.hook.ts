@@ -1,7 +1,7 @@
 /**
  * @fileoverview Hook for the metrics observability dashboard.
  * Manages all state, data fetching, and formatting for the metrics tabs
- * inside Logs Management (LogsManagement.view.jsx / MetricsPageTab.jsx).
+ * inside Logs Management (LogsManagement.view.tsx / MetricsPageTab.tsx).
  * Auto-refreshes every 30 s via useRequest staleTime.
  */
 
@@ -203,7 +203,7 @@ export function buildVitalsSummary(vitals: readonly FrontendVital[] = []): Vital
 /**
  * Named dataset keys `useMetrics({ needs })` understands. A view computes the
  * subset its currently active tab actually renders and passes it in, so a
- * tab nobody has opened yet never fires its GET. LogsManagement.view.jsx
+ * tab nobody has opened yet never fires its GET. LogsManagement.view.tsx
  * (overview|metrics|audit-logs|health|retention|archive-reader) gates on this
  * capability set instead of a raw tab id, so a new consumer with a different
  * tab vocabulary can reuse the hook unchanged.
@@ -462,7 +462,7 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
 
     // ── Alert History sub-tab (Phase 3 — SERVER_ALERT_LOG) ──
     // Active | History nested-Tabs state inside the Alerts area — controlled
-    // here (not locally in AlertsTab.jsx) so the History fetch below can be
+    // here (not locally in AlertsTab.tsx) so the History fetch below can be
     // gated behind actually opening the History toggle rather than firing
     // unconditionally the instant useMetrics() mounts.
     const [alertsView, setAlertsView] = useState<AlertsView>("active");

@@ -1,9 +1,9 @@
 "use client";
 
 /**
- * Login.view.jsx — Login page.
+ * Login.view.tsx — Login page.
  *
- * Presentation layer only. All logic lives in auth.hook.js.
+ * Presentation layer only. All logic lives in auth.hook.ts.
  * Uses the Aumovio design-system components throughout.
  */
 
@@ -82,7 +82,7 @@ export default function LoginView({ text, hookText }: LoginViewProps) {
     // Seed `countdown` from `rateLimitSeconds` whenever the hook reports a new
     // value (including going back to falsy after a successful clear). Adjusted
     // during render — not in a useEffect — per React's documented "adjusting
-    // state when a prop changes" pattern (see SearchInput.jsx / Datepicker.jsx):
+    // state when a prop changes" pattern (see SearchInput.tsx / Datepicker.tsx):
     // it lands in the same commit as the prop change instead of a synchronous
     // setState-in-effect that triggers a second render.
     const [prevRateLimitSeconds, setPrevRateLimitSeconds] = useState(rateLimitSeconds);

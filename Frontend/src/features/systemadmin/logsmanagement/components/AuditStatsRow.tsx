@@ -7,7 +7,7 @@ import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagem
 import type { AuditStats } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
 
-// ─── Design token colour map (mirrors MetricCards.jsx) ───────────────────────
+// ─── Design token colour map ─────────────────────────────────────────────────
 
 type ColorKey = "orange" | "purple" | "green" | "blue" | "amber" | "red";
 

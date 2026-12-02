@@ -1,5 +1,5 @@
 /**
- * HelpCategoryNav.jsx — Right-rail category navigation for the Help Center.
+ * HelpCategoryNav.tsx — Right-rail category navigation for the Help Center.
  *
  * Sticky sidebar on desktop, collapsible disclosure on mobile. Categories are
  * grouped by role tier with section dividers. Search matches show per-category
@@ -35,7 +35,7 @@ type NavText = HelpText["body"]["nav"];
 
 /**
  * Group key + divider label for one category. Role-scoped categories
- * (`cat.roles` allow-list — see help.data.jsx header for why a tier cannot
+ * (`cat.roles` allow-list — see help.data.tsx header for why a tier cannot
  * express "signed-in-only, exactly this role") form their own group, keyed by
  * `cat.roleGroup` so two DIFFERENT role-scoped features never share one divider
  * label — without it, every `roles`-array category would collapse into a single

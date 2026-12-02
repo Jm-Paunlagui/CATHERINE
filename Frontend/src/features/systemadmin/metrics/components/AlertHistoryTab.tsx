@@ -3,7 +3,7 @@
  * Alerts area) — offset-paginated read of GET metrics/alerts/history
  * (Phase 3, SERVER_ALERT_LOG). Filters: severity, rule (text), from/to date.
  * Each row expands to show the parsed DETAILS cause payload. Presentation
- * only — all state/fetching lives in metrics.hook.js.
+ * only — all state/fetching lives in metrics.hook.ts.
  */
 
 import type { AlertHistoryRow } from "@/features/systemadmin/metrics/metrics.api";

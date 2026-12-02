@@ -506,7 +506,7 @@ The pipeline is intentionally auth-gated — anonymous visitors' pre-auth render
 
 | File                                        | Responsibility                                                                                                                |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `src/components/feedback/ErrorBoundary.tsx` | React class component — catches render errors, displays fallback UI with Request ID, "Try again" button, dev-only stack trace |
+| `src/components/feedback/ErrorBoundary.tsx` | React class component — catches render errors, displays fallback UI with Request ID, "Try again" button, and a dev-only error message (not a stack trace) |
 | `src/utils/clientLogger.ts`                 | `clientLogger.error(message, info)` — builds payload, posts to backend, returns `requestId` or `null`, **never throws**       |
 
 ### ErrorBoundary Fallback UI

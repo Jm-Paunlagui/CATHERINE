@@ -1,5 +1,5 @@
 /**
- * changelogMeta.js — shared metadata and pure date/grouping helpers for the
+ * changelogMeta.ts — shared metadata and pure date/grouping helpers for the
  * Version History feature.
  *
  * Tier-2 shared: consumed by the date-journey rail (DateJourneyNav), the
@@ -7,7 +7,7 @@
  * itself. Keeping TYPE_META in one place is what stops the rail's type dots
  * from drifting away from the entry badges they summarise.
  *
- * No JSX lives here on purpose — the shared BADGES are in ChangelogBadges.jsx,
+ * No JSX lives here on purpose — the shared BADGES are in ChangelogBadges.tsx,
  * so neither file mixes component exports with constant exports
  * (react-refresh/only-export-components).
  */
@@ -46,7 +46,7 @@ export const TYPE_META: Readonly<Record<ChangelogType, TypeMetaEntry>> = {
     perf: { badge: "purple", icon: faGears, label: "Performance", dotColor: "bg-purple-400" },
     refactor: { badge: "grey", icon: faCodeBranch, label: "Refactor", dotColor: "bg-grey-400" },
     security: { badge: "orange", icon: faShieldHalved, label: "Security", dotColor: "bg-orange-400" },
-    // Badge.jsx's variant map has no "teal" key (only
+    // Badge.tsx's variant map has no "teal" key (only
     // "cyan") — "teal" was silently falling back to grey.
     test: { badge: "cyan", icon: faFlask, label: "Test", dotColor: "bg-teal-400" },
     docs: { badge: "cyan", icon: faFileLines, label: "Docs", dotColor: "bg-blue-300" },

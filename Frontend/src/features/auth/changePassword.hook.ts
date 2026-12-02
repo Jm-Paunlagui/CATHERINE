@@ -1,7 +1,7 @@
 /**
- * changePassword.hook.js — Change Password state and handlers.
+ * changePassword.hook.ts — Change Password state and handlers.
  *
- * Business logic layer. Imports changePassword.api.js.
+ * Business logic layer. Imports changePassword.api.ts.
  * Views import this hook — never the API file directly.
  *
  * Responsibilities:
@@ -9,7 +9,7 @@
  *   - Client-side validation: non-empty, passwords match, new ≠ current
  *   - Calls PATCH auth/change-password
  *   - On success: refreshes stored user, clears auth cache, navigates to the
- *     role's landing page (see roleRedirect.js)
+ *     role's landing page (see roleRedirect.ts)
  *   - Shake animation trigger (shaking / setShaking)
  */
 

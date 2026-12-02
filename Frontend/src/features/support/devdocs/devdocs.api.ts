@@ -1,5 +1,5 @@
 /**
- * devdocs.api.js — HTTP calls for the developer documentation viewer.
+ * devdocs.api.ts — HTTP calls for the developer documentation viewer.
  *
  * Every call goes through `httpClient`, which carries the session. That is not
  * incidental: the corpus is ADMIN / SUPER_ADMIN only and the server is the

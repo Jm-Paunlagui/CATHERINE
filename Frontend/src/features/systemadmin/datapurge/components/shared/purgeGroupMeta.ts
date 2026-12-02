@@ -1,5 +1,5 @@
 /**
- * purgeGroupMeta.js — Friendly display metadata for purge group keys.
+ * purgeGroupMeta.ts — Friendly display metadata for purge group keys.
  *
  * Pure helper, no React, no side effects — shared by `PurgeScopeSelector`
  * and `PurgeStepperModal` (CLAUDE.md §9: pure helpers used by 2+ components

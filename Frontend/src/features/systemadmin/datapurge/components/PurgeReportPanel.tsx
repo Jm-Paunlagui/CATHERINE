@@ -1,5 +1,5 @@
 /**
- * PurgeReportPanel.jsx — Post-operation per-table results (purge report /
+ * PurgeReportPanel.tsx — Post-operation per-table results (purge report /
  * restore report).
  *
  * Presentation only. Accepts the raw report object returned by

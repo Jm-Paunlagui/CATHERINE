@@ -30,7 +30,7 @@ const MAX_LABEL_LEN = 30;
 
 /**
  * Response-class colours for the stacked traffic chart.
- * Hex values mirror the design-system brand anchors (see src/utils/tokens.js) —
+ * Hex values mirror the design-system brand anchors (see src/utils/tokens.ts) —
  * ApexCharts options are plain JS and cannot consume CSS custom properties.
  */
 const C = {

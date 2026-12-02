@@ -1,7 +1,7 @@
 /**
- * signedInDestination.js — where a visitor who is ALREADY signed in belongs when they open "/" or "/auth".
+ * signedInDestination.ts — where a visitor who is ALREADY signed in belongs when they open "/" or "/auth".
  *
- * Returns the page they left off on (utils/lastLocation.js) or, failing that, their role landing page.
+ * Returns the page they left off on (utils/lastLocation.ts) or, failing that, their role landing page.
  * Without this a still-valid session was shown the login form (or the public board probe → /auth).
  *
  * Cost: no request at all when the `user_session` hint is absent (signed-out visitors keep the old

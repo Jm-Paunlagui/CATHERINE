@@ -1,5 +1,5 @@
 /**
- * SecurityDemoSection.jsx — Section 3: Catherine Security Demo.
+ * SecurityDemoSection.tsx — Section 3: Catherine Security Demo.
  *
  * Contains both the static attack-category cards AND a live interactive
  * demo panel that fires real HTTP requests against the running backend.

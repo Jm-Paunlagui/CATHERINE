@@ -1,5 +1,5 @@
 /**
- * FaqSection.jsx — Section 8: Frequently Asked Questions.
+ * FaqSection.tsx — Section 8: Frequently Asked Questions.
  *
  * @param {object}   props
  * @param {object[]} props.faqItems  Accordion data from the hook.

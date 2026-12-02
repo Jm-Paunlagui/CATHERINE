@@ -1,5 +1,5 @@
 /**
- * PermissionFlagsFieldset.jsx — Shared permission-flag toggle section.
+ * PermissionFlagsFieldset.tsx — Shared permission-flag toggle section.
  *
  * Renders the admin-row toggles: Account Active, then the Server Notification
  * opt-ins. Used by both the Add Admin modal (creation-time pre-population) and

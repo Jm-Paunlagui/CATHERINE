@@ -1,5 +1,5 @@
 /**
- * runtime.api.js — HTTP calls for Support → Runtime.
+ * runtime.api.ts — HTTP calls for Support → Runtime.
  *
  * Served by the API behind the same SUPER_ADMIN-only router as the
  * Architecture map, and never copied into this bundle: a static asset has no

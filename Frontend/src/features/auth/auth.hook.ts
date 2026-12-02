@@ -1,8 +1,8 @@
 /**
- * auth.hook.js — Authentication state and handlers.
+ * auth.hook.ts — Authentication state and handlers.
  *
- * Business logic layer. Uses auth.api.js for HTTP calls.
- * Views import this hook — never auth.api.js directly.
+ * Business logic layer. Uses auth.api.ts for HTTP calls.
+ * Views import this hook — never auth.api.ts directly.
  */
 
 import { useCallback, useRef, useState } from "react";

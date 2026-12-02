@@ -12,7 +12,7 @@
  *   5. Log Retention  — export + delete stepper
  *   6. Archive Reader — offline reader for exported Excel + log ZIP artifacts
  *
- * Presentation only — state/logic live in logmanagement.hook.js + metrics.hook.js.
+ * Presentation only — state/logic live in logmanagement.hook.ts + metrics.hook.ts.
  */
 
 import { ArchiveBoxXMarkIcon, ArrowPathIcon, ChartBarIcon, FolderOpenIcon, HeartIcon, QueueListIcon, Squares2X2Icon } from "@heroicons/react/24/outline";

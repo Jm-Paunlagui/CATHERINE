@@ -1,5 +1,5 @@
 /**
- * DocIndexNav.jsx — the documentation index rail.
+ * DocIndexNav.tsx — the documentation index rail.
  *
  * Deliberately the same shape as Version History's `DateJourneyNav`: a rail on
  * the RIGHT on desktop, stacked above the content on mobile, in a bordered
@@ -77,7 +77,7 @@ export function DocIndexNav({ hook }: { hook: UseDevDocsResult }) {
             </div>
 
             {/* Measured scrollport, not `100vh` minus a guess at the chrome —
-                see App.jsx's useScrollportHeightVar. */}
+                see AppShell.tsx's useScrollportHeightVar. */}
             <div className="mt-3 lg:max-h-[calc(var(--app-scroll-h,100vh)-11rem)] lg:overflow-y-auto">
                 {treeLoading ? (
                     // Echoes the real structure — a section label, then its

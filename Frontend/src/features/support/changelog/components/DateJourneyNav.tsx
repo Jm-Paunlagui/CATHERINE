@@ -1,5 +1,5 @@
 /**
- * DateJourneyNav.jsx — the date-wise journey rail.
+ * DateJourneyNav.tsx — the date-wise journey rail.
  *
  * Renders every release DATE (not every release) as a jump target, newest
  * first, grouped under sticky year headers. Picking a date swaps the panel
@@ -110,7 +110,7 @@ export function DateJourneyNav({ hook, text, typeLabels }: { hook: UseChangelogR
                         </div>
 
                         {/* The list below is capped against the MEASURED scrollport
-                            (`--app-scroll-h`, published by App.jsx) rather than `100vh`
+                            (`--app-scroll-h`, published by AppShell.tsx) rather than `100vh`
                             minus a hard-coded guess at the chrome above it. The guess
                             held only in sidebar mode; top-bar mode's navbar +
                             breadcrumb are taller, so this rail came out taller than the

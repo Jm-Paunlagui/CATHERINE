@@ -2,7 +2,7 @@
  * @fileoverview useArchiveReader — hook for the "Archive Reader" tab.
  *
  * DELIBERATE DEVIATION from the three-layer api/hook/view pattern: this feature
- * has NO .api.js file because it makes ZERO HTTP calls. It reads previously
+ * has NO .api.ts file because it makes ZERO HTTP calls. It reads previously
  * exported artifacts (the audit Excel from GET /audit-logs/export/excel and the
  * log ZIP from GET /audit-logs/export/logs) entirely in the browser, so the
  * hook owns only local parsing, search/pagination state, and the trace modal.

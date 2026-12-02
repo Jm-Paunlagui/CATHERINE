@@ -1,5 +1,5 @@
 /**
- * roleRedirect.js — Role-based landing paths after authentication.
+ * roleRedirect.ts — Role-based landing paths after authentication.
  *
  * Single source of truth for where each role lands after a successful
  * login or a forced password change. Unknown or missing roles fall back

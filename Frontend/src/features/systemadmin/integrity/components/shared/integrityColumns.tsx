@@ -3,7 +3,7 @@
  *
  * The Integrity verdict column is appended generically by IntegrityTablePanel,
  * so it is NOT repeated here. A project registers a column array per table key
- * (mirroring the backend row projection in models/integrity.model.js); an
+ * (mirroring the backend row projection in models/integrity.model.ts); an
  * unregistered table derives its columns from the first row it receives.
  */
 

@@ -1,5 +1,5 @@
 /**
- * architecture.api.js — HTTP calls for Support → Architecture.
+ * architecture.api.ts — HTTP calls for Support → Architecture.
  *
  * The map is served by the API behind a SUPER_ADMIN-only route and is NEVER
  * copied into this bundle or `public/`: a static asset has no auth check, so a

@@ -1,11 +1,11 @@
 "use client";
 
 /**
- * Dashboard.view.jsx — Authenticated landing page.
+ * Dashboard.view.tsx — Authenticated landing page.
  *
  * Shows a personalised greeting and role-based feature shortcuts. Nav-derived
  * shortcuts come from the SAME single source of truth as the sidebar/navbar
- * (`nav.config.jsx` → NAV_GROUPS), so the dashboard can never drift out of sync
+ * (`nav.config.tsx` → NAV_GROUPS), so the dashboard can never drift out of sync
  * with the navigation a role actually has.
  *
  * A "Change Password" card (in-app /auth/change-password flow) is appended for

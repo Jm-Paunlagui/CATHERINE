@@ -2,7 +2,7 @@
  * @fileoverview Badge for backup archive chain mode — FULL / INCR gen N / CHAIN BROKEN.
  *
  * Uses only valid Badge variants (`green`, `orange`, `red`) — an invalid
- * variant name silently falls back to grey (`V[variant] ?? V.grey` in Badge.jsx).
+ * variant name silently falls back to grey (`V[variant] ?? V.grey` in Badge.tsx).
  *
  * Tier 1 component — used only by BackupPanel within this feature.
  */

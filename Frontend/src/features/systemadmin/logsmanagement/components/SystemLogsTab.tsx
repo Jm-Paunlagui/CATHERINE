@@ -6,7 +6,7 @@
  *   - Browse — GET audit-logs/system-logs, offset pagination.
  *   - Live   — SSE tail of TODAY's level files (audit-logs/system-logs/stream),
  *              only selectable when the date filter is today.
- * Presentation only — all state/fetching lives in logmanagement.hook.js.
+ * Presentation only — all state/fetching lives in logmanagement.hook.ts.
  */
 
 import { faRotateRight } from "@fortawesome/free-solid-svg-icons";

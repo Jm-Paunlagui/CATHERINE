@@ -1,5 +1,5 @@
 /**
- * changePassword.api.js — Change Password HTTP calls.
+ * changePassword.api.ts — Change Password HTTP calls.
  *
  * HTTP layer only — no state, no React.
  *

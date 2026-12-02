@@ -3,7 +3,7 @@
 > **Scope:** The **Personalize** modal — appearance mode (System/Light/Dark), surface transparency, a 5-colour accent **palette** (incl. a custom colour picker), and the app **layout** (Sidebar vs Top Bar). Client-only preferences.
 > **Source:** `Frontend/src/features/personalize/` (`PersonalizeModal.tsx`, `personalize.hook.ts`, `personalize.palettes.ts`) + the `ThemeContext` (`Frontend/src/contexts/theme/ThemeContext.tsx`, storage in `themeStore.ts`) / `LayoutContext` (`Frontend/src/contexts/layout/LayoutContext.tsx`, storage in `layoutStore.ts`) it composes. **No backend.**
 >
-> **Verified 2026-10-29.** Re-checked against the CATHERINE source: the three files in `Frontend/src/features/personalize/`; the storage keys in `themeStore.ts` (`aumovio-personalize`, legacy `aumovio-theme`) and `layoutStore.ts` (`aumovio-layout`); `ariaLabel="Personalize appearance"` in `PersonalizeModal.tsx`; the `EyeIcon` / `EyeSlashIcon` toggle and number-spinner rules in `Frontend/src/components/forms/Input.tsx`; and the "Native date/time picker icon" and "Native control safety net" blocks plus the `::-ms-reveal` rule in `Frontend/src/assets/styles/index.css`. A search of `Frontend/test/` found **no** test that covers Personalize, its storage keys, its contrast maths or the native-control CSS; §8 says so per question instead of citing suites. No test counts are quoted because none were run for this document.
+> **Verified 2026-10-29.** Re-checked against the CATHERINE source: the three files in `Frontend/src/features/personalize/`; the storage keys in `themeStore.ts` (`aumovio-personalize`, legacy `aumovio-theme`) and `layoutStore.ts` (`aumovio-layout`); `ariaLabel="Personalize appearance"` in `PersonalizeModal.tsx`; the `EyeIcon` / `EyeSlashIcon` toggle and number-spinner rules in `Frontend/src/components/forms/Input.tsx`; and the "Native date/time picker icon" and "Native control safety net" blocks plus the `::-ms-reveal` rule in `Frontend/src/assets/styles/index.css`. Existing suites cover theme/layout storage and palette contrast (`Frontend/test/unit/contexts/{themeStore,layoutStore}.test.ts`, `themeContextPalette.test.tsx`, and `Frontend/test/unit/lib/{semantic-text-contrast,semantic-icon-contrast}.test.ts`). They do not cover the modal name or native-control CSS. No test counts are quoted because none were run for this document.
 >
 > **Rendering note:** ` ```mermaid ` blocks render in GitHub, GitLab, Obsidian, and VS Code preview. For PDF via Chrome print, pre-render with `mermaid-cli` first.
 
@@ -106,22 +106,22 @@ Corrupt/malformed storage is tolerated: a bad JSON value under the key falls bac
 
 > **Q:** Does a malformed `aumovio-personalize` blob crash the app?
 > **A:** No. It falls back to defaults.
-> **Evidence:** source only — `parseThemePrefs()` in `Frontend/src/contexts/theme/themeStore.ts` wraps `JSON.parse` in `try/catch` and falls through to the legacy key / system default. _Status: not re-checked against `Frontend/test/unit/contexts/themeStore.test.ts`._
+> **Evidence:** `Frontend/test/unit/contexts/themeStore.test.ts` covers malformed JSON, `"null"`, invalid values, and storage exceptions; `parseThemePrefs()` falls through to the legacy key / system default.
 > **Evidence (API):** none — UI-only; the server is not involved. (§4: Personalize has no route, controller, service, or table — the blob never leaves the browser.)
 
 > **Q:** Are preferences persisted under the expected key and mechanism?
 > **A:** Yes — the theme settings as one JSON blob under `aumovio-personalize`, with the bare mode mirrored to the legacy `aumovio-theme` key; a fresh mount restores them with no interaction. (Layout lives under `aumovio-layout`, §5.)
-> **Evidence:** source only — `PERSONALIZE_KEY = "aumovio-personalize"` and `LEGACY_KEY = "aumovio-theme"` in `themeStore.ts`; `LAYOUT_KEY = "aumovio-layout"` in `layoutStore.ts`. _Status: no test in this repo._
+> **Evidence:** `Frontend/test/unit/contexts/themeStore.test.ts` covers writing both theme keys and restoring preferences; `Frontend/test/unit/contexts/layoutStore.test.ts` covers layout reads and writes.
 > **Evidence (API):** none — UI-only; the server is not involved. Persistence here is `localStorage`, not a network contract (§5).
 
 > **Q:** Does a custom colour produce a WCAG-legible palette (no white-on-pale invisibility)?
 > **A:** Yes. The palette math darkens/adjusts anchors to meet a contrast ratio.
-> **Evidence:** source only — `getContrastRatio`, `darkenToContrast`, `lightenToContrast`, `computeSurfaceForContrast` and `pickOnColor` exported from `personalize.palettes.ts`. _Status: no test in this repo — a contrast regression suite over `PALETTES` + `generateCustomColors` is a gap._
+> **Evidence:** `Frontend/test/unit/lib/semantic-text-contrast.test.ts` exercises preset/custom palette contrast, and `semantic-icon-contrast.test.ts` checks icon contrast across palettes. These suites cover palette outcomes, not every exported helper independently.
 > **Evidence (API):** none — UI-only; the server is not involved. Palette generation and contrast math run entirely in `personalize.palettes.ts`, with no server round-trip.
 
 > **Q:** Does client storage stay free of identity/secret data?
 > **A:** Yes. Only preference keys (`aumovio-layout`, `aumovio-personalize`, …) are permitted; tokens are cookie-only.
-> **Evidence:** source only — the three keys above are the only ones Personalize writes. The auth hints (`user_session`, `user_display`, `session_exp`) are written by `Frontend/src/lib/auth/AuthService.ts` / `auth.hook.ts`, not by this feature. _Status: no test in this repo._
+> **Evidence:** source only — the three keys above are the only ones Personalize writes. The auth hints (`user_session`, `user_display`, `session_exp`) are written by `Frontend/src/lib/auth/AuthService.ts` / `auth.hook.ts`, not by this feature. No test asserts this separation.
 > **Evidence (API):** none — UI-only; the server is not involved. Tokens live in HTTP-only cookies the server sets (§7) — the server has no `localStorage` write path to test.
 
 > **Q:** Is the modal announced with a name by screen readers?
@@ -141,8 +141,8 @@ Corrupt/malformed storage is tolerated: a bad JSON value under the key falls bac
 
 ### Coverage summary
 
-**Test-backed:** nothing — `Frontend/test/` has no Personalize, contrast, storage-hygiene or native-control CSS suite. Every answer above is from reading source on 2026-10-29.
-**Gap:** all of it. Suggested suites: malformed-storage and persistence for `ThemeContext` / `LayoutContext`, a WCAG contrast sweep over `PALETTES` + `generateCustomColors`, the modal's accessible name, and CSS-text assertions over the two `index.css` blocks.
+**Test-backed:** theme preference parsing/persistence, layout preference persistence, theme-context palette rollback, and semantic text/icon contrast are covered by the suites cited above.
+**Gaps:** no test was found for the modal's accessible name or CSS behavior in the native-control rules. Client-storage identity separation is also not directly asserted. The listed suites were not run for this document revision.
 
 ---
 

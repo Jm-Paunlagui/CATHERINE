@@ -131,7 +131,7 @@ function UserTrafficTab({ hook }: { hook: UseLogsManagementResult }) {
 /**
  * Audit Logs tab — splits historical, DB-backed User Traffic from the
  * file-backed System log view via a nested pill-tab pair, mirroring the
- * canonical nested-tabs pattern established by MetricsPageTab.jsx.
+ * canonical nested-tabs pattern established by MetricsPageTab.tsx.
  *
  * Controlled by `hook.activeAuditSubTab` (not local/uncontrolled state) so
  * the System sub-tab's browse fetch can be gated behind actual visibility —

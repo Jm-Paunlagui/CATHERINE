@@ -55,7 +55,7 @@ import type { BackupArchive, PurgeExecuteReport, PurgePreview, PurgeRestoreRepor
 /**
  * UX-only pre-check ceiling for the restore dropzone. Mirrors the backend's
  * `BACKUP_UPLOAD_MAX_MB` default (100) — the multer limit in
- * `data-purge.route.js` is the actual source of truth; this only lets the FE
+ * `data-purge.route.ts` is the actual source of truth; this only lets the FE
  * reject an obviously oversized file before spending a 120s upload attempt.
  */
 const MAX_RESTORE_FILE_SIZE = 100 * 1024 * 1024;

@@ -1,10 +1,10 @@
 /**
- * PurgeScopeSelector.jsx — Group cards with per-table row counts and
+ * PurgeScopeSelector.tsx — Group cards with per-table row counts and
  * "auto-included by dependency" badges.
  *
  * Presentation only. Receives the whole hook object via props (whole-hook
- * pattern, Frontend/Claude.md §3) — never imports datapurge.hook.js or
- * datapurge.api.js directly.
+ * pattern, Frontend/Claude.md §3) — never imports datapurge.hook.ts or
+ * datapurge.api.ts directly.
  *
  * Each card renders:
  *   - a Checkbox to select the whole group,

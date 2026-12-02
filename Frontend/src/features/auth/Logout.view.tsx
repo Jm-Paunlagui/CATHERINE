@@ -1,7 +1,7 @@
 "use client";
 
 /**
- * Logout.view.jsx — Logout page.
+ * Logout.view.tsx — Logout page.
  * Delegates to useAuth().logout which calls the backend (clears HTTP-only
  * token cookies), clears local state, and navigates to /auth.
  */

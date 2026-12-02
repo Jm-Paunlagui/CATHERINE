@@ -308,7 +308,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
     | home | 376,234 → 363,053 | 323,092 |
     | dashboard | 372,814 → 359,632 | 319,671 |
 
-    Locales identical. CSP header 5,613 B. Auth/logout/error land ~3 KB over the 330 KB tool target; the noModule-excluded (real) number is 293 KB. Escape is inert during the brief Help panel chunk load. Phase 2 open.
+    Phase-1 measurements: locales identical; CSP header 5,613 B. Auth/logout/error landed ~3 KB over the 330 KB tool target; the noModule-excluded number was 293 KB. Escape was inert during the brief Help panel chunk load. Phase 2 is complete as described above; P1 remains in progress pending assessment against its original tool target.
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
@@ -370,10 +370,10 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 - Integrity table rows missing `id`
 - Data-purge authorise raw error message
 - ~~Stale `.jsx` paths in Backend docs~~ — done 2026-12-02 (migration-residue sweep)
-- Version bump
+- ~~Frontend version bump~~ — `1.0.0-dev.57` approved and pushed.
 - Order-dependent Vitest flakes (fail at HEAD too): `/bad-request` route-table case; `errorPageServerStatus.matrix` B2 (fails alone, passes in full run order)
-- Residue not yet swept: ~150 `.js`/`.jsx` header comments inside `src/features/**`; `architectureModel.ts` META "React 19 + Vite SPA" + `.jsx` file arrays; `runtimeModel.ts:454`; `CryptoVault.ts` / `helpTelemetry.ts` headers; `Frontend/.env.example` `roleRedirect.js`
-- Dev-docs claims needing code check: "no test" notes in personalize / changelog / data-management §8; infra B.5 says ErrorBoundary shows a dev stack (it shows a message)
+- ~~Migration residue: feature comments, `architectureModel.ts` / `runtimeModel.ts` paths and stack metadata, `CryptoVault.ts`, `helpTelemetry.ts`, `Frontend/.env.example`.~~ Done 2026-12-02; architecture/runtime model source paths resolve (187 + 86 refs).
+- ~~Dev-doc verification claims: Personalize/changelog/data-management test inventories and ErrorBoundary dev output.~~ Corrected 2026-12-02.
 
 ## 7. Log
 

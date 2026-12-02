@@ -95,7 +95,7 @@ const STATUS_OPTIONS = [
 // Triage set only — what an operator scans a page of rows FOR. CLIENT_IP and
 // SERVER_IP are per-request forensics, not scan targets: you want them once you
 // have already picked a row, so they live in the Trace modal
-// (RequestLogsModal.jsx) and are still reachable from the `search` box — which
+// (RequestLogsModal.tsx) and are still reachable from the `search` box — which
 // covers CLIENT_IP, so "find every request from this IP" survives the removal.
 const COLUMNS = [
     { key: "CREATED_AT", label: "Date" },

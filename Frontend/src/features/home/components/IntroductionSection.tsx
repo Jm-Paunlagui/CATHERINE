@@ -1,5 +1,5 @@
 /**
- * IntroductionSection.jsx — Section 1: What Project Catherine is and why it exists.
+ * IntroductionSection.tsx — Section 1: What Project Catherine is and why it exists.
  */
 
 import { GRADIENT_COLOR_TEXT } from "@/assets/styles/pre-set-styles";

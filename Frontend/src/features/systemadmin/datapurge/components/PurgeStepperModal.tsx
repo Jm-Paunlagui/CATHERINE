@@ -1,8 +1,8 @@
 /**
- * PurgeStepperModal.jsx — The 5-step purge confirmation flow.
+ * PurgeStepperModal.tsx — The 5-step purge confirmation flow.
  *
  * Presentation only. Receives the whole `useDataPurge()` hook object via
- * props — never imports datapurge.hook.js or datapurge.api.js directly.
+ * props — never imports datapurge.hook.ts or datapurge.api.ts directly.
  *
  * Steps (1-based, maps to `hook.purgeStep`):
  *   1 Scope Review   — resolved closure + auto-included groups + fidelity notice

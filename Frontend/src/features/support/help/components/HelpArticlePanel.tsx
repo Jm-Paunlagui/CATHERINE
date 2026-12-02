@@ -1,5 +1,5 @@
 /**
- * HelpArticlePanel.jsx — Main content area for the Help Center.
+ * HelpArticlePanel.tsx — Main content area for the Help Center.
  *
  * Renders filtered Q&A articles grouped by category, using a timeline
  * dot-and-line pattern. Re-mounts on category change (via key prop) to replay

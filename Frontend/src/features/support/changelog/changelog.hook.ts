@@ -1,5 +1,5 @@
 /**
- * changelog.hook.js
+ * changelog.hook.ts
  *
  * State, server data, modals, and form logic for the Version History page.
  *

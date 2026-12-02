@@ -3,7 +3,7 @@
 /**
  * @fileoverview Integrity Center view — orchestrator (SUPER_ADMIN only).
  * Presentation only; all state/logic live in integrity.hook.ts. Never imports
- * integrity.api.js (three-layer rule).
+ * integrity.api.ts (three-layer rule).
  *
  * Layout: header → Tabs (one per table in the backend registry) →
  * IntegrityTablePanel (driven by the hook's active table). Wrapped in ErrorBoundary.

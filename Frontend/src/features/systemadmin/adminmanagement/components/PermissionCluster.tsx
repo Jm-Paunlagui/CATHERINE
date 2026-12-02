@@ -1,5 +1,5 @@
 /**
- * PermissionCluster.jsx — Compact inline permission-indicator cluster.
+ * PermissionCluster.tsx — Compact inline permission-indicator cluster.
  *
  * Renders one colour-coded dot per actionable permission flag of an admin row,
  * grouped by domain with thin dividers between groups:

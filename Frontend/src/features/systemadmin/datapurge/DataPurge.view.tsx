@@ -5,7 +5,7 @@
  * Presentation only; all state and logic live in datapurge.hook.ts.
  * Never imports datapurge.api.ts directly (three-layer rule).
  *
- * SUPER_ADMIN only (route-gated in App.jsx; the backend independently
+ * SUPER_ADMIN only (route-gated by the super-admin layout; the backend independently
  * enforces this on every endpoint via `requireSuperAdmin`).
  *
  * Tabs (Backup sits in the middle: least destructive, visited routinely):

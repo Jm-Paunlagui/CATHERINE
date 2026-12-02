@@ -1,7 +1,7 @@
 import { clearPaletteVars } from "@/features/personalize/paletteVars";
 
 /**
- * personalize.palettes.js — Accent colour palette registry.
+ * personalize.palettes.ts — Accent colour palette registry.
  *
  * Each palette defines FIVE anchor colours (one per design-system colour
  * family).  applyPaletteVars() generates full 11-shade scales from each anchor

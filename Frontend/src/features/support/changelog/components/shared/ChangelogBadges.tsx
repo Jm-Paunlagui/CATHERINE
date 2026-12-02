@@ -1,9 +1,9 @@
 /**
- * ChangelogBadges.jsx — the two version badges shared across the Version
+ * ChangelogBadges.tsx — the two version badges shared across the Version
  * History feature (entry rows, the Release Control header).
  *
  * Components only — the metadata and date helpers they sit next to live in
- * changelogMeta.js so neither file mixes component and constant exports
+ * changelogMeta.ts so neither file mixes component and constant exports
  * (react-refresh/only-export-components).
  */
 

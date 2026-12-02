@@ -1,5 +1,5 @@
 /**
- * TechStackSection.jsx — Section 5: Technology Stack.
+ * TechStackSection.tsx — Section 5: Technology Stack.
  */
 
 import { FaDatabase, FaGlobe, FaServer } from "react-icons/fa6";

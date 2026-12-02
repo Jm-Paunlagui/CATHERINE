@@ -1,5 +1,5 @@
 /**
- * help.hook.js — State, search, category filter, and URL sync for the Help Center.
+ * help.hook.ts — State, search, category filter, and URL sync for the Help Center.
  *
  * No API layer — the localised corpus is server-seeded into `HelpArticlesProvider` by the Help
  * Center route (prerendered, no fetch, no loading state for content). Role-based visibility is resolved from
@@ -105,7 +105,7 @@ export function useHelp(): UseHelpResult {
     // Two visibility models, in priority order:
     //   1. `roles` — an exact allow-list. Authoritative when present, because a
     //      numeric tier cannot express "signed-in-only, exactly this role":
-    //      several roles share tier 0 (see help.data.jsx header).
+    //      several roles share tier 0 (see help.data.tsx header).
     //   2. `minRole` — the tier ladder, for everything else.
     const visibleCategories = useMemo(() => {
         return allCategories.filter((cat) => {

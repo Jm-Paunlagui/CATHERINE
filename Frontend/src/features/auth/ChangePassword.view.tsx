@@ -1,10 +1,10 @@
 "use client";
 
 /**
- * ChangePassword.view.jsx — Forced / voluntary password change screen.
+ * ChangePassword.view.tsx — Forced / voluntary password change screen.
  *
  * Presentation layer only. Imports useChangePassword hook and Aumovio
- * components. Never imports changePassword.api.js directly.
+ * components. Never imports changePassword.api.ts directly.
  *
  * Shown when:
  *   1. user.requiresPasswordChange === true — an emailed temporary password
@@ -15,7 +15,7 @@
  * The `isDefaultPassword` flag is read from the stored user object to
  * tailor the subtitle text without any temp_token flow.
  *
- * Design mirrors Login.view.jsx: full-screen background image, blur
+ * Design mirrors Login.view.tsx: full-screen background image, blur
  * overlay, centred Card with Logo + Divider + form.
  */
 

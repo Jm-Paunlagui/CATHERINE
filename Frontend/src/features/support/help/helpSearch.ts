@@ -1,11 +1,11 @@
 /**
- * helpSearch.js — Shared, deterministic search engine for the Help corpus.
+ * helpSearch.ts — Shared, deterministic search engine for the Help corpus.
  *
  * WHAT THIS FILE DOES
  * ───────────────────
  * The single source of truth for "chatbot-like" help search: synonym
  * expansion, bounded typo tolerance, relevance scoring, and "did you mean?"
- * suggestions. Both the full Help Center (features/support/help/help.hook.js)
+ * suggestions. Both the full Help Center (features/support/help/help.hook.ts)
  * and the global Help Assistant launcher (components/shared/HelpAssistant/)
  * import from here so the two surfaces behave IDENTICALLY — a query that finds
  * an article in the launcher finds the same article in the Help Center, and a
@@ -14,7 +14,7 @@
  *
  * WHY A SHARED MODULE (Anti-Pattern Auditor)
  * ──────────────────────────────────────────
- * These helpers previously lived only in useHelpAssistant.js. The Help Center
+ * These helpers previously lived only in useHelpAssistant.ts. The Help Center
  * had its own simpler substring matcher. Two consumers now need the same
  * intelligence, so the logic is extracted ONCE here (rule of three satisfied
  * by two real consumers plus the tests) rather than copy-pasted — copy-paste

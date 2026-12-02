@@ -1,5 +1,5 @@
 /**
- * auth.api.js — Authentication API calls.
+ * auth.api.ts — Authentication API calls.
  *
  * Only HTTP calls live here. No state, no side effects, no React.
  * All functions return the raw Axios response.

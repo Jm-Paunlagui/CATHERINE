@@ -1,5 +1,5 @@
 /**
- * architecture.hook.js — state for Support → Architecture.
+ * architecture.hook.ts — state for Support → Architecture.
  *
  * Thin wrapper over the shared `useSystemMap` (components/shared/systemMap):
  * this feature only supplies its fetcher and copy.

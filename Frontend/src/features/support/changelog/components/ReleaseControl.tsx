@@ -1,5 +1,5 @@
 /**
- * ReleaseControl.jsx — release-train control card (SUPER_ADMIN only).
+ * ReleaseControl.tsx — release-train control card (SUPER_ADMIN only).
  *
  * Shows the in-flight target, a ladder progress strip, and the stage
  * transitions (Promote / Cut / Open). Each button does NOT write directly — it

@@ -1,5 +1,5 @@
 /**
- * HelpArticleCard.jsx — Individual Q&A item with timeline dot + expand/collapse.
+ * HelpArticleCard.tsx — Individual Q&A item with timeline dot + expand/collapse.
  *
  * Uses the same dot-and-line timeline pattern as ChangelogEntry, combined with
  * a click-to-expand accordion for the answer. The Accordion component is not

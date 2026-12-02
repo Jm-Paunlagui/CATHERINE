@@ -2,10 +2,10 @@
  * @fileoverview Archive Reader tab — fully OFFLINE reader for previously
  * exported observability artifacts. Loads the audit Excel export and the
  * server-log ZIP export locally in the browser (no HTTP calls — see the
- * deviation note in archiveReader.hook.js), renders the audit rows with
+ * deviation note in archiveReader.hook.ts), renders the audit rows with
  * client-side search + pagination, and opens the standard trace modal by
  * scanning the loaded log lines for the row's REQUEST_ID.
- * Presentation only — parsing/state live in archiveReader.hook.js.
+ * Presentation only — parsing/state live in archiveReader.hook.ts.
  */
 
 import { ArchiveBoxIcon, DocumentChartBarIcon, XMarkIcon } from "@heroicons/react/24/outline";

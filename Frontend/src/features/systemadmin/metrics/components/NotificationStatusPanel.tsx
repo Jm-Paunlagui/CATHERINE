@@ -3,7 +3,7 @@
  * Shows whether server email notifications are enabled, masked recipients
  * per channel, SMTP dependency health, a recent-sends mini-list, and (for
  * SUPER_ADMIN only) a test-send control. Presentation only — all data and
- * mutations live in metrics.hook.js.
+ * mutations live in metrics.hook.ts.
  */
 
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";

@@ -2,7 +2,7 @@
  * @fileoverview Acknowledge-alert confirm modal (Phase 4 — Alert
  * Acknowledgement). Small confirm with an optional note field; on confirm
  * calls `hook.confirmAcknowledge()`. Presentation only — all state and the
- * mutation itself live in metrics.hook.js.
+ * mutation itself live in metrics.hook.ts.
  */
 
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";

@@ -1,5 +1,5 @@
 /**
- * devdocsToc.js — heading slugs and table-of-contents extraction.
+ * devdocsToc.ts — heading slugs and table-of-contents extraction.
  *
  * ONE SLUGIFY, TWO CALLERS. `MarkdownDoc` uses it to put `id` on each rendered
  * heading; `buildToc` uses it to produce the nav entries. Sharing the function

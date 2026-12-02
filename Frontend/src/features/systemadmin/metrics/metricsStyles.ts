@@ -1,6 +1,6 @@
 /**
  * Range-based Tailwind color-style functions for the metrics components.
- * Mirrors the getStatusCodeStyle pattern from AuditLogTable.jsx.
+ * Mirrors the getStatusCodeStyle pattern from AuditLogTable.tsx.
  *
  * Each function returns a 'bg-X/15 text-X' class string suitable for pill badges.
  * Use pillCls() to build a full pill class. Use textCls() when only a text color is needed.

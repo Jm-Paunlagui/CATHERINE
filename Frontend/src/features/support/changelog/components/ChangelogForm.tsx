@@ -1,5 +1,5 @@
 /**
- * ChangelogForm.jsx — shared create / edit form body for a changelog entry.
+ * ChangelogForm.tsx — shared create / edit form body for a changelog entry.
  *
  * Stage is not chosen here — it is owned by the Release Control and derived
  * from the (pre-filled) version, which stays freely editable.

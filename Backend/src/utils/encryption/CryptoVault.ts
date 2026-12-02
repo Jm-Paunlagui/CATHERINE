@@ -1,5 +1,5 @@
 /**
- * CryptoVault.js
+ * CryptoVault.ts
  * Unified password encryption, hashing, and verification module.
  *
  * Consolidates BCryptAdapter, Argon2Adapter, and SymmetricCrypto into a single
@@ -18,7 +18,7 @@
  *   - Zero-downtime bcrypt → argon2 migration helper
  *   - Needs-rehash detection for Argon2 parameter upgrades
  *   - Configurable via environment variables
- *   - Comprehensive self-test suite (run: node CryptoVault.js)
+ *   - Comprehensive self-test suite (run: bun src/utils/encryption/CryptoVault.ts from Backend/)
  *
  * @author Jm-Paunlagui
  * @version 3.0
@@ -1307,17 +1307,17 @@ class Argon2Adapter {
 export { CryptoVault, Argon2Adapter, BCryptAdapter, SymmetricCrypto };
 
 // ═══════════════════════════════════════════════════════════════════════════════
-// SECTION 8: SELF-TEST SUITE (run: node CryptoVault.js)
+// SECTION 8: SELF-TEST SUITE (run: bun src/utils/encryption/CryptoVault.ts from Backend/)
 // ═══════════════════════════════════════════════════════════════════════════════
 
 /* c8 ignore start -- CLI self-test harness: this block is guarded by
    `import.meta.main` and executes ONLY when the file is run directly via
-   `node CryptoVault.js`. Under Vitest the module is always imported (never the
+   `bun src/utils/encryption/CryptoVault.ts from Backend/`. Under Vitest the module is always imported (never the
    entrypoint), so this region is structurally unreachable by the test runner and
    is excluded from coverage rather than faked. */
 if (import.meta.main) {
     /* eslint-disable no-console -- CLI self-test harness: this block runs only under
-       `node CryptoVault.js`, where terminal output IS the function. The production
+       `bun src/utils/encryption/CryptoVault.ts from Backend/`, where terminal output IS the function. The production
        body of this file stays under no-console. */
     const TEST_PASSWORD = "SelfTest-Passw0rd!";
 

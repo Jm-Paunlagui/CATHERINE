@@ -1,5 +1,5 @@
 /**
- * HeroSection.jsx — Full-width gradient hero banner for the Project Catherine landing page.
+ * HeroSection.tsx — Full-width gradient hero banner for the Project Catherine landing page.
  *
  * Receives all data via props — no hook or API imports.
  *

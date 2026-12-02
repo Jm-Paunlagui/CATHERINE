@@ -1,5 +1,5 @@
 /**
- * HelpFormula.jsx — Reusable formula and definition components for the Help Center.
+ * HelpFormula.tsx — Reusable formula and definition components for the Help Center.
  *
  * These are tier-1 components (used only within the help feature). They render
  * formulas, variable definitions, and worked examples using Aumovio design

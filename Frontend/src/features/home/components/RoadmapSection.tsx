@@ -1,5 +1,5 @@
 /**
- * RoadmapSection.jsx — Section 7: Plans for Project Catherine.
+ * RoadmapSection.tsx — Section 7: Plans for Project Catherine.
  *
  * @param {object}   props
  * @param {object[]} props.roadmapItems  Timeline data from the hook.
