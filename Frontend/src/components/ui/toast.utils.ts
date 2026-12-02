@@ -146,6 +146,8 @@ export const toast = {
         opts?: ToastOptions<T>,
     ) => {
         const resolvedPromise = typeof promise === "function" ? promise() : promise;
+        // Observe fast rejections while the lazy Toastify chunk loads; callers still receive the original promise.
+        void resolvedPromise.catch(() => undefined);
         dispatchToast((api) => api.promise(resolvedPromise, { pending: loading, success, error }, opts));
         return resolvedPromise;
     },
