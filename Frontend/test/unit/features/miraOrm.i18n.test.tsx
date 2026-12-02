@@ -26,7 +26,7 @@ describe("Mira ORM page locales", () => {
 
         const code = [...container.querySelectorAll("pre code")].map((block) => block.textContent);
         expect(code).toContain(
-            `const { createDb, OracleCollection } = require("../utils/oracle-mongo-wrapper");
+            `import { createDb, OracleCollection } from "../config/db";
 const db = createDb("appDb");
 const users = new OracleCollection("T_USERS_DEV", db);
 const admin = await users.findOne({ USERNAME: "admin" }); // → bound WHERE clause`,

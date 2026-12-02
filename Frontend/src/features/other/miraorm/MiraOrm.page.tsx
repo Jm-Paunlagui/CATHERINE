@@ -1,11 +1,12 @@
 /**
  * MiraOrm.page.tsx — Server Component. Showcase for "Mira ORM", CATHERINE's built-in
- * MongoDB-style Oracle ORM (the oracle-mongo-wrapper).
+ * MongoDB-style Oracle ORM (formerly the in-repo oracle-mongo-wrapper; now the
+ * `@paunlagui/mira` package, re-exported by Backend/src/config/db.ts).
  *
  * Covers capabilities, a code tour (CRUD → aggregation → transactions →
  * analytics → schema), ORM-vs-raw-SQL trade-offs, best practices, debugging,
  * and testing. Every snippet mirrors the verified library README and source
- * (src/utils/oracle-mongo-wrapper/**) — no fabricated APIs.
+ * (Backend/node_modules/@paunlagui/mira, Backend/src/config/db.ts) — no fabricated APIs.
  *
  * Accessible at /about/mira-orm (public). Renders inside the app shell with a
  * right-hand "On this page" rail (shared DocShell).
@@ -109,7 +110,7 @@ export function MiraOrmPage({ lang }: { lang: Locale }) {
                         {text.hero.badges.license}
                     </Badge>
                 </div>
-                <CodeBlock title={text.hero.codeTitle} language="js">{`const { createDb, OracleCollection } = require("../utils/oracle-mongo-wrapper");
+                <CodeBlock title={text.hero.codeTitle} language="ts">{`import { createDb, OracleCollection } from "../config/db";
 const db = createDb("appDb");
 const users = new OracleCollection("T_USERS_DEV", db);
 const admin = await users.findOne({ USERNAME: "admin" }); // → bound WHERE clause`}</CodeBlock>
@@ -255,7 +256,7 @@ const page = await users
             <section id="transactions" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{text.transactions.title}</h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{text.transactions.intro}</p>
-                <CodeBlock title={text.transactions.codeTitle} language="js">{`const { createDb, Transaction } = require("../utils/oracle-mongo-wrapper");
+                <CodeBlock title={text.transactions.codeTitle} language="ts">{`import { createDb, Transaction } from "../config/db";
 const db = createDb("appDb");
 
 await new Transaction(db).withTransaction(async (session) => {
@@ -305,7 +306,7 @@ await new Transaction(db).withTransaction(async (session) => {
                             label: text.advanced.tabs.rcte,
                             content: (
                                 <div className="mt-4">
-                                    <CodeBlock title={text.advanced.codeTitles.rcte} language="js">{`const { withRecursiveCTE } = require("../utils/oracle-mongo-wrapper");
+                                    <CodeBlock title={text.advanced.codeTitles.rcte} language="ts">{`import { withRecursiveCTE } from "../config/db";
 
 const orgChart = await withRecursiveCTE(db, "org", {
   anchor: users.find({ managerId: null }),  // roots
@@ -349,7 +350,7 @@ const orgChart = await withRecursiveCTE(db, "org", {
             {/* ── Schema & DCL ──────────────────────────────────────────────────── */}
             <section id="schema" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{text.schema.title}</h2>
-                <CodeBlock title={text.schema.codeTitle} language="js">{`const { OracleSchema, OracleDCL } = require("../utils/oracle-mongo-wrapper");
+                <CodeBlock title={text.schema.codeTitle} language="ts">{`import { OracleSchema, OracleDCL } from "../config/db";
 const schema = new OracleSchema(db);
 
 await schema.createTable("users", {
@@ -443,7 +444,7 @@ const plan = await perf.explainPlan(users.find({ status: "active" }));`}</CodeBl
                             content: (
                                 <div className="mt-4 space-y-3">
                                     <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(text.testing.unitIntro, { codeClassName: "font-mono text-xs" })}</p>
-                                    <CodeBlock title={text.testing.unitCodeTitle} language="js">{`// describe / it / expect / vi are Vitest globals (globals: true).
+                                    <CodeBlock title={text.testing.unitCodeTitle} language="ts">{`// describe / it / expect / vi are Vitest globals (globals: true).
 it("findActive() filters by status", async () => {
   const collection = {
     find: vi.fn().mockReturnValue({ toArray: async () => [{ ID: 1 }] }),
@@ -462,7 +463,7 @@ it("findActive() filters by status", async () => {
                             content: (
                                 <div className="mt-4 space-y-3">
                                     <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>{text.testing.integrationIntro}</p>
-                                    <CodeBlock title={text.testing.integrationCodeTitle} language="js">{`const { createDb, Transaction } = require("../../../src/utils/oracle-mongo-wrapper");
+                                    <CodeBlock title={text.testing.integrationCodeTitle} language="ts">{`import { createDb, Transaction } from "../../../src/config/db";
 
 it("inserts and reads back a user", async () => {
   const db = createDb("appDb");
@@ -470,7 +471,7 @@ it("inserts and reads back a user", async () => {
     const users = session.collection("T_USERS_DEV");
     await users.insertOne({ USERNAME: "tmp_test", IS_ACTIVE: "Y" });
     const found = await users.findOne({ USERNAME: "tmp_test" });
-    expect(found.IS_ACTIVE).toBe("Y");
+    expect(found?.IS_ACTIVE).toBe("Y");
     throw new Error("rollback");  // discard test data
   }).catch(() => {});
 });`}</CodeBlock>
@@ -491,7 +492,7 @@ it("inserts and reads back a user", async () => {
                     items={[
                         { label: text.next.items.database.label, to: "/about/database-connection", desc: text.next.items.database.desc },
                         { label: text.next.items.gettingStarted.label, to: "/about/getting-started", desc: text.next.items.gettingStarted.desc },
-                        { code: "Backend/src/utils/oracle-mongo-wrapper/README.md", desc: text.next.items.readme.desc },
+                        { code: "Backend/node_modules/@paunlagui/mira/README.md", desc: text.next.items.readme.desc },
                         { code: "Backend/test/server/", desc: text.next.items.tests.desc },
                     ]}
                 />

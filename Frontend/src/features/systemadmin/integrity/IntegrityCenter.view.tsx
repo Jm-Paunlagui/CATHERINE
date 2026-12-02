@@ -34,7 +34,7 @@ function IntegrityCenterView() {
 
             {!hook.catalogLoading && tabs.length === 0 ? (
                 <Alert variant="info" title="No tables registered">
-                    Register a table in the backend integrity registry (Backend/src/models/integrity.model.js) to monitor it here.
+                    Register a table in the backend integrity registry (Backend/src/models/integrity.model.ts) to monitor it here.
                 </Alert>
             ) : (
                 <Tabs tabs={tabs} activeTab={hook.activeTab ?? undefined} onChange={hook.handleTabChange} variant="pill" size="md" />

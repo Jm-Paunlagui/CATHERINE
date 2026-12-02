@@ -9,8 +9,9 @@
  *
  * Every rule here is a BOOKING rule with an audit consequence, not an
  * engineering preference. Snippets mirror the verified library source
- * (Backend/src/utils/money.js, constants/currencies.js, integrity/signedFields.js,
- * middleware/security/IdempotencyMiddleware.js) — no fabricated APIs.
+ * (Backend/src/utils/money.ts, constants/currencies.ts, utils/integrity/signedFields.ts,
+ * middleware/security/IdempotencyMiddleware.ts, utils/sse/ScopedSsePoller.ts,
+ * utils/excelFormat.ts) — no fabricated APIs.
  *
  * Accessible at /about/money. Renders inside the app shell with a right-hand
  * "On this page" rail (shared DocShell).
@@ -113,7 +114,7 @@ export function MoneyPage({ lang }: { lang: Locale }) {
                         </div>
                     ))}
                 </div>
-                <CodeBlock title={text.why.codeTitle} language="js">{`const { Money } = require("../utils/money");
+                <CodeBlock title={text.why.codeTitle} language="ts">{`import { Money } from "../utils/money";
 
 // Construct from a STRING (canonical) or a BigInt — never a JS number.
 Money.from("0.1").add(Money.from("0.2")).toStorage();  // "0.3000"  (exact)
@@ -131,14 +132,14 @@ JSON.stringify({ amount: Money.from("1500.5") });      // {"amount":"1500.5000"}
             <section id="currency-model" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{text.currency.title}</h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(text.currency.intro, { codeClassName: "font-mono text-xs" })}</p>
-                <CodeBlock title={text.currency.codeTitle} language="js">{`const { getCurrency, getDisplayScale } = require("../constants/currencies");
+                <CodeBlock title={text.currency.codeTitle} language="ts">{`import { getCurrency, getDisplayScale } from "../constants/currencies";
 
 getDisplayScale("JPY");  // 0  — no minor unit
 getDisplayScale("USD");  // 2
 getDisplayScale("KWD");  // 3  — still STORED at scale 4
 
 // Frontend: format at the currency's own display scale.
-import { formatMoney } from "../components/shared/money";
+import { formatMoney } from "@/components/shared/money";
 formatMoney("1500.5000", "PHP");  // "₱1,500.50"
 formatMoney("1500",      "JPY");  // "¥1,500"
 formatMoney("1.2345",    "KWD");  // "KD 1.234"`}</CodeBlock>
@@ -194,7 +195,7 @@ await ledger.insertOne({ DIRECTION: "CREDIT", AMOUNT: amount });
 // A row signed at write time from a string and verified at read time from an
 // Oracle NUMBER (a JS number) can NEVER match — legitimate rows read TAMPERED.`}</CodeBlock>
                 <div className="h-3" />
-                <CodeBlock title={text.signing.projectionTitle} language="js">{`const { makeSignedFields } = require("../utils/integrity/signedFields");
+                <CodeBlock title={text.signing.projectionTitle} language="ts">{`import { makeSignedFields } from "../utils/integrity/signedFields";
 
 const ledgerSig = makeSignedFields({
   domain: "T_LEDGER_DEV",
@@ -213,7 +214,7 @@ const ok  = await ledgerSig.verify(row, sig);`}</CodeBlock>
             <section id="idempotency" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{text.idempotency.title}</h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(text.idempotency.intro, { codeClassName: "font-mono text-xs" })}</p>
-                <CodeBlock title={text.idempotency.codeTitle} language="js">{`const { IdempotencyMiddleware } = require("../middleware/security/IdempotencyMiddleware");
+                <CodeBlock title={text.idempotency.codeTitle} language="ts">{`import { IdempotencyMiddleware } from "../middleware/security/IdempotencyMiddleware";
 const idem = new IdempotencyMiddleware({ ttl: 86400 });  // 24h
 
 router.post("/ledger", idem.handle, ledgerController.post);
@@ -238,13 +239,22 @@ router.post("/ledger", idem.handle, ledgerController.post);
             <section id="streaming" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{text.streaming.title}</h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(text.streaming.intro, { codeClassName: "font-mono text-xs" })}</p>
-                <CodeBlock title={text.streaming.codeTitle} language="js">{`// Server — one poll per scope, fanned out to all subscribers.
-const { ScopedSsePoller } = require("../utils/sse/ScopedSsePoller");
-const poller = new ScopedSsePoller({ intervalMs: 5000, fetch: readBalance });
-poller.subscribe(req, res, { scope: accountId });
+                <CodeBlock title={text.streaming.codeTitle} language="ts">{`// Server — one readCursor() per scope per tick, fanned out to all subscribers.
+import ScopedSsePoller from "../utils/sse/ScopedSsePoller";
+const poller = new ScopedSsePoller({
+  name: "ledger-balance",
+  pollIntervalMs: 5000,
+  readCursor: (scope) => readBalanceCursor(scope.meta),  // composite signature
+  onChange: (scope) => purgeBalanceCache(scope.meta),    // runs BEFORE "update"
+});
+const close = poller.open(res, { key: \`ledger:\${accountId}\`, meta: { accountId } });
+req.on("close", close);
 
-// Client — connect, receive, tear down cleanly on unmount.
-const { data } = useLiveStream(\`/api/v1/ledger/\${accountId}/stream\`);`}</CodeBlock>
+// Client — connect, refetch on "update", tear down cleanly on unmount.
+const { isLive } = useLiveStream({
+  url: \`/api/v1/ledger/\${accountId}/stream\`,
+  onUpdate: () => refetch(),
+});`}</CodeBlock>
                 <Callout tone="danger" icon={FaTowerBroadcast} title={text.streaming.calloutTitle}>
                     {rich(text.streaming.callout, { codeClassName: "font-mono text-xs" })}
                 </Callout>
@@ -254,7 +264,7 @@ const { data } = useLiveStream(\`/api/v1/ledger/\${accountId}/stream\`);`}</Code
             <section id="export" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{text.export.title}</h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{text.export.intro}</p>
-                <CodeBlock title={text.export.codeTitle} language="js">{`const { moneyFmtFor, exportCurrencyBasis } = require("../utils/excelFormat");
+                <CodeBlock title={text.export.codeTitle} language="ts">{`import { moneyFmtFor, exportCurrencyBasis } from "../utils/excelFormat";
 
 sheet.getColumn("amount").numFmt = moneyFmtFor("USD");  // negatives in red
 sheet.addRow([exportCurrencyBasis({

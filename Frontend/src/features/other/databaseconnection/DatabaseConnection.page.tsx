@@ -2,10 +2,11 @@
  * DatabaseConnection.page.tsx — Server Component. How CATHERINE connects to a database.
  *
  * Documents the pluggable data layer: the .env contract, the connection
- * registry in src/config/database.js (buildSimpleConnectString /
- * buildTNSConnectString), what the Oracle adapter (src/config/adapters/oracle.js)
- * does, and the two ways to query — with the built-in Oracle-Mongo-Wrapper ORM
- * or with pure SQL via withConnection().
+ * registry in src/config/database.ts (buildSimpleConnectString /
+ * buildTNSConnectString), what the Oracle adapter (src/config/adapters/oracle.ts)
+ * does, and the two ways to query — with the built-in Mira ORM (`@paunlagui/mira`,
+ * re-exported by src/config/db.ts; formerly the Oracle-Mongo-Wrapper) or with
+ * pure SQL via withConnection().
  *
  * Accessible at /about/database-connection (public). Renders inside the app
  * shell with a right-hand "On this page" rail (shared DocShell).
@@ -113,7 +114,7 @@ DB_APP_SERVICE_NAME=XEPDB1
 APP_DB_USERNAME=your_schema_user
 APP_DB_PASSWORD=your_schema_password
 
-# Optional per-connection pool sizing (falls back to 2 / 10)
+# Optional per-connection pool sizing (code default 5 / 20; 2 / 10 recommended)
 APP_POOL_MIN=2
 APP_POOL_MAX=10
 
@@ -132,7 +133,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
                 </Callout>
             </section>
 
-            {/* ── Register in database.js ───────────────────────────────────────── */}
+            {/* ── Register in database.ts ───────────────────────────────────────── */}
             <section id="database-js" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.registry.title}</h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.registry.intro, { codeClassName: "font-mono text-xs" })}</p>
@@ -147,7 +148,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
                 </div>
 
                 <h3 className={`text-lg font-bold mb-3 ${TITLE_COLOR_TEXT}`}>{t.registry.shippedTitle}</h3>
-                <CodeBlock title={t.registry.shippedCodeTitle} language="js">{`const connections = {
+                <CodeBlock title={t.registry.shippedCodeTitle} language="ts">{`const connections = {
   // appDb — the only connection a fresh template needs.
   appDb: {
     user: process.env.APP_DB_USERNAME,
@@ -157,15 +158,21 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
       process.env.DB_PORT,
       process.env.DB_APP_SERVICE_NAME,
     ),
-    poolMin: parseInt(process.env.APP_POOL_MIN, 10) || 2,
-    poolMax: parseInt(process.env.APP_POOL_MAX, 10) || 10,
+    poolMin: parseInt(process.env.APP_POOL_MIN ?? "", 10) || 5,
+    poolMax: parseInt(process.env.APP_POOL_MAX ?? "", 10) || 20,
+    // … plus queueMax, poolTimeout and callTimeout (see the file)
   },
+
+  // appDbBulk — same credentials, separate pool for export / backup /
+  // purge / restore, so long-hold work cannot starve interactive traffic.
+  appDbBulk: { /* … */ },
 };`}</CodeBlock>
 
                 <h3 className={`text-lg font-bold mb-3 mt-8 ${TITLE_COLOR_TEXT}`}>{t.registry.secondTitle}</h3>
                 <p className={`mb-4 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{t.registry.secondIntro}</p>
-                <CodeBlock title={t.registry.secondCodeTitle} language="js">{`const connections = {
+                <CodeBlock title={t.registry.secondCodeTitle} language="ts">{`const connections = {
   appDb: { /* … as above … */ },
+  appDbBulk: { /* … as above … */ },
 
   // Second connection — EZConnect via buildSimpleConnectString
   reportingDb: {
@@ -245,7 +252,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
                             content: (
                                 <div className="mt-4 space-y-3">
                                     <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.querying.ormIntro, { codeClassName: "font-mono text-xs" })}</p>
-                                    <CodeBlock title={t.querying.codeTitle} language="js">{`const { createDb, OracleCollection } = require("../utils/oracle-mongo-wrapper");
+                                    <CodeBlock title={t.querying.codeTitle} language="ts">{`import { createDb, OracleCollection } from "../config/db";
 
 const db = createDb("appDb");
 const users = new OracleCollection("T_USERS_DEV", db);
@@ -265,15 +272,15 @@ await users.updateOne({ ID: 5 }, { $set: { IS_ACTIVE: "N" } });`}</CodeBlock>
                             content: (
                                 <div className="mt-4 space-y-3">
                                     <p className={`text-sm ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.querying.sqlIntro, { codeClassName: "font-mono text-xs" })}</p>
-                                    <CodeBlock title={t.querying.codeTitle} language="js">{`const db = require("../config");
+                                    <CodeBlock title={t.querying.codeTitle} language="ts">{`import db from "../config";
 
 const rows = await db.withConnection("appDb", async (conn) => {
   const result = await conn.execute(
     \`SELECT ID, USERNAME, EMAIL
        FROM T_USERS_DEV
       WHERE USERNAME = :username\`,
-    { username: "admin" },   // bind variables — safe from injection
-    db.EXECUTE_OPTIONS,      // { outFormat: OBJECT, autoCommit: true }
+    { username: "admin" },                  // bind variables — safe from injection
+    { outFormat: db.OUT_FORMAT_OBJECT },    // rows as { COLUMN: value } objects
   );
   return result.rows;        // [{ ID, USERNAME, EMAIL }]
 });`}</CodeBlock>
@@ -302,7 +309,7 @@ const rows = await db.withConnection("appDb", async (conn) => {
                             label: t.transactions.wrapperTab,
                             content: (
                                 <div className="mt-4 space-y-3">
-                                    <CodeBlock title={t.transactions.codeTitle} language="js">{`const { createDb, Transaction } = require("../utils/oracle-mongo-wrapper");
+                                    <CodeBlock title={t.transactions.codeTitle} language="ts">{`import { createDb, Transaction } from "../config/db";
 const db = createDb("appDb");
 
 await new Transaction(db).withTransaction(async (session) => {
@@ -319,7 +326,7 @@ await new Transaction(db).withTransaction(async (session) => {
                             label: t.transactions.sqlTab,
                             content: (
                                 <div className="mt-4 space-y-3">
-                                    <CodeBlock title={t.transactions.codeTitle} language="js">{`const db = require("../config");
+                                    <CodeBlock title={t.transactions.codeTitle} language="ts">{`import db from "../config";
 
 await db.withTransaction("appDb", async (conn) => {
   await conn.execute(
@@ -373,10 +380,10 @@ await db.withTransaction("appDb", async (conn) => {
             <section id="roadmap" className="mb-14 scroll-mt-24">
                 <h2 className={`text-2xl font-extrabold mb-2 ${TITLE_COLOR_TEXT}`}>{t.roadmap.title}</h2>
                 <p className={`mb-6 ${BASE_COLOR_TEXT} opacity-75`}>{rich(t.roadmap.intro, { codeClassName: "font-mono text-xs" })}</p>
-                <CodeBlock title={t.roadmap.codeTitle} language="js">{`function _loadAdapter(engine) {
+                <CodeBlock title={t.roadmap.codeTitle} language="ts">{`function _loadAdapter(engine: string) {
   switch (engine.toLowerCase()) {
     case "oracle":
-      return require("./adapters/oracle");
+      return require("./adapters/oracle") as typeof import("./adapters/oracle");
     // case "mysql": return require("./adapters/mysql"); // planned
     default:
       throw new Error(\`Unknown DB_TYPE "\${engine}". Supported: oracle.\`);

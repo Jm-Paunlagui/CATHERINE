@@ -29,7 +29,7 @@ DB_APP_SERVICE_NAME=XEPDB1
 APP_DB_USERNAME=your_schema_user
 APP_DB_PASSWORD=your_schema_password
 
-# Optional per-connection pool sizing (falls back to 2 / 10)
+# Optional per-connection pool sizing (code default 5 / 20; 2 / 10 recommended)
 APP_POOL_MIN=2
 APP_POOL_MAX=10
 
@@ -50,7 +50,7 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
         renderWithProviders(<DatabaseConnectionPage lang="de" />, { locale: "de", withVersion: false });
 
         expect(screen.getByRole("heading", { level: 1, name: "Verbinden Sie CATHERINE mit Ihrer Datenbank" })).toBeInTheDocument();
-        expect(screen.getByRole("heading", { level: 2, name: "Verbindungen in database.js registrieren" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 2, name: "Verbindungen in database.ts registrieren" })).toBeInTheDocument();
         expect(screen.getByRole("navigation", { name: "Auf dieser Seite" })).toBeInTheDocument();
         expect(screen.getByRole("link", { name: /Erste Schritte/ })).toHaveAttribute("href", "/de/about/getting-started/");
     });

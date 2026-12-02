@@ -32,7 +32,7 @@ describe("Money page locales", () => {
 
         const code = [...container.querySelectorAll("pre code")].map((block) => block.textContent);
         expect(code).toContain(
-            `const { Money } = require("../utils/money");
+            `import { Money } from "../utils/money";
 
 // Construct from a STRING (canonical) or a BigInt — never a JS number.
 Money.from("0.1").add(Money.from("0.2")).toStorage();  // "0.3000"  (exact)
