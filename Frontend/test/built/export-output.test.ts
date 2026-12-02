@@ -144,14 +144,24 @@ describe("protected routes ship no protected or per-user content (B2 / §2b)", (
         const clientChunks = allFiles.filter((file) => rel(file).startsWith("_next/static/") && file.endsWith(".js"));
         expect(clientChunks.length).toBeGreaterThan(0);
 
+        const sentinels = Object.entries(PROTECTED_ROUTE_SENTINELS);
+        const foundInChunks = new Set<string>();
+        for (const file of clientChunks) {
+            const text = read(file);
+            for (const [featureFolder, sentinel] of sentinels) {
+                if (text.includes(sentinel)) foundInChunks.add(featureFolder);
+            }
+        }
+        for (const [featureFolder, sentinel] of sentinels) {
+            expect(foundInChunks.has(featureFolder), `No client chunk contains ${featureFolder} sentinel: ${sentinel}`).toBe(true);
+        }
+
         const htmlOrTextFiles = allFiles.filter((file) => /\.(html|txt)$/.test(file));
         const leaks: string[] = [];
-        for (const [featureFolder, sentinel] of Object.entries(PROTECTED_ROUTE_SENTINELS)) {
-            const chunkHasSentinel = clientChunks.some((file) => read(file).includes(sentinel));
-            expect(chunkHasSentinel, `No client chunk contains ${featureFolder} sentinel: ${sentinel}`).toBe(true);
-
-            for (const file of htmlOrTextFiles) {
-                if (read(file).includes(sentinel)) leaks.push(`${rel(file)}: ${featureFolder} sentinel`);
+        for (const file of htmlOrTextFiles) {
+            const text = read(file);
+            for (const [featureFolder, sentinel] of sentinels) {
+                if (text.includes(sentinel)) leaks.push(`${rel(file)}: ${featureFolder} sentinel`);
             }
         }
         expect(leaks).toEqual([]);

@@ -22,10 +22,12 @@
  * 3. Fails the build if exceljs' regenerator `Function("r", ...)` call survived
  *    into any chunk (it throws EvalError under the CSP). Do NOT add 'unsafe-eval'.
  *
+ * 4. Flattens nested RSC segment filenames so Windows exports serve Next Link prefetches.
+ *
  * Do not hand-edit hashes into public/Web.config — they change every build.
  */
 import { createHash } from "node:crypto";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { consumeCspOriginArtefact } from "./csp-origin";
@@ -95,7 +97,8 @@ if (!xml.includes(MARKER)) fail(`${MARKER} marker missing from public/Web.config
 const basePolicy = baseMatch[1].replaceAll("__CSP_CONNECT_SRC__", apiOrigin());
 const withHashes = (policy: string, hashes: string[]): string => (hashes.length ? policy.replace(/script-src 'self'/, `script-src 'self' ${hashes.join(" ")}`) : policy);
 
-const pages = walk(OUT).filter((f) => f.endsWith(".html"));
+const exportedFiles = walk(OUT);
+const pages = exportedFiles.filter((f) => f.endsWith(".html"));
 const isSiteWidePage = (rel: string): boolean => rel === "index.html" || rel === "404.html" || rel.startsWith("_not-found/") || rel.startsWith("404/");
 
 // Pass 1: hash every page. Pass 2 needs the site-wide set to build each location.
@@ -112,19 +115,28 @@ for (const { rel, hashes, siteWide: isSiteWide } of scanned) {
     const locationPath = rel.replace(/\/?index\.html$/, "");
     const policy = withHashes(basePolicy, [...new Set([...hashes, ...siteWide])]);
     largest = Math.max(largest, policy.length);
-    locations.push(
-        `  <location path="${xmlAttr(locationPath)}">\n` +
-            `    <system.webServer>\n      <httpProtocol>\n        <customHeaders>\n` +
-            `          <remove name="${CSP_HEADER}" />\n          <add name="${CSP_HEADER}" value="${xmlAttr(policy)}" />\n` +
-            `        </customHeaders>\n      </httpProtocol>\n    </system.webServer>\n  </location>`,
-    );
+    locations.push(`  <location path="${xmlAttr(locationPath)}">\n` + `    <system.webServer>\n      <httpProtocol>\n        <customHeaders>\n` + `          <remove name="${CSP_HEADER}" />\n          <add name="${CSP_HEADER}" value="${xmlAttr(policy)}" />\n` + `        </customHeaders>\n      </httpProtocol>\n    </system.webServer>\n  </location>`);
 }
 
 const sitePolicy = withHashes(basePolicy, siteWide);
 largest = Math.max(largest, sitePolicy.length);
 
+let flattenedSegments = 0;
+for (const file of exportedFiles) {
+    if (!file.endsWith(".txt")) continue;
+    const parts = path.relative(OUT, file).split(path.sep);
+    const segmentStart = parts.findIndex((part) => part.startsWith("__next."));
+    if (segmentStart < 0 || segmentStart === parts.length - 1) continue;
+
+    // Next 16.4.6 flattens "/" but not "\" in its exporter; the browser always requests dots.
+    const flat = path.join(OUT, ...parts.slice(0, segmentStart), parts.slice(segmentStart).join("."));
+    if (existsSync(flat)) fail(`RSC segment filename collision at ${path.relative(OUT, flat)}.`);
+    renameSync(file, flat);
+    flattenedSegments++;
+}
+
 xml = xml.replace(baseMatch[0], `<add name="${CSP_HEADER}" value="${xmlAttr(sitePolicy)}" />`).replace(MARKER, locations.join("\n"));
 writeFileSync(WEB_CONFIG, xml, "utf8");
 
 if (largest > HEADER_WARN_BYTES) console.warn(`⚠ verify-export: largest CSP header is ${largest} bytes (> ${HEADER_WARN_BYTES}). Some proxies cap header size.`);
-console.log(`✓ verify-export: ${pages.length} pages hashed, ${locations.length} per-page CSP locations, largest header ${largest} B, exceljs eval-free (${chunks.length} chunks).`);
+console.log(`✓ verify-export: ${pages.length} pages hashed, ${locations.length} per-page CSP locations, largest header ${largest} B, exceljs eval-free (${chunks.length} chunks), ${flattenedSegments} RSC segment filenames flattened.`);

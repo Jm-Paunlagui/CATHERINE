@@ -7,6 +7,8 @@
  * Covers:
  *   - store: fetch success → `ready` with assembled categories (detail rendered to React elements)
  *   - store: in-flight dedupe + no refetch once ready + per-locale isolation
+ *   - store: concurrent callers of a failing load share one request, never reject; next call retries
+ *   - store: snapshot identity stability + subscribe/unsubscribe (useSyncExternalStore contract)
  *   - store: HTTP error / malformed payload / missing article ID → `error`; retry recovers
  *   - provider: seeded mode never fetches, is `ready` on first render, primes the cache
  *   - HelpAssistant: launcher works before data; typed query shows the localised loading state,
@@ -22,7 +24,7 @@ import HelpAssistant from "@/components/shared/HelpAssistant/HelpAssistant";
 import { HELP_CATEGORY_META } from "@/features/support/help/help.data";
 import { getHelpArticles } from "@/features/support/help/i18n";
 import { HelpArticlesProvider, useHelpArticles } from "@/features/support/help/helpArticles.context";
-import { getHelpArticlesSnapshot, helpArticlesUrl, loadHelpArticles, resetHelpArticlesStore } from "@/features/support/help/helpArticles.store";
+import { getHelpArticlesSnapshot, helpArticlesUrl, loadHelpArticles, resetHelpArticlesStore, subscribeHelpArticles } from "@/features/support/help/helpArticles.store";
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
@@ -145,6 +147,42 @@ describe("helpArticles.store — lazy per-locale cache", () => {
         await loadHelpArticles("en-US");
         expect(getHelpArticlesSnapshot("en-US").status).toBe("error");
     });
+
+    it("concurrent callers of a failing load share one request and all resolve; the next call retries", async () => {
+        const failing = serveCorpus(async () => {
+            await delay(20);
+            return HttpResponse.json({ status: "error" }, { status: 503 });
+        });
+        const results = await Promise.allSettled([loadHelpArticles("de"), loadHelpArticles("de"), loadHelpArticles("de")]);
+        expect(results.map((r) => r.status)).toEqual(["fulfilled", "fulfilled", "fulfilled"]);
+        expect(failing).toHaveLength(1);
+        expect(getHelpArticlesSnapshot("de").status).toBe("error");
+
+        const retry = serveCorpus();
+        await Promise.all([loadHelpArticles("de"), loadHelpArticles("de")]);
+        expect(retry).toEqual(["/de/help-articles.json"]);
+        expect(getHelpArticlesSnapshot("de").status).toBe("ready");
+    });
+
+    it("snapshots are identity-stable between changes; listeners fire per transition until unsubscribed", async () => {
+        serveCorpus();
+        const idle = getHelpArticlesSnapshot("en-US");
+        expect(getHelpArticlesSnapshot("en-US")).toBe(idle);
+
+        const seen: string[] = [];
+        const unsubscribe = subscribeHelpArticles(() => seen.push(getHelpArticlesSnapshot("en-US").status));
+        await loadHelpArticles("en-US");
+        expect(seen).toEqual(["loading", "ready"]);
+
+        const ready = getHelpArticlesSnapshot("en-US");
+        expect(getHelpArticlesSnapshot("en-US")).toBe(ready);
+        expect(Object.isFrozen(ready)).toBe(true);
+
+        unsubscribe();
+        await loadHelpArticles("de");
+        expect(seen).toEqual(["loading", "ready"]);
+        expect(getHelpArticlesSnapshot("en-US")).toBe(ready);
+    });
 });
 
 describe("HelpArticlesProvider", () => {
@@ -201,7 +239,7 @@ describe("<HelpAssistant /> with the lazy corpus", () => {
 
     // The panel is a lazy next/dynamic chunk: it appears asynchronously after the open.
     async function typeQuery(value: string) {
-        const dialog = await screen.findByRole("dialog");
+        const dialog = await screen.findByRole("dialog", {}, { timeout: 5000 });
         const input = await waitFor(() => {
             const el = dialog.querySelector("input");
             if (!el) throw new Error("search input missing");
@@ -211,18 +249,25 @@ describe("<HelpAssistant /> with the lazy corpus", () => {
     }
 
     it("renders the launcher before any data and loads on first open", async () => {
+        let release!: () => void;
+        const responseReady = new Promise<void>((resolve) => {
+            release = resolve;
+        });
         const hits = serveCorpus(async (lang) => {
-            // Longer than SearchInput's 120 ms debounce, so the typed query is live while the load is pending.
-            await delay(600);
+            await responseReady;
             return HttpResponse.json(getHelpArticles(lang as Locale));
         });
         renderAssistant();
         const fab = await screen.findByRole("button", { name: FAB_LABEL });
         expect(hits).toHaveLength(0);
 
-        fireEvent.click(fab);
-        await typeQuery("session timeout");
-        expect(await screen.findByText(getDictionary("en-US").helpAssistant.loading)).toBeInTheDocument();
+        try {
+            fireEvent.click(fab);
+            await typeQuery("session timeout");
+            expect(await screen.findByText(getDictionary("en-US").helpAssistant.loading)).toBeInTheDocument();
+        } finally {
+            release();
+        }
         expect(await screen.findByText(/articles? found/, {}, { timeout: 3000 })).toBeInTheDocument();
         expect(screen.queryByText(getDictionary("en-US").helpAssistant.loading)).toBeNull();
         expect(hits).toEqual(["/en-US/help-articles.json"]);

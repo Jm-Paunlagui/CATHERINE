@@ -10,13 +10,13 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 **Status legend:** ☐ todo · ◐ in progress · ☑ done · ⏸ blocked / needs decision
 
-## ▶ RESUME HERE (updated 2026-12-01)
+## ▶ RESUME HERE (updated 2026-12-02)
 
-**Branch** `frontend-nextjs-ts` (PR #22). **Latest commits:** `ac6d375` (S2 backend CSRF session binding), `2d204ca` (i18n-shell test fix), and T-HELP-ARTICLES (option B).
+**Branch** `frontend-nextjs-ts` (PR #22). **Pre-gate checkpoint:** `1b6ee33` (D-2 Prettier), after `ac6d375` (S2), `2d204ca` (locale picker test), `2c8192a` (Help JSON), and `438cdd9` (P1 phase 1). Gate work is local.
 
-**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, T-HELP-ARTICLES, and Backend S2 are complete. P1 analysis is done and its phase-1 fixes are next.
+**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, T-HELP-ARTICLES, Backend S2, P1 phase 1, and D-2 are complete. E1's Windows prefetch blocker is fixed and verified against the built export. E2 review found no Critical, High, or Medium regression.
 
-**Done (merged + pushed):**
+**Done (local or pushed):**
 - D-1 rename (`*Middleware` → `*Service`)
 - S1: sign-out clears request cache + CSRF token; cross-tab sign-out
 - A1+A2: no global CSR bailout, hydration-safe providers, theme boot script, non-blocking CSRF + boot guard, server-only dictionaries
@@ -35,10 +35,10 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 LocaleSwitcher changes (`682f5cd`, `1c4583f`) are also pushed.
 
-To resume: gates E1–E4. Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline; never copy or commit a `.env`.
+Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for validation; never copy or commit a `.env`.
 
 **Next queue, in order:**
-1. Gates: E1 App Router QA vs `out/`, E2 security review vs `main` (§2a list: kept / improved / regressed), E3 Playwright vs `out/` + 6-matrix, E4 docs, changelog and version decision
+1. Finish E4 release handoff: owner decision on version and changelog publication. Keep the version unchanged until then.
 
 **Open owner sign-offs** (token values only, easy to change):
 - warn icon light `#8c7600` (live)
@@ -198,11 +198,11 @@ Reviewed by `Frontend:senior-cybersecurity-engineer` against the code (Backend +
 
 ### Enhancements evaluated for Next.js TS (E2 decides adopt / reject with evidence)
 
-- **Trusted Types** (`require-trusted-types-for 'script'`, report-only first) — blocks DOM-XSS sinks; check Mermaid/react-markdown/Next runtime compatibility.
-- **SRI** for `_next/static` chunks (`experimental.sri`) — check `output: "export"` support.
-- **`Cross-Origin-Opener-Policy: same-origin`** + **`Cross-Origin-Resource-Policy: same-origin`** in Web.config (isolation against cross-window attacks; verify no OAuth/popup flow breaks).
-- **`upgrade-insecure-requests`** in CSP for the HTTPS deployment.
-- **`Cache-Control: no-store`** for HTML is already `DisableCache`; confirm IIS sends `no-store` (not just `no-cache`) on authenticated-route documents? (static shells carry no user data — likely keep).
+- **Trusted Types** — do not enforce yet; Mermaid and the Next runtime need compatibility testing. Consider report-only once reporting is available.
+- **SRI** for `_next/static` chunks — separate trial. Current export emits no `integrity` attributes; verify static-export and runtime-loaded chunk behavior.
+- **COOP/CORP `same-origin`** — candidate follow-up. Review found no current OAuth popup flow; verify deployments before changing IIS headers.
+- **`upgrade-insecure-requests`** — candidate for HTTPS deployments only; preserve HTTP test builds.
+- **Protected-route `Cache-Control: no-store`** — separate follow-up. IIS `DisableCache` is not `no-store`; verify protected HTML and back/forward behavior after sign-out before choosing header or session recheck.
 
 ## 3. Work units
 
@@ -314,22 +314,27 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave E — gates (last)
 
-- ☐ **E1 · App Router QA** (`senior-nextjs-qa-engineer`) against `out/`:
+- ☑ **E1 · App Router QA** (`senior-nextjs-qa-engineer`) against `out/`:
   - hydration
   - real HTML on public routes
   - no protected-data leak
   - loading/error segments
   - fonts, prefetch, locale switch
-- ☐ **E2 · Security review** (`code-reviewer-cwe-cve`):
+  - Windows export had nested RSC segment filenames while the browser requested flat URLs. The post-build verifier now renames them without duplicating payloads; Chromium received HTTP 200 on the exact prefetch URL. Low-priority follow-ups: stale-chunk retry and noindex on protected shells.
+- ☑ **E2 · Security review** (`code-reviewer-cwe-cve`):
   - the inline theme script + CSP hash
   - RSC payload leakage
   - the boot-gate change (CSRF before mutation)
   - also resume the not-reached items from the 2026-11-29 G1 report (handover file)
-- ☐ **E3 · Tests** (`senior-test-engineer`):
+  - Review found no §2a regressions or Critical/High/Medium findings. Low follow-ups: Markdown link validation, protected-route cache behavior, IIS response header, and the dev-only dependency advisory. Type-cast sweep remains separate.
+- ☑ **E3 · Tests** (`senior-test-engineer`):
   - Playwright suite against the **built `out/`**, not `next dev`: hydration-clean, public-route content, 404, locale switch, root redirect, boot redirect keeps the locale.
   - Built-output assertions (routes × locales, `lang`, canonical/hreflang, noindex).
   - Per Frontend test 6-matrix: unit / integration / performance / chaos / security / reliability.
+  - Built export: Chromium 35/35; `test:built` 72/72. Six-category Vitest run: 1810/1811; the unchanged `/bad-request` route-table case timed out in the full run and passed in the isolated 53/53 suite rerun. No assertion weakened. Dev Playwright was not rerun.
 - ☐ **E4 · Docs** (`senior-code-documentation-engineer`): Frontend/CLAUDE.md §0 (Server vs Client rules, segment conventions, fonts, typedRoutes, renamed services), changelog entry, version bump decision.
+  - §0 updated. Draft changelog: **Next.js static frontend export** — Public pages render before JavaScript, the locale picker keeps the current page and query, and native link prefetch works on Windows-built exports.
+  - No version bump or changelog publication without owner decision. Current version: `1.0.0-dev.56`.
 
 ## 4. Dependency graph
 
@@ -390,3 +395,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-01 | Pushed `f4ba452`: T-DOCS-0..5, T-HOME, T-ERR-SVC, and T-HOOK-MSGS complete. T-HELP-ARTICLES is approved with its pre-change tests and three-locale route weights captured; implementation remains pending. |
 | 2026-12-01 | S2 committed (`ac6d375`); Backend `test:security` 856/856 passes. i18n-shell test fixed for the Select-based picker (`2d204ca`). T-HELP-ARTICLES is done with option B (static `/<lang>/help-articles.json`, lazy fetch, `about/help` seed); the layout-prop version was rejected for adding ~52 KB of HTML per route. Frontend 1784/1784; `test:built` 55/55; build 88 pages; CSP header 5,613 B. P1 analysis is done (phase 1 fixes 1–4). |
 | 2026-12-01 | D-2 done: Prettier applied to 166 Frontend files (src/test/e2e). The contrast guard's `aria-hidden` exemption is now tag-scoped, and an unused import was removed. Frontend 1785/1785; `test:built` 55/55; build, typecheck and lint pass. Next: gates E1–E4. |
+| 2026-12-02 | E1–E3 verified: fixed 86 nested Windows RSC filenames in the export; Chromium 35/35 with HTTP 200 on the prefetch request; built-output 72/72. Build, types and changed-file lint/format pass. Full Vitest 1810/1811, route-table rerun 53/53. E4 docs and draft ready; release decision remains open. |
