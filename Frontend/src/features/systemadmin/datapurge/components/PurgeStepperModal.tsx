@@ -217,7 +217,7 @@ function StepAuthorise({ hook }: { hook: UseDataPurgeResult }) {
                     // Clear a previous rejection as soon as they start correcting it.
                     if (hook.authoriseError) hook.setAuthoriseError(null);
                 }}
-                error={hook.authoriseError ? "That password doesn't match our records." : undefined}
+                error={hook.authoriseError ? "Password could not be verified." : undefined}
                 placeholder="Enter your account password"
                 autoComplete="off"
                 required

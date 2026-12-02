@@ -465,8 +465,7 @@ export const useDataPurge = (): UseDataPurgeResult => {
             setPurgeStep(4);
             return true;
         } catch (err) {
-            // Raw thrown value (has `.message`); not run through extractApiError — kept as-is.
-            setAuthoriseError(err as Error);
+            setAuthoriseError(extractApiError(err, "Unable to verify your password. Please try again."));
             return false;
         } finally {
             setAuthorising(false);

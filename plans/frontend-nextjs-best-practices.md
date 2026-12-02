@@ -40,6 +40,8 @@ Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for val
 
 **Next queue:** Review the open owner sign-off and follow-ups below. E4 is complete in the local environment; publication elsewhere has not been verified.
 
+**Managed follow-up order:** Resolve Integrity row identity; audit button/status contrast; investigate the security and test-flake follow-ups; then continue HelpAssistant localization and deployment verification. P1 remains open pending assessment against its original tool target. Native German review, warn-icon appearance, and access to a representative IIS deployment need owner input.
+
 **Open owner sign-offs** (token values only, easy to change):
 - warn icon light `#8c7600` (live)
 
@@ -51,8 +53,8 @@ Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for val
 - Optional: `csrfService.clearToken()` after login/change-password (S2 already recovers via 403 retry)
 - P1 phase 2: accessible in-house menus, palette registry deferral, lazy Toastify, and the public content-route FontAwesome → react-icons migration are complete. Toastify is loaded on first notification; first toast stays queued and visible. The fast-reject `toast.promise` window is closed.
 - Axios first-use loading is implemented and measured below; the owner-approved `1.0.0-dev.57` changelog entry is published locally.
-- integrity rows missing `id`
-- datapurge authorise raw Axios message
+- Integrity row identity: planner found backend-generated numeric `id` and an empty template registry; verify deployed primary-key projections and numeric precision before deciding a fix.
+- ~~datapurge authorise raw Axios message~~ — uses the structured server error and request ID; network failures no longer claim the password was wrong.
 
 **Rules carried over:**
 - Every subagent prompt starts by invoking `Frontend:caveman`.
@@ -367,8 +369,8 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 - German text native review
 - IIS deployment: user reports frontend and backend working on IIS (2026-12-02). Specific rewrite-rule cases tested were not recorded.
 - Feature-page text extraction to dictionaries (pairs well with B1: do it per feature while converting)
-- Integrity table rows missing `id`
-- Data-purge authorise raw error message
+- Integrity row identity: the reported missing-`id` issue is unconfirmed; verify deployed table registration and primary-key precision before changing shared Table behavior.
+- ~~Data-purge authorise raw error message~~ — structured server message and request ID now displayed; failed verification uses neutral input feedback.
 - ~~Stale `.jsx` paths in Backend docs~~ — done 2026-12-02 (migration-residue sweep)
 - ~~Frontend version bump~~ — `1.0.0-dev.57` approved and pushed.
 - Order-dependent Vitest flakes (fail at HEAD too): `/bad-request` route-table case; `errorPageServerStatus.matrix` B2 (fails alone, passes in full run order)
@@ -411,3 +413,6 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-02 | Axios optimization pushed as `e0249e2`. Owner approved `1.0.0-dev.57` and changelog publication; package version updated and release copy drafted. Publication awaits an authenticated SUPER_ADMIN Version History session; the available local browser is signed out. |
 | 2026-12-02 | Published and expanded the `1.0.0-dev.57` changelog entry in the local Version History after reviewing changes since `dev.56`; verified the entry and version after reload. |
 | 2026-12-02 | Migration-residue sweep: CORS Setup + Getting Started rewritten for Next.js (`allowedDevOrigins`, `NEXT_PUBLIC_*`, Next banner); docs pages cite `.ts` backend paths + `@paunlagui/mira`; ~98 `src`/test-helper comments de-Vited; Backend dev-docs + CLAUDE.md ~660 path fixes; 5 type escapes removed (generic `Select` with discriminated `onChange`). Test setup shims jsdom `Storage`/`localStorage`/`sessionStorage` under Node ≥25 (native webstorage shadowed jsdom → 30 failures). tsc/eslint/prettier clean; Frontend 1828/1830 (2 pre-existing order flakes); Backend tsc + dev-docs 75/75. |
+| 2026-12-02 | Data Purge authorization now preserves structured API errors and request IDs; network errors no longer incorrectly identify the password as wrong. Focused tests 2/2, frontend typecheck and changed-file ESLint pass. |
+| 2026-12-02 | Integrity identity planning: backend already emits numeric IDs, but the template registry is empty and numeric conversion may lose precision. Actual deployed primary-key projections must be checked before implementation; no tests run for this assessment. |
+| 2026-12-02 | Published local `1.0.0-dev.58` changelog covering migration cleanup and Data Purge feedback; aligned the frontend package version. IIS changelog publication remains unverified. |
