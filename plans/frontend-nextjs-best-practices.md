@@ -365,7 +365,7 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 ## 6. Carried-over open items (not in this plan's scope; tracked in `plans/handover-2026-11-29-frontend-nextjs-ts.md`)
 
 - German text native review
-- Real-IIS test of the rewrite rules
+- IIS deployment: user reports frontend and backend working on IIS (2026-12-02). Specific rewrite-rule cases tested were not recorded.
 - Feature-page text extraction to dictionaries (pairs well with B1: do it per feature while converting)
 - Integrity table rows missing `id`
 - Data-purge authorise raw error message
