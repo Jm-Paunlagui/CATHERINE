@@ -66,6 +66,24 @@ test("the locale picker switches locale and keeps path + query", async ({ page }
     await expect(page.getByRole("heading", { name: "Richten Sie das CATHERINE Template ein" })).toBeVisible();
 });
 
+test("mobile navigation disclosure closes on Escape and restores trigger focus", async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 });
+    await page.goto("/en-US/home/");
+    const trigger = page.locator('button[aria-controls="mobile-navigation"]');
+
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toHaveAccessibleName("Open main menu");
+    await trigger.click();
+    await expect(trigger).toHaveAttribute("aria-expanded", "true");
+    await expect(trigger).toHaveAccessibleName("Close main menu");
+    await expect(page.locator("#mobile-navigation")).toBeVisible();
+
+    await page.keyboard.press("Escape");
+    await expect(trigger).toHaveAttribute("aria-expanded", "false");
+    await expect(trigger).toBeFocused();
+    await expect(page.locator("#mobile-navigation")).toBeHidden();
+});
+
 test("Next Link prefetch serves the target page segment", async ({ page }) => {
     const segmentPath = "/en-US/about/getting-started/__next.$d$lang.about.getting-started.__PAGE__.txt";
     const prefetch = page.waitForResponse((response) => new URL(response.url()).pathname === segmentPath);

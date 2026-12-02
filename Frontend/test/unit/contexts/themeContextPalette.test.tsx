@@ -1,12 +1,14 @@
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
-const { applyPaletteVarsMock } = vi.hoisted(() => ({ applyPaletteVarsMock: vi.fn() }));
+const { applyPaletteVarsMock, loadPaletteModuleMock } = vi.hoisted(() => ({ applyPaletteVarsMock: vi.fn(), loadPaletteModuleMock: vi.fn() }));
 
 vi.mock("@/features/personalize/personalize.palettes", async (importOriginal) => {
     const actual = await importOriginal<typeof import("@/features/personalize/personalize.palettes")>();
     return { ...actual, applyPaletteVars: applyPaletteVarsMock };
 });
+
+vi.mock("@/contexts/theme/themePaletteLoader", () => ({ loadPaletteModule: loadPaletteModuleMock }));
 
 import { ThemeProvider } from "@/contexts/theme/ThemeContext";
 import { useTheme } from "@/contexts/theme/useTheme";
@@ -22,6 +24,7 @@ function ThemeProbe() {
             <button onClick={() => theme.setCustomColor("#00ff00")}>reject-custom-color</button>
             <button onClick={() => theme.setPalette("custom")}>reject-custom-palette</button>
             <button onClick={() => theme.setPalette("aumovio-purple")}>accept-named</button>
+            <button onClick={() => theme.setPalette("aumovio-orange")}>accept-orange</button>
         </div>
     );
 }
@@ -40,6 +43,7 @@ describe("ThemeProvider palette rejection rollback", () => {
         document.documentElement.removeAttribute("data-transparency");
         vi.clearAllMocks();
         vi.spyOn(toast, "error").mockImplementation(() => undefined as never);
+        loadPaletteModuleMock.mockImplementation(async () => import("@/features/personalize/personalize.palettes"));
         applyPaletteVarsMock.mockImplementation((colors: { primary?: string }, _isDark: boolean, paletteId: string | null) => {
             if (paletteId === "the-divine" || (paletteId === "custom" && colors.primary === "#00ff00")) return false;
             document.documentElement.style.setProperty("--test-accepted-palette", paletteId ?? "unnamed");
@@ -55,7 +59,8 @@ describe("ThemeProvider palette rejection rollback", () => {
                 <ThemeProbe />
             </ThemeProvider>,
         );
-        await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("dark"));
+        await waitFor(() => expect(applyPaletteVarsMock).toHaveBeenCalledWith(expect.objectContaining({ primary: "#4827af" }), true, "aumovio-purple"));
+        expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
         const beforeVars = document.documentElement.style.cssText;
 
         fireEvent.click(screen.getByRole("button", { name: "reject-named" }));
@@ -75,7 +80,8 @@ describe("ThemeProvider palette rejection rollback", () => {
                 <ThemeProbe />
             </ThemeProvider>,
         );
-        await waitFor(() => expect(document.documentElement.getAttribute("data-theme")).toBe("light"));
+        await waitFor(() => expect(applyPaletteVarsMock).toHaveBeenCalledWith(expect.anything(), false, "custom"));
+        expect(document.documentElement.getAttribute("data-theme")).toBe("light");
         const beforeVars = document.documentElement.style.cssText;
 
         fireEvent.click(screen.getByRole("button", { name: "reject-custom-color" }));
@@ -110,7 +116,8 @@ describe("ThemeProvider palette rejection rollback", () => {
                 <ThemeProbe />
             </ThemeProvider>,
         );
-        await waitFor(() => expect(screen.getByTestId("appearance")).toHaveTextContent("dark|dark|true|aumovio-purple|#00ff00"));
+        await waitFor(() => expect(applyPaletteVarsMock).toHaveBeenCalledWith(expect.objectContaining({ primary: "#4827af" }), true, "aumovio-purple"));
+        expect(screen.getByTestId("appearance")).toHaveTextContent("dark|dark|true|aumovio-purple|#00ff00");
         const beforeVars = document.documentElement.style.cssText;
 
         await act(async () => fireEvent.click(screen.getByRole("button", { name: "reject-custom-palette" })));
@@ -120,5 +127,66 @@ describe("ThemeProvider palette rejection rollback", () => {
         expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
         expect(document.documentElement.getAttribute("data-transparency")).toBe("on");
         expect(document.documentElement.style.cssText).toBe(beforeVars);
+    });
+
+    it("applies theme mode before loading saved palette, then applies the palette", async () => {
+        let resolvePalette!: (palette: typeof import("@/features/personalize/personalize.palettes")) => void;
+        const pending = new Promise<typeof import("@/features/personalize/personalize.palettes")>((resolve) => {
+            resolvePalette = resolve;
+        });
+        loadPaletteModuleMock.mockReturnValue(pending);
+        writeThemePrefs({ mode: "dark", transparency: false, palette: "aumovio-purple", customColor: null });
+        render(
+            <ThemeProvider>
+                <ThemeProbe />
+            </ThemeProvider>,
+        );
+
+        await waitFor(() => expect(loadPaletteModuleMock).toHaveBeenCalledOnce());
+        expect(document.documentElement.getAttribute("data-theme")).toBe("dark");
+        expect(document.documentElement.getAttribute("data-transparency")).toBe("off");
+        expect(applyPaletteVarsMock).not.toHaveBeenCalled();
+
+        await act(async () => resolvePalette(await import("@/features/personalize/personalize.palettes")));
+
+        await waitFor(() => expect(applyPaletteVarsMock).toHaveBeenCalledWith(expect.objectContaining({ primary: "#4827af" }), true, "aumovio-purple"));
+        expect(screen.getByTestId("appearance")).toHaveTextContent("dark|dark|false|aumovio-purple|none");
+    });
+
+    it("keeps saved mode and palette when the deferred module fails", async () => {
+        loadPaletteModuleMock.mockRejectedValueOnce(new Error("chunk unavailable"));
+        writeThemePrefs({ mode: "dark", transparency: false, palette: "aumovio-purple", customColor: null });
+        render(
+            <ThemeProvider>
+                <ThemeProbe />
+            </ThemeProvider>,
+        );
+
+        await waitFor(() => expect(toast.error).toHaveBeenCalledWith("Palette could not be loaded. Your previous appearance was kept."));
+        expect(screen.getByTestId("appearance")).toHaveTextContent("dark|dark|false|aumovio-purple|none");
+        expect(storedPrefs()).toEqual({ mode: "dark", transparency: false, palette: "aumovio-purple", customColor: null });
+        expect(applyPaletteVarsMock).not.toHaveBeenCalled();
+    });
+
+    it("ignores an older deferred palette after a newer palette choice", async () => {
+        let resolvePalette!: (palette: typeof import("@/features/personalize/personalize.palettes")) => void;
+        const pending = new Promise<typeof import("@/features/personalize/personalize.palettes")>((resolve) => {
+            resolvePalette = resolve;
+        });
+        loadPaletteModuleMock.mockReturnValue(pending);
+        writeThemePrefs({ mode: "dark", transparency: true, palette: "aumovio-purple", customColor: null });
+        render(
+            <ThemeProvider>
+                <ThemeProbe />
+            </ThemeProvider>,
+        );
+
+        await waitFor(() => expect(loadPaletteModuleMock).toHaveBeenCalledOnce());
+        fireEvent.click(screen.getByRole("button", { name: "accept-orange" }));
+        await waitFor(() => expect(screen.getByTestId("appearance")).toHaveTextContent("dark|dark|true|aumovio-orange|none"));
+        await act(async () => resolvePalette(await import("@/features/personalize/personalize.palettes")));
+
+        expect(applyPaletteVarsMock).not.toHaveBeenCalled();
+        expect(storedPrefs()).toEqual({ mode: "dark", transparency: true, palette: "aumovio-orange", customColor: null });
     });
 });

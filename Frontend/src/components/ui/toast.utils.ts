@@ -1,6 +1,8 @@
 import { createElement } from "react";
-import { toast as t, type ToastContent, type ToastOptions, type ToastPromiseParams, type Id } from "react-toastify";
+import type { ToastContent, ToastOptions, ToastPromiseParams, Id } from "react-toastify";
+import { requestToastContainer } from "@/components/ui/toastContainerStore";
 import { copyToClipboard } from "@/utils/clipboard";
+import clientLogger from "@/utils/clientLogger";
 import { getStatusSeverity, getStatusTitle, type StatusSeverity } from "@/constants/httpStatus";
 import { apiErrorOf, httpStatusOf, type ApiErrorDetail } from "@/types/api";
 
@@ -74,14 +76,79 @@ function ApiErrorContent({ message, requestId }: { message: string; requestId: s
     );
 }
 
+type ToastApi = typeof import("react-toastify").toast;
+type ToastMethod = "success" | "error" | "warning" | "info" | "loading";
+
+let toastifyModule: Promise<typeof import("react-toastify")> | undefined;
+let nextToastId = 0;
+
+function loadToastify(): Promise<typeof import("react-toastify")> {
+    if (!toastifyModule) {
+        toastifyModule = import("react-toastify").catch((error: unknown) => {
+            toastifyModule = undefined;
+            throw error;
+        });
+    }
+    return toastifyModule;
+}
+
+function reportToastifyFailure(error: unknown): void {
+    void clientLogger.error(error instanceof Error ? error : String(error));
+}
+
+function dispatchToast(action: (api: ToastApi) => void): void {
+    requestToastContainer();
+    void loadToastify().then(({ toast: api }) => action(api)).catch(reportToastifyFailure);
+}
+
+function showToast(method: ToastMethod, message: ToastContent, options?: ToastOptions): Id {
+    const id = options?.toastId ?? `catherine-toast-${++nextToastId}`;
+    dispatchToast((api) => {
+        const toastOptions = { ...options, toastId: id };
+        switch (method) {
+            case "success":
+                api.success(message, toastOptions);
+                break;
+            case "error":
+                api.error(message, toastOptions);
+                break;
+            case "warning":
+                api.warning(message, toastOptions);
+                break;
+            case "info":
+                api.info(message, toastOptions);
+                break;
+            case "loading":
+                api.loading(message, toastOptions);
+                break;
+        }
+    });
+    return id;
+}
+
+/**
+ * Toast helpers with a synchronous ID API and on-demand React Toastify loading.
+ *
+ * @example toast.success("Saved")
+ */
 export const toast = {
-    success: (msg: ToastContent, opts?: ToastOptions) => t.success(msg, opts),
-    error: (msg: ToastContent, opts?: ToastOptions) => t.error(msg, opts),
-    warning: (msg: ToastContent, opts?: ToastOptions) => t.warning(msg, opts),
-    info: (msg: ToastContent, opts?: ToastOptions) => t.info(msg, opts),
-    loading: (msg: ToastContent, opts?: ToastOptions) => t.loading(msg, opts),
-    dismiss: (id?: Id) => t.dismiss(id),
-    promise: <T>(promise: Promise<T> | (() => Promise<T>), { loading, success, error }: { loading?: ToastPromiseParams<T>["pending"]; success?: ToastPromiseParams<T>["success"]; error?: ToastPromiseParams<T>["error"] }, opts?: ToastOptions<T>) => t.promise(promise, { pending: loading, success, error }, opts),
+    success: (msg: ToastContent, opts?: ToastOptions) => showToast("success", msg, opts),
+    error: (msg: ToastContent, opts?: ToastOptions) => showToast("error", msg, opts),
+    warning: (msg: ToastContent, opts?: ToastOptions) => showToast("warning", msg, opts),
+    info: (msg: ToastContent, opts?: ToastOptions) => showToast("info", msg, opts),
+    loading: (msg: ToastContent, opts?: ToastOptions) => showToast("loading", msg, opts),
+    dismiss: (id?: Id) => {
+        void loadToastify().then(({ toast: api }) => api.dismiss(id)).catch(reportToastifyFailure);
+    },
+    promise: <T>(
+        promise: Promise<T> | (() => Promise<T>),
+        { loading, success, error }: { loading?: ToastPromiseParams<T>["pending"]; success?: ToastPromiseParams<T>["success"]; error?: ToastPromiseParams<T>["error"] },
+        opts?: ToastOptions<T>,
+    ) => {
+        const resolvedPromise = typeof promise === "function" ? promise() : promise;
+        dispatchToast((api) => api.promise(resolvedPromise, { pending: loading, success, error }, opts));
+        return resolvedPromise;
+    },
 
     /**
      * Display an API error toast with the server message and Request ID.
@@ -97,6 +164,6 @@ export const toast = {
      */
     apiError: (err: unknown, fallbackMsg = "An unexpected error occurred.", opts?: ToastOptions) => {
         const { message, requestId } = extractApiError(err, fallbackMsg);
-        return t.error(createElement(ApiErrorContent, { message, requestId }), { autoClose: 8000, ...opts });
+        return showToast("error", createElement(ApiErrorContent, { message, requestId }), { autoClose: 8000, ...opts });
     },
 };

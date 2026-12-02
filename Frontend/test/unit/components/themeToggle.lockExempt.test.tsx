@@ -53,7 +53,7 @@ describe("ThemeToggle — lock exemption", () => {
 
 describe("ThemeToggle — mounted in the app chrome", () => {
     it("Navbar renders it and it is not inert while locked (Personalize is)", () => {
-        renderWithProviders(<Navbar />);
+        renderWithProviders(<Navbar />, { withVersion: false });
         const toggle = screen.getByRole("button", { name: THEME_LABEL });
         release = applyServerLock(document);
         expect(toggle).not.toHaveAttribute("inert");
@@ -61,7 +61,7 @@ describe("ThemeToggle — mounted in the app chrome", () => {
     });
 
     it("SidebarHeader renders it and it is not inert while locked (Personalize is)", () => {
-        renderWithProviders(<SidebarHeader />);
+        renderWithProviders(<SidebarHeader />, { withVersion: false });
         const toggle = screen.getByRole("button", { name: THEME_LABEL });
         release = applyServerLock(document);
         expect(toggle).not.toHaveAttribute("inert");

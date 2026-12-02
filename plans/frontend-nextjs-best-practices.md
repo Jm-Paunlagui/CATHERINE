@@ -14,7 +14,7 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 **Branch** `frontend-nextjs-ts` (PR #22). **Pre-gate checkpoint:** `1b6ee33` (D-2 Prettier), after `ac6d375` (S2), `2d204ca` (locale picker test), `2c8192a` (Help JSON), and `438cdd9` (P1 phase 1). Gate work is local.
 
-**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, T-HELP-ARTICLES, Backend S2, P1 phase 1, and D-2 are complete. E1's Windows prefetch blocker is fixed and verified against the built export. E2 review found no Critical, High, or Medium regression.
+**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, T-HELP-ARTICLES, Backend S2, P1 phase 1, and D-2 are complete. E1's Windows prefetch blocker is fixed and verified against the built export. E2 review found no Critical, High, or Medium regression. P1 phase 2 menus/palette save 38,692 B gzip; lazy Toastify saves another 9,959 B per sampled route.
 
 **Done (local or pushed):**
 - D-1 rename (`*Middleware` → `*Service`)
@@ -49,7 +49,7 @@ Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for val
 - German Help corpus + new `helpAssistant.loading/loadError` strings: machine-drafted, need native review
 - HelpAssistant panel UI copy (starter prompts, "articles found") still English
 - Optional: `csrfService.clearToken()` after login/change-password (S2 already recovers via 403 retry)
-- P1 phase 2: headlessui → in-house menu (~28.8 KB), palettes out of ThemeContext, lazy toastify, FontAwesome → react-icons on content routes, axios → fetch (escalate)
+- P1 phase 2: Headless UI → accessible in-house menus, palette registry deferral, and lazy Toastify are complete. Toastify is loaded on first notification; first toast stays queued and visible. Savings: 9,959 B gzip per sampled route beyond the menu/palette result. Remaining candidates: FontAwesome → react-icons on content routes; axios remains escalated.
 - integrity rows missing `id`
 - datapurge authorise raw Axios message
 
@@ -291,10 +291,11 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
     | 4 | route-weight `jsGzipModern` column excluding `noModule` | report only |
 
   - **Phase 1 target:** auth/logout/error ≤ 330 KB (tool), home/docs ≤ 360 KB (tool).
-  - **Phase 2 (follow-ups):** headlessui (~28.8 KB, escalate React), palettes boot, lazy toastify, FA → react-icons on content routes, axios (escalate).
+  - **Phase 2 (follow-ups):** accessible in-house menus replaced Headless UI and removed its dependency; palette registry is deferred. Remaining candidates: lazy toastify, FA → react-icons on content routes, axios (escalate).
   - **Acceptance:** identical jsGzip across locales, dashboard not growing, no new inline scripts, CSP header ≤ 8 KB.
   - T-HELP-ARTICLES already removed `help.data` (−10.9 KB net).
   - **Phase 1 done:** fixes 1–4 landed. Saved: auth/logout/error routes −42 KB; other routes ~−13 KB.
+  - **Phase 2 completed items:** accessible in-house profile menus replaced Headless UI in both layout headers, including keyboard navigation, Escape/outside close, and focus handling; unused dependency removed. Palette registry now loads on demand; saved palette applies after hydration while mode/transparency apply immediately, and stale loads cannot override newer choices. The Toastify API and container load only after the first notification; Toastify's own event queue preserves that first toast while the chunk mounts. Built-export guards confirm palette and ToastContainer sentinels are absent from initial page output. Menu/palette work saved 38,692 B gzip per sampled route; Toastify saves another 9,959 B (home 324,361 → 314,402; `jsGzipModern` 284,400 → 274,441). Sampled route weights match across locales. Remaining candidates: content-route FontAwesome → react-icons migration; axios remains escalated.
 
     | Route (en-US) | jsGzip before → after (tool) | jsGzipModern |
     |---|--:|--:|

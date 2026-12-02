@@ -20,6 +20,8 @@ const LAZY_MODULES = [
     { name: "HelpAssistantPanel", source: "components/shared/HelpAssistant/HelpAssistantPanel.tsx", sentinel: "help-assistant-subtitle" },
     { name: "PersonalizeModal", source: "features/personalize/PersonalizeModal.tsx", sentinel: "Dark surface: " },
     { name: "ProfileModal", source: "components/feedback/ProfileModal.tsx", sentinel: "profile-header_1584x396" },
+    { name: "PaletteRegistry", source: "features/personalize/personalize.palettes.ts", sentinel: "through-the-window" },
+    { name: "ToastContainer", source: "components/ui/ToastContainerChunk.tsx", sentinel: "lazy-toast-container" },
 ] as const;
 
 function walk(dir: string): string[] {

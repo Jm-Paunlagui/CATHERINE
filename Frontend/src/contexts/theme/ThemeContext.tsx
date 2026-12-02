@@ -14,8 +14,9 @@
 import { useCallback, useLayoutEffect, useMemo, useRef, useState, useSyncExternalStore, type Dispatch, type ReactNode, type SetStateAction } from "react";
 
 import { getServerSystemTheme, getServerThemePrefs, readSystemTheme, readThemePrefs, subscribeSystemTheme, subscribeThemePrefs, writeThemePrefs, type ThemePrefs } from "@/contexts/theme/themeStore";
+import { loadPaletteModule } from "@/contexts/theme/themePaletteLoader";
 import { ThemeContext, type ResolvedTheme, type ThemeContextValue, type ThemeMode } from "@/contexts/theme/useTheme";
-import { applyPaletteVars, clearPaletteVars, findPalette, generateCustomColors } from "@/features/personalize/personalize.palettes";
+import { clearPaletteVars } from "@/features/personalize/paletteVars";
 import { useHydrated } from "@/hooks/useHydrated";
 import { toast } from "@/components/ui/toast.utils";
 
@@ -29,16 +30,17 @@ function update(patch: (cur: ThemePrefs) => ThemePrefs): void {
     writeThemePrefs(patch(readThemePrefs()));
 }
 
-function applyAppearance(prefs: ThemePrefs, resolved: ResolvedTheme): boolean {
+function applyAppearance(prefs: ThemePrefs, resolved: ResolvedTheme, palettes?: Awaited<ReturnType<typeof loadPaletteModule>>): boolean {
     if (prefs.palette === "aumovio-orange") {
         clearPaletteVars();
         return true;
     }
     if (prefs.palette === "custom") {
-        return prefs.customColor ? applyPaletteVars(generateCustomColors(prefs.customColor), resolved === "dark", "custom") : false;
+        return prefs.customColor && palettes ? palettes.applyPaletteVars(palettes.generateCustomColors(prefs.customColor), resolved === "dark", "custom") : false;
     }
-    const entry = findPalette(prefs.palette);
-    return entry?.colors ? applyPaletteVars(entry.colors, resolved === "dark", entry.id) : false;
+    if (!palettes) return false;
+    const entry = palettes.findPalette(prefs.palette);
+    return entry?.colors ? palettes.applyPaletteVars(entry.colors, resolved === "dark", entry.id) : false;
 }
 
 export function ThemeProvider({ children }: { children: ReactNode }) {
@@ -50,9 +52,20 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     const requestedResolved: ResolvedTheme = mode === "system" ? system : mode;
     const [resolved, setResolved] = useState<ResolvedTheme>(requestedResolved);
     const acceptedAppearance = useRef<AcceptedAppearance | null>(null);
+    const applySequence = useRef(0);
 
-    const commitAppearance = useCallback((next: ThemePrefs, nextResolved: ResolvedTheme): boolean => {
-        if (!applyAppearance(next, nextResolved)) {
+    const commitAppearance = useCallback(async (next: ThemePrefs, nextResolved: ResolvedTheme): Promise<boolean> => {
+        const sequence = ++applySequence.current;
+        let palettes: Awaited<ReturnType<typeof loadPaletteModule>> | undefined;
+        try {
+            palettes = next.palette === "aumovio-orange" ? undefined : await loadPaletteModule();
+        } catch {
+            if (sequence === applySequence.current) toast.error("Palette could not be loaded. Your previous appearance was kept.");
+            return false;
+        }
+        if (sequence !== applySequence.current) return false;
+
+        if (!applyAppearance(next, nextResolved, palettes)) {
             const accepted = acceptedAppearance.current;
             if (accepted) {
                 writeThemePrefs({ ...readThemePrefs(), mode: accepted.mode, palette: accepted.palette, customColor: accepted.customColor });
@@ -72,34 +85,48 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     }, []);
 
     // Apply persisted preferences only after hydration. Rejected initial palettes fall back to
-    // brand orange while retaining the user's mode and transparency preference.
+    // brand orange while retaining the user's mode and transparency preference. Palette code is
+    // deferred; theme mode and transparency still apply before the saved palette resolves.
     useLayoutEffect(() => {
         if (!hydrated) return;
-        if (applyAppearance(prefs, requestedResolved)) {
-            acceptedAppearance.current = { mode, palette, customColor, resolved: requestedResolved };
-            document.documentElement.setAttribute("data-theme", requestedResolved);
-            // External-store synchronization keeps context theme aligned with the applied DOM theme.
-            // eslint-disable-next-line react-hooks/set-state-in-effect
-            setResolved(requestedResolved);
-            return;
-        }
+        const sequence = ++applySequence.current;
+        document.documentElement.setAttribute("data-theme", requestedResolved);
+        // External-store synchronization keeps context theme aligned with the applied DOM theme.
+        // eslint-disable-next-line react-hooks/set-state-in-effect
+        setResolved(requestedResolved);
 
-        const accepted = acceptedAppearance.current;
-        if (accepted) {
-            if (prefs.mode !== accepted.mode || prefs.palette !== accepted.palette || prefs.customColor !== accepted.customColor) {
-                writeThemePrefs({ ...prefs, mode: accepted.mode, palette: accepted.palette, customColor: accepted.customColor });
+        const applyPersistedAppearance = async (): Promise<void> => {
+            let palettes: Awaited<ReturnType<typeof loadPaletteModule>> | undefined;
+            try {
+                palettes = prefs.palette === "aumovio-orange" ? undefined : await loadPaletteModule();
+            } catch {
+                if (sequence === applySequence.current) toast.error("Palette could not be loaded. Your previous appearance was kept.");
+                return;
             }
-            document.documentElement.setAttribute("data-theme", accepted.resolved);
-            setResolved(accepted.resolved);
-        } else {
-            const fallback: ThemePrefs = { ...prefs, palette: "aumovio-orange", customColor: null };
-            clearPaletteVars();
-            acceptedAppearance.current = { mode, palette: fallback.palette, customColor: null, resolved: requestedResolved };
-            document.documentElement.setAttribute("data-theme", requestedResolved);
-            setResolved(requestedResolved);
-            writeThemePrefs(fallback);
-        }
-        toast.error("Palette could not be applied. Your previous appearance was restored.");
+            if (sequence !== applySequence.current) return;
+
+            if (applyAppearance(prefs, requestedResolved, palettes)) {
+                acceptedAppearance.current = { mode, palette, customColor, resolved: requestedResolved };
+                return;
+            }
+
+            const accepted = acceptedAppearance.current;
+            if (accepted) {
+                if (prefs.mode !== accepted.mode || prefs.palette !== accepted.palette || prefs.customColor !== accepted.customColor) {
+                    writeThemePrefs({ ...prefs, mode: accepted.mode, palette: accepted.palette, customColor: accepted.customColor });
+                }
+                document.documentElement.setAttribute("data-theme", accepted.resolved);
+                setResolved(accepted.resolved);
+            } else {
+                const fallback: ThemePrefs = { ...prefs, palette: "aumovio-orange", customColor: null };
+                applyAppearance(fallback, requestedResolved);
+                acceptedAppearance.current = { mode, palette: fallback.palette, customColor: null, resolved: requestedResolved };
+                writeThemePrefs(fallback);
+            }
+            toast.error("Palette could not be applied. Your previous appearance was restored.");
+        };
+
+        void applyPersistedAppearance();
     }, [hydrated, prefs, mode, palette, customColor, requestedResolved]);
 
     // Transparency — html[data-transparency="off"] disables all backdrop-filter effects in index.css.

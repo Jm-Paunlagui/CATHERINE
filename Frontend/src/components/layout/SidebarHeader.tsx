@@ -8,12 +8,11 @@
  * Only rendered in "sidebar" layout mode (see App.jsx).
  */
 
-import { Menu, MenuButton, MenuItem, MenuItems, Transition } from "@headlessui/react";
 import { PaintBrushIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import { NavLink } from "@/lib/navigation";
 
-import { ANIMATE_SCALE_IN, ANIMATE_SCALE_OUT, TRANSITION_COLORS, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_SCALE_IN, TRANSITION_COLORS, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
 import { useVersion } from "@/contexts/version/VersionContext";
 import { LazyPersonalizeModal, LazyProfileModal } from "@/components/layout/lazyModals";
 import { Avatar } from "@/components/ui/Avatar";
@@ -23,6 +22,7 @@ import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { VersionBadge } from "@/components/ui/VersionBadge";
+import { useAccessibleMenu } from "@/components/ui/useAccessibleMenu";
 import { canSeeVersion } from "@/components/layout/config/nav.config";
 import { useNav } from "@/components/layout/config/useNav";
 
@@ -46,6 +46,7 @@ export default function SidebarHeader() {
     const { version, stage } = useVersion();
     const { user, isLoading, profileItems, profileOpen, closeProfile } = useNav();
     const [personalizeOpen, setPersonalizeOpen] = useState(false);
+    const { open: profileMenuOpen, rootRef: profileMenuRootRef, triggerRef: profileMenuTriggerRef, triggerProps: profileMenuTriggerProps, panelProps: profileMenuPanelProps } = useAccessibleMenu("Profile actions");
 
     const isAuth = Boolean(user) && !isLoading;
     const userName = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : "";
@@ -133,15 +134,20 @@ export default function SidebarHeader() {
 
                     {/* Profile avatar dropdown */}
                     {isAuth && (
-                        <Menu as="div" className="relative">
-                            <MenuButton className={`rounded-full ${TRANSITION_SPRING} hover:ring-2 hover:ring-(--accent)/40 lg:hover:ring-(--chrome-to-ring) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50 lg:focus-visible:ring-(--chrome-to-ring)`}>
+                        <div ref={profileMenuRootRef} className="relative">
+                            <button
+                                {...profileMenuTriggerProps}
+                                ref={profileMenuTriggerRef}
+                                aria-label={userName ? `${userName} profile actions` : "Profile actions"}
+                                className={`rounded-full ${TRANSITION_SPRING} hover:ring-2 hover:ring-(--accent)/40 lg:hover:ring-(--chrome-to-ring) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50 lg:focus-visible:ring-(--chrome-to-ring)`}
+                            >
                                 <Avatar name={userName} size="sm" bordered />
-                            </MenuButton>
+                            </button>
 
-                            <Transition as="div" enter={ANIMATE_SCALE_IN} leave={ANIMATE_SCALE_OUT}>
-                                <MenuItems className="absolute right-0 z-50 mt-2 w-56 bg-(--bg-surface-2) rounded-xl shadow-2xl ring-1 ring-black/5 dark:ring-(--color-dark-muted)/20 focus:outline-none overflow-hidden">
+                            {profileMenuOpen && (
+                                <div {...profileMenuPanelProps} className={`absolute right-0 z-50 mt-2 w-56 bg-(--bg-surface-2) rounded-xl shadow-2xl ring-1 ring-black/5 dark:ring-(--color-dark-muted)/20 focus:outline-none overflow-hidden ${ANIMATE_SCALE_IN}`}>
                                     {/* User info header */}
-                                    <div className="px-4 py-3 border-b border-grey-100 dark:border-grey-800">
+                                    <div role="presentation" className="px-4 py-3 border-b border-grey-100 dark:border-grey-800">
                                         <div className="flex items-center gap-3">
                                             <Avatar name={userName} size="sm" />
                                             <div className="min-w-0">
@@ -154,32 +160,36 @@ export default function SidebarHeader() {
                                     </div>
 
                                     {/* Profile menu items */}
-                                    <div className="py-2 px-1.5 space-y-1">
+                                    <div role="group" className="py-2 px-1.5 space-y-1">
                                         {profileItems.map((item, i) => {
                                             if (item.divider) {
-                                                return <div key={`divider-${i}`} className="my-1 h-px bg-(--bg-surface-3) mx-2" />;
+                                                return <div key={`divider-${i}`} role="separator" aria-orientation="horizontal" className="my-1 h-px bg-(--bg-surface-3) mx-2" />;
                                             }
                                             const Icon = item.icon;
                                             return (
-                                                <MenuItem key={item.id}>
-                                                    <button onClick={item.onClick ?? (() => {})} className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-aumovio ${TRANSITION_COLORS} ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-(--text-secondary) hover:bg-(--nav-hover-bg) hover:text-(--text-accent)"}`}>
-                                                        {Icon && <Icon className="w-4 h-4 shrink-0" />}
-                                                        {item.label}
-                                                        {item.badge && (
-                                                            <span className="ml-auto shrink-0">
-                                                                <Badge variant={item.badge.variant} size="xs" pill>
-                                                                    {item.badge.label}
-                                                                </Badge>
-                                                            </span>
-                                                        )}
-                                                    </button>
-                                                </MenuItem>
+                                                <button
+                                                    key={item.id}
+                                                    role="menuitem"
+                                                    tabIndex={-1}
+                                                    onClick={item.onClick}
+                                                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-aumovio ${TRANSITION_COLORS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--accent)/60 ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-(--text-secondary) hover:bg-(--nav-hover-bg) hover:text-(--text-accent)"}`}
+                                                >
+                                                    {Icon && <Icon className="w-4 h-4 shrink-0" />}
+                                                    {item.label}
+                                                    {item.badge && (
+                                                        <span className="ml-auto shrink-0">
+                                                            <Badge variant={item.badge.variant} size="xs" pill>
+                                                                {item.badge.label}
+                                                            </Badge>
+                                                        </span>
+                                                    )}
+                                                </button>
                                             );
                                         })}
                                     </div>
-                                </MenuItems>
-                            </Transition>
-                        </Menu>
+                                </div>
+                            )}
+                        </div>
                     )}
                 </div>
             </header>

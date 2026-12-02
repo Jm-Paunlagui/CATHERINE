@@ -10,13 +10,12 @@
  * Mobile: slide-down drawer with grouped links and Account section.
  */
 
-import { Menu, MenuButton, MenuItem, MenuItems, Transition } from "@headlessui/react";
 import { Bars3Icon, PaintBrushIcon, XMarkIcon } from "@heroicons/react/24/outline";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { NavLink, useLocation } from "@/lib/navigation";
 import type { LinkTarget } from "@/lib/navigation/types";
 
-import { ANIMATE_SCALE_IN, ANIMATE_SCALE_OUT, ANIMATE_SLIDE_DOWN, BASE_COLOR_TEXT, DELAY_1, MAIN_FOREGROUND_COLOR_TEXT, MAIN_OVERLAY_COLOR_BG, MAIN_PULSE_COLOR_BG, SECONDARY_COLOR_TEXT, SUBTITLE_COLOR_TEXT, TITLE_COLOR_TEXT, TRANSITION_COLORS, TRANSITION_SNAP, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_SCALE_IN, ANIMATE_SLIDE_DOWN, BASE_COLOR_TEXT, DELAY_1, MAIN_FOREGROUND_COLOR_TEXT, MAIN_OVERLAY_COLOR_BG, MAIN_PULSE_COLOR_BG, SECONDARY_COLOR_TEXT, SUBTITLE_COLOR_TEXT, TITLE_COLOR_TEXT, TRANSITION_COLORS, TRANSITION_SNAP, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
 
 import { useVersion } from "@/contexts/version/VersionContext";
 import { LazyPersonalizeModal, LazyProfileModal } from "@/components/layout/lazyModals";
@@ -26,6 +25,7 @@ import Logo from "@/components/ui/Logo";
 import { ThemeToggle } from "@/components/ui/ThemeToggle";
 import { LocaleSwitcher } from "@/components/ui/LocaleSwitcher";
 import { VersionBadge } from "@/components/ui/VersionBadge";
+import { useAccessibleMenu } from "@/components/ui/useAccessibleMenu";
 import { canSeeVersion } from "@/components/layout/config/nav.config";
 import { useNav } from "@/components/layout/config/useNav";
 import type { NavGroupConfig } from "@/i18n/nav";
@@ -150,6 +150,9 @@ export default function Navbar() {
     const { user, isLoading, navGroups, profileItems, authFlatLinks, publicLinks, profileOpen, closeProfile } = useNav();
     const { version, stage } = useVersion();
     const [personalizeOpen, setPersonalizeOpen] = useState(false);
+    const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+    const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
+    const { open: profileMenuOpen, rootRef: profileMenuRootRef, triggerRef: profileMenuTriggerRef, triggerProps: profileMenuTriggerProps, panelProps: profileMenuPanelProps } = useAccessibleMenu("Profile actions");
     const [isScrolled, setIsScrolled] = useState(false);
     const { pathname } = useLocation();
 
@@ -165,6 +168,17 @@ export default function Navbar() {
             window.removeEventListener("scroll", onScroll);
         };
     }, []);
+
+    useEffect(() => {
+        if (!mobileMenuOpen) return;
+        const handleEscape = (event: KeyboardEvent) => {
+            if (event.key !== "Escape") return;
+            setMobileMenuOpen(false);
+            mobileMenuButtonRef.current?.focus();
+        };
+        document.addEventListener("keydown", handleEscape);
+        return () => document.removeEventListener("keydown", handleEscape);
+    }, [mobileMenuOpen]);
 
     // Active check by full path, not first segment. Links that share a prefix
     // (e.g. /about/getting-started and /about/help) both have "about" as their
@@ -189,8 +203,8 @@ export default function Navbar() {
 
     return (
         <>
-            <Menu
-                as="nav"
+            <nav
+                aria-label="Primary navigation"
                 className={`
                 sticky top-0 z-50 w-full font-aumovio
                 ${MAIN_OVERLAY_COLOR_BG}
@@ -198,280 +212,300 @@ export default function Navbar() {
                 ${isScrolled ? "shadow-lg shadow-black/10" : ""}
             `}
             >
-                {({ open }) => (
-                    <>
-                        {open && <div className="fixed inset-0 z-40 lg:hidden bg-black/10" />}
+                {mobileMenuOpen && <div aria-hidden="true" onClick={() => setMobileMenuOpen(false)} className="fixed inset-0 z-40 lg:hidden bg-black/10" />}
 
-                        <div className="relative">
-                            <div className="relative flex items-center justify-between h-16 px-4">
-                                {/* Logo + version badge */}
-                                <div className="flex items-center gap-3 min-w-0">
-                                    <NavLink to="/" className="flex items-center gap-2">
-                                        <Logo className="h-8 md:h-10 lg:h-12 w-auto" />
-                                        {/* App name from `sm` up, not `md` — the centred link bar
+                <div className="relative">
+                    <div className="relative flex items-center justify-between h-16 px-4">
+                        {/* Logo + version badge */}
+                        <div className="flex items-center gap-3 min-w-0">
+                            <NavLink to="/" onClick={() => setMobileMenuOpen(false)} className="flex items-center gap-2">
+                                <Logo className="h-8 md:h-10 lg:h-12 w-auto" />
+                                {/* App name from `sm` up, not `md` — the centred link bar
                                             only appears at `lg`, so the whole 640–1024px band is
                                             empty space between the logo and the right rail.
                                             `whitespace-nowrap` keeps it on one line in the tight
                                             640–768px part of that band; `min-w-0` on the wrapper
                                             stops it from ever shoving the right rail off-screen. */}
-                                        {APP_DISPLAY_NAME && <span className={`hidden sm:block whitespace-nowrap tracking-widest text-sm md:text-base ${BASE_COLOR_TEXT}`}>{APP_DISPLAY_NAME}</span>}
-                                    </NavLink>
-                                    {/* Version + release-stage badge → links to Version History.
+                                {APP_DISPLAY_NAME && <span className={`hidden sm:block whitespace-nowrap tracking-widest text-sm md:text-base ${BASE_COLOR_TEXT}`}>{APP_DISPLAY_NAME}</span>}
+                            </NavLink>
+                            {/* Version + release-stage badge → links to Version History.
                                         Visibility owned by the wrapper span — VersionBadge's own
                                         `inline-flex` base class fights a `hidden` passed via className.
                                         Two spans because `short` is a prop, not a responsive class:
                                         compact stage label ("β") in the narrow 640–768px band, full
                                         label ("Beta") from `md` up where there is room. */}
-                                    {canSeeVersion(userRole) && (
-                                        <>
-                                            <span className="hidden sm:inline-flex md:hidden">
-                                                <VersionBadge version={version} stage={stage} to="/about/changelog" short />
-                                            </span>
-                                            <span className="hidden md:inline-flex">
-                                                <VersionBadge version={version} stage={stage} to="/about/changelog" />
-                                            </span>
-                                        </>
-                                    )}
-                                </div>
+                            {canSeeVersion(userRole) && (
+                                <>
+                                    <span className="hidden sm:inline-flex md:hidden">
+                                        <VersionBadge version={version} stage={stage} to="/about/changelog" short />
+                                    </span>
+                                    <span className="hidden md:inline-flex">
+                                        <VersionBadge version={version} stage={stage} to="/about/changelog" />
+                                    </span>
+                                </>
+                            )}
+                        </div>
 
-                                {/* Desktop centred link bar */}
-                                <div className="justify-center flex-1 hidden lg:flex">
-                                    <div className="flex items-center gap-1">
-                                        {navigationLinks.map((item, i) =>
-                                            item.isLoading ? (
-                                                <div key={`loading-${i}`} className={`${SECONDARY_COLOR_TEXT} animate-pulse ${MAIN_PULSE_COLOR_BG} px-3 py-2 rounded-lg text-sm`}>
-                                                    <span className={`inline-block w-20 bg-(--accent-subtle) rounded animate-pulse text-transparent ${DELAY_1}`}>Loading…</span>
-                                                </div>
-                                            ) : (
-                                                <NavItem key={item.name} item={item} />
-                                            ),
-                                        )}
+                        {/* Desktop centred link bar */}
+                        <div className="justify-center flex-1 hidden lg:flex">
+                            <div className="flex items-center gap-1">
+                                {navigationLinks.map((item, i) =>
+                                    item.isLoading ? (
+                                        <div key={`loading-${i}`} className={`${SECONDARY_COLOR_TEXT} animate-pulse ${MAIN_PULSE_COLOR_BG} px-3 py-2 rounded-lg text-sm`}>
+                                            <span className={`inline-block w-20 bg-(--accent-subtle) rounded animate-pulse text-transparent ${DELAY_1}`}>Loading…</span>
+                                        </div>
+                                    ) : (
+                                        <NavItem key={item.name} item={item} />
+                                    ),
+                                )}
 
-                                        {/* Role-based mega-menu groups */}
-                                        {navGroups.map((group) => (
-                                            <DropdownGroup key={group.label} group={group} isLoading={isLoading} />
-                                        ))}
-                                    </div>
-                                </div>
+                                {/* Role-based mega-menu groups */}
+                                {navGroups.map((group) => (
+                                    <DropdownGroup key={group.label} group={group} isLoading={isLoading} />
+                                ))}
+                            </div>
+                        </div>
 
-                                {/* Right rail: Personalize + Avatar + Burger */}
-                                <div className="flex items-center gap-2">
-                                    <LocaleSwitcher tone="nav" />
-                                    <ThemeToggle size="sm" tone="nav" />
-                                    <button onClick={() => setPersonalizeOpen(true)} aria-label="Personalize" title="Personalize" className={`p-2 border border-transparent rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--nav-active-text) hover:bg-(--nav-hover-bg) hover:border-(--accent)/20 ${TRANSITION_COLORS}`}>
-                                        <PaintBrushIcon className="w-4 h-4" />
-                                    </button>
+                        {/* Right rail: Personalize + Avatar + Burger */}
+                        <div className="flex items-center gap-2">
+                            <LocaleSwitcher tone="nav" />
+                            <ThemeToggle size="sm" tone="nav" />
+                            <button onClick={() => setPersonalizeOpen(true)} aria-label="Personalize" title="Personalize" className={`p-2 border border-transparent rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--nav-active-text) hover:bg-(--nav-hover-bg) hover:border-(--accent)/20 ${TRANSITION_COLORS}`}>
+                                <PaintBrushIcon className="w-4 h-4" />
+                            </button>
 
-                                    {/* Profile dropdown (desktop) */}
-                                    {(user || isLoading) && (
-                                        <Menu as="div" className="relative hidden md:block">
-                                            <MenuButton
-                                                disabled={isLoading}
-                                                className={`
+                            {/* Profile dropdown (desktop) */}
+                            {(user || isLoading) && (
+                                <div ref={profileMenuRootRef} className="relative hidden md:block">
+                                    <button
+                                        {...profileMenuTriggerProps}
+                                        ref={profileMenuTriggerRef}
+                                        aria-label={userName ? `${userName} profile actions` : "Profile actions"}
+                                        disabled={isLoading}
+                                        className={`
                                                 focus-visible:outline-none
                                                 focus-visible:ring-2 focus-visible:ring-(--accent)/50
                                                 rounded-full ${TRANSITION_SPRING}
                                                 hover:ring-2 hover:ring-(--accent)/40
                                             `}
-                                            >
-                                                {isLoading ? <div className="w-9 h-9 rounded-full bg-(--accent-subtle) animate-pulse" /> : <Avatar name={userName} size="sm" bordered />}
-                                            </MenuButton>
+                                    >
+                                        {isLoading ? <div className="w-9 h-9 rounded-full bg-(--accent-subtle) animate-pulse" /> : <Avatar name={userName} size="sm" bordered />}
+                                    </button>
 
-                                            <Transition as="div" enter={ANIMATE_SCALE_IN} leave={ANIMATE_SCALE_OUT}>
-                                                <MenuItems
-                                                    className="
+                                    {profileMenuOpen && (
+                                        <div
+                                            {...profileMenuPanelProps}
+                                            className={`
                                                     absolute right-0 z-50 mt-2 w-56
                                                     bg-(--bg-surface-2)
                                                     rounded-xl shadow-2xl
                                                     ring-1 ring-black/5 dark:ring-(--color-dark-muted)/20
                                                     focus:outline-none overflow-hidden
-                                                "
-                                                >
-                                                    {/* USER info header */}
-                                                    <div className="px-4 py-3 border-b border-grey-100 dark:border-grey-800">
-                                                        <div className="flex items-center gap-3">
-                                                            <Avatar name={userName} size="sm" />
-                                                            <div className="min-w-0">
-                                                                <p className="text-sm font-aumovio-bold text-black/85 dark:text-(--color-dark-text) truncate">{userName}</p>
-                                                                {userDivision && <p className="text-xs text-grey-400 dark:text-grey-500 truncate">{userDivision}</p>}
-                                                                <Badge variant={roleBadge} size="xs" pill>
-                                                                    {roleLabel}
-                                                                </Badge>
-                                                            </div>
-                                                        </div>
+                                                    ${ANIMATE_SCALE_IN}
+                                                `}
+                                        >
+                                            {/* USER info header */}
+                                            <div role="presentation" className="px-4 py-3 border-b border-grey-100 dark:border-grey-800">
+                                                <div className="flex items-center gap-3">
+                                                    <Avatar name={userName} size="sm" />
+                                                    <div className="min-w-0">
+                                                        <p className="text-sm font-aumovio-bold text-black/85 dark:text-(--color-dark-text) truncate">{userName}</p>
+                                                        {userDivision && <p className="text-xs text-grey-400 dark:text-grey-500 truncate">{userDivision}</p>}
+                                                        <Badge variant={roleBadge} size="xs" pill>
+                                                            {roleLabel}
+                                                        </Badge>
                                                     </div>
+                                                </div>
+                                            </div>
 
-                                                    {/* Profile menu items */}
-                                                    <div className="py-2 px-1.5 space-y-1">
-                                                        {profileItems.map((item, i) => {
-                                                            if (item.divider) {
-                                                                return <div key={`divider-${i}`} className="my-1 h-px bg-(--bg-surface-3) mx-2" />;
-                                                            }
-                                                            const Icon = item.icon;
-                                                            return (
-                                                                <MenuItem key={item.id}>
-                                                                    <button
-                                                                        onClick={item.onClick ?? (() => {})}
-                                                                        className={`
+                                            {/* Profile menu items */}
+                                            <div role="group" className="py-2 px-1.5 space-y-1">
+                                                {profileItems.map((item, i) => {
+                                                    if (item.divider) {
+                                                        return <div key={`divider-${i}`} role="separator" aria-orientation="horizontal" className="my-1 h-px bg-(--bg-surface-3) mx-2" />;
+                                                    }
+                                                    const Icon = item.icon;
+                                                    return (
+                                                        <button
+                                                            key={item.id}
+                                                            role="menuitem"
+                                                            tabIndex={-1}
+                                                            onClick={item.onClick}
+                                                            className={`
                                                                         w-full flex items-center gap-3
                                                                         px-3 py-2 rounded-lg text-sm font-aumovio
                                                                         ${TRANSITION_COLORS}
+                                                                        focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--accent)/60
                                                                         ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-grey-700 dark:text-grey-300 hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)"}
                                                                     `}
-                                                                    >
-                                                                        {Icon && <Icon className="w-4 h-4 shrink-0" />}
-                                                                        {item.label}
-                                                                        {item.badge && (
-                                                                            <span className="ml-auto shrink-0">
-                                                                                <Badge variant={item.badge.variant} size="xs" pill>
-                                                                                    {item.badge.label}
-                                                                                </Badge>
-                                                                            </span>
-                                                                        )}
-                                                                    </button>
-                                                                </MenuItem>
-                                                            );
-                                                        })}
-                                                    </div>
-                                                </MenuItems>
-                                            </Transition>
-                                        </Menu>
+                                                        >
+                                                            {Icon && <Icon className="w-4 h-4 shrink-0" />}
+                                                            {item.label}
+                                                            {item.badge && (
+                                                                <span className="ml-auto shrink-0">
+                                                                    <Badge variant={item.badge.variant} size="xs" pill>
+                                                                        {item.badge.label}
+                                                                    </Badge>
+                                                                </span>
+                                                            )}
+                                                        </button>
+                                                    );
+                                                })}
+                                            </div>
+                                        </div>
                                     )}
+                                </div>
+                            )}
 
-                                    {/* Mobile burger */}
-                                    <MenuButton
-                                        className={`
+                            {/* Mobile burger */}
+                            <button
+                                ref={mobileMenuButtonRef}
+                                type="button"
+                                aria-label={mobileMenuOpen ? "Close main menu" : "Open main menu"}
+                                aria-expanded={mobileMenuOpen}
+                                aria-controls="mobile-navigation"
+                                onClick={() => setMobileMenuOpen((open) => !open)}
+                                className={`
                                         lg:hidden inline-flex items-center justify-center p-2
                                         rounded-lg ${TRANSITION_SPRING}
                                         text-grey-600 dark:text-grey-300
                                         hover:bg-(--nav-hover-bg)
                                         hover:text-(--nav-active-text)
                                     `}
-                                    >
-                                        <span className="sr-only">Open main menu</span>
-                                        {open ? <XMarkIcon aria-hidden="true" className="w-5 h-5" /> : <Bars3Icon aria-hidden="true" className="w-5 h-5" />}
-                                    </MenuButton>
-                                </div>
-                            </div>
+                            >
+                                <span className="sr-only">{mobileMenuOpen ? "Close main menu" : "Open main menu"}</span>
+                                {mobileMenuOpen ? <XMarkIcon aria-hidden="true" className="w-5 h-5" /> : <Bars3Icon aria-hidden="true" className="w-5 h-5" />}
+                            </button>
                         </div>
+                    </div>
+                </div>
 
-                        {/* Mobile drawer */}
-                        <Transition show={open} as="div" className="absolute left-0 right-0 z-50 lg:hidden top-full" enter={ANIMATE_SLIDE_DOWN} leave={ANIMATE_SCALE_OUT}>
-                            <div
-                                className={`
+                {/* Mobile drawer */}
+                <div id="mobile-navigation" hidden={!mobileMenuOpen} aria-hidden={!mobileMenuOpen} className={`absolute left-0 right-0 z-50 lg:hidden top-full ${mobileMenuOpen ? ANIMATE_SLIDE_DOWN : ""}`}>
+                    {mobileMenuOpen && (
+                        <div
+                            className={`
                                 mx-2 mb-2 px-2 pt-4 pb-4 space-y-1
                                 overflow-auto rounded-xl shadow-2xl
                                 max-h-[90vh] hide-scrollbar
                                 ${MAIN_OVERLAY_COLOR_BG}
                                 border border-grey-100 dark:border-grey-800
                             `}
-                            >
-                                {/* Mobile user card */}
-                                {user && (
-                                    <div className="flex items-center gap-3 px-3 py-3 mb-2 rounded-xl bg-(--accent-subtle) border border-(--border-subtle)">
-                                        <Avatar name={userName} size="sm" />
-                                        <div className="min-w-0">
-                                            <p className="text-sm font-aumovio-bold text-black/85 dark:text-(--color-dark-text) truncate">{userName}</p>
-                                            {userDivision && <p className="text-xs text-grey-400 dark:text-grey-500 truncate">{userDivision}</p>}
-                                            <Badge variant={roleBadge} size="xs" pill>
-                                                {roleLabel}
-                                            </Badge>
-                                        </div>
+                        >
+                            {/* Mobile user card */}
+                            {user && (
+                                <div className="flex items-center gap-3 px-3 py-3 mb-2 rounded-xl bg-(--accent-subtle) border border-(--border-subtle)">
+                                    <Avatar name={userName} size="sm" />
+                                    <div className="min-w-0">
+                                        <p className="text-sm font-aumovio-bold text-black/85 dark:text-(--color-dark-text) truncate">{userName}</p>
+                                        {userDivision && <p className="text-xs text-grey-400 dark:text-grey-500 truncate">{userDivision}</p>}
+                                        <Badge variant={roleBadge} size="xs" pill>
+                                            {roleLabel}
+                                        </Badge>
                                     </div>
-                                )}
+                                </div>
+                            )}
 
-                                {/* Flat navigation links */}
-                                {navigationLinks.map((item, i) => (
-                                    <NavLink key={item.name || `mobile-${i}`} to={item.isLoading ? "#" : item.href} onClick={item.isLoading ? (e) => e.preventDefault() : undefined} className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
-                                        <div
-                                            className={`
+                            {/* Flat navigation links */}
+                            {navigationLinks.map((item, i) => (
+                                <NavLink key={item.name || `mobile-${i}`} to={item.isLoading ? "#" : item.href} onClick={item.isLoading ? (e) => e.preventDefault() : () => setMobileMenuOpen(false)} className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
+                                    <div
+                                        className={`
                                             px-3 py-2 rounded-xl text-sm font-aumovio
                                             ${TRANSITION_COLORS} block
                                             ${item.isLoading ? `${SECONDARY_COLOR_TEXT} animate-pulse bg-(--accent-subtle) cursor-default` : item.current ? `${MAIN_FOREGROUND_COLOR_TEXT} bg-(--nav-active-bg) border border-(--nav-active-border)/25` : `${TITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
                                         `}
-                                        >
-                                            {item.isLoading ? <span className="w-20 bg-(--accent-subtle) rounded animate-pulse text-transparent">…</span> : item.name}
-                                        </div>
-                                    </NavLink>
-                                ))}
+                                    >
+                                        {item.isLoading ? <span className="w-20 bg-(--accent-subtle) rounded animate-pulse text-transparent">…</span> : item.name}
+                                    </div>
+                                </NavLink>
+                            ))}
 
-                                {/* Mobile group links (flat) */}
-                                {navGroups.map((group) => (
-                                    <div key={group.label} className="pt-3 border-t border-grey-100 dark:border-grey-800">
-                                        <p className="px-3 pb-1 text-[10px] font-aumovio-bold uppercase tracking-widest text-grey-400">{group.label}</p>
-                                        {group.items.map((item) => {
-                                            const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
-                                            return (
-                                                <NavLink key={item.name} to={item.href} className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
-                                                    <div
-                                                        className={`
+                            {/* Mobile group links (flat) */}
+                            {navGroups.map((group) => (
+                                <div key={group.label} className="pt-3 border-t border-grey-100 dark:border-grey-800">
+                                    <p className="px-3 pb-1 text-[10px] font-aumovio-bold uppercase tracking-widest text-grey-400">{group.label}</p>
+                                    {group.items.map((item) => {
+                                        const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
+                                        return (
+                                            <NavLink key={item.name} to={item.href} onClick={() => setMobileMenuOpen(false)} className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
+                                                <div
+                                                    className={`
                                                             px-3 py-2 rounded-xl text-sm font-aumovio
                                                             transition-all duration-200 block
                                                             ${active ? `${MAIN_FOREGROUND_COLOR_TEXT} bg-(--nav-active-bg)` : `${SUBTITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
                                                         `}
-                                                    >
-                                                        {item.name}
-                                                    </div>
-                                                </NavLink>
-                                            );
-                                        })}
-                                    </div>
-                                ))}
+                                                >
+                                                    {item.name}
+                                                </div>
+                                            </NavLink>
+                                        );
+                                    })}
+                                </div>
+                            ))}
 
-                                {/* Mobile Account section */}
-                                {user && profileItems.filter((i) => !i.divider).length > 0 && (
-                                    <div className="pt-3 border-t border-grey-100 dark:border-grey-800">
-                                        <p className="px-3 pb-1 text-[10px] font-aumovio-bold uppercase tracking-widest text-grey-400">Account</p>
-                                        {profileItems
-                                            .filter((item) => !item.divider)
-                                            .map((item) => {
-                                                const Icon = item.icon;
-                                                return (
-                                                    <button
-                                                        key={item.id}
-                                                        onClick={item.onClick ?? (() => {})}
-                                                        className={`
+                            {/* Mobile Account section */}
+                            {user && profileItems.filter((i) => !i.divider).length > 0 && (
+                                <div className="pt-3 border-t border-grey-100 dark:border-grey-800">
+                                    <p className="px-3 pb-1 text-[10px] font-aumovio-bold uppercase tracking-widest text-grey-400">Account</p>
+                                    {profileItems
+                                        .filter((item) => !item.divider)
+                                        .map((item) => {
+                                            const Icon = item.icon;
+                                            return (
+                                                <button
+                                                    key={item.id}
+                                                    onClick={() => {
+                                                        setMobileMenuOpen(false);
+                                                        item.onClick?.();
+                                                    }}
+                                                    className={`
                                                         w-full flex items-center gap-3
                                                         px-3 py-2 rounded-xl text-sm font-aumovio
                                                         transition-colors duration-150 text-left
                                                         ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : `${SUBTITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
                                                     `}
-                                                    >
-                                                        {Icon && <Icon className="w-4 h-4 shrink-0" />}
-                                                        {item.label}
-                                                        {item.badge && (
-                                                            <span className="ml-auto shrink-0">
-                                                                <Badge variant={item.badge.variant} size="xs" pill>
-                                                                    {item.badge.label}
-                                                                </Badge>
-                                                            </span>
-                                                        )}
-                                                    </button>
-                                                );
-                                            })}
-                                    </div>
-                                )}
-
-                                {/* Mobile personalize */}
-                                <div className="pt-3 border-t border-grey-100 dark:border-grey-800">
-                                    <button onClick={() => setPersonalizeOpen(true)} className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-aumovio text-left ${TRANSITION_COLORS} text-grey-600 dark:text-grey-400 hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}>
-                                        <PaintBrushIcon className="w-4 h-4 shrink-0" />
-                                        Personalize
-                                    </button>
+                                                >
+                                                    {Icon && <Icon className="w-4 h-4 shrink-0" />}
+                                                    {item.label}
+                                                    {item.badge && (
+                                                        <span className="ml-auto shrink-0">
+                                                            <Badge variant={item.badge.variant} size="xs" pill>
+                                                                {item.badge.label}
+                                                            </Badge>
+                                                        </span>
+                                                    )}
+                                                </button>
+                                            );
+                                        })}
                                 </div>
+                            )}
 
-                                {/* Mobile version + release-stage badge → Version History.
-                                    Gated: ADMIN / SUPER_ADMIN only (see canSeeVersion). */}
-                                {canSeeVersion(userRole) && (
-                                    <div className="pt-3 mt-1 border-t border-grey-100 dark:border-grey-800 flex justify-center">
-                                        <VersionBadge version={version} stage={stage} to="/about/changelog" />
-                                    </div>
-                                )}
+                            {/* Mobile personalize */}
+                            <div className="pt-3 border-t border-grey-100 dark:border-grey-800">
+                                <button
+                                    onClick={() => {
+                                        setMobileMenuOpen(false);
+                                        setPersonalizeOpen(true);
+                                    }}
+                                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-aumovio text-left ${TRANSITION_COLORS} text-grey-600 dark:text-grey-400 hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
+                                >
+                                    <PaintBrushIcon className="w-4 h-4 shrink-0" />
+                                    Personalize
+                                </button>
                             </div>
-                        </Transition>
-                    </>
-                )}
-            </Menu>
+
+                            {/* Mobile version + release-stage badge → Version History.
+                                    Gated: ADMIN / SUPER_ADMIN only (see canSeeVersion). */}
+                            {canSeeVersion(userRole) && (
+                                <div onClick={() => setMobileMenuOpen(false)} className="pt-3 mt-1 border-t border-grey-100 dark:border-grey-800 flex justify-center">
+                                    <VersionBadge version={version} stage={stage} to="/about/changelog" />
+                                </div>
+                            )}
+                        </div>
+                    )}
+                </div>
+            </nav>
 
             {/* Profile modal — portalled to body; lazy chunk, mounted only while open */}
             {profileOpen && <LazyProfileModal open onClose={closeProfile} user={user} />}

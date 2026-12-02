@@ -9,7 +9,6 @@
  * LOCALE-FREE pathname from @/lib/navigation, so BARE_ROUTES stays "/auth"-style.
  */
 import { useEffect, useRef, type ReactNode } from "react";
-import { ToastContainer } from "react-toastify";
 
 import SessionWarningModal from "@/components/feedback/SessionWarningModal";
 import Footer from "@/components/layout/Footer";
@@ -19,6 +18,7 @@ import SidebarHeader from "@/components/layout/SidebarHeader";
 import { HelpAssistant } from "@/components/shared/HelpAssistant";
 import { ServerLockGuard, ServerStatusBanner, ServerStatusWatch } from "@/components/shared/serverStatus";
 import Breadcrumb from "@/components/ui/Breadcrumb";
+import LazyToastContainerHost from "@/components/ui/LazyToastContainerHost";
 import { isBareRoute, isNavbarOnlyRoute } from "@/config/routes";
 import { useLayout } from "@/contexts/layout/LayoutContext";
 import { HelpArticlesProvider } from "@/features/support/help/helpArticles.context";
@@ -53,7 +53,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
     return (
         <>
-            <ToastContainer position="bottom-right" autoClose={5000} hideProgressBar={false} closeOnClick pauseOnHover draggable theme="colored" className="z-50" />
+            <LazyToastContainerHost />
             <div className={`flex flex-col bg-(--bg-surface) transition-colors duration-300 ${fixedShell ? "h-screen overflow-hidden" : "min-h-screen"}`}>
                 <ScrollToTop pathname={pathname} />
                 {/* Global API reachability banner (every route, incl. auth) */}
