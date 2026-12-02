@@ -340,8 +340,15 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
   - Per Frontend test 6-matrix: unit / integration / performance / chaos / security / reliability.
   - Built export: Chromium 35/35; `test:built` 72/72. Six-category Vitest run: 1810/1811; the unchanged `/bad-request` route-table case timed out in the full run and passed in the isolated 53/53 suite rerun. No assertion weakened. Dev Playwright was not rerun.
 - ☐ **E4 · Docs** (`senior-code-documentation-engineer`): Frontend/CLAUDE.md §0 (Server vs Client rules, segment conventions, fonts, typedRoutes, renamed services), changelog entry, version bump decision.
-  - §0 updated. Draft changelog: **Next.js static frontend export** — Public pages render before JavaScript, the locale picker keeps the current page and query, and native link prefetch works on Windows-built exports.
-  - No version bump or changelog publication without owner decision. Current version: `1.0.0-dev.56`.
+  - §0 updated. Owner approved `1.0.0-dev.57` and changelog publication; the package version is bumped locally. Draft entry:
+    - Type: `perf`
+    - Title: `Faster Next.js Pages & Reliable Static Exports`
+    - Message: Public pages become useful sooner and navigation feels more responsive across locales. Smaller first-load bundles and reliable Windows static exports improve startup without changing existing request behavior.
+    - What Changed:
+      - Public content renders before client JavaScript, while locale routing and native link prefetch continue to work in Windows-built exports.
+      - Noncritical menus, palette data, and notifications load on demand, reducing first-load JavaScript.
+      - Axios loads only on first request with a five-second cap; existing cancellation and retry behavior remain intact.
+  - Publication remains pending: changelog writes use the authenticated SUPER_ADMIN Version History flow; do not run the seed script because it overwrites the encrypted store. Current package version: `1.0.0-dev.57`.
 
 ## 4. Dependency graph
 
@@ -405,3 +412,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-02 | E1–E3 verified: fixed 86 nested Windows RSC filenames in the export; Chromium 35/35 with HTTP 200 on the prefetch request; built-output 72/72. Build, types and changed-file lint/format pass. Full Vitest 1810/1811, route-table rerun 53/53. E4 docs and draft ready; release decision remains open. |
 | 2026-12-02 | P1 phase 2 complete for menus, palette, Toastify, and public content icons. Fast `toast.promise` rejection regression covered; full unit suite after toast fix, before icon migration: 1569/1569. Icon-change typecheck/lint and shared-boundary tests 25/25 pass; isolated build 88 pages (CSP max 5,721 B), built tests 76/76, Chromium export tests 36/36. Target modern JS gzip down 27.5–27.8 KB per route across all locales. Baseline export timestamp is recent but exact source revision unverified. Axios first-use loading and E4 release publication remain owner-gated. |
 | 2026-12-02 | Axios first-use loading completed after approval: 5-second cap on both lazy loaders, shared pending load, one interceptor setup, cancellation and retry behavior preserved; security-demo Axios is lazy. Isolated typecheck/build (88 pages; CSP max 5,667 B), full unit 1,580/1,580, built-export 77/77, Chromium 36/36, and changed-file ESLint pass. Built guard excludes Axios from locale/404 first-load assets. Measured jsGzipModern savings: home −18,271 B; docs target routes −18,204 B each. E4 release publication remains owner-gated. |
+| 2026-12-02 | Axios optimization pushed as `e0249e2`. Owner approved `1.0.0-dev.57` and changelog publication; package version updated and release copy drafted. Publication awaits an authenticated SUPER_ADMIN Version History session; the available local browser is signed out. |
