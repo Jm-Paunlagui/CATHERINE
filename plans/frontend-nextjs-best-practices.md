@@ -38,8 +38,7 @@ LocaleSwitcher changes (`682f5cd`, `1c4583f`) are also pushed.
 
 Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for validation; never copy or commit a `.env`.
 
-**Next queue, in order:**
-1. Finish E4 release handoff: owner decision on version and changelog publication. Keep the version unchanged until then.
+**Next queue:** Review the open owner sign-off and follow-ups below. E4 is complete in the local environment; publication elsewhere has not been verified.
 
 **Open owner sign-offs** (token values only, easy to change):
 - warn icon light `#8c7600` (live)
@@ -51,7 +50,7 @@ Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for val
 - HelpAssistant panel UI copy (starter prompts, "articles found") still English
 - Optional: `csrfService.clearToken()` after login/change-password (S2 already recovers via 403 retry)
 - P1 phase 2: accessible in-house menus, palette registry deferral, lazy Toastify, and the public content-route FontAwesome → react-icons migration are complete. Toastify is loaded on first notification; first toast stays queued and visible. The fast-reject `toast.promise` window is closed.
-- Axios first-use loading is implemented and measured below; E4 version/changelog publication still awaits owner approval.
+- Axios first-use loading is implemented and measured below; the owner-approved `1.0.0-dev.57` changelog entry is published locally.
 - integrity rows missing `id`
 - datapurge authorise raw Axios message
 
@@ -301,7 +300,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
     The existing export (Dec 2, 09:28 +08) was used as the before baseline; timestamps align, but its exact source revision is unverified. After-build verification ran in an isolated worktree, preserving the existing `Frontend/out/`. `jsGzipModern` reductions: home 274,441 → 246,895 B (−27,546); getting-started, database-connection, and mira-orm 266,630 → 239,005 B each (−27,625); money and cors-setup 265,695 → 237,944 B each (−27,751). JavaScript weights match across en-US, en-PH, and de. No measured non-target route increased (help/changelog −299 B; auth/logout/error pages −30 B; dashboard −299 B). Build: 88 pages, largest CSP header 5,721 B; built-export tests 76/76; Chromium export tests 36/36.
 
-    Axios first-use loading is now implemented with the approved 5,000 ms cold-load cap. `HttpClient.getAxios()` shares concurrent loads and installs interceptors once; load failures and timeouts reject and leave later retries possible. Request cancellation, readiness outage reporting/recovery, the 429 Retry-After fallback, and the standalone unauthenticated security demo are preserved; both lazy loaders enforce the same cap. Final isolated validation (the existing `Frontend/out/` and `.next/` were untouched): typecheck and production build passed (88 pages; max CSP header 5,667 B), full unit suite 1,580/1,580, built-export tests 77/77, Chromium export tests 36/36, and changed-file ESLint. The built-output guard confirms Axios is present in lazy chunks but absent from first-load script/preload assets across locale pages and both global 404 outputs. Relative to the prior isolated phase-2 export, measured `jsGzipModern` on en-US routes: home 246,895 → 228,624 B (−18,271); getting-started, database-connection, and mira-orm 239,005 → 220,801 B each (−18,204); money and cors-setup 237,944 → 219,740 B each (−18,204). E4 version/changelog publication still awaits owner approval.
+    Axios first-use loading is now implemented with the approved 5,000 ms cold-load cap. `HttpClient.getAxios()` shares concurrent loads and installs interceptors once; load failures and timeouts reject and leave later retries possible. Request cancellation, readiness outage reporting/recovery, the 429 Retry-After fallback, and the standalone unauthenticated security demo are preserved; both lazy loaders enforce the same cap. Final isolated validation (the existing `Frontend/out/` and `.next/` were untouched): typecheck and production build passed (88 pages; max CSP header 5,667 B), full unit suite 1,580/1,580, built-export tests 77/77, Chromium export tests 36/36, and changed-file ESLint. The built-output guard confirms Axios is present in lazy chunks but absent from first-load script/preload assets across locale pages and both global 404 outputs. Relative to the prior isolated phase-2 export, measured `jsGzipModern` on en-US routes: home 246,895 → 228,624 B (−18,271); getting-started, database-connection, and mira-orm 239,005 → 220,801 B each (−18,204); money and cors-setup 237,944 → 219,740 B each (−18,204). The `1.0.0-dev.57` changelog entry is published locally.
 
     | Route (en-US) | jsGzip before → after (tool) | jsGzipModern |
     |---|--:|--:|
@@ -339,16 +338,10 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
   - Built-output assertions (routes × locales, `lang`, canonical/hreflang, noindex).
   - Per Frontend test 6-matrix: unit / integration / performance / chaos / security / reliability.
   - Built export: Chromium 35/35; `test:built` 72/72. Six-category Vitest run: 1810/1811; the unchanged `/bad-request` route-table case timed out in the full run and passed in the isolated 53/53 suite rerun. No assertion weakened. Dev Playwright was not rerun.
-- ☐ **E4 · Docs** (`senior-code-documentation-engineer`): Frontend/CLAUDE.md §0 (Server vs Client rules, segment conventions, fonts, typedRoutes, renamed services), changelog entry, version bump decision.
-  - §0 updated. Owner approved `1.0.0-dev.57` and changelog publication; the package version is bumped locally. Draft entry:
-    - Type: `perf`
-    - Title: `Faster Next.js Pages & Reliable Static Exports`
-    - Message: Public pages become useful sooner and navigation feels more responsive across locales. Smaller first-load bundles and reliable Windows static exports improve startup without changing existing request behavior.
-    - What Changed:
-      - Public content renders before client JavaScript, while locale routing and native link prefetch continue to work in Windows-built exports.
-      - Noncritical menus, palette data, and notifications load on demand, reducing first-load JavaScript.
-      - Axios loads only on first request with a five-second cap; existing cancellation and retry behavior remain intact.
-  - Publication remains pending: changelog writes use the authenticated SUPER_ADMIN Version History flow; do not run the seed script because it overwrites the encrypted store. Current package version: `1.0.0-dev.57`.
+- ☑ **E4 · Docs** (`senior-code-documentation-engineer`): Frontend/CLAUDE.md §0 (Server vs Client rules, segment conventions, fonts, typedRoutes, renamed services), changelog entry, version bump decision.
+  - §0 updated; `1.0.0-dev.57` approved and package version pushed in `4e87b31`.
+  - Published **Next.js Migration, Localization & Security** (`feat`) through the local authenticated Version History flow. Its eight change groups cover the migration, localization, accessibility, performance, security, export fixes, and tests since `dev.56`. The entry and version badge persisted after reload.
+  - The local encrypted changelog store changed; publication in any other environment has not been verified. Do not run the seed script because it overwrites the store.
 
 ## 4. Dependency graph
 
@@ -413,3 +406,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-02 | P1 phase 2 complete for menus, palette, Toastify, and public content icons. Fast `toast.promise` rejection regression covered; full unit suite after toast fix, before icon migration: 1569/1569. Icon-change typecheck/lint and shared-boundary tests 25/25 pass; isolated build 88 pages (CSP max 5,721 B), built tests 76/76, Chromium export tests 36/36. Target modern JS gzip down 27.5–27.8 KB per route across all locales. Baseline export timestamp is recent but exact source revision unverified. Axios first-use loading and E4 release publication remain owner-gated. |
 | 2026-12-02 | Axios first-use loading completed after approval: 5-second cap on both lazy loaders, shared pending load, one interceptor setup, cancellation and retry behavior preserved; security-demo Axios is lazy. Isolated typecheck/build (88 pages; CSP max 5,667 B), full unit 1,580/1,580, built-export 77/77, Chromium 36/36, and changed-file ESLint pass. Built guard excludes Axios from locale/404 first-load assets. Measured jsGzipModern savings: home −18,271 B; docs target routes −18,204 B each. E4 release publication remains owner-gated. |
 | 2026-12-02 | Axios optimization pushed as `e0249e2`. Owner approved `1.0.0-dev.57` and changelog publication; package version updated and release copy drafted. Publication awaits an authenticated SUPER_ADMIN Version History session; the available local browser is signed out. |
+| 2026-12-02 | Published and expanded the `1.0.0-dev.57` changelog entry in the local Version History after reviewing changes since `dev.56`; verified the entry and version after reload. |
