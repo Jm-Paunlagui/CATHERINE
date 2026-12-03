@@ -13,10 +13,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 
 describe("CORS Setup page locales", () => {
     it("preserves source copy, formatted phrases and code sample bodies", () => {
-        const text = getCORSSetupText("en-US");
+        const text = getCORSSetupText("en");
         expect(text.hero.summary).toBe("CATHERINE binds to **all network interfaces** by default — so you reach it at your machine's **LAN IP**, not `localhost`. This page shows how to wire the frontend, the API base URL, and the backend's `CORS_ORIGINS` so the browser is allowed to talk to the API.");
 
-        const { container } = renderWithProviders(<CORSSetupPage lang="en-US" />, { withVersion: false });
+        const { container } = renderWithProviders(<CORSSetupPage lang="en" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "CORS Setup" })).toBeInTheDocument();
         expect(container.querySelector("header strong")).toHaveTextContent("all network interfaces");
         expect(container.querySelector("header code")).toHaveTextContent("localhost");

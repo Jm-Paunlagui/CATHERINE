@@ -21,14 +21,16 @@ const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../ou
 
 /** ASCII-safe sentinels, unique to one article answer/question in one locale's copy. */
 const SENTINELS = {
-    "en-US": "each subsequent cycle shortens the number of tries you are allowed",
+    "en": "each subsequent cycle shortens the number of tries you are allowed",
     de: "Was passiert, wenn ich zu oft ein falsches Passwort eingebe?",
 } as const;
 
 const LOCALE_CASES = [
-    { locale: "en-US", own: SENTINELS["en-US"], foreign: SENTINELS.de },
-    { locale: "en-PH", own: SENTINELS["en-US"], foreign: SENTINELS.de },
-    { locale: "de", own: SENTINELS.de, foreign: SENTINELS["en-US"] },
+    { locale: "en", own: SENTINELS["en"], foreign: SENTINELS.de },
+    { locale: "it", own: SENTINELS["en"], foreign: SENTINELS.de },
+    { locale: "es", own: SENTINELS["en"], foreign: SENTINELS.de },
+    { locale: "fr", own: SENTINELS["en"], foreign: SENTINELS.de },
+    { locale: "de", own: SENTINELS.de, foreign: SENTINELS["en"] },
 ] as const;
 
 /** Number of categories in the corpus (help.data HELP_CATEGORY_META). */
@@ -72,12 +74,12 @@ describe("Help article corpus — static per-locale JSON", () => {
         expect(body).not.toMatch(/<\/?(?:script|style|iframe|div|span|p|a|b|strong|em|code|br|img)\b[^>]*>/i);
     });
 
-    it("emits no help-articles.json outside the three locales", () => {
+    it("emits Help JSON only under the five supported locales", () => {
         const emitted = allFiles
             .map(rel)
             .filter((file) => file.endsWith("help-articles.json"))
             .sort();
-        expect(emitted).toEqual(["de/help-articles.json", "en-PH/help-articles.json", "en-US/help-articles.json"]);
+        expect(emitted).toEqual(["de/help-articles.json", "en/help-articles.json", "es/help-articles.json", "fr/help-articles.json", "it/help-articles.json"]);
     });
 });
 

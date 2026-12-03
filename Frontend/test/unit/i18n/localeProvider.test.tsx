@@ -23,7 +23,7 @@ describe("LocaleProvider", () => {
         spy.mockRestore();
     });
 
-    it("useLocale defaults to en-US and useOptionalDictionary is null without a provider", () => {
+    it("useLocale defaults to en and useOptionalDictionary is null without a provider", () => {
         function Bare() {
             return (
                 <output data-testid="bare">
@@ -32,7 +32,7 @@ describe("LocaleProvider", () => {
             );
         }
         render(<Bare />);
-        expect(screen.getByTestId("bare").textContent).toBe("en-US|null");
+        expect(screen.getByTestId("bare").textContent).toBe("en|null");
     });
 
     it("passes the dict prop through", () => {

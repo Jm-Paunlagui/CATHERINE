@@ -19,18 +19,20 @@
  * CWE-209 is asserted twice: a development-mode envelope carries `error.stack`,
  * and it must reach neither the extracted object nor the DOM.
  *
- * No router and no providers: `ApiErrorAlert` renders `Alert` + `RequestIdTag`,
- * neither of which touches routing or the network. Adding the provider chain
- * here would only add ways for this file to fail for reasons it is not about.
+ * The locale context is mounted directly (without the rest of the app provider
+ * chain) because Alert and RequestIdTag read localized labels from it.
  */
 
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render as testingLibraryRender, screen } from "@testing-library/react";
+import type { ReactElement, ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import { extractApiError } from "@/components/ui/toast.utils";
 import { HTTP_STATUS_TITLES, getStatusSeverity } from "@/constants/httpStatus";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import type { ApiErrorDetail } from "@/types/api";
 import { fail } from "@test/helpers/fixtures/contract";
 
@@ -40,6 +42,18 @@ function axiosError(status: number, body: unknown, requestId = "req-abc") {
 }
 
 afterEach(cleanup);
+
+function LocaleWrapper({ children }: { children: ReactNode }) {
+    return (
+        <LocaleProvider locale="en" dict={getDictionary("en")}>
+            {children}
+        </LocaleProvider>
+    );
+}
+
+function render(ui: ReactElement) {
+    return testingLibraryRender(ui, { wrapper: LocaleWrapper });
+}
 
 describe("extractApiError — envelope present", () => {
     /** Every backend error code the interceptor leaves for the feature to render. */

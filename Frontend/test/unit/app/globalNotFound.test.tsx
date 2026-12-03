@@ -26,9 +26,9 @@ describe("NotFoundScreen", () => {
         expect(screen.getByRole("link", { name: getAllDictionaries().de.errors[404].cta }).getAttribute("href")).toMatch(/^\/de\//);
     });
 
-    it("renders en-PH copy for an /en-PH/ URL", () => {
-        renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} />, { initialEntries: ["/en-PH/x/"] });
-        expect(document.documentElement.lang).toBe("en-PH");
+    it("renders English copy for an /en/ URL", () => {
+        renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} />, { initialEntries: ["/en/x/"] });
+        expect(document.documentElement.lang).toBe("en");
         expect(screen.getByText("Lost in the void.")).toBeInTheDocument();
     });
 
@@ -38,9 +38,9 @@ describe("NotFoundScreen", () => {
         expect(document.documentElement.lang).toBe("de");
     });
 
-    it("falls back to en-US for an unsupported browser language", () => {
+    it("uses a supported non-English browser language", () => {
         vi.spyOn(navigator, "languages", "get").mockReturnValue(["fr-FR"]);
         renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} />, { initialEntries: ["/nope/"] });
-        expect(document.documentElement.lang).toBe("en-US");
+        expect(document.documentElement.lang).toBe("fr");
     });
 });

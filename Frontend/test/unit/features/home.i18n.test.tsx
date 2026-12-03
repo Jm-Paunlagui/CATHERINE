@@ -28,16 +28,18 @@ describe("home page localization", () => {
         expect(screen.getByRole("button", { name: "Mitteilung schließen" })).toBeTruthy();
     });
 
-    it("keeps English US source copy exact and English Philippines shape-compatible", () => {
-        const enUS = getHomeText("en-US");
-        const enPH = getHomeText("en-PH");
-        const source = getHomeContent(enUS);
-        const filipinoEnglish = getHomeContent(enPH);
+    it("keeps English source copy and uses it for the new locales", () => {
+        const english = getHomeText("en");
+        const source = getHomeContent(english);
+        expect(english.banner).toBe("Project Catherine — An open-source cybersecurity-hardened web application template for the AI era.");
 
-        expect(enUS.banner).toBe("Project Catherine — An open-source cybersecurity-hardened web application template for the AI era.");
-        expect(enPH).toEqual(enUS);
-        expect(filipinoEnglish.sections).toEqual(source.sections);
-        expect(filipinoEnglish.roadmapItems.map(({ id, date, badgeStatus }) => ({ id, date, badgeStatus }))).toEqual(source.roadmapItems.map(({ id, date, badgeStatus }) => ({ id, date, badgeStatus })));
-        expect(filipinoEnglish.nextLinks.map(({ to, code }) => ({ to, code }))).toEqual(source.nextLinks.map(({ to, code }) => ({ to, code })));
+        for (const locale of ["it", "es", "fr"] as const) {
+            const text = getHomeText(locale);
+            const content = getHomeContent(text);
+            expect(text).toEqual(english);
+            expect(content.sections).toEqual(source.sections);
+            expect(content.roadmapItems.map(({ id, date, badgeStatus }) => ({ id, date, badgeStatus }))).toEqual(source.roadmapItems.map(({ id, date, badgeStatus }) => ({ id, date, badgeStatus })));
+            expect(content.nextLinks.map(({ to, code }) => ({ to, code }))).toEqual(source.nextLinks.map(({ to, code }) => ({ to, code })));
+        }
     });
 });

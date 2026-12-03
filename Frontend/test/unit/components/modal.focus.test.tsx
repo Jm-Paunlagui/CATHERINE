@@ -5,12 +5,25 @@
  * Modal portals to document.body — all queries go through `screen`.
  */
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Modal } from "@/components/ui/Modal";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { rectList } from "@test/helpers/domRects";
+
+function LocaleWrapper({ children }: { children: ReactNode }) {
+    return (
+        <LocaleProvider locale="en" dict={getDictionary("en")}>
+            {children}
+        </LocaleProvider>
+    );
+}
+
+const renderWithLocale = (ui: ReactNode) => render(ui, { wrapper: LocaleWrapper });
 
 // jsdom has no layout: every element reports zero client rects, which the Tab trap (F9)
 // reads as "not rendered". Give every element one box so the trap sees them.
@@ -41,14 +54,14 @@ function Harness({ initialFocus = false, returnFocus = false, inlineClose = fals
 describe("Modal — focus management", () => {
     it("focuses the panel on open by default", async () => {
         const user = userEvent.setup();
-        render(<Harness />);
+        renderWithLocale(<Harness />);
         await user.click(screen.getByText("opener"));
         expect(screen.getByRole("dialog").firstElementChild).toHaveFocus();
     });
 
     it("initialFocusRef wins over the panel", async () => {
         const user = userEvent.setup();
-        render(<Harness initialFocus />);
+        renderWithLocale(<Harness initialFocus />);
         await user.click(screen.getByText("opener"));
         expect(screen.getByText("second")).toHaveFocus();
     });
@@ -63,13 +76,13 @@ describe("Modal — focus management", () => {
                 </Modal>
             ) : null;
         }
-        render(<Inner />);
+        renderWithLocale(<Inner />);
         expect(screen.getByLabelText("field")).toHaveFocus();
     });
 
     it("Tab and Shift+Tab wrap inside the panel", async () => {
         const user = userEvent.setup();
-        render(<Harness />);
+        renderWithLocale(<Harness />);
         await user.click(screen.getByText("opener"));
         screen.getByText("third").focus();
         await user.tab();
@@ -81,7 +94,7 @@ describe("Modal — focus management", () => {
 
     it("ignores Tab events coming from a nested (portalled) modal", async () => {
         const user = userEvent.setup();
-        render(
+        renderWithLocale(
             <Modal open onClose={() => {}} title="Outer">
                 <button>outer-btn</button>
                 <Modal open onClose={() => {}} title="Inner">
@@ -100,7 +113,7 @@ describe("Modal — focus management", () => {
 
     it("returns focus to the opener on close", async () => {
         const user = userEvent.setup();
-        render(<Harness />);
+        renderWithLocale(<Harness />);
         await user.click(screen.getByText("opener"));
         await user.keyboard("{Escape}");
         expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
@@ -109,7 +122,7 @@ describe("Modal — focus management", () => {
 
     it("returnFocusRef overrides the opener", async () => {
         const user = userEvent.setup();
-        render(<Harness returnFocus />);
+        renderWithLocale(<Harness returnFocus />);
         await user.click(screen.getByText("opener"));
         await user.keyboard("{Escape}");
         expect(screen.getByText("return-target")).toHaveFocus();
@@ -119,7 +132,7 @@ describe("Modal — focus management", () => {
         const opener = document.createElement("button");
         document.body.appendChild(opener);
         opener.focus();
-        const { unmount } = render(
+        const { unmount } = renderWithLocale(
             <Modal open onClose={() => {}} title="T">
                 <p>x</p>
             </Modal>,
@@ -139,7 +152,7 @@ describe("Modal — focus management", () => {
                 </Modal>
             );
         }
-        render(<Host />);
+        renderWithLocale(<Host />);
         const input = screen.getByLabelText("typing");
         await user.click(input);
         await user.type(input, "abc");
@@ -150,7 +163,7 @@ describe("Modal — focus management", () => {
     });
 
     it("× is lock-exempt and has the focus ring", () => {
-        render(
+        renderWithLocale(
             <Modal open onClose={vi.fn()} title="T">
                 <p>x</p>
             </Modal>,

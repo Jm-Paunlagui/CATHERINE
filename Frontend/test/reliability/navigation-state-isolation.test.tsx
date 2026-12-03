@@ -24,7 +24,7 @@ function Probe() {
 describe("navigation state isolation", () => {
     it("state is visible only on its destination and cleared by the next stateless navigation", () => {
         render(
-            <MemoryNavigationProvider initialEntries={["/en-US/home/"]}>
+            <MemoryNavigationProvider initialEntries={["/en/home/"]}>
                 <Probe />
             </MemoryNavigationProvider>,
         );
@@ -39,13 +39,13 @@ describe("navigation state isolation", () => {
 
     it("a fresh provider without entry state does not inherit a previous render's state", () => {
         const first = render(
-            <MemoryNavigationProvider initialEntries={[{ pathname: "/en-US/unauthorized/", state: { leaked: true } }]}>
+            <MemoryNavigationProvider initialEntries={[{ pathname: "/en/unauthorized/", state: { leaked: true } }]}>
                 <Probe />
             </MemoryNavigationProvider>,
         );
         first.unmount();
         render(
-            <MemoryNavigationProvider initialEntries={["/en-US/unauthorized/"]}>
+            <MemoryNavigationProvider initialEntries={["/en/unauthorized/"]}>
                 <Probe />
             </MemoryNavigationProvider>,
         );

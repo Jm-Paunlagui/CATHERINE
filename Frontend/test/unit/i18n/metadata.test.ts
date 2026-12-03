@@ -12,10 +12,12 @@ describe("buildPageMetadata", () => {
         expect(md.title).toBe("Dashboard");
         expect(md.alternates?.canonical).toBe("/de/dashboard/");
         expect(md.alternates?.languages).toEqual({
-            "en-US": "/en-US/dashboard/",
-            "en-PH": "/en-PH/dashboard/",
+            en: "/en/dashboard/",
+            it: "/it/dashboard/",
+            es: "/es/dashboard/",
+            fr: "/fr/dashboard/",
             de: "/de/dashboard/",
-            "x-default": "/en-US/dashboard/",
+            "x-default": "/en/dashboard/",
         });
     });
 
@@ -26,10 +28,10 @@ describe("buildPageMetadata", () => {
 
 describe("buildLocaleLayoutMetadata", () => {
     it("sets title default + template and no canonical", () => {
-        const md = buildLocaleLayoutMetadata("en-PH");
+        const md = buildLocaleLayoutMetadata("en");
         expect(md.title).toEqual({ default: "CATHERINE", template: "%s · CATHERINE" });
         expect(md.alternates?.canonical).toBeUndefined();
-        expect(md.alternates?.languages).toMatchObject({ "x-default": "/en-US/" });
+        expect(md.alternates?.languages).toMatchObject({ "x-default": "/en/" });
     });
 });
 
@@ -41,6 +43,13 @@ describe("pageMetadata", () => {
     it("returns the localized page metadata for a supported locale", async () => {
         const md = await pageMetadata("/home")({ params: Promise.resolve({ lang: "de" }) });
         expect(md.title).toBe("Startseite");
+    });
+
+    it.each(["it", "es", "fr"] as const)("uses %s page metadata on its route", async (locale) => {
+        const md = await pageMetadata("/about/help")({ params: Promise.resolve({ lang: locale }) });
+        expect(md.title).toBeDefined();
+        expect(md.alternates?.canonical).toBe(`/${locale}/about/help/`);
+        expect(md.alternates?.languages).toMatchObject({ en: "/en/about/help/", "x-default": "/en/about/help/" });
     });
 });
 

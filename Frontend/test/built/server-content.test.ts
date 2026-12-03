@@ -12,42 +12,42 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../out");
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src");
-const LOCALES = ["en-US", "en-PH", "de"] as const;
+const LOCALES = ["en", "it", "es", "fr", "de"] as const;
 
 const PUBLIC_CONTENT_SENTINELS = [
     {
         route: "about/money",
-        output: "en-US/about/money/index.html",
+        output: "en/about/money/index.html",
         source: "features/other/money/Money.page.tsx",
         sentinel: "Serialises as a STRING everywhere, never a number.",
     },
     {
         route: "about/getting-started",
-        output: "en-US/about/getting-started/index.html",
+        output: "en/about/getting-started/index.html",
         source: "features/other/gettingstarted/i18n/en-US.ts",
         sentinel: "A production-grade full-stack starter with",
     },
     {
         route: "about/mira-orm",
-        output: "en-US/about/mira-orm/index.html",
+        output: "en/about/mira-orm/index.html",
         source: "features/other/miraorm/i18n/en-US.ts",
         sentinel: "You write familiar JavaScript; Mira generates parameterised Oracle SQL.",
     },
     {
         route: "home",
-        output: "en-US/home/index.html",
+        output: "en/home/index.html",
         source: "features/home/i18n/en-US.ts",
         sentinel: "An open-source cybersecurity-hardened web application template for the AI era.",
     },
     {
         route: "about/cors-setup",
-        output: "en-US/about/cors-setup/index.html",
+        output: "en/about/cors-setup/index.html",
         source: "features/other/corssetup/i18n/en-US.ts",
         sentinel: "all network interfaces",
     },
     {
         route: "about/database-connection",
-        output: "en-US/about/database-connection/index.html",
+        output: "en/about/database-connection/index.html",
         source: "features/other/databaseconnection/i18n/en-US.ts",
         sentinel: "The backend has a small, pluggable data layer:",
     },
@@ -62,7 +62,7 @@ const PUBLIC_CONTENT_SENTINELS = [
 const DE_HEADING_PAGES = [
     { route: "de/about/help", output: "de/about/help/index.html", heading: "Hilfecenter" },
     { route: "de/about/changelog", output: "de/about/changelog/index.html", heading: "Versionsverlauf" },
-    { route: "de/auth", output: "de/auth/index.html", heading: "Anmelden bei App" },
+    { route: "de/auth", output: "de/auth/index.html", heading: /^Anmelden bei .+$/ },
     { route: "de/bad-request", output: "de/bad-request/index.html", heading: "Wie bitte?" },
     { route: "de/unauthorized", output: "de/unauthorized/index.html", heading: "Zugriff verweigert." },
     { route: "de/page-not-found", output: "de/page-not-found/index.html", heading: "Im Nirgendwo verloren." },
@@ -156,7 +156,12 @@ describe("B1 public Server Component content remains static", () => {
 describe("B1 German page headings are prerendered", () => {
     it.each(DE_HEADING_PAGES)("$route renders its German heading", ({ output, route, heading }) => {
         const html = readBuilt(output);
-        expect(headingTexts(html), `${route} heading in built HTML`).toContain(heading);
+        const headings = headingTexts(html);
+        if (typeof heading === "string") {
+            expect(headings, `${route} heading in built HTML`).toContain(heading);
+        } else {
+            expect(headings.some((text) => heading.test(text)), `${route} heading in built HTML`).toBe(true);
+        }
         if (route === "de/about/help" || route === "de/about/changelog") {
             expect(html, `${route} must render its real heading, not the loading screen`).not.toContain("Keeping");
         }

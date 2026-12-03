@@ -24,7 +24,7 @@ describe("Help.page (server shell)", () => {
     });
 
     it("renders the English header and footer", () => {
-        renderWithProviders(<HelpPage lang="en-US" />, { route: "/about/help" });
+        renderWithProviders(<HelpPage lang="en" />, { route: "/about/help" });
         expect(screen.getByRole("heading", { level: 1 }).textContent).toBe("Help Center");
         expect(screen.getByText("Find answers to common questions about CATHERINE")).toBeInTheDocument();
         expect(screen.getByText("Can't find what you're looking for?")).toBeInTheDocument();

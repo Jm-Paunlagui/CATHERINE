@@ -51,7 +51,7 @@ const wrapperFor = (locale: Locale) =>
     };
 
 /** Render useHelp logged in as a tier-0 USER and wait until auth resolves. */
-async function renderReady(locale: Locale = "en-US") {
+async function renderReady(locale: Locale = "en") {
     loginAs("USER");
     const view = renderHook(() => useHelp(), { wrapper: wrapperFor(locale) });
     await waitFor(() => expect(view.result.current.isLoading).toBe(false));

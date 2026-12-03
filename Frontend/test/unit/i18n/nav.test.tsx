@@ -35,7 +35,7 @@ describe("nav wording coverage", () => {
 
 describe("LocaleSwitcher", () => {
     it("builds the same page + query under the new locale", () => {
-        expect(hrefForLocale("/about/help", "?category=x", "en-PH")).toBe("/en-PH/about/help/?category=x");
+        expect(hrefForLocale("/about/help", "?category=x", "en")).toBe("/en/about/help/?category=x");
         expect(hrefForLocale("/", "", "de")).toBe("/de/");
     });
 
@@ -54,7 +54,20 @@ describe("LocaleSwitcher", () => {
         fireEvent.click(screen.getByText("Deutsch", { selector: "li span[lang]" }));
         expect(onNavigate).not.toHaveBeenCalled();
         fireEvent.click(trigger);
-        fireEvent.click(screen.getByText("English (US)"));
-        expect(onNavigate).toHaveBeenCalledWith("/en-US/dashboard/?tab=2");
+        fireEvent.click(screen.getByText("English"));
+        expect(onNavigate).toHaveBeenCalledWith("/en/dashboard/?tab=2");
+    });
+
+    it("shows all five self-named locales in the design-system Select", () => {
+        const { container } = render(
+            <LocaleProvider locale="en" dict={getDictionary("en")}>
+                <MemoryNavigationProvider initialEntries={["/en/home/"]}>
+                    <LocaleSwitcher />
+                </MemoryNavigationProvider>
+            </LocaleProvider>,
+        );
+        fireEvent.click(screen.getByRole("button", { name: "Language" }));
+        const labels = [...container.querySelectorAll("li span[lang]")].map((element) => element.textContent);
+        expect(labels).toEqual(["English", "Italiano", "Español", "Français", "Deutsch"]);
     });
 });

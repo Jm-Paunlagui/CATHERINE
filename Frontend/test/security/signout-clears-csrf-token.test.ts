@@ -9,6 +9,7 @@ import { createElement, type ChangeEvent, type ReactNode } from "react";
 import { describe, expect, it } from "vitest";
 
 import { useChangePassword } from "@/features/auth/changePassword.hook";
+import authText from "@/features/auth/i18n/en-US";
 import AuthService from "@/lib/auth/AuthService";
 import { MemoryNavigationProvider } from "@/lib/navigation";
 import csrfService from "@/lib/security/CsrfService";
@@ -62,7 +63,7 @@ describe("new session cookies drop the CSRF token bound to the previous session"
 
     async function submitPasswordChange(): Promise<boolean> {
         const wrapper = ({ children }: { children: ReactNode }) => createElement(MemoryNavigationProvider, { initialEntries: ["/auth/change-password"], children });
-        const { result } = renderHook(() => useChangePassword(), { wrapper });
+        const { result } = renderHook(() => useChangePassword(authText.changePassword), { wrapper });
         const type = (name: string, value: string) => result.current.handleChange({ target: { name, value } } as ChangeEvent<HTMLInputElement>);
         act(() => {
             type("currentPassword", "Old-Passw0rd!");

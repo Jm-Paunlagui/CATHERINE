@@ -18,10 +18,19 @@ function leafValues(obj: unknown): unknown[] {
     return Object.values(obj as Record<string, unknown>).flatMap(leafValues);
 }
 
-describe("dictionaries", () => {
-    const source = leafKeys(getDictionary("en-US")).sort();
+function placeholderTokens(obj: unknown, prefix = ""): Record<string, string[]> {
+    if (typeof obj === "string") return { [prefix]: [...obj.matchAll(/\{(\w+)\}/g)].map((match) => match[1] ?? "").sort() };
+    if (obj === null || typeof obj !== "object") return {};
+    return Object.entries(obj as Record<string, unknown>).reduce<Record<string, string[]>>((tokens, [key, value]) => {
+        Object.assign(tokens, placeholderTokens(value, prefix ? `${prefix}.${key}` : key));
+        return tokens;
+    }, {});
+}
 
-    it.each(LOCALES)("%s has exactly the en-US key set", (locale) => {
+describe("dictionaries", () => {
+    const source = leafKeys(getDictionary("en")).sort();
+
+    it.each(LOCALES)("%s has exactly the English source key set", (locale) => {
         expect(leafKeys(getDictionary(locale)).sort()).toEqual(source);
     });
 
@@ -32,7 +41,25 @@ describe("dictionaries", () => {
         }
     });
 
-    it("de is actually translated, not an en-US copy", () => {
-        expect(getDictionary("de").common.signIn).not.toBe(getDictionary("en-US").common.signIn);
+    it.each(LOCALES)("%s preserves source placeholder tokens", (locale) => {
+        expect(placeholderTokens(getDictionary(locale))).toEqual(placeholderTokens(getDictionary("en")));
+    });
+
+    it("de is actually translated, not an English copy", () => {
+        expect(getDictionary("de").common.signIn).not.toBe(getDictionary("en").common.signIn);
+    });
+
+    it.each(["it", "es", "fr"] as const)("%s shell copy is translated", (locale) => {
+        expect(getDictionary(locale).common.signIn).not.toBe(getDictionary("en").common.signIn);
+        expect(getDictionary(locale).errors[404].title).not.toBe(getDictionary("en").errors[404].title);
+        expect(getDictionary(locale).sharedControls.today).not.toBe(getDictionary("en").sharedControls.today);
+        expect(getDictionary(locale).sharedControls.pageSize).not.toBe(getDictionary("en").sharedControls.pageSize);
+        expect(getDictionary(locale).errors.generic.title).not.toBe(getDictionary("en").errors.generic.title);
+    });
+
+    it("de shared control and generic error copy is translated", () => {
+        expect(getDictionary("de").sharedControls.today).not.toBe(getDictionary("en").sharedControls.today);
+        expect(getDictionary("de").sharedControls.pageSize).not.toBe(getDictionary("en").sharedControls.pageSize);
+        expect(getDictionary("de").errors.generic.title).not.toBe(getDictionary("en").errors.generic.title);
     });
 });

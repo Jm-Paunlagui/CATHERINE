@@ -37,30 +37,30 @@ describe("Pagination — degenerate / unhappy path first", () => {
         const nav = screen.getByRole("navigation");
         expect(nav).toBeInTheDocument();
         // Navigation itself is absent — there is nowhere to go.
-        expect(within(nav).queryByRole("button", { name: "Next" })).not.toBeInTheDocument();
-        expect(within(nav).getByRole("button", { name: "25" })).toBeInTheDocument();
+        expect(within(nav).queryByRole("button", { name: "Next page" })).not.toBeInTheDocument();
+        expect(within(nav).getByRole("button", { name: "Items per page" })).toHaveTextContent("25");
     });
 });
 
 describe("Pagination — boundary pages", () => {
     it("page 1 of 5: Prev is disabled, Next is enabled, page-1 button carries aria-current", () => {
         renderWithProviders(<Pagination page={1} totalPages={5} onChange={() => {}} />);
-        expect(screen.getByRole("button", { name: "Prev" })).toBeDisabled();
-        expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Previous page" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Next page" })).toBeEnabled();
         expect(screen.getByRole("button", { name: "1" })).toHaveAttribute("aria-current", "page");
     });
 
     it("last page (5 of 5): Next is disabled, Prev is enabled, the last page button carries aria-current", () => {
         renderWithProviders(<Pagination page={5} totalPages={5} onChange={() => {}} />);
-        expect(screen.getByRole("button", { name: "Next" })).toBeDisabled();
-        expect(screen.getByRole("button", { name: "Prev" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Next page" })).toBeDisabled();
+        expect(screen.getByRole("button", { name: "Previous page" })).toBeEnabled();
         expect(screen.getByRole("button", { name: "5" })).toHaveAttribute("aria-current", "page");
     });
 
     it("a middle page (3 of 5) leaves BOTH Prev and Next enabled", () => {
         renderWithProviders(<Pagination page={3} totalPages={5} onChange={() => {}} />);
-        expect(screen.getByRole("button", { name: "Prev" })).toBeEnabled();
-        expect(screen.getByRole("button", { name: "Next" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Previous page" })).toBeEnabled();
+        expect(screen.getByRole("button", { name: "Next page" })).toBeEnabled();
     });
 
     // Exactly one page carries aria-current. Two would make the control lie to
@@ -74,23 +74,23 @@ describe("Pagination — boundary pages", () => {
 });
 
 describe("Pagination — onChange payloads", () => {
-    it("Prev calls onChange with page-1", async () => {
+    it("Previous page calls onChange with page-1", async () => {
         const user = userEvent.setup();
         const onChange = vi.fn();
         renderWithProviders(<Pagination page={3} totalPages={5} onChange={onChange} />);
 
-        await user.click(screen.getByRole("button", { name: "Prev" }));
+        await user.click(screen.getByRole("button", { name: "Previous page" }));
 
         expect(onChange).toHaveBeenCalledTimes(1);
         expect(onChange).toHaveBeenCalledWith(2);
     });
 
-    it("Next calls onChange with page+1", async () => {
+    it("Next page calls onChange with page+1", async () => {
         const user = userEvent.setup();
         const onChange = vi.fn();
         renderWithProviders(<Pagination page={3} totalPages={5} onChange={onChange} />);
 
-        await user.click(screen.getByRole("button", { name: "Next" }));
+        await user.click(screen.getByRole("button", { name: "Next page" }));
 
         expect(onChange).toHaveBeenCalledWith(4);
     });
@@ -110,7 +110,7 @@ describe("Pagination — onChange payloads", () => {
         const onChange = vi.fn();
         renderWithProviders(<Pagination page={1} totalPages={5} onChange={onChange} />);
 
-        await user.click(screen.getByRole("button", { name: "Prev" }));
+        await user.click(screen.getByRole("button", { name: "Previous page" }));
 
         expect(onChange).not.toHaveBeenCalled();
     });
@@ -120,7 +120,7 @@ describe("Pagination — onChange payloads", () => {
         const onChange = vi.fn();
         renderWithProviders(<Pagination page={5} totalPages={5} onChange={onChange} />);
 
-        await user.click(screen.getByRole("button", { name: "Next" }));
+        await user.click(screen.getByRole("button", { name: "Next page" }));
 
         expect(onChange).not.toHaveBeenCalled();
     });
@@ -145,7 +145,7 @@ describe("Pagination — per-page selector", () => {
         const onPageSizeChange = vi.fn<(size: number) => void>();
         renderWithProviders(<Pagination page={1} totalPages={5} onChange={() => {}} pageSize={25} pageSizeOptions={[25, 50, 100]} onPageSizeChange={onPageSizeChange} />);
 
-        await user.click(screen.getByRole("button", { name: "25" }));
+        await user.click(screen.getByRole("button", { name: "Items per page" }));
         await user.click(screen.getByText("100"));
 
         expect(onPageSizeChange).toHaveBeenCalledWith(100);
@@ -156,7 +156,7 @@ describe("Pagination — per-page selector", () => {
         const user = userEvent.setup();
         renderWithProviders(<Pagination page={1} totalPages={5} onChange={() => {}} pageSize={25} pageSizeOptions={[25, 50, 100]} onPageSizeChange={() => {}} />);
 
-        await user.click(screen.getByRole("button", { name: "25" }));
+        await user.click(screen.getByRole("button", { name: "Items per page" }));
         expect(screen.getByText("100")).toBeInTheDocument();
 
         await user.click(screen.getByText("50"));

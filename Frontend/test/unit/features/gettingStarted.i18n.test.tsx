@@ -21,11 +21,11 @@ function keyShape(value: unknown): unknown {
 
 describe("Getting Started page locales", () => {
     it("preserves source copy, rich formatting, identifiers and code sample bodies", () => {
-        const text = getGettingStartedText("en-US");
+        const text = getGettingStartedText("en");
         expect(text.hero.summary).toBe("A production-grade full-stack starter with **Next.js App Router + React 19 + TypeScript + Tailwind v4** on the frontend (static export served by IIS) and **Bun + Express 5 + TypeScript + OracleDB** on the backend — complete with JWT auth, RBAC, audit logging, an observability dashboard, admin management, and version history.");
         expect(JSON.stringify(text)).not.toMatch(/Vite|VITE_/);
 
-        const { container } = renderWithProviders(<GettingStartedPage lang="en-US" />, { withVersion: false });
+        const { container } = renderWithProviders(<GettingStartedPage lang="en" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Set up the CATHERINE Template" })).toBeInTheDocument();
         expect(container.querySelector("header strong")).toHaveTextContent("Next.js App Router + React 19 + TypeScript + Tailwind v4");
         expect(screen.getByRole("heading", { level: 2, name: "Quick Start — Demo Mode" })).toBeInTheDocument();
@@ -53,13 +53,15 @@ HOST=0.0.0.0`,
         expect([...container.querySelectorAll("#overview, #prerequisites, #quick-start, #backend-setup, #secrets, #database, #frontend-setup, #running, #demo-accounts, #features, #troubleshooting")].map((element) => element.id)).toEqual(["overview", "prerequisites", "quick-start", "backend-setup", "secrets", "database", "frontend-setup", "running", "demo-accounts", "features", "troubleshooting"]);
     });
 
-    it("keeps all locale modules structurally aligned and renders German copy", () => {
-        const enUS = getGettingStartedText("en-US");
-        const enPH = getGettingStartedText("en-PH");
+    it("serves English feature copy for new locales and renders German copy", () => {
+        const english = getGettingStartedText("en");
         const de = getGettingStartedText("de");
-        expect(keyShape(enPH)).toEqual(keyShape(enUS));
-        expect(keyShape(de)).toEqual(keyShape(enUS));
-        expect(enPH).toEqual(enUS);
+        for (const locale of ["it", "es", "fr"] as const) {
+            const text = getGettingStartedText(locale);
+            expect(keyShape(text)).toEqual(keyShape(english));
+            expect(text).toEqual(english);
+        }
+        expect(keyShape(de)).toEqual(keyShape(english));
 
         renderWithProviders(<GettingStartedPage lang="de" />, { locale: "de", withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Richten Sie das CATHERINE Template ein" })).toBeInTheDocument();

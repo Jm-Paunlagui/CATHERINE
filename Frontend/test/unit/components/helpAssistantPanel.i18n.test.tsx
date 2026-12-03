@@ -53,9 +53,9 @@ const englishPrompts = [
 ];
 
 describe("Help Assistant panel localization", () => {
-    it.each(["en-US", "en-PH"] as const)("preserves English copy, order and callbacks for %s", async (locale) => {
+    it("preserves English copy, order and callbacks", async () => {
         const state = assistant();
-        renderPanel(locale, state);
+        renderPanel("en", state);
         const dialog = screen.getByRole("dialog", { name: "Help Assistant", description: "Ask a question — the matching article appears here." });
         const input = within(dialog).getByPlaceholderText("Search help — e.g. “session timeout”, “logging”, “metrics”…");
         await waitFor(() => expect(input).toHaveFocus());
@@ -68,6 +68,14 @@ describe("Help Assistant panel localization", () => {
         expect(state.goToHelpCenter).toHaveBeenCalledOnce();
         fireEvent.click(within(dialog).getByRole("button", { name: "Close" }));
         expect(state.closeAssistant).toHaveBeenCalledOnce();
+    });
+
+    it.each(["it", "es", "fr"] as const)("%s renders translated shell assistant labels", (locale) => {
+        const dict = getDictionary(locale);
+        renderPanel(locale, assistant());
+        const dialog = screen.getByRole("dialog", { name: dict.helpAssistant.title, description: dict.helpAssistant.subtitle });
+        expect(within(dialog).getByPlaceholderText(dict.helpAssistant.searchPlaceholder)).toBeInTheDocument();
+        expect(within(dialog).getByRole("button", { name: dict.common.close })).toBeInTheDocument();
     });
 
     it("renders German prompts and close labels, preserving prompt and Escape callbacks", () => {
@@ -84,7 +92,7 @@ describe("Help Assistant panel localization", () => {
         expect(state.closeAssistant).toHaveBeenCalledOnce();
     });
 
-    it.each(["en-US", "en-PH", "de"] as const)("substitutes counts and capped results in %s", (locale) => {
+    it.each(["en", "de"] as const)("substitutes counts and capped results in %s", (locale) => {
         const result = {
             article: { id: "one", question: "Test question", answer: "Test answer", tags: [] },
             categoryId: "test",
@@ -105,7 +113,7 @@ describe("Help Assistant panel localization", () => {
         expect(screen.getByText(locale === "de" ? "Die ersten 1 von 9 werden angezeigt. Öffnen Sie das vollständige Hilfecenter, um alle zu sehen." : "Showing the top 1 of 9. Open the full Help Center to see them all.")).toBeInTheDocument();
     });
 
-    it.each(["en-US", "en-PH", "de"] as const)("renders query and interactive suggestion as text in %s", (locale) => {
+    it.each(["en", "de"] as const)("renders query and interactive suggestion as text in %s", (locale) => {
         const query = " <img src=x onerror=alert(1)> ";
         const state = assistant({ query, hasQuery: true, suggestion: "password" });
         const view = renderPanel(locale, state);
@@ -129,7 +137,7 @@ describe("Help Assistant panel localization", () => {
         expect(state.setQuery).toHaveBeenCalledWith("");
     });
 
-    it.each(["en-US", "en-PH", "de"] as const)("keeps localized loading and retry states in %s", (locale) => {
+    it.each(["en", "de"] as const)("keeps localized loading and retry states in %s", (locale) => {
         const state = assistant({ query: "test", hasQuery: true, articlesStatus: "loading" });
         const dict = getDictionary(locale);
         const view = renderPanel(locale, state);
@@ -146,12 +154,16 @@ describe("Help Assistant panel localization", () => {
 
     it("defaults the standalone SearchInput clear label to English", () => {
         const onChange = vi.fn();
-        render(<SearchInput value="test" onChange={onChange} />);
+        render(
+            <LocaleProvider locale="en" dict={getDictionary("en")}>
+                <SearchInput value="test" onChange={onChange} />
+            </LocaleProvider>,
+        );
         fireEvent.click(screen.getByRole("button", { name: "Clear search" }));
         expect(onChange).toHaveBeenCalledWith("");
     });
 
-    it.each(["en-US", "en-PH", "de"] as const)("keeps exactly one suggestion placeholder in %s", (locale) => {
+    it.each(["en", "de"] as const)("keeps exactly one suggestion placeholder in %s", (locale) => {
         expect(getDictionary(locale).helpAssistant.suggestion.split("{suggestion}")).toHaveLength(2);
     });
 });

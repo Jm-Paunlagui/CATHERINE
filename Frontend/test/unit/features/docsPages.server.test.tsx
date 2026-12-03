@@ -30,11 +30,11 @@ interface DocsCase {
 }
 
 const CASES: readonly DocsCase[] = [
-    { name: "CORSSetup", file: "features/other/corssetup/CORSSetup.page.tsx", element: () => <CORSSetupPage lang="en-US" />, h1: /CORS\s*Setup/, firstTab: null },
-    { name: "DatabaseConnection", file: "features/other/databaseconnection/DatabaseConnection.page.tsx", element: () => <DatabaseConnectionPage lang="en-US" />, h1: /Connect\s*CATHERINE\s*to your database/, firstTab: "With Oracle-Mongo-Wrapper" },
-    { name: "GettingStarted", file: "features/other/gettingstarted/GettingStarted.page.tsx", element: () => <GettingStartedPage lang="en-US" />, h1: /Set up the\s*CATHERINE\s*Template/, firstTab: "Two terminals" },
-    { name: "MiraOrm", file: "features/other/miraorm/MiraOrm.page.tsx", element: () => <MiraOrmPage lang="en-US" />, h1: /Mira\s*ORM/, firstTab: "Window functions" },
-    { name: "Money", file: "features/other/money/Money.page.tsx", element: () => <MoneyPage lang="en-US" />, h1: /Money\s*and Currency/, firstTab: null },
+    { name: "CORSSetup", file: "features/other/corssetup/CORSSetup.page.tsx", element: () => <CORSSetupPage lang="en" />, h1: /CORS\s*Setup/, firstTab: null },
+    { name: "DatabaseConnection", file: "features/other/databaseconnection/DatabaseConnection.page.tsx", element: () => <DatabaseConnectionPage lang="en" />, h1: /Connect\s*CATHERINE\s*to your database/, firstTab: "With Oracle-Mongo-Wrapper" },
+    { name: "GettingStarted", file: "features/other/gettingstarted/GettingStarted.page.tsx", element: () => <GettingStartedPage lang="en" />, h1: /Set up the\s*CATHERINE\s*Template/, firstTab: "Two terminals" },
+    { name: "MiraOrm", file: "features/other/miraorm/MiraOrm.page.tsx", element: () => <MiraOrmPage lang="en" />, h1: /Mira\s*ORM/, firstTab: "Window functions" },
+    { name: "Money", file: "features/other/money/Money.page.tsx", element: () => <MoneyPage lang="en" />, h1: /Money\s*and Currency/, firstTab: null },
 ];
 
 describe("B1-DOCS docs pages (Server Components)", () => {

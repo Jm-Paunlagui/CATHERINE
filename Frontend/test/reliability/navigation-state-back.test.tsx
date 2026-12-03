@@ -23,7 +23,7 @@ function Probe() {
 
 const mount = (strict = false) => {
     const tree = (
-        <MemoryNavigationProvider initialEntries={["/en-US/home/"]}>
+        <MemoryNavigationProvider initialEntries={["/en/home/"]}>
             <Probe />
         </MemoryNavigationProvider>
     );

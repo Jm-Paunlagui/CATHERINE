@@ -7,10 +7,10 @@ import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 describe("Database Connection page locales", () => {
     it("preserves source copy, rich formatting and code sample bodies", () => {
-        const text = getDatabaseConnectionText("en-US");
+        const text = getDatabaseConnectionText("en");
         expect(text.hero.summary).toBe("The backend has a small, pluggable data layer: a **connection registry**, a lazy **pool-managing adapter**, and an optional **MongoDB-style ORM** (the Oracle-Mongo-Wrapper). The example ships **one** connection — but you can register as many as you need.");
 
-        const { container } = renderWithProviders(<DatabaseConnectionPage lang="en-US" />, { withVersion: false });
+        const { container } = renderWithProviders(<DatabaseConnectionPage lang="en" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Connect CATHERINE to your database" })).toBeInTheDocument();
         expect(container.querySelector("header strong")).toHaveTextContent("connection registry");
         expect(container.querySelector("header code")).toHaveTextContent(".env");

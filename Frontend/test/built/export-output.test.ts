@@ -4,7 +4,7 @@
  *   - the theme boot script is present once per page and its sha256 is in every CSP location
  *   - every inline script of every page is covered by that page's CSP
  *   - protected routes ship no protected content and no per-user data in html / RSC .txt
- *   - the en-US-only dictionary text never reaches client chunks or de pages (A2)
+ *   - the English-only dictionary text never reaches client chunks or non-English pages (A2)
  *   - German help page: lang, title, real h1, no loading-screen-only body
  */
 import { createHash } from "node:crypto";
@@ -17,12 +17,12 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../out");
-const LOCALES = ["en-US", "en-PH", "de"] as const;
+const LOCALES = ["en", "it", "es", "fr", "de"] as const;
 
 /** Strings that exist only in protected views (confirmed by grep of src/). */
 const PROTECTED_SENTINELS = ["Data Purge, Backup", "Access Control"];
-/** Text that exists ONLY in src/i18n/dictionaries/en-US.ts (the meta description). */
-const EN_US_ONLY = "Next.js + Express + Oracle application template";
+/** Text that exists ONLY in the English source dictionary (the meta description). */
+const ENGLISH_ONLY = "Next.js + Express + Oracle application template";
 const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
 
 function walk(dir: string): string[] {
@@ -74,7 +74,7 @@ describe("theme boot script (D4 / S3)", () => {
     it("every locale page and the 404 contain the script exactly once", () => {
         const needle = `<script>${THEME_BOOT_SCRIPT}</script>`;
         const pages = htmlFiles.filter((f) => LOCALES.some((l) => rel(f).startsWith(`${l}/`)) || rel(f) === "404.html");
-        expect(pages.length).toBeGreaterThan(80);
+        expect(pages.length).toBeGreaterThan(120);
         const wrong = pages.filter((f) => read(f).split(needle).length - 1 !== 1).map(rel);
         expect(wrong).toEqual([]);
     });
@@ -121,10 +121,10 @@ describe("protected routes ship no protected or per-user content (B2 / §2b)", (
         return LOCALES.flatMap((locale) => PROTECTED_ROUTE_PATHS.map((route) => path.join(OUT, locale, route)));
     }
 
-    it("requires exactly all 27 protected route output directories; pages stay sentinel-free loading screens", () => {
+    it("requires all 45 protected route output directories; pages stay sentinel-free loading screens", () => {
         const dirs = protectedPageDirs();
-        expect(dirs).toHaveLength(27);
-        expect(new Set(dirs).size).toBe(27);
+        expect(dirs).toHaveLength(45);
+        expect(new Set(dirs).size).toBe(45);
         const missing = dirs.filter((dir) => !existsSync(dir));
         expect(missing.map(rel), `Missing protected route output directories: ${missing.map(rel).join(", ")}`).toEqual([]);
 
@@ -179,13 +179,15 @@ describe("protected routes ship no protected or per-user content (B2 / §2b)", (
 });
 
 describe("A2 — dictionaries are server-only", () => {
-    it("the en-US-only text is absent from every client chunk and every de page", () => {
-        const offenders = allFiles.filter((f) => (rel(f).startsWith("_next/static/") && f.endsWith(".js")) || (rel(f).startsWith("de/") && /\.(html|txt)$/.test(f))).filter((f) => read(f).includes(EN_US_ONLY));
+    it("English-only text is absent from client chunks and every non-English locale page", () => {
+        const offenders = allFiles
+            .filter((f) => (rel(f).startsWith("_next/static/") && f.endsWith(".js")) || (LOCALES.some((locale) => locale !== "en" && rel(f).startsWith(`${locale}/`)) && /\.(html|txt)$/.test(f)))
+            .filter((f) => read(f).includes(ENGLISH_ONLY));
         expect(offenders.map(rel)).toEqual([]);
     });
 
-    it("positive control: the en-US home page carries it", () => {
-        expect(read(path.join(OUT, "en-US/home/index.html"))).toContain(EN_US_ONLY);
+    it("positive control: the English home page carries it", () => {
+        expect(read(path.join(OUT, "en/home/index.html"))).toContain(ENGLISH_ONLY);
     });
 });
 
@@ -217,7 +219,7 @@ describe("C2 — AUMOVIO Screen via next/font/local", () => {
         expect(read(path.join(OUT, "404.html"))).toMatch(/<html [^>]*class="[^"]*_variable/);
     });
 
-    it.each(["en-US/home/index.html", "de/about/help/index.html"])("%s preloads both faces same-origin and carries the font class on <html>", (file) => {
+    it.each(["en/home/index.html", "de/about/help/index.html"])("%s preloads both faces same-origin and carries the font class on <html>", (file) => {
         const page = read(path.join(OUT, file));
         const preloads = [...page.matchAll(/<link rel="preload" href="([^"]+)" as="font"[^>]*>/g)].map((m) => m[1] ?? "");
         expect(preloads.filter((h) => h.startsWith("/_next/static/media/AUMOVIOScreen_"))).toHaveLength(2);

@@ -43,13 +43,13 @@ describe("currentLocale", () => {
         expect(currentLocale()).toBe(DEFAULT_LOCALE);
     });
 
-    it.each(["en-US", "en-PH", "de"] as const)("reads %s from the first path segment", (locale) => {
+    it.each(["en", "it", "es", "fr", "de"] as const)("reads %s from the first path segment", (locale) => {
         at(`/${locale}/dashboard/`);
         expect(currentLocale()).toBe(locale);
     });
 
     it("does not treat a non-locale first segment as a locale", () => {
-        at("/fr/dashboard/");
+        at("/xx/dashboard/");
         expect(currentLocale()).toBe(DEFAULT_LOCALE);
     });
 });
@@ -66,7 +66,7 @@ describe("currentAppPath", () => {
     });
 
     it("maps the bare locale root to '/'", () => {
-        at("/en-PH/");
+        at("/en/");
         expect(currentAppPath()).toBe("/");
     });
 
@@ -96,8 +96,8 @@ describe("localizeHref", () => {
     });
 
     it("follows the locale of the CURRENT document, not a fixed default", () => {
-        at("/en-PH/home/");
-        expect(localizeHref("/login-timeout")).toBe("/en-PH/login-timeout/");
+        at("/en/home/");
+        expect(localizeHref("/login-timeout")).toBe("/en/login-timeout/");
     });
 
     it("leaves absolute and protocol-relative URLs alone even under a locale", () => {
@@ -123,9 +123,9 @@ describe("hardReplace / hardAssign", () => {
     });
 
     it("hardAssign pushes (assign, not replace) the localized path", () => {
-        const { replace, assign } = stubLocation("/en-PH/home/");
+        const { replace, assign } = stubLocation("/en/home/");
         hardAssign("/auth");
-        expect(assign).toHaveBeenCalledWith("/en-PH/auth/");
+        expect(assign).toHaveBeenCalledWith("/en/auth/");
         expect(replace).not.toHaveBeenCalled();
     });
 });

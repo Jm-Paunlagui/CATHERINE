@@ -18,7 +18,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const HOME = path.resolve(HERE, "../../../src/features/home");
 
 const read = (rel: string): string => fs.readFileSync(path.join(HOME, rel), "utf8");
-const en = getHomeText("en-US");
+const en = getHomeText("en");
 
 const SERVER_FILES = [
     "Home.page.tsx",
@@ -53,14 +53,14 @@ describe("getHomeContent", () => {
 
 describe("HomePage render", () => {
     it("renders the 10 rail sections and the live demo panel", () => {
-        const { container } = renderWithProviders(<HomePage lang="en-US" />);
+        const { container } = renderWithProviders(<HomePage lang="en" />);
         for (const { id } of getHomeContent(en).sections) expect(container.querySelector(`section#${id}`), id).not.toBeNull();
         expect(screen.getByText("Live Security Demo")).toBeTruthy();
         expect(screen.getByRole("button", { name: /Fire Request/ })).toBeTruthy();
     });
 
     it("FAQ accordion toggles (interactive island works)", async () => {
-        renderWithProviders(<HomePage lang="en-US" />);
+        renderWithProviders(<HomePage lang="en" />);
         const first = getHomeContent(en).faqItems[0];
         if (!first) throw new Error("no faq items");
         const trigger = screen.getByText(first.title).closest("button");

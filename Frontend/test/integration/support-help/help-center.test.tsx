@@ -50,18 +50,18 @@ function labelOf(locale: Locale, id: string): string {
     return cat.label;
 }
 
-const SYSTEM_CATEGORY = labelOf("en-US", "metrics-observability"); // SUPER_ADMIN-only (roles allow-list)
-const GENERAL_CATEGORY = labelOf("en-US", "account-login"); // tier 0, always visible
+const SYSTEM_CATEGORY = labelOf("en", "metrics-observability"); // SUPER_ADMIN-only (roles allow-list)
+const GENERAL_CATEGORY = labelOf("en", "account-login"); // tier 0, always visible
 
 /** The category rail landmark; category labels render in both the rail and the
  * article panel, so all visibility assertions are scoped to the rail to avoid
  * ambiguous multi-match. */
-function nav(locale: Locale = "en-US") {
+function nav(locale: Locale = "en") {
     return within(screen.getByRole("navigation", { name: getHelpText(locale).body.nav.landmark }));
 }
 
 /** Mount the real Help Center at its real route and wait for the skeleton to clear. */
-async function renderHelp(locale: Locale = "en-US") {
+async function renderHelp(locale: Locale = "en") {
     const utils = renderWithProviders(<HelpView text={getHelpText(locale).body} />, { route: "/about/help", locale });
     // The general category always resolves in the rail once loading settles — a
     // reliable "page is ready" anchor regardless of role.

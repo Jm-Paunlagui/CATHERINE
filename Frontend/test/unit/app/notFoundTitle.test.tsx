@@ -1,6 +1,6 @@
 /**
  * G2 — the 404 title is rendered by NotFoundScreen (hoisted <title>), localized from the URL,
- * and global-not-found no longer ships a static en-US title that would overwrite it.
+ * and global-not-found no longer ships a static English title that would overwrite it.
  */
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 import { afterEach, describe, expect, it } from "vitest";
@@ -22,7 +22,7 @@ describe("404 title", () => {
 
     it.each([
         ["/de/nope/", "Seite nicht gefunden · CATHERINE"],
-        ["/en-US/nope/", "Page not found · CATHERINE"],
+        ["/en/nope/", "Page not found · CATHERINE"],
     ])("%s renders the localized <title>", (entry, title) => {
         renderWithProviders(<NotFoundScreen dictionaries={getAllDictionaries()} />, { initialEntries: [entry] });
         expect(document.title).toBe(title);

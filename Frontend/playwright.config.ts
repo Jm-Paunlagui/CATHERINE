@@ -34,7 +34,7 @@ export default defineConfig({
     webServer: [
         {
             command: "bun run dev",
-            url: "http://localhost:5173/en-US/",
+            url: "http://localhost:5173/en/",
             reuseExistingServer: true,
             timeout: 120_000,
         },
