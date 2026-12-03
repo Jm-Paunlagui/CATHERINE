@@ -17,6 +17,7 @@
 import { ExclamationTriangleIcon, KeyIcon } from "@heroicons/react/24/outline";
 import { ANIMATE_FADE_IN_UP } from "@/assets/styles/pre-set-styles";
 import Alert from "@/components/ui/Alert";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 export interface FidelityNoticePanelProps {
     /** Fidelity disclosure strings (may be empty). */
@@ -25,15 +26,16 @@ export interface FidelityNoticePanelProps {
     tablesGettingNewPks?: string[];
     /** Alert heading override. */
     title?: string;
+    text: SystemAdminText["dataPurge"]["components"]["fidelity"];
 }
 
-export function FidelityNoticePanel({ notes = [], tablesGettingNewPks = [], title = "Fidelity notice — read before continuing" }: FidelityNoticePanelProps) {
+export function FidelityNoticePanel({ notes = [], tablesGettingNewPks = [], title, text }: FidelityNoticePanelProps) {
     if (notes.length === 0 && tablesGettingNewPks.length === 0) return null;
 
     return (
         <div className={ANIMATE_FADE_IN_UP}>
-            <Alert variant="warning" title={title} icon={ExclamationTriangleIcon}>
-                <p className="text-sm mb-2">These effects are unavoidable and permanent. Review them before you confirm.</p>
+            <Alert variant="warning" title={title ?? text.defaultTitle} icon={ExclamationTriangleIcon}>
+                <p className="text-sm mb-2">{text.effects}</p>
 
                 {notes.length > 0 && (
                     <ul className="text-sm space-y-2 list-disc list-inside">
@@ -48,7 +50,7 @@ export function FidelityNoticePanel({ notes = [], tablesGettingNewPks = [], titl
                         <p className="text-sm flex items-start gap-2">
                             <KeyIcon className="w-4 h-4 mt-1 shrink-0" />
                             <span>
-                                Every restored row in the following table(s) receives a <span className="font-aumovio-bold">new primary key</span> — the original identifiers are not preserved. ROW_HASH tamper signatures are automatically re-signed against the new keys, so the Integrity Center will still show these rows as verified.
+                                {text.newPrimaryKeyBefore}<span className="font-aumovio-bold">{text.newPrimaryKey}</span>{text.newPrimaryKeyAfter}
                             </span>
                         </p>
                         <p className="mt-2 text-xs font-mono opacity-80">{tablesGettingNewPks.join(", ")}</p>

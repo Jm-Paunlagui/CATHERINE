@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * SearchBar.tsx — Debounce-aware search input.
  *
@@ -17,6 +19,7 @@
  */
 
 import { FIELD_BORDER, FIELD_FOCUS_WITHIN } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 export interface SearchBarProps {
     /** Controlled value. */
@@ -32,7 +35,8 @@ export interface SearchBarProps {
     className?: string;
 }
 
-export function SearchBar({ value = "", onChange, placeholder = "Search…", disabled = false, isDebouncing = false, onClear, className = "" }: SearchBarProps) {
+export function SearchBar({ value = "", onChange, placeholder, disabled = false, isDebouncing = false, onClear, className = "" }: SearchBarProps) {
+    const dict = useDictionary();
     return (
         <div
             className={`relative flex items-center bg-(--bg-surface) dark:bg-(--bg-surface-2) border ${FIELD_BORDER} rounded-lg
@@ -51,7 +55,7 @@ export function SearchBar({ value = "", onChange, placeholder = "Search…", dis
                 type="text"
                 value={value}
                 onChange={(e) => onChange?.(e.target.value)}
-                placeholder={placeholder}
+                placeholder={placeholder ?? dict.sharedControls.searchPlaceholder}
                 disabled={disabled}
                 className="w-full pl-9 pr-9 py-2 text-sm font-aumovio tracking-wide
                     text-black/85 dark:text-white/85 bg-transparent outline-none
@@ -66,7 +70,7 @@ export function SearchBar({ value = "", onChange, placeholder = "Search…", dis
                             border-t-transparent rounded-full animate-spin"
                     />
                 ) : value ? (
-                    <button type="button" onClick={() => (onClear ? onClear() : onChange?.(""))} aria-label="Clear search" className="text-grey-400 hover:text-(--accent-foreground) transition-colors">
+                    <button type="button" onClick={() => (onClear ? onClear() : onChange?.(""))} aria-label={dict.sharedControls.clearSearch} className="text-grey-400 hover:text-(--accent-foreground) transition-colors">
                         <svg width="13" height="13" viewBox="0 0 14 14" fill="none">
                             <path d="M13 1L1 13M1 1l12 12" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
                         </svg>

@@ -6,12 +6,15 @@
 
 import type { ReactNode } from "react";
 import { BASE_COLOR_TEXT, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import type { SystemMapCopy } from "@/components/shared/systemMap/systemMap.copy";
 import { toneOf } from "@/components/shared/systemMap/systemMapTones";
 import type { SystemMapEdge } from "@/components/shared/systemMap/systemMap.types";
 import type { SystemMapReadyHook } from "@/components/shared/systemMap/useSystemMap";
+import { formatText } from "@/i18n/format";
 
 export interface NodeDetailsProps {
     hook: SystemMapReadyHook;
+    copy: SystemMapCopy["details"];
 }
 
 const METHOD_COLOR: Record<string, string> = {
@@ -45,13 +48,13 @@ function Connection({ edge, dir, hook }: { edge: SystemMapEdge; dir: "out" | "in
     );
 }
 
-export default function NodeDetails({ hook }: NodeDetailsProps) {
+export default function NodeDetails({ hook, copy }: NodeDetailsProps) {
     const { map, selectedId, nodeById, layerById, layerTone, adj, flowsByNode, enterFlow } = hook;
 
     if (!selectedId) {
         return (
             <div>
-                <p className={`text-sm ${BASE_COLOR_TEXT} opacity-70`}>Click any node to see its role, files, endpoints, connections and the flows it takes part in.</p>
+                <p className={`text-sm ${BASE_COLOR_TEXT} opacity-70`}>{copy.instructions}</p>
                 <ul className="mt-4 space-y-2">
                     {map.layers.map((l) => (
                         <li key={l.id} className="flex gap-2 text-xs">
@@ -89,7 +92,7 @@ export default function NodeDetails({ hook }: NodeDetailsProps) {
 
             {(n.files?.length ?? 0) > 0 && (
                 <>
-                    <SectionTitle>Files</SectionTitle>
+                    <SectionTitle>{copy.files}</SectionTitle>
                     <ul className="space-y-1">
                         {n.files?.map((f) => (
                             <li key={f} className="break-all font-mono text-[11.5px] text-(--accent-foreground)">
@@ -102,7 +105,7 @@ export default function NodeDetails({ hook }: NodeDetailsProps) {
 
             {n.endpoints && n.endpoints.length > 0 && (
                 <details className="mt-5">
-                    <summary className={`cursor-pointer select-none text-xs font-aumovio-bold uppercase tracking-wider ${BASE_COLOR_TEXT} opacity-60`}>Endpoints ({n.endpoints.length})</summary>
+                    <summary className={`cursor-pointer select-none text-xs font-aumovio-bold uppercase tracking-wider ${BASE_COLOR_TEXT} opacity-60`}>{formatText(copy.endpointsCount, { count: n.endpoints.length })}</summary>
                     <ul className="mt-2 space-y-0.5">
                         {n.endpoints.map((e) => {
                             const [method, ...rest] = e.split(" ");
@@ -119,7 +122,7 @@ export default function NodeDetails({ hook }: NodeDetailsProps) {
 
             {flows.length > 0 && (
                 <>
-                    <SectionTitle>In flows</SectionTitle>
+                    <SectionTitle>{copy.inFlows}</SectionTitle>
                     <div className="flex flex-wrap gap-1.5">
                         {flows.map((f) => (
                             <button key={f.id} type="button" onClick={() => enterFlow(f.id)} className={`rounded-md border border-(--color-card-surface-border) px-2 py-1 text-xs hover:border-(--accent-icon) ${BASE_COLOR_TEXT} ${TRANSITION_COLORS}`}>
@@ -130,11 +133,11 @@ export default function NodeDetails({ hook }: NodeDetailsProps) {
                 </>
             )}
 
-            <SectionTitle>Outgoing ({out.length})</SectionTitle>
-            {out.length ? out.map((e) => <Connection key={e.id} edge={e} dir="out" hook={hook} />) : <p className={`px-2 text-xs ${BASE_COLOR_TEXT} opacity-60`}>None</p>}
+            <SectionTitle>{formatText(copy.outgoingCount, { count: out.length })}</SectionTitle>
+            {out.length ? out.map((e) => <Connection key={e.id} edge={e} dir="out" hook={hook} />) : <p className={`px-2 text-xs ${BASE_COLOR_TEXT} opacity-60`}>{copy.none}</p>}
 
-            <SectionTitle>Incoming ({incoming.length})</SectionTitle>
-            {incoming.length ? incoming.map((e) => <Connection key={e.id} edge={e} dir="in" hook={hook} />) : <p className={`px-2 text-xs ${BASE_COLOR_TEXT} opacity-60`}>None</p>}
+            <SectionTitle>{formatText(copy.incomingCount, { count: incoming.length })}</SectionTitle>
+            {incoming.length ? incoming.map((e) => <Connection key={e.id} edge={e} dir="in" hook={hook} />) : <p className={`px-2 text-xs ${BASE_COLOR_TEXT} opacity-60`}>{copy.none}</p>}
         </div>
     );
 }

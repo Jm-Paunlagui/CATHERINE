@@ -12,6 +12,8 @@
 import { CloudArrowUpIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useRef, useState, type ChangeEvent, type DragEvent } from "react";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, TRANSITION_COLORS, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
+import { formatText } from "@/i18n/format";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 export interface FileInputProps {
     label?: string;
@@ -29,6 +31,7 @@ export interface FileInputProps {
 }
 
 export function FileInput({ label, name, accept, multiple = false, disabled = false, onChange, maxSize, error, preview = false, dropzone = true }: FileInputProps) {
+    const dict = useDictionary();
     const ref = useRef<HTMLInputElement>(null);
     const [files, setFiles] = useState<File[]>([]);
     const [dragging, setDragging] = useState(false);
@@ -86,10 +89,10 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
                 <input ref={ref} type="file" name={name} accept={accept} multiple={multiple} className="sr-only" onChange={(e) => handle(e.target.files)} />
                 <CloudArrowUpIcon className="w-10 h-10 mx-auto mb-3 text-grey-300 dark:text-grey-600" />
                 <p className="text-sm font-aumovio-bold text-black/60 dark:text-white/60">
-                    Drop files here or <span className="text-(--accent-foreground)">browse</span>
+                    {dict.sharedControls.dropFilesOr} <span className="text-(--accent-foreground)">{dict.sharedControls.browse}</span>
                 </p>
-                {accept && <p className="mt-1 text-xs text-grey-400">Accepted: {accept}</p>}
-                {maxSize && <p className="text-xs text-grey-400">Max size: {(maxSize / 1024 / 1024).toFixed(1)} MB</p>}
+                {accept && <p className="mt-1 text-xs text-grey-400">{formatText(dict.sharedControls.acceptedTypes, { types: accept })}</p>}
+                {maxSize && <p className="text-xs text-grey-400">{formatText(dict.sharedControls.maxFileSize, { size: (maxSize / 1024 / 1024).toFixed(1) })}</p>}
             </div>
             {files.length > 0 && (
                 <ul className="mt-3 space-y-2">
@@ -103,6 +106,7 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
                                     e.stopPropagation();
                                     removeFile(i);
                                 }}
+                                aria-label={dict.sharedControls.remove}
                                 className="transition-colors text-grey-400 hover:text-(--danger-icon)"
                             >
                                 <XMarkIcon className="w-4 h-4" />

@@ -12,6 +12,7 @@ import { PlusIcon } from "@heroicons/react/24/outline";
 import { useState } from "react";
 import type { IconComponent } from "@/components/ui/types";
 import { ANIMATE_SCALE_SPRING, HOVER_PRESS, TRANSITION_SMOOTH, TRANSITION_SPRING } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const POSITIONS = {
     "bottom-right": "fixed bottom-6 right-6 z-50",
@@ -40,6 +41,7 @@ export interface SpeedDialProps {
 }
 
 export function SpeedDial({ icon: Icon = PlusIcon, actions = [], direction = "up", position = "bottom-right", tooltip = true }: SpeedDialProps) {
+    const dict = useDictionary();
     const [open, setOpen] = useState(false);
     const isV = direction === "up" || direction === "down";
     const isReverse = direction === "up" || direction === "left";
@@ -80,7 +82,7 @@ export function SpeedDial({ icon: Icon = PlusIcon, actions = [], direction = "up
           hover:bg-orange-500 focus-visible:outline-none focus-visible:ring-4 focus-visible:ring-orange-400/40
           ${open ? "rotate-45" : ""}`}
                 onClick={() => setOpen((o) => !o)}
-                aria-label={open ? "Close menu" : "Open menu"}
+                aria-label={open ? dict.sharedControls.closeMenu : dict.sharedControls.openMenu}
                 aria-expanded={open}
             >
                 <Icon className="w-6 h-6" />

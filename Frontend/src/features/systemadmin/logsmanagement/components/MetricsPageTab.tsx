@@ -12,18 +12,19 @@ import SystemTab from "@/features/systemadmin/metrics/components/SystemTab";
 import DependenciesTab from "@/features/systemadmin/logsmanagement/components/DependenciesTab";
 import FrontendVitalsTab from "@/features/systemadmin/logsmanagement/components/FrontendVitalsTab";
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /**
  */
-export default function MetricsPageTab({ hook, onViewLogs }: { hook: UseMetricsResult; onViewLogs?: (route: string) => void }) {
+export default function MetricsPageTab({ hook, onViewLogs, text, logsText }: { hook: UseMetricsResult; onViewLogs?: (route: string) => void; text: SystemAdminText["logsManagement"]["metrics"]["ui"]; logsText: SystemAdminText["logsManagement"] }) {
     const alertCount = hook.alerts?.length ?? 0;
 
     const tabs = [
-        { id: "red", label: "RED Metrics", content: <RedMetricsTab hook={hook} /> },
-        { id: "system", label: "System", content: <SystemTab hook={hook} /> },
-        { id: "dependencies", label: "Dependencies", content: <DependenciesTab hook={hook} /> },
-        { id: "vitals", label: "Frontend Vitals", content: <FrontendVitalsTab hook={hook} /> },
-        { id: "alerts", label: alertCount > 0 ? `Alerts (${alertCount})` : "Alerts", content: <AlertsTab hook={hook} onViewLogs={onViewLogs} /> },
+        { id: "red", label: text.alerts.redMetricsTab, content: <RedMetricsTab hook={hook} text={text.redMetrics} /> },
+        { id: "system", label: text.system.system, content: <SystemTab hook={hook} text={text.system} /> },
+        { id: "dependencies", label: text.alerts.dependenciesTab, content: <DependenciesTab hook={hook} text={logsText.dependencies} /> },
+        { id: "vitals", label: text.alerts.frontendVitalsTab, content: <FrontendVitalsTab hook={hook} text={logsText.frontendVitals} /> },
+        { id: "alerts", label: alertCount > 0 ? `${text.alerts.alertsTab} (${alertCount})` : text.alerts.alertsTab, content: <AlertsTab hook={hook} onViewLogs={onViewLogs} text={text} /> },
     ];
 
     return <Tabs tabs={tabs} variant="pill" size="sm" defaultTab="red" />;

@@ -21,6 +21,7 @@ import Card from "@/components/ui/Card";
 import Skeleton from "@/components/ui/Skeleton";
 import type { TrafficBucket } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 import type { TrafficSnapshot } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /** Maximum endpoints rendered in the per-route bar charts. */
 const MAX_ROUTES = 8;
@@ -88,7 +89,7 @@ function VolumeTile({ label, value, accent = "text-black dark:text-white", index
  * @param props.trafficSnapshot - latest `{ red, totals, rates }` or null before the first SSE frame
  * @param props.trafficSeries - rolling per-tick delta buckets
  */
-export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [] }: { trafficSnapshot: TrafficSnapshot | null; trafficSeries?: TrafficBucket[] }) {
+export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [], text }: { trafficSnapshot: TrafficSnapshot | null; trafficSeries?: TrafficBucket[]; text: SystemAdminText["logsManagement"]["trafficCharts"] }) {
     if (!trafficSnapshot) {
         // Shape mirrors the loaded layout below: a 320px traffic chart, a
         // 7-tile volume grid (grid-cols-7), then the two 300px endpoint charts.
@@ -119,23 +120,23 @@ export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [] }: { 
     const hasClient = trafficSeries.some((b) => b.client > 0);
     const hasServer = trafficSeries.some((b) => b.server > 0);
     const trafficStack = [
-        { name: "Success (2xx)", data: trafficSeries.map((b) => b.success) },
-        ...(hasNotModified ? [{ name: "Not Modified (304)", data: trafficSeries.map((b) => b.notModified) }] : []),
-        ...(hasRedirect ? [{ name: "Redirect (3xx)", data: trafficSeries.map((b) => b.redirect) }] : []),
-        ...(hasClient ? [{ name: "Client Error (4xx)", data: trafficSeries.map((b) => b.client) }] : []),
-        ...(hasServer ? [{ name: "Server Error (5xx)", data: trafficSeries.map((b) => b.server) }] : []),
+        { name: text.series.success, data: trafficSeries.map((b) => b.success) },
+        ...(hasNotModified ? [{ name: text.series.notModified, data: trafficSeries.map((b) => b.notModified) }] : []),
+        ...(hasRedirect ? [{ name: text.series.redirect, data: trafficSeries.map((b) => b.redirect) }] : []),
+        ...(hasClient ? [{ name: text.series.clientError, data: trafficSeries.map((b) => b.client) }] : []),
+        ...(hasServer ? [{ name: text.series.serverError, data: trafficSeries.map((b) => b.server) }] : []),
     ];
     const trafficColors = [C.success, ...(hasNotModified ? [C.notModified] : []), ...(hasRedirect ? [C.redirect] : []), ...(hasClient ? [C.client] : []), ...(hasServer ? [C.server] : [])];
 
     // ── Volume tiles (request counts + live rate — NO system/health metrics) ────
     const tiles = [
-        { label: "Total Requests", value: fmtNum(totals.requestsTotal), accent: "text-(--blue-foreground)" },
-        { label: "Req Rate", value: `${(rates.reqPerSec ?? 0).toFixed(2)}/s`, accent: "text-black dark:text-white" },
-        { label: "Success (2xx)", value: fmtNum(totals.successTotal), accent: "text-(--success-foreground)" },
-        { label: "Not Modified (304)", value: fmtNum(totals.notModifiedTotal), accent: "text-(--blue-foreground)" },
-        { label: "Redirect (3xx)", value: fmtNum(totals.redirectsTotal), accent: "text-(--secondary-foreground)" },
-        { label: "Client Error (4xx)", value: fmtNum(totals.clientErrorsTotal), accent: "text-(--turquoise-foreground)" },
-        { label: "Server Error (5xx)", value: fmtNum(totals.serverErrorsTotal), accent: "text-(--accent-foreground)" },
+        { label: text.tiles.totalRequests, value: fmtNum(totals.requestsTotal), accent: "text-(--blue-foreground)" },
+        { label: text.tiles.requestRate, value: `${(rates.reqPerSec ?? 0).toFixed(2)}/s`, accent: "text-black dark:text-white" },
+        { label: text.tiles.success, value: fmtNum(totals.successTotal), accent: "text-(--success-foreground)" },
+        { label: text.tiles.notModified, value: fmtNum(totals.notModifiedTotal), accent: "text-(--blue-foreground)" },
+        { label: text.tiles.redirect, value: fmtNum(totals.redirectsTotal), accent: "text-(--secondary-foreground)" },
+        { label: text.tiles.clientError, value: fmtNum(totals.clientErrorsTotal), accent: "text-(--turquoise-foreground)" },
+        { label: text.tiles.serverError, value: fmtNum(totals.serverErrorsTotal), accent: "text-(--accent-foreground)" },
     ];
 
     // ── Endpoint bars (knows our endpoints) ─────────────────────────────────────
@@ -162,11 +163,11 @@ export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [] }: { 
             {/* Traffic stacked bar — request volume over time by response class */}
             <Card padding="md">
                 {trafficSeries.length > 0 ? (
-                    <AreaChart title="Traffic" series={trafficStack} categories={trafficLabels} colors={trafficColors} height={320} stacked />
+                    <AreaChart title={text.traffic} series={trafficStack} categories={trafficLabels} colors={trafficColors} height={320} stacked />
                 ) : (
                     <div className="h-80 flex flex-col items-center justify-center gap-1 text-sm text-black/40 dark:text-white/35">
-                        <span>Waiting for live traffic…</span>
-                        <span className="text-xs">Bars appear as requests arrive (one bar per 5s tick).</span>
+                        <span>{text.waiting}</span>
+                        <span className="text-xs">{text.barsHelp}</span>
                     </div>
                 )}
                 {methodSummary && <p className="mt-2 text-[11px] font-mono text-black/40 dark:text-white/35 text-center">{methodSummary}</p>}
@@ -181,8 +182,8 @@ export function TrafficChartsSection({ trafficSnapshot, trafficSeries = [] }: { 
 
             {/* Endpoint bars */}
             <div className="grid grid-cols-1 xl:grid-cols-2 gap-4">
-                <Card padding="md">{hasRoutes ? <BarChart title="Top Endpoints by Traffic" series={[{ name: "Requests", data: routeCounts }]} categories={routeLabels} colors={[C.blue]} height={300} horizontal /> : <div className="h-75 flex items-center justify-center text-sm text-black/40 dark:text-white/35">No traffic recorded yet.</div>}</Card>
-                <Card padding="md">{hasRoutes ? <BarChart title="P95 Latency by Endpoint (ms)" series={[{ name: "P95 ms", data: routeP95 }]} categories={routeLabels} colors={[C.server]} height={300} horizontal /> : <div className="h-75 flex items-center justify-center text-sm text-black/40 dark:text-white/35">No latency samples yet.</div>}</Card>
+                <Card padding="md">{hasRoutes ? <BarChart title={text.topEndpoints} series={[{ name: text.requests, data: routeCounts }]} categories={routeLabels} colors={[C.blue]} height={300} horizontal /> : <div className="h-75 flex items-center justify-center text-sm text-black/40 dark:text-white/35">{text.noTraffic}</div>}</Card>
+                <Card padding="md">{hasRoutes ? <BarChart title={text.latencyByEndpoint} series={[{ name: text.p95Milliseconds, data: routeP95 }]} categories={routeLabels} colors={[C.server]} height={300} horizontal /> : <div className="h-75 flex items-center justify-center text-sm text-black/40 dark:text-white/35">{text.noLatency}</div>}</Card>
             </div>
         </div>
     );

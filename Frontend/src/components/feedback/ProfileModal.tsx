@@ -23,6 +23,7 @@ import { Badge } from "@/components/ui/Badge";
 import { assetSrc } from "@/components/ui/assetSrc";
 import { Modal } from "@/components/ui/Modal";
 import type { Role } from "@/types/auth";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 /* ── Colour palette — must stay in sync with Avatar.tsx ────────────────── */
 // All entries use palette-responsive CSS variable families so they shift
@@ -67,13 +68,6 @@ function getInitials(name = ""): string {
     return parts.length === 1 ? first.slice(0, 2).toUpperCase() : ((first[0] ?? "") + (last[0] ?? "")).toUpperCase();
 }
 
-/* ── Role helpers (mirrors Navbar.tsx) ─────────────────────────────────── */
-function resolveRoleLabel(role: string | null | undefined): string {
-    if (role === "SUPER_ADMIN") return "Super ADMIN";
-    if (role === "ADMIN") return "ADMIN";
-    return "USER";
-}
-
 function resolveRoleBadgeVariant(role: string | null | undefined): "purple" | "orange" | "grey" {
     if (role === "SUPER_ADMIN") return "purple";
     if (role === "ADMIN") return "orange";
@@ -99,16 +93,17 @@ export interface ProfileModalProps {
 }
 
 export default function ProfileModal({ open, onClose, user }: ProfileModalProps) {
+    const dict = useDictionary();
     if (!user) return null;
 
     const fullName = `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim();
     const initials = getInitials(fullName);
     const color = getColor(fullName);
-    const roleLabel = resolveRoleLabel(user.role);
+    const roleLabel = user.role === "SUPER_ADMIN" ? dict.common.roleLabels.superAdmin : user.role === "ADMIN" ? dict.common.roleLabels.admin : dict.common.roleLabels.user;
     const roleBadge = resolveRoleBadgeVariant(user.role);
 
     return (
-        <Modal open={open} onClose={onClose} size="md" ariaLabel="Your profile">
+        <Modal open={open} onClose={onClose} size="md" ariaLabel={dict.common.yourProfile}>
             {/* ── Header banner ─────────────────────────────────── */}
             <div className="relative aspect-4/1 -mx-6 -mt-5">
                 <img src={assetSrc(headerImg)} alt="" className="w-full h-full object-cover" draggable={false} />
@@ -119,7 +114,7 @@ export default function ProfileModal({ open, onClose, user }: ProfileModalProps)
                 <button
                     data-lock-exempt=""
                     onClick={onClose}
-                    aria-label="Close"
+                    aria-label={dict.common.close}
                     className={`absolute top-3 right-3 flex items-center justify-center w-8 h-8
                         rounded-full bg-black/30 backdrop-blur-sm text-white/80
                         hover:bg-black/50 hover:text-white ${TRANSITION_COLORS}`}
@@ -158,10 +153,10 @@ export default function ProfileModal({ open, onClose, user }: ProfileModalProps)
 
                 {/* Detail rows */}
                 <div className="space-y-3 text-left text-sm text-grey-600 dark:text-grey-300">
-                    {(user.username ?? user.userId) && <DetailRow icon={IdentificationIcon} label="Username" value={String(user.username ?? user.userId)} />}
-                    {user.email && <DetailRow icon={EnvelopeIcon} label="Email" value={user.email} />}
-                    {user.segmentDesc && <DetailRow icon={BuildingOffice2Icon} label="Division" value={user.segmentDesc} />}
-                    {user.role && <DetailRow icon={ShieldCheckIcon} label="Role" value={roleLabel} />}
+                    {(user.username ?? user.userId) && <DetailRow icon={IdentificationIcon} label={dict.sharedControls.username} value={String(user.username ?? user.userId)} />}
+                    {user.email && <DetailRow icon={EnvelopeIcon} label={dict.sharedControls.email} value={user.email} />}
+                    {user.segmentDesc && <DetailRow icon={BuildingOffice2Icon} label={dict.sharedControls.division} value={user.segmentDesc} />}
+                    {user.role && <DetailRow icon={ShieldCheckIcon} label={dict.sharedControls.role} value={roleLabel} />}
                 </div>
             </div>
         </Modal>

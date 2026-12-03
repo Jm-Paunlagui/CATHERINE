@@ -67,7 +67,6 @@ export type Shade = "50" | "100" | "200" | "300" | "400" | "500" | "600" | "700"
 /** A registry entry. `colors` is null for the user-driven "custom" entry. */
 export interface Palette {
     id: string;
-    name: string;
     colors: PaletteColors | null;
 }
 
@@ -1367,7 +1366,6 @@ export const PALETTES: Palette[] = [
     // ── Brand ─────────────────────────────────────────────────────────────────
     {
         id: "aumovio-orange",
-        name: "Aumovio Orange",
         colors: {
             primary: "#ff4208",
             secondary: "#4827af",
@@ -1378,7 +1376,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "aumovio-purple",
-        name: "Aumovio Purple",
         colors: {
             primary: "#4827af",
             secondary: "#ff4208",
@@ -1392,7 +1389,6 @@ export const PALETTES: Palette[] = [
 
     {
         id: "skydive",
-        name: "Skydive",
         colors: {
             primary: "#434645",
             secondary: "#4c7a82",
@@ -1406,7 +1402,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "the-divine",
-        name: "Toasted Copper",
         colors: {
             primary: "#7b5235",
             secondary: "#42342f",
@@ -1420,7 +1415,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "too-much",
-        name: "Crimson Orchid",
         colors: {
             primary: "#ab648f",
             secondary: "#e41144",
@@ -1434,7 +1428,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "through-the-window",
-        name: "Slate Harbour",
         colors: {
             primary: "#171f24",
             secondary: "#466271",
@@ -1448,7 +1441,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "bloodlust",
-        name: "Deep Garnet",
         colors: {
             primary: "#3b080f",
             secondary: "#7c121c",
@@ -1462,7 +1454,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "muted",
-        name: "Dusty Rosewood",
         colors: {
             primary: "#985a5f",
             secondary: "#ae9fa3",
@@ -1476,7 +1467,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "not-enough",
-        name: "Olive Field",
         colors: {
             primary: "#4a5435",
             secondary: "#263138",
@@ -1490,7 +1480,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "desperate-touch",
-        name: "Rose Quartz",
         colors: {
             primary: "#ca92a6",
             secondary: "#ec86a3",
@@ -1504,7 +1493,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "high-standards",
-        name: "High Standards",
         colors: {
             primary: "#ae8d30",
             secondary: "#5b4a3a",
@@ -1518,7 +1506,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "fade-away",
-        name: "Storm Slate",
         colors: {
             primary: "#323e48",
             secondary: "#5f6067",
@@ -1532,7 +1519,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "office",
-        name: "Office",
         colors: {
             primary: "#8f6a0a",
             secondary: "#94906f",
@@ -1546,7 +1532,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "cigarette-smoke",
-        name: "Steel Blue",
         colors: {
             primary: "#435061",
             secondary: "#2a3a50",
@@ -1560,7 +1545,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "horizon",
-        name: "Horizon",
         colors: {
             primary: "#6f7a6f",
             secondary: "#0e4a42",
@@ -1574,7 +1558,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "never-again",
-        name: "Sage Mist",
         colors: {
             primary: "#ccdcc4",
             secondary: "#979a78",
@@ -1588,7 +1571,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "star",
-        name: "Star",
         colors: {
             primary: "#1d333a",
             secondary: "#52747d",
@@ -1602,7 +1584,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "just-leave",
-        name: "Amber Sun",
         colors: {
             primary: "#ffc525",
             secondary: "#ff8a27",
@@ -1616,7 +1597,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "i-see-you",
-        name: "Warm Sandstone",
         colors: {
             primary: "#d8aa8d",
             secondary: "#6b403d",
@@ -1630,7 +1610,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "past-times",
-        name: "Golden Ochre",
         colors: {
             primary: "#dab123",
             secondary: "#5a3f1b",
@@ -1644,7 +1623,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "rough-sex",
-        name: "Blush Petal",
         colors: {
             primary: "#ffc0cb",
             secondary: "#ccc1b5",
@@ -1658,7 +1636,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "cheap-motel",
-        name: "Neon Fuchsia",
         colors: {
             primary: "#ff0066",
             secondary: "#6a2141",
@@ -1672,7 +1649,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "crybaby",
-        name: "Powder Sky",
         colors: {
             primary: "#ade4eb",
             secondary: "#59a5cb",
@@ -1686,7 +1662,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "wave",
-        name: "Wave",
         colors: {
             primary: "#cbdcd6",
             secondary: "#59c3ad",
@@ -1700,7 +1675,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "set-me-free",
-        name: "Periwinkle Frost",
         colors: {
             primary: "#e0e3ff",
             secondary: "#3c4774",
@@ -1714,7 +1688,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "choking",
-        name: "Spring Meadow",
         colors: {
             primary: "#a1ee9e",
             secondary: "#b4cfc5",
@@ -1728,7 +1701,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "overboard",
-        name: "Coral Blush",
         colors: {
             primary: "#e7d5d8",
             secondary: "#ff4171",
@@ -1742,7 +1714,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "bruised",
-        name: "Indigo Depths",
         colors: {
             primary: "#3b5866",
             secondary: "#4a1c5d",
@@ -1756,7 +1727,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "broken",
-        name: "Arctic Ice",
         colors: {
             primary: "#f0faff",
             secondary: "#a7efff",
@@ -1770,7 +1740,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "calm",
-        name: "Calm",
         colors: {
             primary: "#795138",
             secondary: "#e1af88",
@@ -1784,7 +1753,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "crackle",
-        name: "Crackle",
         colors: {
             primary: "#fff7db",
             secondary: "#87541b",
@@ -1798,7 +1766,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "always",
-        name: "Ruby Punch",
         colors: {
             primary: "#ff466e",
             secondary: "#e04675",
@@ -1812,7 +1779,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "fighting-on",
-        name: "Iris Violet",
         colors: {
             primary: "#5d52e6",
             secondary: "#998ee6",
@@ -1826,7 +1792,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "heartache",
-        name: "Rose Petal",
         colors: {
             primary: "#ffc2cc",
             secondary: "#cd8492",
@@ -1840,7 +1805,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "eternity",
-        name: "Eternity",
         colors: {
             primary: "#fdf8ff",
             secondary: "#e1c7f9",
@@ -1854,7 +1818,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "never",
-        name: "Terracotta",
         colors: {
             primary: "#cb624f",
             secondary: "#bfe4af",
@@ -1868,7 +1831,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "wildfire",
-        name: "Wildfire",
         colors: {
             primary: "#297475",
             secondary: "#fbc674",
@@ -1882,7 +1844,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "soft-boy",
-        name: "Denim Dusk",
         colors: {
             primary: "#335e7d",
             secondary: "#6c5c8f",
@@ -1896,7 +1857,6 @@ export const PALETTES: Palette[] = [
     },
     {
         id: "corporate",
-        name: "Corporate",
         colors: {
             primary: "#455a64",
             secondary: "#263238",
@@ -1910,7 +1870,7 @@ export const PALETTES: Palette[] = [
     },
 
     // ── Custom (user-picked primary, rest derived) ─────────────────────────────
-    { id: "custom", name: "Custom", colors: null },
+    { id: "custom", colors: null },
 ];
 
 /** Return a palette entry by id, or the first entry as fallback. */

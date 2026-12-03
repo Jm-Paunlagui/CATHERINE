@@ -1,38 +1,20 @@
 /**
  * verifyStatus.ts — Shared status vocabulary for the upload-stepper verify stage.
  *
- * SINGLE SOURCE OF TRUTH for which row-classification statuses are "Conflict" types
- * and their human-friendly subtype labels. Imported by both VerifyStatusBadge (the
- * pill) and VerifyStatusSummary (the count chips) so the two never drift. Backend
- * classifiers still emit the specific keys; this layer groups them under Conflict.
+ * Owns only the row-classification IDs that belong to the Conflict group.
+ * Display wording lives in the locale dictionary.
  *
- * The map below is a STARTER VOCABULARY, not a fixed contract. `Conflict`,
+ * This list is a STARTER VOCABULARY, not a fixed contract. `Conflict`,
  * `DuplicateRow`, `Duplicate`, `IntraFileDupe` and `Invalid` are generic to any
  * Excel import; `NotInMaster`, `OutOfPeriod` and `Omitted` are the shapes an
  * uploader that reconciles against a master list or a date window tends to need.
- * Add, rename, or drop entries to match whatever your backend classifier actually
- * emits — `isConflictStatus` derives from this object, so the two cannot drift.
+ * Add, rename, or drop entries to match whatever your backend classifier actually emits.
  */
 
 /**
- * Friendly subtype label for each Conflict-family status. `null` = the generic
- * "Conflict" (its detail comes from conflictReason/reason instead of a fixed name).
- *
- * @type {{ [status: string]: string|null }}
+ * Status identifiers classified as members of the Conflict group.
  */
-export const CONFLICT_SUBTYPE_LABELS: Readonly<Record<string, string | null>> = {
-    Conflict: null,
-    DuplicateRow: "Duplicate Row",
-    Duplicate: "Duplicate",
-    IntraFileDupe: "File Dupe",
-    Invalid: "Invalid",
-    NotInMaster: "Not in Master List",
-    OutOfPeriod: "Out of Period",
-    // A master-list record absent from the uploaded file — rendered as an
-    // ordinary row in the verify table rather than a blocker. Purely additive;
-    // only uploaders that reconcile against a master list emit it.
-    Omitted: "Omitted",
-};
+export const CONFLICT_STATUS_IDS = ["Conflict", "DuplicateRow", "Duplicate", "IntraFileDupe", "Invalid", "NotInMaster", "OutOfPeriod", "Omitted"] as const;
 
 /**
  * True when a row status is a kind of Conflict — the generic "Conflict" or any
@@ -42,5 +24,5 @@ export const CONFLICT_SUBTYPE_LABELS: Readonly<Record<string, string | null>> = 
  * @returns {boolean}
  */
 export function isConflictStatus(status: string | null | undefined): boolean {
-    return status != null && status in CONFLICT_SUBTYPE_LABELS;
+    return status != null && (CONFLICT_STATUS_IDS as readonly string[]).includes(status);
 }

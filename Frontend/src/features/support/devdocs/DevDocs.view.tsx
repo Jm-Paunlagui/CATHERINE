@@ -29,6 +29,8 @@ import DocIndexNav from "@/features/support/devdocs/components/DocIndexNav";
 import MarkdownDoc from "@/features/support/devdocs/components/MarkdownDoc";
 import type { DevDocFreshness } from "@/features/support/devdocs/devdocs.api";
 import { useDevDocs } from "@/features/support/devdocs/devdocs.hook";
+import type { DevDocsText } from "@/features/support/devdocs/i18n/en-US";
+import { formatText } from "@/i18n/format";
 
 /**
  * Freshness chip.
@@ -37,25 +39,25 @@ import { useDevDocs } from "@/features/support/devdocs/devdocs.hook";
  * not evidence that it is current, and saying so is more useful than showing
  * nothing at all.
  */
-function FreshnessBadge({ freshness, docCommittedAt, sourceCommittedAt }: { freshness?: DevDocFreshness; docCommittedAt?: string | null; sourceCommittedAt?: string | null }) {
+function FreshnessBadge({ freshness, docCommittedAt, sourceCommittedAt, text }: { freshness?: DevDocFreshness; docCommittedAt?: string | null; sourceCommittedAt?: string | null; text: DevDocsText["freshness"] }) {
     const configs: Record<DevDocFreshness, { variant: "green" | "amber" | "grey"; label: string; tip: string }> = {
         CURRENT: {
             variant: "green",
-            label: "Current",
-            tip: `Updated ${docCommittedAt ?? "—"}, at or after the code it describes.`,
+            label: text.current,
+            tip: formatText(text.currentTip, { docDate: docCommittedAt ?? "—" }),
         },
         SUSPECT: {
             variant: "amber",
-            label: "Check against code",
+            label: text.suspect,
             // "May still be accurate" is load-bearing. A reader told flatly
             // "this is out of date" who then finds it accurate stops reading
             // the banner, and the next genuinely stale document goes unchecked.
-            tip: `Last updated ${docCommittedAt ?? "—"}, but the code it describes changed on ${sourceCommittedAt ?? "—"}. It may still be accurate — verify before relying on it.`,
+            tip: formatText(text.suspectTip, { docDate: docCommittedAt ?? "—", sourceDate: sourceCommittedAt ?? "—" }),
         },
         UNKNOWN: {
             variant: "grey",
-            label: "Age unknown",
-            tip: "No commit history available for this document or the code it describes.",
+            label: text.unknown,
+            tip: text.unknownTip,
         },
     };
 
@@ -73,7 +75,7 @@ function FreshnessBadge({ freshness, docCommittedAt, sourceCommittedAt }: { fres
     );
 }
 
-export default function DevDocsView() {
+export default function DevDocsView({ text }: { text: DevDocsText }) {
     const hook = useDevDocs();
     const { selectedMeta, doc, docLoading, toc, apiError, treeLoading, selectedId } = hook;
 
@@ -100,20 +102,20 @@ export default function DevDocsView() {
                 {/* ── Header ─────────────────────────────────────────────── */}
                 <div className={`flex flex-wrap items-start justify-between gap-4 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
                     <div>
-                        <h1 className={`text-xl font-bold ${BASE_COLOR_TEXT}`}>Developer Documentation</h1>
-                        <p className={`text-sm ${BASE_COLOR_TEXT} opacity-60`}>Internal architecture reference. Administrators only.</p>
+                        <h1 className={`text-xl font-bold ${BASE_COLOR_TEXT}`}>{text.title}</h1>
+                        <p className={`text-sm ${BASE_COLOR_TEXT} opacity-60`}>{text.subtitle}</p>
                     </div>
                 </div>
 
                 {apiError && (
-                    <Alert variant="danger" title="Could not load documentation">
+                    <Alert variant="danger" title={text.loadError}>
                         {apiError.message}
                     </Alert>
                 )}
 
                 {/* ── Index rail (right on desktop) + document ────────────── */}
                 <div className="flex flex-col lg:flex-row-reverse lg:items-start gap-4 lg:gap-8">
-                    <DocIndexNav hook={hook} />
+                    <DocIndexNav hook={hook} text={text.index} />
 
                     <article className="flex-1 min-w-0">
                         {selectedMeta && (
@@ -126,14 +128,14 @@ export default function DevDocsView() {
                                     <span className="font-medium opacity-100">{selectedMeta.title}</span>
                                 </nav>
                                 <div className="ml-auto">
-                                    <FreshnessBadge freshness={doc?.freshness ?? selectedMeta?.freshness} docCommittedAt={doc?.docCommittedAt ?? selectedMeta?.docCommittedAt} sourceCommittedAt={doc?.sourceCommittedAt ?? selectedMeta?.sourceCommittedAt} />
+                                    <FreshnessBadge freshness={doc?.freshness ?? selectedMeta?.freshness} docCommittedAt={doc?.docCommittedAt ?? selectedMeta?.docCommittedAt} sourceCommittedAt={doc?.sourceCommittedAt ?? selectedMeta?.sourceCommittedAt} text={text.freshness} />
                                 </div>
                             </div>
                         )}
 
                         {doc?.freshness === "SUSPECT" && (
-                            <Alert variant="warning" title="This document may be behind the code" className="mb-4">
-                                Last updated {doc.docCommittedAt ?? "—"}; the code it describes changed on {doc.sourceCommittedAt ?? "—"}. Verify against the source before relying on it.
+                            <Alert variant="warning" title={text.freshness.staleAlertTitle} className="mb-4">
+                                {formatText(text.freshness.staleAlert, { docDate: doc.docCommittedAt ?? "—", sourceDate: doc.sourceCommittedAt ?? "—" })}
                             </Alert>
                         )}
 
@@ -144,7 +146,7 @@ export default function DevDocsView() {
                             // generic stack of equal bars would resettle
                             // visibly when the real content lands.
                             <div role="status" aria-live="polite" aria-busy="true" className="space-y-3">
-                                <span className="sr-only">Loading document…</span>
+                                <span className="sr-only">{text.loading}</span>
                                 <Skeleton className="h-7 w-1/2" />
                                 <div className="space-y-2 pt-2">
                                     <Skeleton className="h-3.5 w-full" />
@@ -161,7 +163,7 @@ export default function DevDocsView() {
                         ) : doc ? (
                             <div className="flex gap-8">
                                 <div className="flex-1 min-w-0">
-                                    <MarkdownDoc markdown={doc.markdown} />
+                                    <MarkdownDoc markdown={doc.markdown} mermaidCopy={text.mermaid} />
                                 </div>
 
                                 {/* On-this-page. Above xl only, and only when
@@ -169,7 +171,7 @@ export default function DevDocsView() {
                                     outline is furniture, not navigation. */}
                                 {toc.length > 1 && (
                                     <nav
-                                        aria-label="On this page"
+                                        aria-label={text.onThisPage}
                                         // This element is BOTH the sticky rail and its own scroll container, so it
                                         // subtracts only the sticky top gap plus a bottom breather from the
                                         // measured scrollport height (`--app-scroll-h`, AppShell.tsx). The old
@@ -178,7 +180,7 @@ export default function DevDocsView() {
                                         // nothing to hold on to.
                                         className={`hidden xl:block w-56 shrink-0 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 sticky top-6 max-h-[calc(var(--app-scroll-h,100vh)-4rem)] overflow-y-auto`}
                                     >
-                                        <h2 className={`text-sm font-aumovio-bold ${BASE_COLOR_TEXT}`}>On this page</h2>
+                                        <h2 className={`text-sm font-aumovio-bold ${BASE_COLOR_TEXT}`}>{text.onThisPage}</h2>
                                         <span className="block mt-1 w-10 h-0.5 rounded-full bg-(--accent-icon)" />
                                         <ul className="mt-3 space-y-1 text-sm">
                                             {toc.map((item) => (
@@ -197,7 +199,7 @@ export default function DevDocsView() {
                                 )}
                             </div>
                         ) : (
-                            <p className={`text-sm ${BASE_COLOR_TEXT} opacity-60`}>Select a document to begin.</p>
+                            <p className={`text-sm ${BASE_COLOR_TEXT} opacity-60`}>{text.selectDocument}</p>
                         )}
                     </article>
                 </div>

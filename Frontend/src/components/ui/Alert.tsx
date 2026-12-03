@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Alert — Feedback message with optional dismiss and actions.
  *
@@ -17,6 +19,7 @@ import { CheckCircleIcon, ExclamationTriangleIcon, InformationCircleIcon, XCircl
 import { useState, type ReactNode } from "react";
 import type { IconComponent } from "@/components/ui/types";
 import { ANIMATE_FADE_IN, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const CONFIG_BASE = {
     info: {
@@ -73,6 +76,7 @@ export interface AlertProps {
 
 export function Alert({ variant = "info", title, children, icon: CustomIcon, dismissible = false, onDismiss, actions = [], bordered = true, size = "md", className = "" }: AlertProps) {
     const [visible, setVisible] = useState(true);
+    const dict = useDictionary();
     const cfg = CONFIG[variant] ?? CONFIG.info;
     const Icon = CustomIcon ?? cfg.icon;
 
@@ -108,7 +112,7 @@ export function Alert({ variant = "info", title, children, icon: CustomIcon, dis
                 )}
             </div>
             {dismissible && (
-                <button onClick={dismiss} aria-label="Dismiss" className={`${TRANSITION_COLORS} shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300`}>
+                <button onClick={dismiss} aria-label={dict.sharedControls.dismiss} className={`${TRANSITION_COLORS} shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300`}>
                     <XMarkIcon className="w-4 h-4" />
                 </button>
             )}

@@ -24,6 +24,33 @@ const de: AuthText = {
         loginFailed: "Wir konnten Sie nicht anmelden. Bitte versuchen Sie es erneut.",
         logoutSuccess: "Abgemeldet",
     },
+    // Machine-drafted German — native-speaker review required.
+    changePassword: {
+        title: "Ihr Passwort ändern",
+        temporarySubtitle: "Sie haben sich mit dem temporären Passwort angemeldet, das wir Ihnen per E-Mail geschickt haben. Legen Sie Ihr eigenes Passwort fest, um fortzufahren{expirySuffix}.",
+        temporaryExpirySuffix: " — das temporäre Passwort funktioniert ab {expiresAt} nicht mehr",
+        defaultSubtitle: "Sie verwenden ein temporäres Standardpasswort. Legen Sie ein sicheres Passwort fest, um Ihr Konto zu schützen.",
+        standardSubtitle: "Erstellen Sie ein neues Passwort. Es muss alle unten angezeigten Anforderungen erfüllen.",
+        currentPassword: "Aktuelles Passwort",
+        temporaryPasswordPlaceholder: "Ihr temporäres Passwort",
+        currentPasswordPlaceholder: "Aktuelles Passwort",
+        newPassword: "Neues Passwort",
+        newPasswordPlaceholder: "Wählen Sie ein sicheres Passwort",
+        confirmNewPassword: "Neues Passwort bestätigen",
+        confirmPasswordPlaceholder: "Neues Passwort wiederholen",
+        submit: "Passwort ändern",
+        submitting: "Passwort wird geändert…",
+        validation: {
+            currentRequired: "Das aktuelle Passwort ist erforderlich.",
+            newRequired: "Das neue Passwort ist erforderlich.",
+            confirmRequired: "Bitte bestätigen Sie Ihr neues Passwort.",
+            mismatch: "Die Passwörter stimmen nicht überein.",
+            requirements: "Stellen Sie sicher, dass Ihr neues Passwort alle Anforderungen erfüllt.",
+            mustDiffer: "Das neue Passwort muss sich vom aktuellen Passwort unterscheiden.",
+        },
+        updated: "Ihr Passwort wurde aktualisiert.",
+        updateFailed: "Passwortänderung fehlgeschlagen.",
+    },
 };
 
 export default de;

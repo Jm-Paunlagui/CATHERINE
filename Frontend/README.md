@@ -2,7 +2,7 @@
 
 The web client of **CATHERINE**, a generic full-stack template. It talks to the Express + Oracle API in [`../Backend`](../Backend) and ships the platform screens; project features plug in beside them.
 
-Package: `catherine-frontend` `1.0.0-dev.46`, kept in lockstep with the backend.
+Package: `catherine-frontend` `1.0.0-dev.59`, kept in lockstep with the backend.
 
 ## What's inside
 
@@ -21,7 +21,7 @@ Roles: `SUPER_ADMIN`, `ADMIN`, `USER` (`ROLES` in `src/types/auth.ts`). The back
 ## Tech stack
 
 - **Next.js 16** (App Router, static export for IIS) + **React 19** (React Compiler) + **TypeScript** (strict)
-- **i18n**: `/en-US/`, `/en-PH/`, `/de/` URL prefixes; dictionaries in `src/i18n/dictionaries/`
+- **i18n**: `/en/`, `/it/`, `/es/`, `/fr/`, `/de/` URL prefixes. Shell, shared UI and extracted feature/error copy now have five-locale coverage; translations are machine-drafted and need native review. Final authored-copy audit remains open.
 - **Tailwind CSS v4** design tokens: 39 colour palettes in light and dark mode, with WCAG contrast computed per palette
 - React Router 7, Axios (one `HttpClient` with CSRF and status-code handling), ApexCharts, ExcelJS, Mermaid, qrcode
 - Vitest and Testing Library for unit, integration, security, performance, reliability and chaos tests; Playwright for browser contrast checks
@@ -34,7 +34,7 @@ Requirements: Bun 1.4.5 or later (runtime, package manager and test runner), and
 bun install
 cp .env.example .env    # points at http://localhost:2108/api/v1/ (Backend/.env.example PORT,
                         # plain http unless USE_HTTPS=true); edit if you changed PORT
-bun run dev             # http://localhost:5173/en-US/  (also /en-PH/, /de/)
+bun run dev             # http://localhost:5173/en/  (also /it/, /es/, /fr/, /de/)
 ```
 
 Main settings in [`.env.example`](.env.example):
@@ -64,14 +64,14 @@ bun run test:coverage  # with coverage
 bun run test:e2e       # Playwright contrast checks across palettes
 ```
 
-Category runs: `test:unit`, `test:integration`, `test:security`, `test:performance`, `test:reliability`, `test:chaos`. Current baseline: 62 files / 1009 tests green.
+Category runs: `test:unit`, `test:integration`, `test:security`, `test:performance`, `test:reliability`, `test:chaos`. See CI for current full-suite results.
 
 ## Project layout
 
 ```
 src/
   app/[lang]/              Next.js routes: one page.tsx per route; (authenticated)/ (super-admin)/ (admin)/ guard groups
-  i18n/                    locales, dictionaries (en-US source, en-PH, de), LocaleProvider
+  i18n/                    five route locales; internal English source, shell dictionaries, LocaleProvider
   lib/                     http/HttpClient, auth/, security/ (CSRF), navigation/ (locale-aware Link/useNavigate)
   features/                auth, dashboard, home, personalize,
                            other/ (reference pages), systemadmin/, support/

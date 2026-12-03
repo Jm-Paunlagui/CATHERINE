@@ -49,6 +49,7 @@ import type { ApiErrorView } from "@/components/feedback/ApiErrorAlert";
 import type { ExtractedApiError } from "@/components/ui/toast.utils";
 import { dataPurgeApi } from "@/features/systemadmin/datapurge/datapurge.api";
 import type { BackupArchive, PurgeExecuteReport, PurgePreview, PurgeRestoreReport, PurgeScopeCatalogue, PurgeSelection, RestorePreview } from "@/features/systemadmin/datapurge/datapurge.api";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 // ─── Local pure helpers (no state, no side effects) ───────────────────────────
 
@@ -266,10 +267,11 @@ export interface UseDataPurgeResult {
 /**
  * Business logic, state, and data for the Data Purge & Restore feature.
  *
+ * @param messages - Locale-specific local fallback and notification copy.
  * @returns Scope catalogue + selection, the 5-step purge stepper, the restore
  *   panel and backup-tab state/handlers.
  */
-export const useDataPurge = (): UseDataPurgeResult => {
+export const useDataPurge = (messages: SystemAdminText["dataPurge"]["messages"]): UseDataPurgeResult => {
     // ── Tab ───────────────────────────────────────────────────────────────────
     const [activeTab, setActiveTab] = useState<string>("purge");
     const handleTabChange = useCallback((tabId: string) => setActiveTab(tabId), []);
@@ -292,11 +294,11 @@ export const useDataPurge = (): UseDataPurgeResult => {
             const res = await dataPurgeApi.getScopes();
             setScopeCatalogue(res.data?.data ?? null);
         } catch (err) {
-            setScopesError(extractApiError(err, "Failed to load the purge scope catalogue."));
+            setScopesError(extractApiError(err, messages.loadScopesFailed));
         } finally {
             setScopesLoading(false);
         }
-    }, []);
+    }, [messages]);
 
     // Mount-time fetch, guarded against React Strict Mode's double-invoke
     // (CLAUDE.md §7.1 initFiredRef pattern) — this is a raw fetcher, not
@@ -398,16 +400,16 @@ export const useDataPurge = (): UseDataPurgeResult => {
             const res = await dataPurgeApi.preview(selection);
             setPreviewData(res.data?.data ?? null);
         } catch (err) {
-            setPreviewError(extractApiError(err, "Failed to generate the purge preview."));
+            setPreviewError(extractApiError(err, messages.previewFailed));
         } finally {
             setPreviewLoading(false);
         }
-    }, []);
+    }, [messages]);
 
     /** Open the purge stepper modal for the current group selection. */
     const openPurgeModal = useCallback(() => {
         if (selectedGroups.length === 0) {
-            toast.warning("Select at least one group to purge.");
+            toast.warning(messages.selectGroup);
             return;
         }
         const selection = { groups: [...selectedGroups] };
@@ -430,7 +432,7 @@ export const useDataPurge = (): UseDataPurgeResult => {
         setExecuteError(null);
         setPurgeModalOpen(true);
         fetchPreview(selection);
-    }, [selectedGroups, fetchPreview]);
+    }, [selectedGroups, fetchPreview, messages]);
 
     /** Close the purge stepper modal and reset all step state. */
     const closePurgeModal = useCallback(() => {
@@ -465,12 +467,12 @@ export const useDataPurge = (): UseDataPurgeResult => {
             setPurgeStep(4);
             return true;
         } catch (err) {
-            setAuthoriseError(extractApiError(err, "Unable to verify your password. Please try again."));
+            setAuthoriseError(extractApiError(err, messages.authorisationFailed));
             return false;
         } finally {
             setAuthorising(false);
         }
-    }, [adminPassword]);
+    }, [adminPassword, messages]);
 
     const handleDownloadBackup = useCallback(async () => {
         setBackupDownloading(true);
@@ -478,7 +480,7 @@ export const useDataPurge = (): UseDataPurgeResult => {
         try {
             const res = await dataPurgeApi.backup(purgeSelection);
             const token = res.headers["x-backup-token"] as string | undefined;
-            if (!token) throw new Error("Backup token missing from the server response.");
+            if (!token) throw new Error(messages.backupTokenMissing);
             const expiresAtHeader = res.headers["x-backup-token-expires-at"] as string | undefined;
             const confirmPhraseHeader = res.headers["x-confirm-phrase"] as string | undefined;
             const filename = parseFilenameFromContentDisposition(res.headers["content-disposition"] as string | undefined, `app-backup_${Date.now()}.zip`);
@@ -489,15 +491,15 @@ export const useDataPurge = (): UseDataPurgeResult => {
             setBackupTokenExpiresAt(expiresAtHeader ? Number(expiresAtHeader) : null);
             setPurgeConfirmPhrase(confirmPhraseHeader ? decodeURIComponent(confirmPhraseHeader) : (previewData?.confirmPhrase ?? null));
             setBackupDownloaded(true);
-            toast.success("Backup archive downloaded. Keep it safe — this is the only copy.");
+            toast.success(messages.backupDownloaded);
         } catch (err) {
             const backendMsg = await extractBlobErrorMessage(err);
-            const fallback = "Backup download failed. The purge cannot proceed without a completed backup.";
+            const fallback = messages.backupDownloadFailed;
             setBackupError({ ...extractApiError(err, fallback), message: backendMsg ?? fallback });
         } finally {
             setBackupDownloading(false);
         }
-    }, [purgeSelection, previewData]);
+    }, [purgeSelection, previewData, messages]);
 
     /** Validates Step 4 client-side and either advances to Processing + executes, or shakes. */
     const handleExecutePurge = useCallback(async () => {
@@ -518,14 +520,14 @@ export const useDataPurge = (): UseDataPurgeResult => {
                 ...(requiresLockoutAck ? { acknowledgeLockout: true } : {}),
             });
             setExecuteResult(res.data?.data ?? null);
-            toast.success(res.data?.message || "Purge completed successfully.");
+            toast.success(res.data?.message || messages.purgeCompleted);
         } catch (err) {
-            setExecuteError(extractApiError(err, "Purge failed. No data was deleted — the operation was rolled back atomically."));
+            setExecuteError(extractApiError(err, messages.purgeFailed));
             setPurgeStep(4); // let the operator see the error and correct/retry
         } finally {
             setExecuting(false);
         }
-    }, [confirmPhraseMatches, adminPassword, requiresLockoutAck, acknowledgeLockout, purgeSelection, backupToken, confirmPhraseTyped]);
+    }, [confirmPhraseMatches, adminPassword, requiresLockoutAck, acknowledgeLockout, purgeSelection, backupToken, confirmPhraseTyped, messages]);
 
     // ── Restore panel ────────────────────────────────────────────────────────
     const [restoreFile, setRestoreFile] = useState<File | null>(null);
@@ -549,12 +551,12 @@ export const useDataPurge = (): UseDataPurgeResult => {
         if (!file) return;
         const isZip = file.name?.toLowerCase().endsWith(".zip") || file.type === "application/zip" || file.type === "application/x-zip-compressed";
         if (!isZip) {
-            setRestoreFileError("Invalid file type. Only .zip backup archives are accepted.");
+            setRestoreFileError(messages.invalidRestoreFile);
             setRestoreShaking(true);
             return;
         }
         if (file.size > MAX_RESTORE_FILE_SIZE) {
-            setRestoreFileError(`File too large. Maximum size is ${formatFileSize(MAX_RESTORE_FILE_SIZE)}.`);
+            setRestoreFileError(messages.restoreFileTooLarge.replace("{size}", formatFileSize(MAX_RESTORE_FILE_SIZE)));
             setRestoreShaking(true);
             return;
         }
@@ -562,7 +564,7 @@ export const useDataPurge = (): UseDataPurgeResult => {
         setRestoreFile(file);
         setRestorePreviewData(null);
         setRestorePreviewError(null);
-    }, []);
+    }, [messages]);
 
     /** Clears the selected restore file and any downstream preview/confirm state. */
     const handleRemoveRestoreFile = useCallback(() => {
@@ -585,11 +587,11 @@ export const useDataPurge = (): UseDataPurgeResult => {
             const res = await dataPurgeApi.restorePreview(restoreFile);
             setRestorePreviewData(res.data?.data ?? null);
         } catch (err) {
-            setRestorePreviewError(extractApiError(err, "Restore pre-flight failed."));
+            setRestorePreviewError(extractApiError(err, messages.restorePreviewFailed));
         } finally {
             setRestorePreviewLoading(false);
         }
-    }, [restoreFile]);
+    }, [restoreFile, messages]);
 
     /** Expected confirm phrase for the loaded archive — see file header note. */
     const restoreExpectedPhrase = restorePreviewData
@@ -613,13 +615,13 @@ export const useDataPurge = (): UseDataPurgeResult => {
         try {
             const res = await dataPurgeApi.restore(restoreFile as File, restoreAdminPassword, restoreConfirmPhraseTyped.trim());
             setRestoreResult(res.data?.data ?? null);
-            toast.success(res.data?.message || "Restore completed successfully.");
+            toast.success(res.data?.message || messages.restoreCompleted);
         } catch (err) {
-            setRestoreError(extractApiError(err, "Restore failed. No data was written — the operation was rolled back atomically."));
+            setRestoreError(extractApiError(err, messages.restoreFailed));
         } finally {
             setRestoreExecuting(false);
         }
-    }, [restorePreviewData, restoreAdminPassword, restoreConfirmMatches, restoreFile, restoreConfirmPhraseTyped]);
+    }, [restorePreviewData, restoreAdminPassword, restoreConfirmMatches, restoreFile, restoreConfirmPhraseTyped, messages]);
 
     /** Resets the entire Restore panel back to the dropzone. */
     const resetRestore = useCallback(() => {
@@ -653,25 +655,25 @@ export const useDataPurge = (): UseDataPurgeResult => {
             setBackupList(data.archives ?? []);
             setBackupTotalSizeBytes(data.totalSizeBytes ?? 0);
         } catch (err) {
-            setBackupListError(extractApiError(err, "Failed to load backup archives."));
+            setBackupListError(extractApiError(err, messages.loadBackupsFailed));
         } finally {
             setBackupListLoading(false);
         }
-    }, []);
+    }, [messages]);
 
     /** Trigger a manual backup ("Back Up Now"). */
     const handleRunManualBackup = useCallback(async () => {
         setManualBackupRunning(true);
         try {
             const res = await dataPurgeApi.runManualBackup();
-            toast.success(res.data?.message || "Manual backup completed.");
+            toast.success(res.data?.message || messages.manualBackupCompleted);
             await refetchBackups();
         } catch (err) {
-            toast.error(extractApiError(err, "Manual backup failed.").message);
+            toast.error(extractApiError(err, messages.manualBackupFailed).message);
         } finally {
             setManualBackupRunning(false);
         }
-    }, [refetchBackups]);
+    }, [refetchBackups, messages]);
 
     /** Download a materialised self-contained FULL zip. */
     const handleDownloadArchive = useCallback(async (archiveId: string) => {
@@ -679,25 +681,25 @@ export const useDataPurge = (): UseDataPurgeResult => {
             const res = await dataPurgeApi.downloadBackup(archiveId);
             const filename = parseFilenameFromContentDisposition(res.headers["content-disposition"] as string | undefined, `app-backup_${archiveId}.zip`);
             downloadBlob(res.data, filename);
-            toast.success("Backup archive downloaded. This is a self-contained copy regardless of how it was stored.");
+            toast.success(messages.backupDownloadedSelfContained);
         } catch (err) {
             const backendMsg = await extractBlobErrorMessage(err);
-            toast.error(backendMsg || "Backup download failed.");
+            toast.error(backendMsg || messages.backupDownloadFailedShort);
         }
-    }, []);
+    }, [messages]);
 
     /** Verify an archive's signature + chain integrity. */
     const handleVerifyArchive = useCallback(async (archiveId: string) => {
         setVerifyingArchiveId(archiveId);
         try {
             await dataPurgeApi.verifyBackup(archiveId);
-            toast.success("Archive integrity verified — signature and chain are valid.");
+            toast.success(messages.archiveVerified);
         } catch (err) {
-            toast.error(extractApiError(err, "Archive verification failed.").message);
+            toast.error(extractApiError(err, messages.archiveVerificationFailed).message);
         } finally {
             setVerifyingArchiveId(null);
         }
-    }, []);
+    }, [messages]);
 
     return {
         // Tab
@@ -808,16 +810,16 @@ export const useDataPurge = (): UseDataPurgeResult => {
                     const res = await dataPurgeApi.requestDeleteBackup(archiveId);
                     const data = res.data?.data;
                     if (data?.autoExecuted) {
-                        toast.success(res.data?.message || "Backup deleted (sole admin).");
+                        toast.success(res.data?.message || messages.backupDeletedSoleAdmin);
                     } else {
-                        toast.success(res.data?.message || "Delete request submitted.");
+                        toast.success(res.data?.message || messages.deleteRequestSubmitted);
                     }
                     await refetchBackups();
                 } catch (err) {
-                    toast.error(extractApiError(err, "Failed to request delete.").message);
+                    toast.error(extractApiError(err, messages.requestDeleteFailed).message);
                 }
             },
-            [refetchBackups],
+            [refetchBackups, messages],
         ),
 
         handleVoteDelete: useCallback(
@@ -826,29 +828,29 @@ export const useDataPurge = (): UseDataPurgeResult => {
                     const res = await dataPurgeApi.voteDeleteBackup(archiveId);
                     const data = res.data?.data;
                     if (data?.autoExecuted) {
-                        toast.success(res.data?.message || "Backup deleted (threshold met).");
+                        toast.success(res.data?.message || messages.backupDeletedThreshold);
                     } else {
-                        toast.success(res.data?.message || "Vote recorded.");
+                        toast.success(res.data?.message || messages.voteRecorded);
                     }
                     await refetchBackups();
                 } catch (err) {
-                    toast.error(extractApiError(err, "Failed to cast vote.").message);
+                    toast.error(extractApiError(err, messages.voteFailed).message);
                 }
             },
-            [refetchBackups],
+            [refetchBackups, messages],
         ),
 
         handleCancelDeleteRequest: useCallback(
             async (archiveId: string) => {
                 try {
                     const res = await dataPurgeApi.cancelDeleteRequest(archiveId);
-                    toast.success(res.data?.message || "Delete request cancelled.");
+                    toast.success(res.data?.message || messages.deleteRequestCancelled);
                     await refetchBackups();
                 } catch (err) {
-                    toast.error(extractApiError(err, "Failed to cancel delete request.").message);
+                    toast.error(extractApiError(err, messages.cancelDeleteRequestFailed).message);
                 }
             },
-            [refetchBackups],
+            [refetchBackups, messages],
         ),
     };
 };

@@ -1,0 +1,67 @@
+/** Architecture route-owned copy, frozen English source contract. */
+const text = {
+    title: "Architecture",
+    subtitle: "Interactive system map and request flows. Super Admins only.",
+    noun: "architecture map",
+    hook: {
+        forbidden: "The architecture map is available to Super Admins only.",
+        loadError: "Failed to load the architecture map.",
+    },
+    systemMap: {
+        header: {
+            nodesCount: "{count} nodes",
+            edgesCount: "{count} edges",
+            flowsCount: "{count} flows",
+            endpointsCount: "{count} endpoints",
+            verified: "Verified {date}",
+            verifiedTitle: "Date the map was last checked against the code",
+            downloadJson: "Download JSON",
+            downloadJsonTitle: "Nodes, edges and flows as JSON — for AI agents and tooling",
+            loadErrorTitle: "Could not load the {noun}",
+            loading: "Loading {noun}…",
+            diagram: "Diagram",
+            diagramFallback: "System",
+            rail: "Flows and details",
+            flowsTab: "Flows",
+            detailsTab: "Details",
+        },
+        canvas: {
+            searchPlaceholder: "Search nodes, files, endpoints…",
+            zoomOut: "Zoom out",
+            zoomIn: "Zoom in",
+            fitAll: "Fit",
+            fitAllTitle: "Fit all nodes in the diagram",
+            clear: "Clear",
+            clearTitle: "Clear selection (Esc)",
+            layers: "Layers",
+        },
+        flow: {
+            chooseFlow: "Pick a flow to highlight its path on the diagram, then step through it.",
+            stepsCount: "{count} steps",
+            allFlows: "All flows",
+            refTitle: "Where this flow is exercised",
+            previousStep: "Previous step",
+            previousStepTitle: "Previous step (←)",
+            nextStep: "Next step",
+            nextStepTitle: "Next step (→)",
+            play: "Play",
+            pause: "Pause",
+            playPauseTitle: "Play / pause (Space)",
+            stepPosition: "Step {current} / {total}",
+            showPath: "Show path",
+            stepsAria: "{flow} — steps",
+        },
+        details: {
+            instructions: "Click any node to see its role, files, endpoints, connections and the flows it takes part in.",
+            files: "Files",
+            endpointsCount: "Endpoints ({count})",
+            inFlows: "In flows",
+            outgoingCount: "Outgoing ({count})",
+            incomingCount: "Incoming ({count})",
+            none: "None",
+        },
+    },
+};
+
+export type ArchitectureText = typeof text;
+export default text;

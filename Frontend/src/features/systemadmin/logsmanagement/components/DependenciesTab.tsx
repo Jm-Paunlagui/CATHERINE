@@ -11,6 +11,7 @@ import { ANIMATE_ENTER_UP, staggerDelay } from "@/assets/styles/pre-set-styles";
 import Progress from "@/components/ui/Progress";
 import { PILL_BASE, getLatencyStyle, getPoolUtilStyle } from "@/features/systemadmin/metrics/metricsStyles";
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /**
  * Map a 0–1 utilization ratio to a Progress bar colour variant, aligned with the
@@ -29,7 +30,7 @@ function utilVariant(ratio: number | null | undefined): "success" | "warning" | 
 /**
  * @param {{ hook: UseMetricsResult }} props
  */
-export default function DependenciesTab({ hook }: { hook: UseMetricsResult }) {
+export default function DependenciesTab({ hook, text }: { hook: UseMetricsResult; text: SystemAdminText["logsManagement"]["dependencies"] }) {
     const { oracleDeps, snapshotLoading, formatMs, formatPct } = hook;
     const pools = Object.entries(oracleDeps ?? {});
 
@@ -48,8 +49,8 @@ export default function DependenciesTab({ hook }: { hook: UseMetricsResult }) {
                 <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-grey-100 dark:bg-white/5 mb-3">
                     <CircleStackIcon className="w-6 h-6 text-grey-400 dark:text-white/40" />
                 </div>
-                <p className="text-grey-500 dark:text-grey-400 text-sm">No Oracle pools reporting yet.</p>
-                <p className="text-grey-400 dark:text-white/35 text-xs mt-1">Pool stats populate from the 30-second health poll once a pool is active.</p>
+                <p className="text-grey-500 dark:text-grey-400 text-sm">{text.noPools}</p>
+                <p className="text-grey-400 dark:text-white/35 text-xs mt-1">{text.poolPollDescription}</p>
             </div>
         );
     }
@@ -67,16 +68,16 @@ export default function DependenciesTab({ hook }: { hook: UseMetricsResult }) {
                                 <CircleStackIcon className="w-4 h-4 text-(--accent-icon) shrink-0" />
                                 <h3 className="font-mono text-sm font-semibold text-grey-800 dark:text-white truncate">{name}</h3>
                             </div>
-                            {hasPool ? <span className={`${PILL_BASE} ${getPoolUtilStyle(util)}`}>{formatPct(util)} utilized</span> : <span className="text-xs text-grey-400 dark:text-white/35">awaiting poll…</span>}
+                            {hasPool ? <span className={`${PILL_BASE} ${getPoolUtilStyle(util)}`}>{formatPct(util)} {text.utilized}</span> : <span className="text-xs text-grey-400 dark:text-white/35">{text.awaitingPoll}</span>}
                         </div>
 
                         {/* Utilization bar (in-use ÷ open) */}
                         {hasPool && (
                             <div className="mb-4">
                                 <div className="flex justify-between mb-1 text-[11px] text-grey-500 dark:text-white/45">
-                                    <span>Connections in use</span>
+                                    <span>{text.connectionsInUse}</span>
                                     <span className="font-mono">
-                                        {d.connectionsInUse ?? "—"} / {d.connectionsOpen ?? "—"} open
+                                        {d.connectionsInUse ?? "—"} / {d.connectionsOpen ?? "—"} {text.open}
                                     </span>
                                 </div>
                                 <Progress value={(util ?? 0) * 100} variant={utilVariant(util)} size="md" />
@@ -85,13 +86,13 @@ export default function DependenciesTab({ hook }: { hook: UseMetricsResult }) {
 
                         {/* Stat grid */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
-                            <Stat label="Pool max" value={d.poolMax ?? "—"} />
-                            <Stat label="Capacity" value={typeof d.capacity === "number" ? formatPct(d.capacity) : "—"} />
-                            <Stat label="Queue length" value={d.queueLength ?? "—"} danger={Number(d.queueLength) > 0} />
-                            <Stat label="Query errors" value={d.errorCount ?? 0} danger={Number(d.errorCount) > 0} />
-                            <Stat label="Queries" value={(d.queryCount ?? 0).toLocaleString?.() ?? d.queryCount ?? 0} />
-                            <Stat label="Avg query" value={d.queryCount ? formatMs(d.avgMs) : "—"} />
-                            <Stat label="p95 query" value={d.queryCount ? formatMs(d.p95Ms) : "—"} pill={d.queryCount ? getLatencyStyle(d.p95Ms) : null} />
+                            <Stat label={text.poolMax} value={d.poolMax ?? "—"} />
+                            <Stat label={text.capacity} value={typeof d.capacity === "number" ? formatPct(d.capacity) : "—"} />
+                            <Stat label={text.queueLength} value={d.queueLength ?? "—"} danger={Number(d.queueLength) > 0} />
+                            <Stat label={text.queryErrors} value={d.errorCount ?? 0} danger={Number(d.errorCount) > 0} />
+                            <Stat label={text.queries} value={(d.queryCount ?? 0).toLocaleString?.() ?? d.queryCount ?? 0} />
+                            <Stat label={text.avgQuery} value={d.queryCount ? formatMs(d.avgMs) : "—"} />
+                            <Stat label={text.p95Query} value={d.queryCount ? formatMs(d.p95Ms) : "—"} pill={d.queryCount ? getLatencyStyle(d.p95Ms) : null} />
                         </div>
                     </div>
                 );

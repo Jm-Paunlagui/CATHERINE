@@ -32,6 +32,7 @@ import MetricsPageTab from "@/features/systemadmin/logsmanagement/components/Met
 import OverviewPageTab from "@/features/systemadmin/logsmanagement/components/OverviewPageTab";
 import RequestLogsModal from "@/features/systemadmin/logsmanagement/components/RequestLogsModal";
 import useLogsManagement from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 // ─── Tab-gated fetching ─────────────────────────────────────────────────────
 // This view has its OWN top-level tab vocabulary, so it computes its own
@@ -55,15 +56,15 @@ const METRICS_TAB_NEEDS: Record<string, MetricsNeed[]> = {
 
 // ─── View ─────────────────────────────────────────────────────────────────────
 
-function LogsManagementView() {
+function LogsManagementView({ text }: { text: SystemAdminText["logsManagement"] }) {
     // Controlled tab state — enables the alert→logs pivot and the conditional header.
     // Computed BEFORE the feature hooks so it can gate both useMetrics() (via
     // `needs`) and useLogsManagement() (via `activeTab`) on the very first render.
     const [activeTab, setActiveTab] = useState("overview");
 
-    const logsHook = useLogsManagement({ activeTab });
-    const metricsHook = useMetrics({ needs: METRICS_TAB_NEEDS[activeTab] ?? [] });
-    const archiveHook = useArchiveReader();
+    const logsHook = useLogsManagement({ activeTab, messages: text.messages });
+    const metricsHook = useMetrics({ needs: METRICS_TAB_NEEDS[activeTab] ?? [], messages: text.metrics });
+    const archiveHook = useArchiveReader(text.archiveReader);
 
     /**
      * Pivot from a route-scoped alert to the Audit Logs tab, pre-filtered to that
@@ -104,12 +105,12 @@ function LogsManagementView() {
     };
 
     const tabs = [
-        { id: "overview", label: "Overview", icon: Squares2X2Icon, content: <OverviewPageTab metricsHook={metricsHook} logsHook={logsHook} /> },
-        { id: "metrics", label: "Metrics", icon: ChartBarIcon, content: <MetricsPageTab hook={metricsHook} onViewLogs={navigateToLogs} /> },
-        { id: "audit-logs", label: "Audit Logs", icon: QueueListIcon, content: <AuditLogsPageTab hook={logsHook} /> },
-        { id: "health", label: "Health", icon: HeartIcon, content: <HealthTab hook={metricsHook} /> },
-        { id: "retention", label: "Log Retention", icon: ArchiveBoxXMarkIcon, content: <DeleteLoggingTab hook={logsHook} /> },
-        { id: "archive-reader", label: "Archive Reader", icon: FolderOpenIcon, content: <ArchiveReaderTab hook={archiveHook} /> },
+        { id: "overview", label: text.ui.overviewTab, icon: Squares2X2Icon, content: <OverviewPageTab metricsHook={metricsHook} logsHook={logsHook} text={text} /> },
+        { id: "metrics", label: text.ui.metricsTab, icon: ChartBarIcon, content: <MetricsPageTab hook={metricsHook} onViewLogs={navigateToLogs} text={text.metrics.ui} logsText={text} /> },
+        { id: "audit-logs", label: text.ui.auditLogsTab, icon: QueueListIcon, content: <AuditLogsPageTab hook={logsHook} text={text} /> },
+        { id: "health", label: text.ui.healthTab, icon: HeartIcon, content: <HealthTab hook={metricsHook} text={text.metrics.ui.health} /> },
+        { id: "retention", label: text.ui.retentionTab, icon: ArchiveBoxXMarkIcon, content: <DeleteLoggingTab hook={logsHook} text={text.deleteLogging} /> },
+        { id: "archive-reader", label: text.ui.archiveReaderTab, icon: FolderOpenIcon, content: <ArchiveReaderTab hook={archiveHook} text={text} /> },
     ];
 
     return (
@@ -117,15 +118,15 @@ function LogsManagementView() {
             {/* ── Page header ──────────────────────────────────────────────── */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
-                    <h1 className="text-xl font-aumovio-bold text-black dark:text-white tracking-tight">Logging & Observability</h1>
-                    <p className="text-sm text-black/60 dark:text-white/60 mt-1">Observe the Four Golden Signals, investigate individual traces, and manage log retention.</p>
+                    <h1 className="text-xl font-aumovio-bold text-black dark:text-white tracking-tight">{text.title}</h1>
+                    <p className="text-sm text-black/60 dark:text-white/60 mt-1">{text.description}</p>
                 </div>
 
                 {activeTab !== "retention" && activeTab !== "archive-reader" && (
                     <div className="flex items-center gap-2">
                         <Button variant="ghost" size="sm" onClick={handleRefreshAll} disabled={logsHook.isRefreshing}>
                             <ArrowPathIcon className={`w-3.5 h-3.5 mr-1.5 ${logsHook.isRefreshing ? "animate-spin text-(--accent-icon)" : ""}`} />
-                            {logsHook.isRefreshing ? "Refreshing…" : "Refresh"}
+                            {logsHook.isRefreshing ? text.ui.refreshing : text.ui.refresh}
                         </Button>
                     </div>
                 )}
@@ -136,15 +137,15 @@ function LogsManagementView() {
             <Tabs tabs={tabs} variant="pill" size="md" activeTab={activeTab} onChange={(id) => setActiveTab(String(id))} />
 
             {/* Modal lives outside the tabs so it renders on any active tab */}
-            <RequestLogsModal hook={logsHook} />
+            <RequestLogsModal hook={logsHook} text={text} />
         </div>
     );
 }
 
-export default function LogsManagementViewWrapped() {
+export default function LogsManagementViewWrapped({ text }: { text: SystemAdminText["logsManagement"] }) {
     return (
         <ErrorBoundary>
-            <LogsManagementView />
+            <LogsManagementView text={text} />
         </ErrorBoundary>
     );
 }

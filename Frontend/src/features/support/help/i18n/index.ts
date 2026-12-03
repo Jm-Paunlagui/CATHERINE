@@ -5,10 +5,12 @@ import type { HelpArticleId, HelpArticlesData, HelpCorpusCopy } from "@/features
 import type { Locale } from "@/i18n/config";
 
 import de from "./de";
-import enPH from "./en-PH";
 import enUS, { type HelpText } from "./en-US";
+import es from "./es";
+import fr from "./fr";
+import it from "./it";
 
-const TEXT: Readonly<Record<Locale, HelpText>> = { "en-US": enUS, "en-PH": enPH, de };
+const TEXT: Readonly<Record<Locale, HelpText>> = { en: enUS, it, es, fr, de };
 
 export type { HelpText };
 

@@ -26,12 +26,14 @@
  * @param {object} props
  * @param {string|null|undefined} props.requestId - Server-assigned Request ID (`res.data.requestId` / `error.requestId`). Renders nothing when falsy.
  * @param {string} [props.className=""] - Caller-supplied Tailwind classes for colour/size/spacing (this component owns only layout + behaviour).
- * @param {string} [props.title="Click to copy Request ID"] - Tooltip text for the button.
+ * @param {string} [props.title] - Tooltip text override; otherwise uses the active locale.
  */
 
 import { useCallback, useState, type MouseEvent } from "react";
 import { LuCopy, LuCopyCheck } from "react-icons/lu";
 import { copyToClipboard } from "@/utils/clipboard";
+import { formatText } from "@/i18n/format";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 export interface RequestIdTagProps {
     /** Server-assigned Request ID. Renders nothing when falsy. */
@@ -42,7 +44,8 @@ export interface RequestIdTagProps {
     title?: string;
 }
 
-export function RequestIdTag({ requestId, className = "", title = "Click to copy Request ID" }: RequestIdTagProps) {
+export function RequestIdTag({ requestId, className = "", title }: RequestIdTagProps) {
+    const dict = useDictionary();
     const [copied, setCopied] = useState(false);
 
     const handleCopy = useCallback(
@@ -61,8 +64,8 @@ export function RequestIdTag({ requestId, className = "", title = "Click to copy
     if (!requestId) return null;
 
     return (
-        <button type="button" onClick={handleCopy} className={`inline-flex items-center gap-2 font-mono cursor-copy transition-colors ${className}`} title={title}>
-            Request ID: {requestId}
+        <button type="button" onClick={handleCopy} className={`inline-flex items-center gap-2 font-mono cursor-copy transition-colors ${className}`} title={title ?? dict.sharedControls.copyRequestIdTooltip} aria-label={formatText(dict.sharedControls.requestIdLabel, { id: requestId })}>
+            {formatText(dict.sharedControls.requestIdLabel, { id: requestId })}
             {copied ? <LuCopyCheck className="size-[1.1em] text-success-400 shrink-0" aria-hidden /> : <LuCopy className="size-[1.1em] shrink-0" aria-hidden />}
         </button>
     );

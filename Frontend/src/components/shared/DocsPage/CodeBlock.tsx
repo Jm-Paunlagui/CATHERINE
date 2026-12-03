@@ -53,7 +53,7 @@ export function CodeBlock({ children, title, language = "bash" }: CodeBlockProps
                     onClick={handleCopy}
                     className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md ${TRANSITION_SMOOTH}
                         ${copied ? "text-success-400 bg-success-400/10" : "text-grey-400 hover:text-white hover:bg-white/10"}`}
-                    aria-label="Copy code"
+                    aria-label={copyLabel}
                 >
                     {copied ? <FaCheck aria-hidden="true" focusable="false" className="w-3 h-3" /> : <FaCopy aria-hidden="true" focusable="false" className="w-3 h-3" />}
                     {copied ? copiedLabel : copyLabel}

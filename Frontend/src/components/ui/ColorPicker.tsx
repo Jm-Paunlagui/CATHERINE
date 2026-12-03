@@ -27,6 +27,8 @@
 import { useCallback, useId, useRef, useState, type KeyboardEvent, type PointerEvent, type ReactNode } from "react";
 
 import { FIELD_BORDER, FIELD_FOCUS, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { formatText } from "@/i18n/format";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 // ── Colour maths (self-contained — no external palette deps) ───────────────────
 
@@ -152,6 +154,7 @@ export interface ColorPickerProps {
 }
 
 export function ColorPicker({ value, onChange, presets = [], label, className = "" }: ColorPickerProps) {
+    const dict = useDictionary();
     const safe = normalizeHex(value) || "#ff4208";
     const [hsv, setHsv] = useState(() => rgbToHsv(hexToRgb(safe)));
     const [hexText, setHexText] = useState(safe);
@@ -299,8 +302,8 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
                 ref={svRef}
                 role="slider"
                 tabIndex={0}
-                aria-label="Saturation and brightness"
-                aria-valuetext={`Saturation ${Math.round(hsv.s * 100)}%, brightness ${Math.round(hsv.v * 100)}%`}
+                aria-label={dict.sharedControls.saturationBrightness}
+                aria-valuetext={formatText(dict.sharedControls.saturationBrightnessValue, { saturation: Math.round(hsv.s * 100), brightness: Math.round(hsv.v * 100) })}
                 onPointerDown={onSvPointerDown}
                 onPointerMove={onSvPointerMove}
                 onPointerUp={onSvPointerUp}
@@ -318,7 +321,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
                 ref={hueRef}
                 role="slider"
                 tabIndex={0}
-                aria-label="Hue"
+                aria-label={dict.sharedControls.hue}
                 aria-valuemin={0}
                 aria-valuemax={360}
                 aria-valuenow={Math.round(hsv.h)}
@@ -346,7 +349,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
                         value={hexText.replace(/^#/, "").toUpperCase()}
                         onChange={(e) => onHexChange({ target: { value: `#${e.target.value}` } })}
                         onBlur={onHexBlur}
-                        aria-label="Hex colour value"
+                        aria-label={dict.sharedControls.hexColorValue}
                         className={`w-full pl-6 pr-2.5 py-2 rounded-lg text-sm font-mono uppercase
                             bg-white dark:bg-white/5 text-black/85 dark:text-white/85
                             border ${FIELD_BORDER} ${TRANSITION_COLORS}
@@ -371,8 +374,8 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
                                     setHsv(rgbToHsv(hexToRgb(hex)));
                                     onChange?.(hex);
                                 }}
-                                title={hex.toUpperCase()}
-                                aria-label={`Use ${hex.toUpperCase()}`}
+                                title={formatText(dict.sharedControls.useColor, { color: hex.toUpperCase() })}
+                                aria-label={formatText(dict.sharedControls.useColor, { color: hex.toUpperCase() })}
                                 aria-pressed={selected}
                                 className={`w-6 h-6 rounded-md shrink-0 ${TRANSITION_COLORS}
                                     ${selected ? "ring-2 ring-offset-1 ring-(--accent) ring-offset-(--bg-surface-2)" : "ring-1 ring-black/10 dark:ring-white/15 hover:scale-110"}`}

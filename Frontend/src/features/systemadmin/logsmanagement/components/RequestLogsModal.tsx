@@ -7,6 +7,8 @@ import { Modal } from "@/components/ui/Modal";
 import Skeleton from "@/components/ui/Skeleton";
 import type { ReactNode } from "react";
 import type { RequestLogsModalHook, TraceRow } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
+import enUS from "@/features/systemadmin/i18n/en-US";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 // ─── Log line parser ───────────────────────────────────────────────────────────
 
@@ -40,27 +42,27 @@ function extractLocation(line: string): string {
 
 // ─── Phase styling ─────────────────────────────────────────────────────────────
 
-const PHASE_CONFIG: Record<Phase, { label: string; badge: "blue" | "cyan" | "grey" | "green"; bar: string; textColor: string }> = {
+const PHASE_CONFIG: Record<Phase, { copyKey: keyof SystemAdminText["logsManagement"]["requestTrace"]["phases"]; badge: "blue" | "cyan" | "grey" | "green"; bar: string; textColor: string }> = {
     incoming: {
-        label: "Incoming",
+        copyKey: "incoming",
         badge: "blue",
         bar: "bg-blue-400",
         textColor: "text-(--blue-foreground)",
     },
     handling: {
-        label: "Handling",
+        copyKey: "handling",
         badge: "cyan",
         bar: "bg-turquoise-400",
         textColor: "text-(--turquoise-foreground)",
     },
     func: {
-        label: "Function",
+        copyKey: "function",
         badge: "grey",
         bar: "bg-grey-300 dark:bg-white/20",
         textColor: "text-grey-600 dark:text-white/70",
     },
     complete: {
-        label: "Complete",
+        copyKey: "complete",
         badge: "green",
         bar: "bg-success-400",
         textColor: "text-(--success-foreground)",
@@ -69,7 +71,7 @@ const PHASE_CONFIG: Record<Phase, { label: string; badge: "blue" | "cyan" | "gre
 
 // ─── Single log line ───────────────────────────────────────────────────────────
 
-function LogEntry({ line, isLast }: { line: string; isLast: boolean }) {
+function LogEntry({ line, isLast, text }: { line: string; isLast: boolean; text: SystemAdminText["logsManagement"]["requestTrace"] }) {
     const phase = detectPhase(line);
     const cfg = PHASE_CONFIG[phase];
     const message = extractMessage(line);
@@ -88,7 +90,7 @@ function LogEntry({ line, isLast }: { line: string; isLast: boolean }) {
             <div className="pb-4 min-w-0 flex-1">
                 <div className="flex items-center gap-2 mb-0.5">
                     <Badge variant={cfg.badge} size="xs">
-                        {cfg.label}
+                        {text.phases[cfg.copyKey]}
                     </Badge>
                     {time && <span className="text-xs text-grey-400 dark:text-white/40 font-mono">{time}</span>}
                 </div>
@@ -215,7 +217,7 @@ function EmptyNote({ children }: { children: ReactNode }) {
     return <p className="p-3 text-xs text-grey-400 dark:text-white/40">{children}</p>;
 }
 
-function ParamsSection({ params }: { params: string | null | undefined }) {
+function ParamsSection({ params, text }: { params: string | null | undefined; text: SystemAdminText["logsManagement"]["requestTrace"] }) {
     let parsed: unknown;
     if (params) {
         try {
@@ -231,19 +233,19 @@ function ParamsSection({ params }: { params: string | null | undefined }) {
         // Rendered even when empty, on purpose. This is now the ONLY place params
         // appear (the audit table's snippet was removed), so a silently absent
         // panel would be indistinguishable from "this request had no query string".
-        <DetailPanel id="query-params" title="Query Parameters">
-            {isEmpty ? <EmptyNote>No query string on this request.</EmptyNote> : <pre className="p-3 text-xs font-mono text-grey-700 dark:text-white/70 overflow-x-auto whitespace-pre-wrap break-all">{typeof parsed === "string" ? parsed : JSON.stringify(parsed, null, 2)}</pre>}
+        <DetailPanel id="query-params" title={text.queryParameters}>
+            {isEmpty ? <EmptyNote>{text.noQueryString}</EmptyNote> : <pre className="p-3 text-xs font-mono text-grey-700 dark:text-white/70 overflow-x-auto whitespace-pre-wrap break-all">{typeof parsed === "string" ? parsed : JSON.stringify(parsed, null, 2)}</pre>}
         </DetailPanel>
     );
 }
 
-function BodySection({ body, method, loading }: { body: string | null; method: string | null | undefined; loading: boolean }) {
+function BodySection({ body, method, loading, text }: { body: string | null; method: string | null | undefined; loading: boolean; text: SystemAdminText["logsManagement"]["requestTrace"] }) {
     // GET/DELETE/HEAD never carry a body — say so rather than showing an empty
     // panel that reads as missing data.
     const bodyless = ["GET", "HEAD", "DELETE", "OPTIONS"].includes(String(method ?? "").toUpperCase());
 
     return (
-        <DetailPanel id="body" title="Body Parameters">
+        <DetailPanel id="body" title={text.bodyParameters}>
             {loading ? (
                 <div className="p-3">
                     <Skeleton className="h-4 w-2/3" />
@@ -251,9 +253,9 @@ function BodySection({ body, method, loading }: { body: string | null; method: s
             ) : body ? (
                 <pre className="p-3 text-xs font-mono text-grey-700 dark:text-white/70 overflow-x-auto whitespace-pre-wrap break-all">{body}</pre>
             ) : bodyless ? (
-                <EmptyNote>A {String(method).toUpperCase()} request carries no body.</EmptyNote>
+                <EmptyNote>{text.bodylessRequest.replace("{method}", String(method).toUpperCase())}</EmptyNote>
             ) : (
-                <EmptyNote>No body recorded for this request. Sensitive fields are redacted at write time, so a value shown as [REDACTED] is intentional.</EmptyNote>
+                <EmptyNote>{text.noBodyRecorded}</EmptyNote>
             )}
         </DetailPanel>
     );
@@ -269,14 +271,14 @@ function BodySection({ body, method, loading }: { body: string | null; method: s
  * on screen is a replayable session. Do not "improve" this panel by adding the
  * raw cookie.
  */
-function AuthSection({ pairs, loading }: { pairs: { key: string; value: string }[] | null; loading: boolean }) {
+function AuthSection({ pairs, loading, text }: { pairs: { key: string; value: string }[] | null; loading: boolean; text: SystemAdminText["logsManagement"]["requestTrace"] }) {
     const result = pairs?.find((p) => p.key === "result")?.value;
     const status = pairs?.find((p) => p.key === "status")?.value;
 
     return (
         <DetailPanel
             id="auth"
-            title="Cookie & Token Verification"
+            title={text.authTitle}
             right={
                 result ? (
                     <span className="flex items-center gap-2">
@@ -293,7 +295,7 @@ function AuthSection({ pairs, loading }: { pairs: { key: string; value: string }
                     <Skeleton className="h-4 w-1/2" />
                 </div>
             ) : !pairs ? (
-                <EmptyNote>No authentication step recorded — this route is public, or it authenticates by a path other than AuthService.</EmptyNote>
+                <EmptyNote>{text.noAuthStep}</EmptyNote>
             ) : (
                 <>
                     <dl className="p-3 grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-1.5">
@@ -306,7 +308,7 @@ function AuthSection({ pairs, loading }: { pairs: { key: string; value: string }
                             </div>
                         ))}
                     </dl>
-                    <p className="px-3 pb-3 text-[11px] text-grey-400 dark:text-white/30">Cookie names only — values and tokens are never written to the log.</p>
+                    <p className="px-3 pb-3 text-[11px] text-grey-400 dark:text-white/30">{text.cookieNamesOnly}</p>
                 </>
             )}
         </DetailPanel>
@@ -333,7 +335,8 @@ function _traceDate(row: TraceRow | null): string {
  * @param props.hook - trace-modal slice of a hook (online or Archive Reader `modalHook`)
  * @param props.offline - hides the Export Trace footer (Archive Reader tab has no backend).
  */
-export default function RequestLogsModal({ hook, offline = false }: { hook: RequestLogsModalHook; offline?: boolean }) {
+export default function RequestLogsModal({ hook, offline = false, text }: { hook: RequestLogsModalHook; offline?: boolean; text?: SystemAdminText["logsManagement"] }) {
+    const copy = (text ?? enUS.logsManagement).requestTrace;
     const { logsModalOpen, handleCloseLogsModal, selectedRow, requestLogsData, requestLogsLoading, handleExportTrace, apiError, setApiError } = hook;
 
     const lines = requestLogsData?.data?.lines ?? [];
@@ -345,14 +348,14 @@ export default function RequestLogsModal({ hook, offline = false }: { hook: Requ
         <Modal
             open={logsModalOpen}
             onClose={handleCloseLogsModal}
-            title={selectedRow ? `Trace — ${selectedRow.REQUEST_ID ?? "—"}` : "Trace"}
+            title={selectedRow ? copy.traceTitleWithId.replace("{requestId}", selectedRow.REQUEST_ID ?? "—") : copy.traceTitle}
             size="xl"
             footer={
                 offline ? null : (
                     <div className="flex justify-end">
                         <Button variant="ghost" size="sm" disabled={!canExport} onClick={() => handleExportTrace(selectedRow, date)}>
                             <FontAwesomeIcon icon={faDownload} className="w-4 h-4 mr-1.5" />
-                            Export Trace
+                            {copy.exportTrace}
                         </Button>
                     </div>
                 )
@@ -372,12 +375,12 @@ export default function RequestLogsModal({ hook, offline = false }: { hook: Requ
                         one field here that is useless when clipped. */}
                     <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4 text-sm">
                         {[
-                            { label: "Method", value: selectedRow.METHOD },
-                            { label: "Status", value: selectedRow.STATUS_CODE },
-                            { label: "Duration", value: selectedRow.RESPONSE_TIME_MS != null ? `${selectedRow.RESPONSE_TIME_MS} ms` : "—" },
-                            { label: "User", value: selectedRow.USERNAME || "—" },
-                            { label: "Client IP", value: selectedRow.CLIENT_IP || "—" },
-                            { label: "Server IP", value: selectedRow.SERVER_IP || "—" },
+                            { label: copy.summary.method, value: selectedRow.METHOD },
+                            { label: copy.summary.status, value: selectedRow.STATUS_CODE },
+                            { label: copy.summary.duration, value: selectedRow.RESPONSE_TIME_MS != null ? `${selectedRow.RESPONSE_TIME_MS} ms` : "—" },
+                            { label: copy.summary.user, value: selectedRow.USERNAME || "—" },
+                            { label: copy.summary.clientIp, value: selectedRow.CLIENT_IP || "—" },
+                            { label: copy.summary.serverIp, value: selectedRow.SERVER_IP || "—" },
                         ].map(({ label, value }) => (
                             <div key={label} className="rounded-lg border border-(--color-card-surface-border) dark:border-white/10 p-3">
                                 <p className="text-xs text-grey-400 dark:text-white/40 mb-0.5">{label}</p>
@@ -390,7 +393,7 @@ export default function RequestLogsModal({ hook, offline = false }: { hook: Requ
 
                     {/* Endpoint */}
                     <div className="mb-4 rounded-lg border border-(--color-card-surface-border) dark:border-white/10 p-3">
-                        <p className="text-xs text-grey-400 dark:text-white/40 mb-0.5">Endpoint</p>
+                        <p className="text-xs text-grey-400 dark:text-white/40 mb-0.5">{copy.summary.endpoint}</p>
                         <p className="font-mono text-xs text-grey-700 dark:text-white/85 break-all">{selectedRow.ENDPOINT ?? "—"}</p>
                     </div>
 
@@ -398,13 +401,13 @@ export default function RequestLogsModal({ hook, offline = false }: { hook: Requ
                         Query params come from the audit ROW; body and auth are
                         lifted out of the log LINES, which is why they wait on
                         `requestLogsLoading` while this panel does not. */}
-                    <ParamsSection params={selectedRow.PARAMS} />
-                    <BodySection body={extractBody(lines)} method={selectedRow.METHOD} loading={requestLogsLoading} />
-                    <AuthSection pairs={extractAuth(lines)} loading={requestLogsLoading} />
+                    <ParamsSection params={selectedRow.PARAMS} text={copy} />
+                    <BodySection body={extractBody(lines)} method={selectedRow.METHOD} loading={requestLogsLoading} text={copy} />
+                    <AuthSection pairs={extractAuth(lines)} loading={requestLogsLoading} text={copy} />
 
                     {/* Log timeline */}
                     <div className="rounded-lg border border-(--color-card-surface-border) dark:border-white/10 overflow-hidden">
-                        <div className="bg-grey-50 dark:bg-white/5 p-3 text-xs font-semibold text-grey-500 dark:text-white/50 border-b border-grey-100 dark:border-white/10">Request Log Trace</div>
+                        <div className="bg-grey-50 dark:bg-white/5 p-3 text-xs font-semibold text-grey-500 dark:text-white/50 border-b border-grey-100 dark:border-white/10">{copy.requestLogTrace}</div>
                         <div className="p-4">
                             {requestLogsLoading ? (
                                 <div className="space-y-3">
@@ -414,13 +417,13 @@ export default function RequestLogsModal({ hook, offline = false }: { hook: Requ
                                 </div>
                             ) : lines.length === 0 ? (
                                 <p className="text-sm text-grey-400 dark:text-white/40 text-center py-4">
-                                    No log lines found for this request ID.
-                                    {!selectedRow.REQUEST_ID && " (No REQUEST_ID on this record — was the logger updated before this request?)"}
+                                    {copy.noLogLines}
+                                    {!selectedRow.REQUEST_ID && copy.missingRequestId}
                                 </p>
                             ) : (
                                 <div>
                                     {lines.map((line, i) => (
-                                        <LogEntry key={i} line={line} isLast={i === lines.length - 1} />
+                                        <LogEntry key={i} line={line} isLast={i === lines.length - 1} text={copy} />
                                     ))}
                                 </div>
                             )}

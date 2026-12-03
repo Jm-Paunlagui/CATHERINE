@@ -20,6 +20,7 @@ import { extractApiError, toast, type ExtractedApiError } from "@/components/ui/
 import AuthService from "@/lib/auth/AuthService";
 import { changePasswordApi } from "@/features/auth/changePassword.api";
 import { getLandingPath } from "@/features/auth/roleRedirect";
+import type { AuthText } from "@/features/auth/i18n/en-US";
 
 /** Change-password form fields. */
 export interface ChangePasswordForm {
@@ -58,7 +59,7 @@ const EMPTY_FORM: ChangePasswordForm = {
  *
  * @returns All state and handlers consumed by ChangePassword.view.tsx
  */
-export const useChangePassword = (): UseChangePasswordResult => {
+export const useChangePassword = (text: AuthText["changePassword"]): UseChangePasswordResult => {
     const [form, setForm] = useState<ChangePasswordForm>(EMPTY_FORM);
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
@@ -102,19 +103,19 @@ export const useChangePassword = (): UseChangePasswordResult => {
      * @returns {string}
      */
     const validate = useCallback(() => {
-        if (!form.currentPassword.trim()) return "Current password is required.";
-        if (!form.newPassword.trim()) return "New password is required.";
-        if (!form.confirmPassword.trim()) return "Please confirm your new password.";
-        if (form.newPassword !== form.confirmPassword) return "Passwords do not match.";
-        if (!isPasswordValid) return "Please ensure your new password meets all requirements.";
-        if (form.currentPassword === form.newPassword) return "New password must be different from your current password.";
+        if (!form.currentPassword.trim()) return text.validation.currentRequired;
+        if (!form.newPassword.trim()) return text.validation.newRequired;
+        if (!form.confirmPassword.trim()) return text.validation.confirmRequired;
+        if (form.newPassword !== form.confirmPassword) return text.validation.mismatch;
+        if (!isPasswordValid) return text.validation.requirements;
+        if (form.currentPassword === form.newPassword) return text.validation.mustDiffer;
 
         // Note: server enforces the default-password constraint authoritatively.
         // No client-side check is needed here — it would require exposing the
         // default password in the frontend bundle (CWE-312 / M-16).
 
         return "";
-    }, [form, isPasswordValid]);
+    }, [form, isPasswordValid, text]);
 
     /**
      * Form submission handler.
@@ -148,18 +149,18 @@ export const useChangePassword = (): UseChangePasswordResult => {
                 }
 
                 AuthService.resetSessionBoundState(); // new session cookies were issued
-                toast.success(res.data?.message || "Your password has been updated.");
+                toast.success(res.data?.message || text.updated);
                 navigate(getLandingPath(user?.role));
                 return true;
             } catch (err: unknown) {
-                setApiError(extractApiError(err, "Failed to change password."));
+                setApiError(extractApiError(err, text.updateFailed));
                 setShaking(true);
                 return false;
             } finally {
                 setLoading(false);
             }
         },
-        [form, validate, navigate],
+        [form, validate, navigate, text],
     );
 
     return {

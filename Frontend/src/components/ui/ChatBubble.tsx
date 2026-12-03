@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * ChatBubble — Message in a chat interface.
  *
@@ -14,6 +16,7 @@
  */
 import type { ReactNode } from "react";
 import Avatar from "@/components/ui/Avatar";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const STATUS_ICONS: Record<string, ReactNode> = {
     sent: "✓",
@@ -48,6 +51,7 @@ export interface ChatBubbleProps {
 }
 
 export function ChatBubble({ message, sender, timestamp, position = "left", status, type = "text", imageUrl, fileName, reactions = [] }: ChatBubbleProps) {
+    const dict = useDictionary();
     const isRight = position === "right";
 
     return (
@@ -59,7 +63,7 @@ export function ChatBubble({ message, sender, timestamp, position = "left", stat
                     className={`relative rounded-2xl px-4 py-3 text-sm leading-relaxed
           ${isRight ? "bg-orange-400 text-(--on-accent-text) rounded-br-sm" : "bg-grey-100 dark:bg-(--bg-surface-3) text-black/85 dark:text-white/85 rounded-bl-sm"}`}
                 >
-                    {type === "image" && imageUrl && <img src={imageUrl} alt="Shared" className="max-w-full mb-1 rounded-lg" />}
+                    {type === "image" && imageUrl && <img src={imageUrl} alt={dict.sharedControls.sharedImage} className="max-w-full mb-1 rounded-lg" />}
                     {type === "file" && (
                         <div className="flex items-center gap-2 text-xs">
                             <span className="text-2xl">📎</span>

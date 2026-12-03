@@ -2,9 +2,9 @@ export { default as ExcelStepDropzone } from "@/components/shared/ExcelUploadSte
 export { default as ExcludeRestoreButton } from "@/components/shared/ExcelUploadStepper/ExcludeRestoreButton";
 export { default as StepUploadComplete } from "@/components/shared/ExcelUploadStepper/StepUploadComplete";
 export { makeUploadSteps, sortAndIndexRows, rowTintClass } from "@/components/shared/ExcelUploadStepper/excelStepperHelpers";
-export { normalizeUploadOutcome, outcomeToJson, summarySentence, OUTCOME_BUCKETS, DETAIL_BUCKETS, CATEGORY_LABELS } from "@/components/shared/ExcelUploadStepper/uploadOutcome";
+export { normalizeUploadOutcome, outcomeToJson, summarySentence, OUTCOME_BUCKETS, DETAIL_BUCKETS, CATEGORY_IDS } from "@/components/shared/ExcelUploadStepper/uploadOutcome";
 export type { ExcelStepDropzoneProps, ParsedDuplicate } from "@/components/shared/ExcelUploadStepper/ExcelStepDropzone";
 export type { ExcludeRestoreButtonProps } from "@/components/shared/ExcelUploadStepper/ExcludeRestoreButton";
 export type { StepUploadCompleteProps, StepUploadCompleteColumnLabels } from "@/components/shared/ExcelUploadStepper/StepUploadComplete";
-export type { UploadStep, ClassifiedRowLike, IndexedRow } from "@/components/shared/ExcelUploadStepper/excelStepperHelpers";
+export type { UploadStep, UploadStepLabels, ClassifiedRowLike, IndexedRow } from "@/components/shared/ExcelUploadStepper/excelStepperHelpers";
 export type { UploadOutcome, UploadOutcomeContext, UploadCounts, UploadDetailRow, UploadFileLedger, UploadSeverity, OutcomeBucket, OutcomeBucketKey, OutcomeTone, DetailBucketKey } from "@/components/shared/ExcelUploadStepper/uploadOutcome";

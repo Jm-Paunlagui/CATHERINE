@@ -47,6 +47,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { ANIMATE_FADE_IN, ANIMATE_SCALE_IN, FOCUS_RING, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[contenteditable="true"],[tabindex]:not([tabindex="-1"])';
 
@@ -108,6 +109,7 @@ export interface ModalProps {
 }
 
 export function Modal({ open, onClose, title, size = "md", variant = "default", footer, bodyClassName = "", ariaLabel, titleIcon, headerAside, headerVariant = "default", bodyVariant = "default", initialFocusRef, returnFocusRef, children }: ModalProps) {
+    const dict = useDictionary();
     const titleId = useId();
     const panelRef = useRef<HTMLDivElement>(null);
 
@@ -177,7 +179,7 @@ export function Modal({ open, onClose, title, size = "md", variant = "default", 
 
     const section = headerVariant === "section";
     const closeButton = (
-        <button type="button" data-lock-exempt="" onClick={onClose} aria-label="Close" className={`flex items-center justify-center ${TRANSITION_COLORS} ${FOCUS_RING} rounded-lg w-7 h-7 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3)`}>
+        <button type="button" data-lock-exempt="" onClick={onClose} aria-label={dict.common.close} className={`flex items-center justify-center ${TRANSITION_COLORS} ${FOCUS_RING} rounded-lg w-7 h-7 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3)`}>
             <XMarkIcon className="w-4 h-4" />
         </button>
     );

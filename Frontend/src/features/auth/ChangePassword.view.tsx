@@ -35,12 +35,13 @@ import Divider from "@/components/ui/typography/Divider";
 import { H4 } from "@/components/ui/typography/Heading";
 import Paragraph from "@/components/ui/typography/Paragraph";
 import { useChangePassword } from "@/features/auth/changePassword.hook";
+import type { AuthText } from "@/features/auth/i18n/en-US";
 
 /**
  * @returns {JSX.Element}
  */
-function ChangePasswordView() {
-    const hook = useChangePassword();
+function ChangePasswordView({ text }: { text: AuthText["changePassword"] }) {
+    const hook = useChangePassword(text);
 
     // isDefaultPassword is resolved asynchronously in the hook.
     // AuthService.isAuth() is async — never called synchronously at render.
@@ -48,10 +49,10 @@ function ChangePasswordView() {
     const isTemporaryPassword = hook.isTemporaryPassword;
     const expiresLabel = hook.temporaryPasswordExpiresAt ? new Date(hook.temporaryPasswordExpiresAt).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }) : null;
     const subtitle = isTemporaryPassword
-        ? `You signed in with the temporary password we emailed you. Set your own password to continue${expiresLabel ? ` — the temporary one stops working on ${expiresLabel}` : ""}.`
+        ? text.temporarySubtitle.replace("{expirySuffix}", expiresLabel ? text.temporaryExpirySuffix.replace("{expiresAt}", expiresLabel) : "")
         : isDefaultPassword
-          ? "You are using a temporary default password. Please set a secure password to protect your account."
-          : "Please create a new password. It must meet all the requirements shown below.";
+          ? text.defaultSubtitle
+          : text.standardSubtitle;
 
     const canSubmit = hook.isPasswordValid && hook.form.newPassword === hook.form.confirmPassword && hook.form.newPassword.length > 0 && !hook.loading;
 
@@ -89,7 +90,7 @@ function ChangePasswordView() {
 
                                     {/* Title */}
                                     <H4 align="center" className="animate-fade-in-up">
-                                        Change Your Password
+                                        {text.title}
                                     </H4>
 
                                     {/* Subtitle */}
@@ -99,11 +100,11 @@ function ChangePasswordView() {
 
                                     {/* Form */}
                                     <form className="mt-8 space-y-4 animate-fade-in-up" style={{ animationDelay: "0.2s" }} onSubmit={hook.handleSubmit} noValidate>
-                                        <Input label="Current Password" name="currentPassword" type="password" value={hook.form.currentPassword} onChange={hook.handleChange} placeholder={isTemporaryPassword || isDefaultPassword ? "Your temporary password" : "Current password"} autoComplete="current-password" leftIcon={LockClosedIcon} />
+                                        <Input label={text.currentPassword} name="currentPassword" type="password" value={hook.form.currentPassword} onChange={hook.handleChange} placeholder={isTemporaryPassword || isDefaultPassword ? text.temporaryPasswordPlaceholder : text.currentPasswordPlaceholder} autoComplete="current-password" leftIcon={LockClosedIcon} />
 
-                                        <Input label="New Password" name="newPassword" type="password" value={hook.form.newPassword} onChange={hook.handleChange} placeholder="Choose a strong password" autoComplete="new-password" leftIcon={LockClosedIcon} />
+                                        <Input label={text.newPassword} name="newPassword" type="password" value={hook.form.newPassword} onChange={hook.handleChange} placeholder={text.newPasswordPlaceholder} autoComplete="new-password" leftIcon={LockClosedIcon} />
 
-                                        <Input label="Confirm New Password" name="confirmPassword" type="password" value={hook.form.confirmPassword} onChange={hook.handleChange} placeholder="Repeat new password" autoComplete="new-password" leftIcon={LockClosedIcon} />
+                                        <Input label={text.confirmNewPassword} name="confirmPassword" type="password" value={hook.form.confirmPassword} onChange={hook.handleChange} placeholder={text.confirmPasswordPlaceholder} autoComplete="new-password" leftIcon={LockClosedIcon} />
 
                                         {/* Password checklist (shown when user starts typing new password) */}
                                         {hook.form.newPassword.length > 0 && (
@@ -125,7 +126,7 @@ function ChangePasswordView() {
                                         {/* Actions */}
                                         <div className="flex flex-col gap-3 pt-2 animate-fade-in-up" style={{ animationDelay: "0.4s" }}>
                                             <Button type="submit" variant="gradient" size="lg" fullWidth loading={hook.loading} disabled={!canSubmit}>
-                                                {hook.loading ? "Changing Password…" : "Change Password"}
+                                                {hook.loading ? text.submitting : text.submit}
                                             </Button>
                                         </div>
                                     </form>
@@ -139,10 +140,10 @@ function ChangePasswordView() {
     );
 }
 
-export default function ChangePasswordViewWrapped() {
+export default function ChangePasswordViewWrapped({ text }: { text: AuthText["changePassword"] }) {
     return (
         <ErrorBoundary>
-            <ChangePasswordView />
+            <ChangePasswordView text={text} />
         </ErrorBoundary>
     );
 }

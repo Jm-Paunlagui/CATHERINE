@@ -31,12 +31,12 @@ export function LocaleProvider({ locale, dict, children }: LocaleProviderProps):
     return <LocaleContext.Provider value={value}>{children}</LocaleContext.Provider>;
 }
 
-/** Active locale, e.g. "de". Defaults to en-US without a provider. */
+/** Active locale, e.g. "de". Defaults to English without a provider. */
 export function useLocale(): Locale {
     return useContext(LocaleContext)?.locale ?? DEFAULT_LOCALE;
 }
 
-/** Active dictionary (typed by the en-US source dictionary). Throws without a provider. */
+/** Active dictionary (typed by the English source dictionary). Throws without a provider. */
 export function useDictionary(): Dictionary {
     const ctx = useContext(LocaleContext);
     if (!ctx) throw new Error("useDictionary: no LocaleProvider mounted ([lang]/layout.tsx in the app, renderWithProviders in tests).");

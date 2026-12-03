@@ -4,6 +4,7 @@ import { useRequest } from "@/hooks/useRequest";
 import type { ApiErrorView } from "@/components/feedback/ApiErrorAlert";
 import { auditLogApi, systemLogApi, type AuditLogListPayload, type AuditLogRow, type AuditRangeParams, type AuditStats, type RequestLogsPayload, type SystemLogRow, type SystemLogsPayload, type TrafficSnapshot, type TrafficTotals } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
 import type { ApiSuccess } from "@/types/api";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /**
  * Format a Date object as a local YYYY-MM-DD string without UTC conversion.
@@ -47,18 +48,18 @@ const HTTP_VERBS = new Set(["GET", "POST", "PUT", "PATCH", "DELETE", "HEAD", "OP
  * Default is "5" — NOTICE and above.
  */
 export const SYSTEM_LOG_LEVEL_OPTIONS = [
-    { value: "5", label: "Notice & above" },
-    { value: "3", label: "Error & above" },
-    { value: "7", label: "All levels" },
-    { value: "lvl:emergency", label: "Emergency" },
-    { value: "lvl:alert", label: "Alert" },
-    { value: "lvl:critical", label: "Critical" },
-    { value: "lvl:error", label: "Error" },
-    { value: "lvl:warning", label: "Warning" },
-    { value: "lvl:notice", label: "Notice" },
-    { value: "lvl:info", label: "Info" },
-    { value: "lvl:debug", label: "Debug" },
-];
+    { value: "5", copyKey: "noticeAbove" },
+    { value: "3", copyKey: "errorAbove" },
+    { value: "7", copyKey: "allLevels" },
+    { value: "lvl:emergency", copyKey: "emergency" },
+    { value: "lvl:alert", copyKey: "alert" },
+    { value: "lvl:critical", copyKey: "critical" },
+    { value: "lvl:error", copyKey: "error" },
+    { value: "lvl:warning", copyKey: "warning" },
+    { value: "lvl:notice", copyKey: "notice" },
+    { value: "lvl:info", copyKey: "info" },
+    { value: "lvl:debug", copyKey: "debug" },
+] as const;
 
 /** RFC 5424 numeric priority per level name — mirrors AuditLogService's SYSTEM_LOG_PRIORITY. */
 const SYSTEM_LOG_PRIORITY: Record<string, number> = { emergency: 0, alert: 1, critical: 2, error: 3, warning: 4, notice: 5, info: 6, debug: 7 };
@@ -155,6 +156,7 @@ export type AuditSubTabId = "user-traffic" | "system";
 /** Options for {@link useLogsManagement}. */
 export interface UseLogsManagementOptions {
     activeTab?: string;
+    messages: SystemAdminText["logsManagement"]["messages"];
 }
 
 /** Return value of {@link useLogsManagement}. */
@@ -234,16 +236,16 @@ export interface UseLogsManagementResult extends RequestLogsModalHook {
  * Hook for the Logging & Observability feature.
  * Manages stats date range, table filters, pagination, and data fetching.
  *
- * @param [options]
+ * @param options - Hook options including the current tab and localized copy.
  * @param [options.activeTab] - LogsManagementView's current top-level tab id
  *   ("overview"|"metrics"|"audit-logs"|"health"|"retention"|"archive-reader"). The
  *   audit stats + audit list requests only fire while this is "audit-logs" (and,
  *   nested one level deeper, while the User Traffic sub-tab is showing — mirrors
- *   the existing System sub-tab gate below). Omitted defaults to "always enabled"
- *   so any caller that does not pass it keeps today's behaviour unchanged.
+ *   the existing System sub-tab gate below).
+ * @param options.messages - Locale-specific local fallback and notification copy.
  * @returns All state and callbacks needed by LogsManagementView.
  */
-const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLogsManagementResult => {
+const useLogsManagement = ({ activeTab, messages }: UseLogsManagementOptions): UseLogsManagementResult => {
     // Top-level tab gate — Health / Log Retention / Archive Reader render none
     // of statsData/listData, so there is nothing for those fetches to serve.
     const auditLogsTabActive = activeTab == null || activeTab === "audit-logs";
@@ -329,8 +331,8 @@ const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLog
     // "No audit log records match the current filters." empty text, and the
     // stats row's cards silently fell back to their zero defaults. Both are
     // now friendly-shaped via extractApiError for the components to render.
-    const statsErrorMessage = statsError ? extractApiError(statsError, "Failed to load audit statistics.").message : null;
-    const listErrorMessage = listError ? extractApiError(listError, "Failed to load audit log.").message : null;
+    const statsErrorMessage = statsError ? extractApiError(statsError, messages.auditStatsFailed).message : null;
+    const listErrorMessage = listError ? extractApiError(listError, messages.auditLogFailed).message : null;
 
     // ── System Logs sub-tab — browse fetch ──
     const { level: sysLevel, maxPriority: sysMaxPriority } = _parseSystemLevelFilter(sysLevelFilter);
@@ -353,7 +355,7 @@ const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLog
             }),
         { staleTime: 15_000, enabled: auditLogsTabActive && activeAuditSubTab === "system" },
     );
-    const systemLogsErrorMessage = systemLogsError ? extractApiError(systemLogsError, "Failed to load system logs.").message : null;
+    const systemLogsErrorMessage = systemLogsError ? extractApiError(systemLogsError, messages.systemLogsFailed).message : null;
 
     /**
      * Change the System Logs sub-tab's per-page row count. Resets pagination
@@ -678,7 +680,7 @@ const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLog
             setRequestLogsData(data);
         } catch {
             setRequestLogsData({ status: "error", data: { lines: [] } });
-            setApiError({ message: "Could not load log trace for this request.", requestId: null });
+            setApiError({ message: messages.traceLoadFailed, requestId: null });
         } finally {
             setRequestLogsLoading(false);
         }
@@ -711,7 +713,7 @@ const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLog
             a.click();
             URL.revokeObjectURL(url);
         } catch {
-            setApiError({ message: "Failed to export trace. Please try again.", requestId: null });
+            setApiError({ message: messages.traceExportFailed, requestId: null });
         }
     };
 
@@ -740,7 +742,7 @@ const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLog
             URL.revokeObjectURL(url);
             triggerRefresh();
         } catch {
-            setApiError({ message: "Failed to generate Excel export.", requestId: null });
+            setApiError({ message: messages.excelExportFailed, requestId: null });
         }
     };
 
@@ -762,7 +764,7 @@ const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLog
             URL.revokeObjectURL(url);
             triggerRefresh();
         } catch {
-            setApiError({ message: "Failed to generate log ZIP.", requestId: null });
+            setApiError({ message: messages.logZipExportFailed, requestId: null });
         }
     };
 
@@ -779,14 +781,14 @@ const useLogsManagement = ({ activeTab }: UseLogsManagementOptions = {}): UseLog
             const res = await auditLogApi.deleteRange({ fromDate: deleteFromDate, toDate: deleteToDate });
             const failedDays = res?.data?.failedDays;
             if (failedDays?.length) {
-                toast.error(`${failedDays.length} day folder(s) could not be deleted — files may be locked: ${failedDays.join(", ")}`);
+                toast.error(messages.failedDaysDelete.replace("{count}", String(failedDays.length)).replace("{days}", failedDays.join(", ")));
             } else {
-                toast.success("Audit records and log files permanently deleted.");
+                toast.success(messages.deletedAuditRecords);
             }
             setDeleteStep(3);
             triggerRefresh();
         } catch {
-            setApiError({ message: "Deletion failed. Please try again.", requestId: null });
+            setApiError({ message: messages.deletionFailed, requestId: null });
         } finally {
             setDeleting(false);
         }

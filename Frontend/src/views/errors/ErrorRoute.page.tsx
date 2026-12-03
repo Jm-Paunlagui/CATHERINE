@@ -16,7 +16,7 @@ export interface ErrorRoutePageProps {
 export function ErrorRoutePage({ code, lang, View }: ErrorRoutePageProps) {
     const errors = getDictionary(lang).errors;
     const copy = errors[code];
-    const serviceText = code === 429 || code === 523 ? getErrorServiceText(lang) : undefined;
+    const serviceText = code === 429 || code === 422 || code === 523 ? getErrorServiceText(lang) : undefined;
     return <View title={copy.title} subtitle={copy.subtitle} cta={copy.cta} caption={errors.caption} art={errorArt(code)} serviceText={serviceText} />;
 }
 

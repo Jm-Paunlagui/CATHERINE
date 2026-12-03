@@ -19,25 +19,26 @@ import { Fragment } from "react";
 import type { AdminFlags } from "@/features/systemadmin/adminmanagement/adminmanagement.api";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 interface PermissionDot {
     key: keyof AdminFlags;
-    label: string;
+    label: "criticalAlerts" | "dependencyAlerts" | "errorRateAlerts" | "resourceAlerts";
     abbr: string;
     domain: string;
 }
 
 const DOTS: PermissionDot[] = [
-    { key: "canReceiveSrvCrit", label: "Receive Critical Process Alerts", abbr: "SC", domain: "srv" },
-    { key: "canReceiveSrvDeps", label: "Receive Dependency Health Alerts", abbr: "SD", domain: "srv" },
-    { key: "canReceiveSrvRed", label: "Receive Error Rate / Latency Alerts", abbr: "SR", domain: "srv" },
-    { key: "canReceiveSrvSys", label: "Receive System Resource Alerts", abbr: "SS", domain: "srv" },
+    { key: "canReceiveSrvCrit", label: "criticalAlerts", abbr: "SC", domain: "srv" },
+    { key: "canReceiveSrvDeps", label: "dependencyAlerts", abbr: "SD", domain: "srv" },
+    { key: "canReceiveSrvRed", label: "errorRateAlerts", abbr: "SR", domain: "srv" },
+    { key: "canReceiveSrvSys", label: "resourceAlerts", abbr: "SS", domain: "srv" },
 ];
 
 const DOMAINS = [...new Set(DOTS.map((d) => d.domain))];
 
-function PermDot({ abbr, label, granted, muted }: { abbr: string; label: string; granted: boolean; muted: boolean }) {
-    const tooltipText = `${label} — ${granted ? "granted" : "denied"}`;
+function PermDot({ abbr, label, granted, muted, text }: { abbr: string; label: PermissionDot["label"]; granted: boolean; muted: boolean; text: SystemAdminText["adminManagement"]["components"]["permissionCluster"] }) {
+    const tooltipText = `${text[label]} — ${granted ? text.granted : text.denied}`;
 
     const dotClass = granted ? "bg-(--accent-icon)/90 dark:bg-(--accent-icon)/80 text-(--on-accent-icon-text) border border-(--accent-icon)/40" : "bg-grey-100 dark:bg-grey-800/60 text-grey-400 dark:text-grey-500 border border-grey-300/60 dark:border-grey-600/40";
 
@@ -58,9 +59,10 @@ export interface PermissionClusterProps {
     row: AdminFlags;
     /** Makes the cluster interactive (SUPER_ADMIN only). */
     onClick?: () => void;
+    text: SystemAdminText["adminManagement"]["components"]["permissionCluster"];
 }
 
-export function PermissionCluster({ row, onClick }: PermissionClusterProps) {
+export function PermissionCluster({ row, onClick, text }: PermissionClusterProps) {
     const isInactive = row.isActive === "N";
     const isInteractive = typeof onClick === "function";
 
@@ -77,13 +79,13 @@ export function PermissionCluster({ row, onClick }: PermissionClusterProps) {
                       }
                     : undefined
             }
-            aria-label="Permission flags — click to edit"
+            aria-label={text.editAria}
         >
             {DOMAINS.map((domain, i) => (
                 <Fragment key={domain}>
                     {i > 0 && <span className={`mx-1 h-3 w-px bg-grey-300 dark:bg-grey-600 shrink-0 ${isInactive ? "opacity-40" : ""}`} />}
                     {DOTS.filter((d) => d.domain === domain).map((d) => (
-                        <PermDot key={d.key} abbr={d.abbr} label={d.label} granted={row[d.key] === "Y"} muted={isInactive} />
+                        <PermDot key={d.key} abbr={d.abbr} label={d.label} granted={row[d.key] === "Y"} muted={isInactive} text={text} />
                     ))}
                 </Fragment>
             ))}

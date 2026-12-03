@@ -12,8 +12,9 @@
 
 import { SystemMapView } from "@/components/shared/systemMap";
 import { useRuntime } from "@/features/support/runtime/runtime.hook";
+import type { RuntimeText } from "@/features/support/runtime/i18n/en-US";
 
-export default function RuntimeView() {
-    const hook = useRuntime();
-    return <SystemMapView hook={hook} title="Runtime" subtitle="How the server schedules, backs up, protects itself and shuts down — mirrored by the server simulation. Super Admins only." noun="runtime map" />;
+export default function RuntimeView({ text }: { text: RuntimeText }) {
+    const hook = useRuntime(text.hook);
+    return <SystemMapView hook={hook} title={text.title} subtitle={text.subtitle} noun={text.noun} copy={text.systemMap} />;
 }

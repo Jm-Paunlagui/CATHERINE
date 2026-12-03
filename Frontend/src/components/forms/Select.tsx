@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Select — Custom dropdown for option picking.
  *
@@ -12,6 +14,7 @@ import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN, FIELD_OPEN_ERROR, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const SZ = {
     // label + chevron + rounded track the size so the trigger matches a Button of
@@ -66,11 +69,12 @@ export type SelectProps<V extends SelectValue = SelectValue> = SelectChangeProps
 };
 
 export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V>) {
+    const dict = useDictionary();
     const {
         options = [],
         value,
         label,
-        placeholder = "Select…",
+        placeholder,
         error,
         disabled = false,
         multiple = false,
@@ -86,6 +90,7 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
         leftIcon,
         triggerClassName,
     } = props;
+    const resolvedPlaceholder = placeholder ?? dict.sharedControls.select;
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
@@ -209,7 +214,7 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
                     <span className="flex items-center gap-1.5 min-w-0">
                         {leftIcon}
                         <span id={valueId} className={`truncate ${labelSz} ${!hasValue ? "text-black/40 dark:text-white/40" : "font-aumovio-bold"}`}>
-                            {triggerLabel ?? placeholder}
+                            {triggerLabel ?? resolvedPlaceholder}
                         </span>
                     </span>
                     <ChevronDownIcon
@@ -230,7 +235,7 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
                                 style={fixed ? { position: "fixed", top: fixedPos.top, left: fixedPos.left, width: fixedPos.width, scrollbarWidth: "none" } : { scrollbarWidth: "none" }}
                             >
                                 {/* Placeholder / clear option — single select only */}
-                                {placeholder && !multiple && (
+                                {resolvedPlaceholder && !multiple && (
                                     <li
                                         onClick={() => {
                                             if (!props.multiple) props.onChange?.("");
@@ -239,7 +244,7 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
                                         className={`flex items-center cursor-pointer italic ${TRANSITION_COLORS} ${itemSz}
                                         text-black/35 dark:text-white/35 hover:bg-(--accent)/10 hover:text-(--accent-foreground)`}
                                     >
-                                        {placeholder}
+                                        {resolvedPlaceholder}
                                     </li>
                                 )}
 

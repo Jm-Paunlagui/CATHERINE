@@ -10,11 +10,13 @@ strict TypeScript architecture, within the constraints of a **static export serv
 
 **Status legend:** ☐ todo · ◐ in progress · ☑ done · ⏸ blocked / needs decision
 
-## ▶ RESUME HERE (updated 2026-12-02)
+## ▶ RESUME HERE (updated after PR #22 merge)
 
-**Branch** `frontend-nextjs-ts` (PR #22). **Pre-gate checkpoint:** `1b6ee33` (D-2 Prettier), after `ac6d375` (S2), `2d204ca` (locale picker test), `2c8192a` (Help JSON), and `438cdd9` (P1 phase 1). Gate work is local.
+**Branch** `feat/frontend-five-locales`, based on merged `origin/main` commit `6ec78e8`. Runtime routes support `en`, `it`, `es`, `fr`, and `de`. Five-locale dictionaries now cover shell/shared UI and extracted feature, Help, System Admin, and error copy. Translations are machine-drafted; native-language review and the final authored-copy audit remain open. IIS redirects old `/en-US/` and `/en-PH/` URLs to `/en/`.
 
-**Latest verified state:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, T-HELP-ARTICLES, Backend S2, P1 phase 1 and 2, and D-2 are complete. E1's Windows prefetch blocker is fixed and verified against the built export. E2 and focused code review found no merge-blocking regression. Phase 2 also migrates public content icons; measured modern JS gzip drops 27,546–27,751 B per target route versus the recent export baseline (exact baseline source revision unverified).
+**Current state:** extracted feature text has five-locale modules for auth, home, dashboard, reference/support/Help, System Admin, and errors; common shared UI copy uses the five runtime dictionaries. Latest combined focused localization run passed 245 tests; typecheck and changed-file ESLint pass. Full suite, static build/export, and exhaustive authored-copy audit have not been rerun for this worktree. Native-language review and IIS staging redirect verification remain open. Do not treat machine-drafted copy as approved or claim all static frontend text is verified.
+
+**Earlier milestones:** B1 core, B2, B1-Z, V2, C3+C4, T-DOCS-0..5, T-HOME, T-ERR-SVC, T-HOOK-MSGS, T-HELP-ARTICLES, Backend S2, P1 phases 1 and 2, and D-2 are complete. E1's Windows prefetch blocker is fixed and verified against the built export. Phase 2 migrated public content icons; measured modern JS gzip dropped 27,546–27,751 B per target route versus a recent export baseline (exact baseline source revision unverified). See dated log below for prior gate results.
 
 **Done (local or pushed):**
 - D-1 rename (`*Middleware` → `*Service`)
@@ -96,7 +98,7 @@ Route-weight after-table and before/after deltas are in [b1-route-weight.md](b1-
 - Auth is an HTTP-only cookie read by the Express API. Protected data is always fetched in the browser.
 - CSP is `script-src 'self'` + per-page hashes from `build/verify-export.ts`. Every page change must keep the
   hash step green, with no `'unsafe-inline'`.
-- Locales are `en-US`, `en-PH`, `de` under `/<locale>/<path>/`, with IIS rewrites in `public/Web.config`.
+- Runtime locales are `en`, `it`, `es`, `fr`, `de` under `/<locale>/<path>/`, with IIS negotiation and legacy-English redirects in `public/Web.config`.
 
 "Best practice" below = static-export best practice.
 
@@ -146,7 +148,7 @@ Owner rule: the React app was secure; the Next.js TS app must be **at least as s
 - Security headers from `public/Web.config`: HSTS, nosniff, X-Frame-Options DENY, Referrer-Policy, Permissions-Policy.
 - No `dangerouslySetInnerHTML` without sanitising (MermaidBlock `securityLevel: "strict"` is the only allowed use) (CWE-79).
 - No stack traces / server internals rendered in production (CWE-209); no tokens/PII in logs or storage beyond the documented `user_session`/`user_display` hints (CWE-200/312).
-- `returnTo` / navigation targets sanitised, same-origin only (CWE-601); IIS rewrites only to `/en-US|/en-PH|/de` prefixes.
+- `returnTo` / navigation targets sanitised, same-origin only (CWE-601); IIS rewrites only to `/en|/it|/es|/fr|/de` prefixes, while retired English prefixes redirect to `/en`.
 - Client route guards are UX only; every protected endpoint stays server-enforced.
 - `test/security/**` and `test/chaos/**` suites stay green unchanged (weakening an assertion = regression).
 
@@ -374,7 +376,7 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
   - Fix shipped in `dev.59`: `Frontend/public/Web.config` switches `httpErrors` from `ExecuteURL` to `File` mode and removes `X-Powered-By`. Verified on deployed IIS: nonexistent locale route and `.js` return 404 with branded HTML; `/404.html` itself is 200; `X-Powered-By` absent. All 18 inline scripts on the branded 404 are covered by CSP hashes. Protected shell still returns `no-cache`, not `no-store`.
   - Authenticated browser check with disposable account: after logout, `user_session` was absent; Back reached the unauthorized page with no dashboard visible at the first observation or after five seconds. This is one browser and dashboard flow, not proof for every browser, protected page, or back-forward-cache scenario.
   - Still unverified or undecided: protected-route `no-store`, COOP/CORP, `upgrade-insecure-requests`, SRI, Trusted Types.
-- Feature-page text extraction to dictionaries (pairs well with B1: do it per feature while converting)
+- ~~Feature-page text extraction to five-locale modules~~ — feature and Help registries now select all five locales; System Admin modules were added and joined to the parity gate. Final authored inline-copy audit and native-language review remain open.
 - Integrity row identity: no tables registered in the current deployment (user report); the missing-`id` issue cannot be reproduced there. Verify primary-key projections, uniqueness and numeric precision before registering tables or changing shared Table behavior.
 - ~~Data-purge authorise raw error message~~ — structured server message and request ID now displayed; failed verification uses neutral input feedback.
 - ~~Stale `.jsx` paths in Backend docs~~ — done 2026-12-02 (migration-residue sweep)
@@ -438,3 +440,4 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-03 | Owner requested skipping native German review; no native verification is claimed. Checked Dev Docs, Architecture and Runtime against selected source and tests: documentation contains outdated test-coverage statements and verification dates; Runtime model still describes a 06:00 node-cron/PKG schedule not found in current `server.ts`. Both model counts match their docs and all 241 distinct per-map file references exist. Six targeted backend suites pass (90/90). This was not an exhaustive audit of the full corpus or deployed version. |
 | 2026-12-03 | Updated the identified support documentation and map drift, including scheduler and restart-marker names; full model/corpus verification remains outside this targeted update. Backend builds now stage `dev-docs`, `certs` and `data` from source, excluding machine restart markers. Owner chose replacement of existing build output. An isolated Windows build and rebuild verified staging and replacement with a dummy certificate; missing-folder validation retained existing output. Seven targeted backend suites pass (93/93); backend typecheck and changed-file ESLint pass. Not deployed. |
 | 2026-12-03 | Pre-merge validation at `b430ed5` (`baseUrl` removed from `Frontend/tsconfig.json`): full Vitest 138 files / 1978 tests pass; full ESLint 0; typecheck 0. Isolated clean build: 88 pages, CSP max 5,667 B, `test:built` 77/77. A first full run overlapping the isolated build timed out 2 modal focus tests at 5 s; they passed 3/3 alone and in the unloaded full rerun. GitHub reports PR #22 mergeable, backend CI green. Playwright not rerun. Open after merge: protected-route `no-store`, dev-only dependency advisory, feature-page text extraction, route-weight remeasurement, Integrity identity (when tables are registered). |
+| 2026-12-03 | After PR #22 merged, expanded runtime routes to `en`, `it`, `es`, `fr`, `de`; added machine-drafted Italian, Spanish and French shell/error dictionaries, English feature/Help fallbacks, and permanent IIS redirects from retired `/en-US/` and `/en-PH/` paths. Full Vitest 139/139 files, 2065/2065 tests; typecheck, ESLint, 148-page build, `test:built` 81/81, static-export Playwright 38/38. Export has no retired locale directories or hreflang values. Native translation review and IIS staging redirect verification remain open; this is not complete frontend translation. |

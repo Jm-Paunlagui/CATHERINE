@@ -6,6 +6,7 @@ import { Skeleton } from "@/components/ui/Skeleton";
 import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 import type { AuditStats } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
 import type { IconDefinition } from "@fortawesome/free-solid-svg-icons";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 // ─── Design token colour map ─────────────────────────────────────────────────
 
@@ -46,22 +47,22 @@ const COLOR: Record<ColorKey, { icon: string; badge: string; value: string }> = 
 
 // ─── Primary stat definitions ─────────────────────────────────────────────────
 
-const PRIMARY_STATS: { key: keyof AuditStats; label: string; icon: IconDefinition; colorKey: ColorKey }[] = [
-    { key: "total", label: "Total Requests", icon: faServer, colorKey: "orange" },
-    { key: "success", label: "Success (2xx)", icon: faCircleCheck, colorKey: "green" },
-    { key: "redirect", label: "Redirect (3xx)", icon: faArrowRightArrowLeft, colorKey: "blue" },
-    { key: "clientError", label: "Client Error (4xx)", icon: faTriangleExclamation, colorKey: "amber" },
-    { key: "serverError", label: "Server Error (5xx)", icon: faCircleXmark, colorKey: "red" },
+const PRIMARY_STATS: { key: keyof AuditStats; labelKey: keyof SystemAdminText["logsManagement"]["auditStats"]["primary"]; icon: IconDefinition; colorKey: ColorKey }[] = [
+    { key: "total", labelKey: "total", icon: faServer, colorKey: "orange" },
+    { key: "success", labelKey: "success", icon: faCircleCheck, colorKey: "green" },
+    { key: "redirect", labelKey: "redirect", icon: faArrowRightArrowLeft, colorKey: "blue" },
+    { key: "clientError", labelKey: "clientError", icon: faTriangleExclamation, colorKey: "amber" },
+    { key: "serverError", labelKey: "serverError", icon: faCircleXmark, colorKey: "red" },
 ];
 
 // ─── Supplemental stat definitions ───────────────────────────────────────────
 
-const SUPPLEMENTAL_STATS: { key: keyof AuditStats; label: string; icon: IconDefinition; colorKey: ColorKey; format: (v: number | string) => number | string }[] = [
-    { key: "uniqueUsers", label: "Unique Users", icon: faUsers, colorKey: "purple", format: (v) => v },
-    { key: "avgResponseTime", label: "Avg Response Time", icon: faStopwatch, colorKey: "blue", format: (v) => `${v} ms` },
-    { key: "successRate", label: "Availability", icon: faShield, colorKey: "green", format: (v) => `${v}%` },
-    { key: "clientErrorRate", label: "Client Error Rate (4xx)", icon: faTriangleExclamation, colorKey: "amber", format: (v) => `${v}%` },
-    { key: "serverErrorRate", label: "Server Error Rate (5xx)", icon: faBug, colorKey: "red", format: (v) => `${v}%` },
+const SUPPLEMENTAL_STATS: { key: keyof AuditStats; labelKey: keyof SystemAdminText["logsManagement"]["auditStats"]["supplemental"]; icon: IconDefinition; colorKey: ColorKey; format: (v: number | string) => number | string }[] = [
+    { key: "uniqueUsers", labelKey: "uniqueUsers", icon: faUsers, colorKey: "purple", format: (v) => v },
+    { key: "avgResponseTime", labelKey: "avgResponseTime", icon: faStopwatch, colorKey: "blue", format: (v) => `${v} ms` },
+    { key: "successRate", labelKey: "availability", icon: faShield, colorKey: "green", format: (v) => `${v}%` },
+    { key: "clientErrorRate", labelKey: "clientErrorRate", icon: faTriangleExclamation, colorKey: "amber", format: (v) => `${v}%` },
+    { key: "serverErrorRate", labelKey: "serverErrorRate", icon: faBug, colorKey: "red", format: (v) => `${v}%` },
 ];
 
 // Keys that represent a percentage ratio — default to "0.0" instead of 0 when absent.
@@ -101,7 +102,7 @@ function AuditMetricCard({ icon, label, value, colorKey, staggerIdx, loading }: 
  * Renders the audit statistics summary row with primary and supplemental metric cards.
  *
  */
-export default function AuditStatsRow({ hook }: { hook: UseLogsManagementResult }) {
+export default function AuditStatsRow({ hook, text }: { hook: UseLogsManagementResult; text: SystemAdminText["logsManagement"]["auditStats"] }) {
     const { statsData, statsLoading, statsError, statsErrorMessage } = hook;
     const stats: AuditStats = statsData?.data ?? {};
 
@@ -111,7 +112,7 @@ export default function AuditStatsRow({ hook }: { hook: UseLogsManagementResult 
                 to every card's zero/default fallback — indistinguishable from
                 a genuinely quiet audit window. */}
             {statsError && !statsLoading && (
-                <Alert variant="danger" title="Failed to load audit statistics">
+                <Alert variant="danger" title={text.loadFailed}>
                     {statsErrorMessage}
                 </Alert>
             )}
@@ -119,7 +120,7 @@ export default function AuditStatsRow({ hook }: { hook: UseLogsManagementResult 
             {/* Primary stat cards — 5 across */}
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                 {PRIMARY_STATS.map((stat, i) => (
-                    <AuditMetricCard key={stat.key} icon={stat.icon} label={stat.label} value={String(stats[stat.key] ?? 0)} colorKey={stat.colorKey} staggerIdx={i} loading={statsLoading} />
+                    <AuditMetricCard key={stat.key} icon={stat.icon} label={text.primary[stat.labelKey]} value={String(stats[stat.key] ?? 0)} colorKey={stat.colorKey} staggerIdx={i} loading={statsLoading} />
                 ))}
             </div>
 
@@ -127,7 +128,7 @@ export default function AuditStatsRow({ hook }: { hook: UseLogsManagementResult 
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-3">
                 {SUPPLEMENTAL_STATS.map((stat, i) => {
                     const raw = stats[stat.key] ?? (RATE_KEYS.includes(stat.key) ? "0.0" : 0);
-                    return <AuditMetricCard key={stat.key} icon={stat.icon} label={stat.label} value={stat.format(raw)} colorKey={stat.colorKey} staggerIdx={PRIMARY_STATS.length + i} loading={statsLoading} />;
+                    return <AuditMetricCard key={stat.key} icon={stat.icon} label={text.supplemental[stat.labelKey]} value={stat.format(raw)} colorKey={stat.colorKey} staggerIdx={PRIMARY_STATS.length + i} loading={statsLoading} />;
                 })}
             </div>
         </div>

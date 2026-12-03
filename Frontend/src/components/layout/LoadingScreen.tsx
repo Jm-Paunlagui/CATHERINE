@@ -1,4 +1,5 @@
 import { memo, useEffect, useRef, useState } from "react";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 // ─── Static constants ─────────────────────────────────────────────────────────
 const RING_DELAYS = [0, 0.6, 1.2];
@@ -8,43 +9,6 @@ const PURPLE = "#4827AF";
 const SLIDE_STYLE = { transition: "opacity 0.4s ease, transform 0.4s ease" };
 const INTERVAL_MS = 1200;
 const FADE_MS = 400;
-
-// ─── Paired content ───────────────────────────────────────────────────────────
-const TITLES = [
-    { prefix: "Keeping", highlight: "you", suffix: "protected" },
-    { prefix: "Guarding", highlight: "your", suffix: "session" },
-    { prefix: "Making sure", highlight: "everything", suffix: "is secure" },
-    { prefix: "Loading", highlight: "fast", suffix: "for you" },
-    { prefix: "Optimizing", highlight: "your", suffix: "experience" },
-    { prefix: "Getting", highlight: "everything", suffix: "up to speed" },
-    { prefix: "Building", highlight: "a stable", suffix: "foundation" },
-    { prefix: "Making", highlight: "everything", suffix: "rock solid" },
-    { prefix: "Ensuring", highlight: "reliable", suffix: "uptime" },
-    { prefix: "Keeping", highlight: "your data", suffix: "private" },
-    { prefix: "Making sure", highlight: "your info", suffix: "stays yours" },
-    { prefix: "Protecting", highlight: "your", suffix: "privacy" },
-    { prefix: "Setting up", highlight: "your", suffix: "safe space" },
-    { prefix: "Almost", highlight: "ready", suffix: "for you" },
-    { prefix: "Putting", highlight: "the final", suffix: "touches" },
-];
-
-const SUBTITLES = [
-    "Your session is being carefully secured. This will only take a moment.",
-    "We're watching over your connection so nothing gets through uninvited.",
-    "Running checks in the background to make sure everything is airtight.",
-    "We're getting things ready as quickly as possible — almost there.",
-    "Fine-tuning the experience so everything feels smooth from the start.",
-    "Spinning up resources so you hit the ground running.",
-    "Laying the groundwork so your session stays solid from start to finish.",
-    "Making sure nothing wobbles — your session deserves a strong base.",
-    "Checking that all systems are stable and ready to go.",
-    "Your information stays with you — we make sure of that every time.",
-    "We never share what's yours. Setting up with your privacy in mind.",
-    "Everything you do here stays protected. That's a promise, not a feature.",
-    "We're setting things up safely so you can work with confidence.",
-    "Sit tight — we're putting the last pieces in place just for you.",
-    "One last look to make sure everything is perfect before we let you in.",
-];
 
 // ─── Keyframes (injected once) ────────────────────────────────────────────────
 const KEYFRAMES = `
@@ -223,12 +187,16 @@ OrbitingShield.displayName = "OrbitingShield";
 
 // ─── Main Component ───────────────────────────────────────────────────────────
 const LoadingScreen = memo(() => {
+    const dict = useDictionary();
+    const titles = dict.sharedControls.loadingScreen.titles;
+    const subtitles = dict.sharedControls.loadingScreen.subtitles;
+
     useEffect(() => {
         injectKeyframes();
     }, []);
 
-    const { titleIdx, subtitleIdx, visible } = useShuffleIndices(TITLES.length, SUBTITLES.length);
-    const { prefix, highlight, suffix } = TITLES[titleIdx] ?? { prefix: "", highlight: "", suffix: "" };
+    const { titleIdx, subtitleIdx, visible } = useShuffleIndices(titles.length, subtitles.length);
+    const { prefix, highlight, suffix } = titles[titleIdx] ?? { prefix: "", highlight: "", suffix: "" };
 
     const fadeStyle = {
         ...SLIDE_STYLE,
@@ -248,7 +216,7 @@ const LoadingScreen = memo(() => {
 
                 {/* Subtitle */}
                 <p className="mb-8 text-base xl:text-xl font-aumovio" style={{ ...fadeStyle, maxWidth: 440, color: "rgba(255,255,255,0.55)", minHeight: "3rem" }}>
-                    {SUBTITLES[subtitleIdx]}
+                    {subtitles[subtitleIdx]}
                 </p>
 
                 <div

@@ -10,24 +10,25 @@ import { Textarea } from "@/components/forms/Textarea";
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /**
  * @param {{ hook: UseMetricsResult }} props
  */
-export default function AckAlertModal({ hook }: { hook: UseMetricsResult }) {
+export default function AckAlertModal({ hook, text }: { hook: UseMetricsResult; text: SystemAdminText["logsManagement"]["metrics"]["ui"]["acknowledgement"] }) {
     return (
         <Modal
             open={hook.ackModalOpen}
             onClose={hook.closeAckModal}
-            title="Acknowledge Alert"
+            title={text.title}
             size="sm"
             footer={
                 <div className="flex justify-end gap-2">
                     <Button variant="ghost" onClick={hook.closeAckModal} disabled={hook.ackLoading}>
-                        Cancel
+                        {text.cancel}
                     </Button>
                     <Button variant="primary" loading={hook.ackLoading} onClick={hook.confirmAcknowledge}>
-                        Acknowledge
+                        {text.acknowledge}
                     </Button>
                 </div>
             }
@@ -38,10 +39,10 @@ export default function AckAlertModal({ hook }: { hook: UseMetricsResult }) {
                 </div>
 
                 <p className="text-sm text-black/70 dark:text-white/70">
-                    Acknowledging silences the routine re-notify email for up to {hook.ackTtlHours}h. Two safety nets stay in force regardless: if this alert escalates to a higher severity before then, the acknowledgement clears automatically and the notification is sent anyway — and it lapses on its own after {hook.ackTtlHours}h even if nobody follows up.
+                    {text.description.replaceAll("{hours}", String(hook.ackTtlHours))}
                 </p>
 
-                <Textarea label="Note (optional)" name="ackNote" value={hook.ackNote} rows={3} placeholder="e.g. Known issue, ticket OPS-123 filed." onChange={(e) => hook.setAckNote(e.target.value)} />
+                <Textarea label={text.noteLabel} name="ackNote" value={hook.ackNote} rows={3} placeholder={text.notePlaceholder} onChange={(e) => hook.setAckNote(e.target.value)} />
             </div>
         </Modal>
     );

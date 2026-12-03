@@ -2,16 +2,20 @@ import "server-only";
 
 import type { Locale } from "@/i18n/config";
 import de from "./de";
-import enPH from "./en-PH";
+import es from "./es";
+import fr from "./fr";
 import enUS from "./en-US";
+import it from "./it";
 
 type WidenStrings<T> = T extends string ? string : { readonly [K in keyof T]: WidenStrings<T[K]> };
 
 export type ErrorServiceText = WidenStrings<typeof enUS>;
 
 const ERROR_SERVICE_TEXT: Readonly<Record<Locale, ErrorServiceText>> = {
-    "en-US": enUS,
-    "en-PH": enPH,
+    en: enUS,
+    it,
+    es,
+    fr,
     de,
 };
 

@@ -14,6 +14,7 @@
 import { ClockIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN, FIELD_OPEN_ERROR } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 // Matches the SZ scale used by Input.tsx / SearchInput.tsx / ButtonGroup.tsx
 // so a Timepicker dropped next to those components lines up visually.
@@ -38,6 +39,7 @@ export interface TimepickerProps {
 }
 
 export function Timepicker({ value = "", onChange, label, error, disabled = false, size = "md", use12Hour = false, minuteStep = 5, id }: TimepickerProps) {
+    const dict = useDictionary();
     const autoId = useId();
     const triggerId = id ?? autoId;
     const labelId = `${triggerId}-label`;
@@ -99,7 +101,7 @@ export function Timepicker({ value = "", onChange, label, error, disabled = fals
             >
                 <ClockIcon className="w-4 h-4 text-grey-400" />
                 <span id={valueId} className={value ? "" : "text-grey-400"}>
-                    {value || "Select time"}
+                    {value || dict.sharedControls.selectTime}
                 </span>
             </button>
             {open && (

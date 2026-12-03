@@ -82,6 +82,13 @@ const de = {
             minutes: "{minutes} Min.",
         },
     },
+    signatureMismatch: {
+        commonCausesTitle: "Häufige Ursachen:",
+        payloadModified: "Die Nutzlast wurde nach dem Signieren verändert",
+        signingKeyMismatch: "Abweichender oder rotierter Signaturschlüssel",
+        expiredOrReusedToken: "Erneute Übermittlung mit einem abgelaufenen oder bereits verwendeten Token",
+        bodyFieldMismatch: "Fehlende oder zusätzliche Felder im Body",
+    },
 } as const;
 
 export default de;

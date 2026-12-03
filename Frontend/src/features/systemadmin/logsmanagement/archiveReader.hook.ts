@@ -11,6 +11,7 @@
 import { useMemo, useState } from "react";
 import JSZip from "jszip";
 import { toast } from "@/components/ui/toast.utils";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 import type { RequestLogsModalHook, TraceRow } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 
 // ─── Guards (zip-bomb / wrong-file protection) ─────────────────────────────────
@@ -127,7 +128,13 @@ export function buildTrace(allLines: readonly string[], requestId: string | null
  * @returns {object} hook surface — Excel slot state, ZIP slot state, filtered
  * paginated rows, and a RequestLogsModal-compatible sub-object (`modalHook`).
  */
-export default function useArchiveReader(): UseArchiveReaderResult {
+/**
+ * Parses locally selected audit Excel and server-log ZIP exports.
+ *
+ * @param messages - Locale-specific archive validation and status copy.
+ * @returns Archive parsing state and event handlers.
+ */
+export default function useArchiveReader(messages: SystemAdminText["logsManagement"]["archiveReader"]): UseArchiveReaderResult {
     // Excel slot
     const [excelFileName, setExcelFileName] = useState("");
     const [excelRows, setExcelRows] = useState<ArchiveRow[]>([]);
@@ -162,14 +169,14 @@ export default function useArchiveReader(): UseArchiveReaderResult {
         setExcelRows([]);
         try {
             const buf = await file.arrayBuffer();
-            if (!hasZipMagic(buf)) throw new Error("Not a valid .xlsx file (bad file signature).");
+            if (!hasZipMagic(buf)) throw new Error(messages.excelBadSignature);
 
             const ExcelJS = await import("exceljs");
             const workbook = new (ExcelJS.Workbook ?? ExcelJS.default.Workbook)();
             await workbook.xlsx.load(buf);
 
             const sheet = workbook.getWorksheet("Audit Records");
-            if (!sheet) throw new Error('Workbook has no "Audit Records" sheet — is this the audit Excel export?');
+            if (!sheet) throw new Error(messages.missingAuditSheet);
 
             // Map header row → column keys
             const headerRow = sheet.getRow(1);
@@ -179,7 +186,7 @@ export default function useArchiveReader(): UseArchiveReaderResult {
                 if (key) colKeys[colNumber] = key;
             });
             if (Object.keys(colKeys).length === 0) {
-                throw new Error("No recognised audit columns found in the first row.");
+                throw new Error(messages.missingAuditColumns);
             }
 
             const rows: ArchiveRow[] = [];
@@ -201,9 +208,9 @@ export default function useArchiveReader(): UseArchiveReaderResult {
             setExcelRows(rows);
             setExcelFileName(file.name);
             setPage(1);
-            toast.success(`Loaded ${rows.length} audit record(s) from ${file.name}.`);
+            toast.success(messages.loadedAuditRecords.replace("{count}", String(rows.length)).replace("{file}", file.name));
         } catch (err: unknown) {
-            const msg = (err instanceof Error ? err.message : "") || "Failed to read the Excel file.";
+            const msg = (err instanceof Error ? err.message : "") || messages.excelReadFailed;
             setExcelError(msg);
             setExcelFileName("");
             toast.error(msg);
@@ -226,24 +233,24 @@ export default function useArchiveReader(): UseArchiveReaderResult {
         setZipFileCount(0);
         try {
             const buf = await file.arrayBuffer();
-            if (!hasZipMagic(buf)) throw new Error("Not a valid .zip file (bad file signature).");
+            if (!hasZipMagic(buf)) throw new Error(messages.zipBadSignature);
 
             const zip = await JSZip.loadAsync(buf);
 
             // XLSX/DOCX are also ZIPs — an Office container is the wrong artifact here.
             if (zip.file("[Content_Types].xml")) {
-                throw new Error("This looks like an Office document (.xlsx?), not the log ZIP export.");
+                throw new Error(messages.officeFileInsteadOfZip);
             }
 
             const entries = Object.values(zip.files).filter((e) => !e.dir);
             if (entries.length > MAX_ZIP_ENTRIES) {
-                throw new Error(`ZIP has ${entries.length} entries — exceeds the ${MAX_ZIP_ENTRIES}-entry safety cap.`);
+                throw new Error(messages.zipEntryLimit.replace("{count}", String(entries.length)).replace("{max}", String(MAX_ZIP_ENTRIES)));
             }
 
             // Only log entries in the exporter's YYYY/MM/DD/<name>.log layout are read.
             const logEntries = entries.filter((e) => /^\d{4}\/\d{2}\/\d{2}\/[^/]+\.log$/.test(e.name));
             if (logEntries.length === 0) {
-                throw new Error("No YYYY/MM/DD/<level>.log entries found — is this the server-logs ZIP export?");
+                throw new Error(messages.missingLogEntries);
             }
 
             const lines = [];
@@ -252,7 +259,7 @@ export default function useArchiveReader(): UseArchiveReaderResult {
                 const text = await entry.async("string");
                 totalBytes += text.length;
                 if (totalBytes > MAX_UNCOMPRESSED_BYTES) {
-                    throw new Error("Uncompressed log content exceeds the 200 MB safety cap.");
+                    throw new Error(messages.uncompressedLogLimit);
                 }
                 for (const line of text.split("\n")) {
                     const trimmed = line.trim();
@@ -263,9 +270,9 @@ export default function useArchiveReader(): UseArchiveReaderResult {
             setLogLines(lines);
             setZipFileCount(logEntries.length);
             setZipFileName(file.name);
-            toast.success(`Loaded ${lines.length} log line(s) from ${logEntries.length} file(s).`);
+            toast.success(messages.loadedLogLines.replace("{count}", String(lines.length)).replace("{countFiles}", String(logEntries.length)));
         } catch (err: unknown) {
-            const msg = (err instanceof Error ? err.message : "") || "Failed to read the ZIP file.";
+            const msg = (err instanceof Error ? err.message : "") || messages.zipReadFailed;
             setZipError(msg);
             setZipFileName("");
             toast.error(msg);

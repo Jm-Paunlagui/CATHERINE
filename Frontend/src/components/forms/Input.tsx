@@ -18,6 +18,7 @@ import { useState, type ComponentPropsWithoutRef, type ReactNode } from "react";
 import type { IconComponent } from "@/components/ui/types";
 import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS, FIELD_FOCUS_ERROR, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const TOGGLE_CLS = `absolute -translate-y-1/2 right-2 top-1/2 p-1 rounded-md
     text-(--accent-icon) hover:bg-black/5 dark:hover:bg-white/10
@@ -43,6 +44,7 @@ export interface InputProps extends Omit<ComponentPropsWithoutRef<"input">, "siz
 }
 
 export function Input({ label, name, type = "text", value, onChange, placeholder, error, helper, leftIcon: LeftIcon, rightElement, disabled = false, required = false, autoComplete, size = "md", id, ...rest }: InputProps) {
+    const dict = useDictionary();
     const inputId = id ?? name;
     const isPassword = type === "password" && !rightElement;
     const [revealed, setRevealed] = useState(false);
@@ -84,7 +86,7 @@ export function Input({ label, name, type = "text", value, onChange, placeholder
             ${error ? `${FIELD_BORDER_ERROR} ${FIELD_FOCUS_ERROR} bg-danger-100/10` : `${FIELD_BORDER} ${FIELD_FOCUS}`}`}
                 />
                 {isPassword ? (
-                    <button type="button" onClick={() => setRevealed((r) => !r)} disabled={disabled} aria-label={revealed ? "Hide password" : "Show password"} aria-pressed={revealed} className={TOGGLE_CLS}>
+                    <button type="button" onClick={() => setRevealed((r) => !r)} disabled={disabled} aria-label={revealed ? dict.sharedControls.hidePassword : dict.sharedControls.showPassword} aria-pressed={revealed} className={TOGGLE_CLS}>
                         {revealed ? <EyeSlashIcon className="w-4 h-4" aria-hidden="true" /> : <EyeIcon className="w-4 h-4" aria-hidden="true" />}
                     </button>
                 ) : (

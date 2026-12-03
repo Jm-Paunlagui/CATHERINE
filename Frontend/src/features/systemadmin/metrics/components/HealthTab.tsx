@@ -10,11 +10,12 @@ import { ANIMATE_ENTER_UP, ANIM_DELAY_0, staggerDelay } from "@/assets/styles/pr
 import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import { PILL_BASE, getHealthLatencyStyle } from "@/features/systemadmin/metrics/metricsStyles";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /**
  * @param {{ hook: UseMetricsResult }} props
  */
-export default function HealthTab({ hook }: { hook: UseMetricsResult }) {
+export default function HealthTab({ hook, text }: { hook: UseMetricsResult; text: SystemAdminText["logsManagement"]["metrics"]["ui"]["health"] }) {
     const { liveness, readiness, healthLoading, healthError, refetchHealth } = hook;
 
     if (healthLoading && !liveness && !readiness) {
@@ -27,7 +28,7 @@ export default function HealthTab({ hook }: { hook: UseMetricsResult }) {
     }
 
     if (healthError && !readiness) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">Failed to fetch health endpoint data.</div>;
+        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.loadFailed}</div>;
     }
 
     // liveness/readiness are the response envelopes' `data` payloads from the hook.
@@ -42,29 +43,29 @@ export default function HealthTab({ hook }: { hook: UseMetricsResult }) {
         <div className={`mt-6 space-y-4 ${ANIMATE_ENTER_UP} ${ANIM_DELAY_0}`}>
             <div className="flex justify-end">
                 <Button variant="outline" size="sm" onClick={refetchHealth} disabled={healthLoading}>
-                    Refresh
+                    {text.refresh}
                 </Button>
             </div>
 
             {/* Liveness */}
             <div className={`p-5 rounded-2xl border ${ANIMATE_ENTER_UP} ${staggerDelay(0)} ${liveOk ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) border-(--color-card-surface-border) dark:border-white/10" : "bg-danger-400/5 border-danger-400/30 dark:border-danger-400/40"}`}>
                 <div className="flex items-center gap-3 mb-3">
-                    <Badge variant={liveOk ? "green" : "red"}>{liveOk ? "Live" : "Down"}</Badge>
+                    <Badge variant={liveOk ? "green" : "red"}>{liveOk ? text.live : text.down}</Badge>
                     <h3 className="font-semibold text-grey-800 dark:text-white">
-                        Liveness <span className="text-xs font-mono font-normal text-grey-400 ml-1">GET /health/live</span>
+                        {text.liveness} <span className="text-xs font-mono font-normal text-grey-400 ml-1">GET /health/live</span>
                     </h3>
                 </div>
                 <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">PID</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.pid}</p>
                         <p className={`font-medium ${liveOk ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{liveData.pid ?? "—"}</p>
                     </div>
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Uptime</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.uptime}</p>
                         <p className={`font-medium ${liveOk ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{liveData.uptime ? `${Math.round(liveData.uptime)}s` : "—"}</p>
                     </div>
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Checked at</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.checkedAt}</p>
                         <p className={`font-medium text-xs ${liveOk ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{liveData.timestamp ? new Date(liveData.timestamp).toLocaleTimeString() : "—"}</p>
                     </div>
                 </div>
@@ -73,14 +74,14 @@ export default function HealthTab({ hook }: { hook: UseMetricsResult }) {
             {/* Readiness */}
             <div className={`p-5 rounded-2xl border ${ANIMATE_ENTER_UP} ${staggerDelay(1)} ${readyOk ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) border-(--color-card-surface-border) dark:border-white/10" : "bg-danger-400/5 border-danger-400/30 dark:border-danger-400/40"}`}>
                 <div className="flex items-center gap-3 mb-4">
-                    <Badge variant={readyOk ? "green" : "red"}>{readyOk ? "Ready" : "Not Ready"}</Badge>
+                    <Badge variant={readyOk ? "green" : "red"}>{readyOk ? text.ready : text.notReady}</Badge>
                     <h3 className="font-semibold text-grey-800 dark:text-white">
-                        Readiness <span className="text-xs font-mono font-normal text-grey-400 ml-1">GET /health/ready</span>
+                        {text.readiness} <span className="text-xs font-mono font-normal text-grey-400 ml-1">GET /health/ready</span>
                     </h3>
                 </div>
 
                 {Object.keys(checks).length === 0 ? (
-                    <p className="text-sm text-grey-400 dark:text-grey-500">No dependency checks reported.</p>
+                    <p className="text-sm text-grey-400 dark:text-grey-500">{text.noDependencyChecks}</p>
                 ) : (
                     <div className="space-y-2">
                         {Object.entries(checks).map(([name, check]) => (
@@ -89,7 +90,7 @@ export default function HealthTab({ hook }: { hook: UseMetricsResult }) {
                                 <div className="flex items-center gap-3">
                                     {check.latencyMs != null && <span className={`${PILL_BASE} ${getHealthLatencyStyle(check.latencyMs)}`}>{check.latencyMs}ms</span>}
                                     <Badge variant={check.status === "up" ? "green" : "red"} size="sm">
-                                        {check.status === "up" ? "Up" : "Down"}
+                                        {check.status === "up" ? text.up : text.down}
                                     </Badge>
                                 </div>
                             </div>

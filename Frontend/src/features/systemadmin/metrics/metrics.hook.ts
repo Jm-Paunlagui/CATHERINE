@@ -14,6 +14,7 @@ import type { AuthUser } from "@/types/auth";
 import type { ApiSuccess } from "@/types/api";
 import type { ExportFormat } from "@/components/shared/ExportButtons";
 import { metricsApi, type AlertHistoryPayload, type FrontendError, type FrontendVital, type LivenessPayload, type MetricAlert, type MetricsSnapshot, type MetricsSummary, type NotificationStatus, type OraclePoolStats, type ReadinessPayload } from "@/features/systemadmin/metrics/metrics.api";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /**
  * Column order for the RED metrics export.
@@ -354,6 +355,7 @@ export interface UseMetricsResult {
 export interface UseMetricsOptions {
     /** Subset of datasets to fetch; omitted fetches everything. */
     needs?: Iterable<MetricsNeed>;
+    messages: SystemAdminText["logsManagement"]["metrics"];
 }
 
 /**
@@ -362,14 +364,12 @@ export interface UseMetricsOptions {
  * causes a background refetch on next render cycle after 30 s.
  *
  * @param [options]
- * @param [options.needs] - Subset of `METRICS_NEEDS` datasets
- *   to actually fetch, computed by the caller from its own active tab. Omitted (or the
- *   whole `options` argument omitted) fetches EVERYTHING — the back-compat default every
- *   pre-existing caller (and every pre-existing test calling `useMetrics()` bare) relies on.
+ * @param options.needs - Subset of `METRICS_NEEDS` datasets to actually fetch.
+ * @param options.messages - Locale-specific local fallback and notification copy.
  * @returns {UseMetricsResult}
  */
-export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
-    const { needs } = options;
+export function useMetrics(options: UseMetricsOptions): UseMetricsResult {
+    const { needs, messages } = options;
     const needSet = useMemo(() => new Set<MetricsNeed>(needs ?? ALL_METRICS_NEEDS), [needs]);
     const wantSnapshot = needSet.has(METRICS_NEEDS.SNAPSHOT);
     const wantSummary = needSet.has(METRICS_NEEDS.SUMMARY);
@@ -428,7 +428,7 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
     // ── Server Email Notifications — status panel ──
     const { data: notificationStatusData, loading: notificationStatusLoading, error: notificationStatusError, refetch: refetchNotificationStatus } = useRequest("metrics/notifications/status", metricsApi.notificationStatus, { staleTime: 30_000, enabled: wantNotifications });
     const notificationStatus = notificationStatusData?.data ?? null;
-    const notificationStatusErrorMessage = notificationStatusError ? extractApiError(notificationStatusError, "Failed to load notification status.").message : null;
+    const notificationStatusErrorMessage = notificationStatusError ? extractApiError(notificationStatusError, messages.notificationStatusFailed).message : null;
 
     // ── Server Email Notifications — test send (SUPER_ADMIN only) ──
     const [testSendChannel, setTestSendChannel] = useState("");
@@ -443,16 +443,16 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
      */
     const sendTestNotification = async (): Promise<boolean> => {
         if (!testSendChannel) {
-            toast.error("Choose a channel first.");
+            toast.error(messages.chooseChannel);
             return false;
         }
         setTestSendLoading(true);
         try {
             const res = await metricsApi.testSendNotification(testSendChannel);
-            toast.success(res.data?.message || res.message || "Test notification sent.");
+            toast.success(res.data?.message || res.message || messages.testNotificationSent);
             return true;
         } catch (err: unknown) {
-            toast.error(extractApiError(err, "Failed to send the test notification.").message);
+            toast.error(extractApiError(err, messages.sendTestNotificationFailed).message);
             return false;
         } finally {
             setTestSendLoading(false);
@@ -494,7 +494,7 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
         // (e.g. LogsManagement's Audit Logs / Health / Retention / Archive Reader).
         { staleTime: 30_000, enabled: alertsView === "history" && wantAlerts },
     );
-    const alertHistoryErrorMessage = alertHistoryError ? extractApiError(alertHistoryError, "Failed to load alert history.").message : null;
+    const alertHistoryErrorMessage = alertHistoryError ? extractApiError(alertHistoryError, messages.alertHistoryFailed).message : null;
 
     /**
      * Update one Alert History filter field and reset pagination to page 1.
@@ -552,11 +552,11 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
         setAckLoading(true);
         try {
             const res = await metricsApi.acknowledgeAlert(ackTargetKey, ackNote || undefined);
-            toast.success(res.data?.message || res.message || "Alert acknowledged.");
+            toast.success(res.data?.message || res.message || messages.alertAcknowledged);
             closeAckModal();
             return true;
         } catch (err: unknown) {
-            toast.error(extractApiError(err, "Failed to acknowledge the alert.").message);
+            toast.error(extractApiError(err, messages.acknowledgeFailed).message);
             return false;
         } finally {
             setAckLoading(false);
@@ -575,10 +575,10 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
         setUnackLoadingKey(alertKey);
         try {
             const res = await metricsApi.unacknowledgeAlert(alertKey);
-            toast.success(res.data?.message || res.message || "Acknowledgement cleared.");
+            toast.success(res.data?.message || res.message || messages.acknowledgementCleared);
             return true;
         } catch (err: unknown) {
-            toast.error(extractApiError(err, "Failed to clear the acknowledgement.").message);
+            toast.error(extractApiError(err, messages.clearAcknowledgementFailed).message);
             return false;
         } finally {
             setUnackLoadingKey(null);
@@ -638,7 +638,7 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
     const handleExportRed = useCallback(
         async (format: ExportFormat): Promise<void> => {
             if (!redRows.length) {
-                toast.warning("No route metrics to export yet. Traffic is needed to populate the table.");
+                toast.warning(messages.noRouteMetrics);
                 return;
             }
 
@@ -671,14 +671,14 @@ export function useMetrics(options: UseMetricsOptions = {}): UseMetricsResult {
                     colWidths: [46, 12, 12, 10, 10, 10, 10, 16, 12, 12, 12, 12, 12, 16, 16],
                 });
 
-                toast.success(`RED metrics exported as ${format === "csv" ? "CSV" : "Excel"}.`);
+                toast.success(messages.redMetricsExported.replace("{format}", format === "csv" ? "CSV" : "Excel"));
             } catch (err: unknown) {
-                toast.error(extractApiError(err, "Failed to export the RED metrics.").message);
+                toast.error(extractApiError(err, messages.exportRedMetricsFailed).message);
             } finally {
                 setExportingRed(false);
             }
         },
-        [redRows],
+        [redRows, messages],
     );
 
     return {

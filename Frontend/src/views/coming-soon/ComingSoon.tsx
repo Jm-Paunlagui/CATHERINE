@@ -37,6 +37,7 @@
 import { useEffect, useRef, useState } from "react";
 import { ANIMATE_FADE_IN_UP, ANIMATE_PAGE_ENTER, ANIMATE_PING, ANIM_DELAY_100, ANIM_DELAY_200, ANIM_DELAY_300, ANIM_DELAY_400, ANIM_DELAY_500 } from "@/assets/styles/pre-set-styles";
 import Button from "@/components/ui/Button";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 /* ─── Internal keyframe injection (construction-specific) ─────────────────── */
 const KEYFRAMES = `
@@ -244,11 +245,11 @@ function LoadingDots() {
 }
 
 /* ─── Construction progress bar ──────────────────────────────────────────── */
-function ConstructionBar({ progress = 0 }) {
+function ConstructionBar({ progress = 0, label }: { progress?: number; label: string }) {
     return (
         <div className="w-full max-w-sm">
             <div className="flex justify-between mb-1.5 text-xs font-aumovio-bold text-black/50 dark:text-white/50">
-                <span>Construction progress</span>
+                <span>{label}</span>
                 <span className="text-(--accent-foreground)">{progress}%</span>
             </div>
             <div className="relative h-3 rounded-full overflow-hidden bg-grey-200 dark:bg-(--bg-surface-3)">
@@ -279,7 +280,7 @@ function ConstructionBar({ progress = 0 }) {
 }
 
 /* ─── Terminal-style typing text ─────────────────────────────────────────── */
-function TerminalLine({ text = "Building something great..." }) {
+function TerminalLine({ text }: { text: string }) {
     const [displayed, setDisplayed] = useState("");
     const [idx, setIdx] = useState(0);
 
@@ -305,7 +306,24 @@ function TerminalLine({ text = "Building something great..." }) {
 }
 
 /* ─── Main component ──────────────────────────────────────────────────────── */
-export function ComingSoon({ title = "Coming Soon", subtitle = "We're laying the groundwork for something great. This page is currently under construction.", eta = "", feature = "", variant = "page", showProgress = false, progress = 0, onBack = null, backLabel = "Go back", className = "" }) {
+export interface ComingSoonProps {
+    title?: string;
+    subtitle?: string;
+    eta?: string;
+    feature?: string;
+    variant?: "page" | "overlay" | "inline";
+    showProgress?: boolean;
+    progress?: number;
+    onBack?: (() => void) | null;
+    backLabel?: string;
+    className?: string;
+}
+
+export function ComingSoon({ title, subtitle, eta = "", feature = "", variant = "page", showProgress = false, progress = 0, onBack = null, backLabel, className = "" }: ComingSoonProps) {
+    const copy = useDictionary().comingSoon;
+    const resolvedTitle = title === undefined ? copy.defaultTitle : title;
+    const resolvedSubtitle = subtitle === undefined ? copy.defaultSubtitle : subtitle;
+    const resolvedBackLabel = backLabel === undefined ? copy.backLabel : backLabel;
     const containerRef = useRef(null);
 
     useEffect(() => {
@@ -391,7 +409,7 @@ export function ComingSoon({ title = "Coming Soon", subtitle = "We're laying the
             <div className="relative flex flex-col items-center gap-6 w-full max-w-lg text-center" style={{ zIndex: 1 }}>
                 {/* Illustration */}
                 <div className={`${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
-                    <ScaffoldIllustration feature={feature || title} />
+                    <ScaffoldIllustration feature={feature || resolvedTitle} />
                 </div>
 
                 {/* Badge */}
@@ -405,13 +423,13 @@ export function ComingSoon({ title = "Coming Soon", subtitle = "We're laying the
                         <span className={`absolute inline-flex h-full w-full rounded-full bg-(--accent) ${ANIMATE_PING}`} />
                         <span className="relative inline-flex rounded-full h-2 w-2 bg-(--accent)" />
                     </span>
-                    Under Construction
+                    {copy.underConstruction}
                 </div>
 
                 {/* Title */}
                 <div className={`${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_300}`}>
                     <h1 className="font-aumovio-bold tracking-tight leading-tight text-black dark:text-white" style={{ fontSize: "clamp(2rem, 6vw, 3.5rem)" }}>
-                        {title}
+                        {resolvedTitle}
                     </h1>
                 </div>
 
@@ -420,7 +438,7 @@ export function ComingSoon({ title = "Coming Soon", subtitle = "We're laying the
                     className={`text-base leading-relaxed text-black/55 dark:text-white/55 max-w-sm font-aumovio
                         ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_400}`}
                 >
-                    {subtitle}
+                    {resolvedSubtitle}
                 </p>
 
                 {/* Terminal line */}
@@ -431,7 +449,7 @@ export function ComingSoon({ title = "Coming Soon", subtitle = "We're laying the
                 {/* Progress bar */}
                 {showProgress && (
                     <div className={`w-full ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_500}`}>
-                        <ConstructionBar progress={progress} />
+                        <ConstructionBar progress={progress} label={copy.constructionProgress} />
                     </div>
                 )}
 
@@ -447,7 +465,7 @@ export function ComingSoon({ title = "Coming Soon", subtitle = "We're laying the
                             <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.5" />
                             <path d="M7 4v3.5l2 2" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                         </svg>
-                        <span className="font-aumovio-bold">Expected:</span>
+                        <span className="font-aumovio-bold">{copy.expectedEta}</span>
                         <span>{eta}</span>
                     </div>
                 )}
@@ -461,7 +479,7 @@ export function ComingSoon({ title = "Coming Soon", subtitle = "We're laying the
                 {onBack && (
                     <div className={`mt-2 ${ANIMATE_FADE_IN_UP}`}>
                         <Button variant="ghost" size="sm" onClick={onBack}>
-                            ← {backLabel}
+                            ← {resolvedBackLabel}
                         </Button>
                     </div>
                 )}

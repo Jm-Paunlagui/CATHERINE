@@ -1,0 +1,68 @@
+/** ⚠ Machine-drafted German copy; native-speaker review required. */
+import type { ArchitectureText } from "./en-US";
+
+const text: ArchitectureText = {
+    title: "Architektur",
+    subtitle: "Interaktive Systemkarte und Anfrageabläufe. Nur für Superadministratoren.",
+    noun: "Architekturkarte",
+    hook: {
+        forbidden: "Die Architekturkarte ist nur für Superadministratoren verfügbar.",
+        loadError: "Die Architekturkarte konnte nicht geladen werden.",
+    },
+    systemMap: {
+        header: {
+            nodesCount: "{count} Knoten",
+            edgesCount: "{count} Kanten",
+            flowsCount: "{count} Abläufe",
+            endpointsCount: "{count} Endpunkte",
+            verified: "Geprüft am {date}",
+            verifiedTitle: "Datum der letzten Prüfung der Karte anhand des Codes",
+            downloadJson: "JSON herunterladen",
+            downloadJsonTitle: "Knoten, Kanten und Abläufe als JSON — für KI-Agenten und Tools",
+            loadErrorTitle: "{noun} konnte nicht geladen werden",
+            loading: "{noun} wird geladen…",
+            diagram: "Diagramm",
+            diagramFallback: "System",
+            rail: "Abläufe und Details",
+            flowsTab: "Abläufe",
+            detailsTab: "Details",
+        },
+        canvas: {
+            searchPlaceholder: "Knoten, Dateien, Endpunkte durchsuchen…",
+            zoomOut: "Verkleinern",
+            zoomIn: "Vergrößern",
+            fitAll: "Einpassen",
+            fitAllTitle: "Alle Knoten im Diagramm einpassen",
+            clear: "Auswahl löschen",
+            clearTitle: "Auswahl löschen (Esc)",
+            layers: "Ebenen",
+        },
+        flow: {
+            chooseFlow: "Wählen Sie einen Ablauf aus, um seinen Pfad im Diagramm hervorzuheben und seine Schritte durchzugehen.",
+            stepsCount: "{count} Schritte",
+            allFlows: "Alle Abläufe",
+            refTitle: "Wo dieser Ablauf ausgeführt wird",
+            previousStep: "Vorheriger Schritt",
+            previousStepTitle: "Vorheriger Schritt (←)",
+            nextStep: "Nächster Schritt",
+            nextStepTitle: "Nächster Schritt (→)",
+            play: "Abspielen",
+            pause: "Pausieren",
+            playPauseTitle: "Abspielen / pausieren (Leertaste)",
+            stepPosition: "Schritt {current} / {total}",
+            showPath: "Pfad anzeigen",
+            stepsAria: "{flow} — Schritte",
+        },
+        details: {
+            instructions: "Klicken Sie auf einen Knoten, um seine Rolle, Dateien, Endpunkte, Verbindungen und zugehörigen Abläufe anzuzeigen.",
+            files: "Dateien",
+            endpointsCount: "Endpunkte ({count})",
+            inFlows: "In Abläufen",
+            outgoingCount: "Ausgehend ({count})",
+            incomingCount: "Eingehend ({count})",
+            none: "Keine",
+        },
+    },
+};
+
+export default text;

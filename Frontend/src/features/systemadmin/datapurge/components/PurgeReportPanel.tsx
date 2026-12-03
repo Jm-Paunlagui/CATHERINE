@@ -23,6 +23,7 @@ import type { TableColumn } from "@/components/ui/Table";
 import type { PurgeReport } from "@/features/systemadmin/datapurge/datapurge.api";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { formatCompactNumber, formatNumber } from "@/utils/formatters";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /**
  * Abbreviated count with the exact figure on hover. Used for every row total on
@@ -38,6 +39,7 @@ export interface PurgeReportPanelProps {
     mode: "purge" | "restore";
     /** The raw response `data` from `/execute` or `/restore`. */
     report: PurgeReport | null | undefined;
+    text: SystemAdminText["dataPurge"]["components"]["report"];
 }
 
 /** One rendered result row (`id` = table name, required by `Table`). */
@@ -48,12 +50,12 @@ interface ReportRow {
     hashesResigned: number | undefined;
 }
 
-export function PurgeReportPanel({ mode, report }: PurgeReportPanelProps) {
+export function PurgeReportPanel({ mode, report, text }: PurgeReportPanelProps) {
     if (!report) return null;
 
     const isRestore = mode === "restore";
     const totalRows = isRestore ? report.totalInserted : report.totalDeleted;
-    const totalLabel = isRestore ? "rows inserted" : "rows deleted";
+    const totalLabel = isRestore ? text.rowsInserted : text.rowsDeleted;
     const perTable = report.perTable ?? [];
 
     const rows: ReportRow[] = perTable.map((r) => ({
@@ -64,17 +66,17 @@ export function PurgeReportPanel({ mode, report }: PurgeReportPanelProps) {
     }));
 
     const columns: TableColumn<ReportRow>[] = [
-        { key: "table", label: "Table", render: (row) => <span className="font-mono text-xs">{row.table}</span> },
-        { key: "count", label: isRestore ? "Rows Inserted" : "Rows Deleted", render: (row) => <CompactCount value={row.count} suffix="rows" /> },
+        { key: "table", label: text.table, render: (row) => <span className="font-mono text-xs">{row.table}</span> },
+        { key: "count", label: isRestore ? text.rowsInsertedColumn : text.rowsDeletedColumn, render: (row) => <CompactCount value={row.count} suffix={text.rowsSuffix} /> },
         ...(isRestore
             ? [
                   {
                       key: "hashesResigned",
-                      label: "Hashes Re-signed",
+                      label: text.hashesResigned,
                       render: (row: ReportRow) =>
                           (row.hashesResigned ?? 0) > 0 ? (
                               <Badge variant="purple" size="sm" pill>
-                                  <CompactCount value={row.hashesResigned} suffix="signatures re-signed" />
+                                  <CompactCount value={row.hashesResigned} suffix={text.signaturesResignedSuffix} />
                               </Badge>
                           ) : (
                               <span className="text-grey-400">—</span>
@@ -88,27 +90,27 @@ export function PurgeReportPanel({ mode, report }: PurgeReportPanelProps) {
         <div className={`space-y-4 ${ANIMATE_FADE_IN_UP}`}>
             <div className={`flex flex-col items-center justify-center gap-3 py-6 ${ANIMATE_BOUNCE_IN}`}>
                 <CheckCircleIcon className="w-14 h-14 text-(--success-icon)" />
-                <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/85">{isRestore ? "Restore completed successfully." : "Purge completed successfully."}</p>
-                <p className="text-xs text-black/40 dark:text-white/40 text-center max-w-md">An audit log entry has been written to T_AUDIT_LOGS{isRestore ? "" : ", and an ops alert email has been sent"}.</p>
+                <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/85">{isRestore ? text.restoreCompleted : text.purgeCompleted}</p>
+                <p className="text-xs text-black/40 dark:text-white/40 text-center max-w-md">{isRestore ? text.restoreAuditEntry : text.purgeAuditEntry}</p>
             </div>
 
             {/* Stat strip */}
             <div className="grid grid-cols-3 gap-3">
-                <StatTile icon={TableCellsIcon} label="Tables Affected" value={formatNumber(report.tables?.length ?? perTable.length)} />
+                <StatTile icon={TableCellsIcon} label={text.tablesAffected} value={formatNumber(report.tables?.length ?? perTable.length)} />
                 <StatTile icon={CheckCircleIcon} label={totalLabel} value={<CompactCount value={totalRows ?? 0} suffix="rows" />} />
-                <StatTile icon={ClockIcon} label="Duration" value={`${formatNumber(report.durationMs ?? 0)} ms`} />
+                <StatTile icon={ClockIcon} label={text.duration} value={`${formatNumber(report.durationMs ?? 0)} ms`} />
             </div>
 
             {isRestore && (report.totalResigned ?? 0) > 0 && (
                 <p className="text-xs text-black/50 dark:text-white/50 text-center">
-                    <span className="font-aumovio-bold">{formatNumber(report.totalResigned)}</span> ROW_HASH tamper-evidence signature(s) re-signed against the new primary keys — the Integrity Center will show these rows as verified.
+                    {text.resignedSummary.replace("{count}", formatNumber(report.totalResigned))}
                 </p>
             )}
 
             {/* Per-table results */}
-            <Table columns={columns} data={rows} emptyText="No tables were affected." striped compact />
+            <Table columns={columns} data={rows} emptyText={text.noTablesAffected} striped compact />
 
-            {(report.scopeHash || report.archiveMeta?.scopeHash) && <p className="text-[10px] font-mono text-black/30 dark:text-white/30 text-center break-all">Scope hash: {report.scopeHash ?? report.archiveMeta?.scopeHash}</p>}
+            {(report.scopeHash || report.archiveMeta?.scopeHash) && <p className="text-[10px] font-mono text-black/30 dark:text-white/30 text-center break-all">{text.scopeHash} {report.scopeHash ?? report.archiveMeta?.scopeHash}</p>}
         </div>
     );
 }

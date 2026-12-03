@@ -1,22 +1,24 @@
 /**
  * i18n/config.ts — supported locales and pure locale helpers.
  *
- * URL shape: /<locale>/<path>/  e.g. /en-US/home/, /de/dashboard/, /en-PH/auth/
- * Segments are exact BCP 47 tags so they feed Intl and hreflang unchanged.
+ * URL shape: /<locale>/<path>/  e.g. /en/home/, /it/dashboard/, /de/auth/
+ * Segments are exact, lowercase locale identifiers used by routes and hreflang.
  * Pure module (no React, no browser globals) — safe in server components,
  * the build, and tests.
  */
 
-export const LOCALES = ["en-US", "en-PH", "de"] as const;
+export const LOCALES = ["en", "it", "es", "fr", "de"] as const;
 
 export type Locale = (typeof LOCALES)[number];
 
-export const DEFAULT_LOCALE: Locale = "en-US";
+export const DEFAULT_LOCALE: Locale = "en";
 
 /** Human label for each locale, written in that locale (switcher UI). */
 export const LOCALE_LABELS: Readonly<Record<Locale, string>> = {
-    "en-US": "English (US)",
-    "en-PH": "English (Philippines)",
+    en: "English",
+    it: "Italiano",
+    es: "Español",
+    fr: "Français",
     de: "Deutsch",
 };
 
@@ -25,25 +27,25 @@ export function isLocale(value: unknown): value is Locale {
     return typeof value === "string" && (LOCALES as readonly string[]).includes(value);
 }
 
-/** Case-insensitive lookup: "en-us" → "en-US". Returns null when unsupported. */
+/** Case-insensitive lookup with legacy English aliases for browser preferences. */
 export function canonicalLocale(value: string): Locale | null {
     const lower = value.toLowerCase();
+    if (lower === "en-us" || lower === "en-ph") return "en";
     return LOCALES.find((l) => l.toLowerCase() === lower) ?? null;
 }
 
 /**
  * Best supported locale for an ordered preference list (navigator.languages or a
  * parsed Accept-Language). Exact tag first, then language-only fallback:
- * "de-AT" → "de", "en-GB" → "en-US", "fil-PH"/"tl" → "en-PH".
+ * "de-AT" → "de", "es-MX" → "es", "en-GB" → "en", "fil-PH"/"tl" → "en".
  */
 export function matchLocale(preferences: readonly string[]): Locale {
     for (const pref of preferences) {
         const exact = canonicalLocale(pref);
         if (exact) return exact;
-        const [lang = "", region = ""] = pref.toLowerCase().split("-");
-        if (lang === "de") return "de";
-        if (lang === "fil" || lang === "tl" || (lang === "en" && region === "ph")) return "en-PH";
-        if (lang === "en") return "en-US";
+        const [lang = ""] = pref.toLowerCase().split("-");
+        if (lang === "en" || lang === "fil" || lang === "tl") return "en";
+        if (lang === "it" || lang === "es" || lang === "fr" || lang === "de") return lang;
     }
     return DEFAULT_LOCALE;
 }

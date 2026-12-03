@@ -6,7 +6,7 @@
  * Needs a NavigationProvider ancestor (Next in production, Memory in tests) and
  * renders no app chrome: no AppShell, no CsrfGate, no API traffic. The locale comes
  * from the URL ("/de/nope/" → de); a URL without one (e.g. "/nope/") falls back to
- * the browser's preferred languages. The prerendered HTML is en-US; the effect
+ * the browser's preferred languages. The prerendered HTML is English; the effect
  * below corrects <html lang>; the hoisted <title> carries the localized title.
  */
 import { useEffect, useSyncExternalStore, type ReactElement } from "react";

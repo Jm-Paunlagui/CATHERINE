@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Badge — Status pill / label.
  *
@@ -13,6 +15,7 @@
  *   children
  */
 import type { ReactNode } from "react";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const V = {
     green: {
@@ -87,6 +90,7 @@ export interface BadgeProps {
 export function Badge({ variant = "grey", size = "md", dot = false, outline = false, removable = false, onRemove, pill = false, title, children }: BadgeProps) {
     const cfg = V[variant] ?? V.grey;
     const style = outline ? cfg.outline : cfg.solid;
+    const dict = useDictionary();
 
     return (
         <span
@@ -98,7 +102,7 @@ export function Badge({ variant = "grey", size = "md", dot = false, outline = fa
             {dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 animate-pulse ${cfg.dot}`} />}
             {children}
             {removable && (
-                <button onClick={onRemove} aria-label="Remove" className="ml-0.5 hover:opacity-70">
+                <button onClick={onRemove} aria-label={dict.sharedControls.remove} className="ml-0.5 hover:opacity-70">
                     <svg width="10" height="10" viewBox="0 0 10 10" fill="none">
                         <path d="M8 2L2 8M2 2l6 6" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
                     </svg>
