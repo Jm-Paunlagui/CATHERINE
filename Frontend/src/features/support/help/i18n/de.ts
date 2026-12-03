@@ -28,7 +28,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "lockout-escalation",
                 question: "Wie lange dauert eine Anmeldesperre, und wird sie jedes Mal strenger?",
-                answer: "Ja, sie verschärft sich absichtlich. Die erste Sperre ist kurz — eine kurze Abkühlpause, danach können Sie es erneut versuchen. Doch jedes Mal, wenn Sie erneut gesperrt werden, verschärfen sich zwei Dinge: Sie haben weniger Versuche bis zur nächsten Sperre, und die Wartezeit bis zum nächsten Versuch wird länger. So wird jemand ausgebremst, der Ihr Passwort zu erraten versucht, während Sie kaum beeinträchtigt werden, wenn Sie sich nur ein- oder zweimal vertippt haben. Scheitern Sie an allen Stufen, nimmt das Konto überhaupt keine Anmeldungen mehr an und kann nur noch geöffnet werden, indem die Administration Ihr Passwort zurücksetzt — ab diesem Punkt hilft Warten nicht mehr.",
+                answer: "Ja, sie verschärft sich absichtlich. Die erste Sperre ist kurz — nach einer kurzen Wartezeit können Sie es erneut versuchen. Doch jedes Mal, wenn Sie erneut gesperrt werden, verschärfen sich zwei Dinge: Sie haben weniger Versuche bis zur nächsten Sperre, und die Wartezeit bis zum nächsten Versuch wird länger. So wird jemand ausgebremst, der Ihr Passwort zu erraten versucht, während Sie kaum beeinträchtigt werden, wenn Sie sich nur ein- oder zweimal vertippt haben. Scheitern Sie an allen Stufen, nimmt das Konto überhaupt keine Anmeldungen mehr an. Erst wenn die Administration Ihr Passwort zurücksetzt, können Sie sich wieder anmelden — ab diesem Punkt hilft Warten nicht mehr.",
                 highlight: [
                     { phrase: "Die erste Sperre ist kurz", tone: "good" },
                     { phrase: "verschärfen sich zwei Dinge", tone: "key" },
@@ -39,20 +39,20 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "session-timeout",
                 question: "Warum wurde ich nach Inaktivität abgemeldet?",
-                answer: "Ihre Sitzung läuft über einen kurzlebigen Zugangsnachweis, der nach etwa dreißig Minuten abläuft. Läuft er ab, meldet der Server eine Sitzungszeitüberschreitung und die App bringt Sie zurück zum Anmeldebildschirm, damit niemand eine unbeaufsichtigte Sitzung nutzen kann. Ein länger gültiger Nachweis erneuert den kurzen still im Hintergrund, solange Sie aktiv sind, sodass eine normale Arbeitssitzung weiterläuft, ohne dass Sie sich erneut anmelden müssen.",
+                answer: "Ihre Sitzung nutzt einen kurzlebigen Zugangsnachweis, der nach etwa dreißig Minuten abläuft. Läuft er ab, meldet der Server eine Sitzungszeitüberschreitung und die App bringt Sie zurück zum Anmeldebildschirm, damit niemand eine unbeaufsichtigte Sitzung nutzen kann. Solange Sie aktiv sind, erneuert ein länger gültiger Nachweis den kurzlebigen Zugangsnachweis unbemerkt im Hintergrund. So können Sie weiterarbeiten, ohne sich erneut anzumelden.",
                 highlight: [
                     { phrase: "nach etwa dreißig Minuten abläuft", tone: "key" },
                     { phrase: "bringt Sie zurück zum Anmeldebildschirm", tone: "key" },
-                    { phrase: "erneuert den kurzen still im Hintergrund, solange Sie aktiv sind", tone: "good" },
+                    { phrase: "erneuert ein länger gültiger Nachweis den kurzlebigen Zugangsnachweis unbemerkt im Hintergrund", tone: "good" },
                 ],
                 tags: ["Sitzung", "Zeitüberschreitung", "inaktiv", "abgemeldet", "Ablauf", "Token"],
             },
             {
                 id: "credentials-safe",
                 question: "Wo wird mein Passwort gespeichert, und kann die Seite mein Anmelde-Token lesen?",
-                answer: "Ihr Passwort wird nie im Klartext gespeichert — es wird nur ein kryptografischer Einweg-Hash davon aufbewahrt, sodass selbst die Administration es nicht auslesen kann. Nach erfolgreicher Anmeldung legt der Server Ihre Sitzung in einem sicheren, vom Browser verwalteten Cookie ab, das JavaScript auf der Seite nicht lesen kann. Ein Skript in Ihrem Browser kann Ihr Sitzungstoken also nie abgreifen, und der Nachweis wird automatisch mit jeder Anfrage mitgesendet, ohne dass die Seite ihn je in der Hand hat.",
+                answer: "Ihr Passwort wird nicht im Klartext gespeichert. Stattdessen wird ein kryptografischer Einweg-Hash gespeichert, aus dem auch die Administration das Passwort nicht auslesen kann. Nach erfolgreicher Anmeldung legt der Server Ihre Sitzung in einem sicheren, vom Browser verwalteten Cookie ab, das JavaScript auf der Seite nicht lesen kann. Der Browser sendet den Nachweis automatisch mit passenden Anfragen. Ein schädliches Skript kann das Cookie zwar nicht direkt auslesen, unter Umständen aber dennoch Anfragen in Ihrer Sitzung auslösen.",
                 highlight: [
-                    { phrase: "nie im Klartext gespeichert", tone: "good" },
+                    { phrase: "nicht im Klartext gespeichert", tone: "good" },
                     { phrase: "einem sicheren, vom Browser verwalteten Cookie ab, das JavaScript auf der Seite nicht lesen kann", tone: "good" },
                 ],
                 tags: ["Passwort", "Hash", "Cookie", "Token", "Sicherheit", "Zugangsdaten", "httponly"],
@@ -69,12 +69,12 @@ const corpus: HelpCorpusCopy = [
     {
         id: "getting-started",
         label: "Erste Schritte",
-        description: "Ein kurzer Überblick über die App und wo Sie was finden",
+        description: "Ein kurzer Überblick über die App und ihre wichtigsten Bereiche",
         articles: [
             {
                 id: "what-is-this",
                 question: "Was ist diese Anwendung?",
-                answer: "Es ist eine Startvorlage — eine voll funktionsfähige Webanwendungs-Hülle, auf der Sie ein echtes Produkt aufbauen. Sie bringt die Teile mit, die jede ernsthafte App braucht, die aber niemand neu bauen möchte: sichere Anmeldung, rollenbasierter Zugriff, ein anpassbares Designsystem, Anfrageprotokollierung, Live-Metriken, Fehlerbehandlung und eine Datenbankschicht. Die Beispielseiten, die Sie sehen, sind Referenzmaterial und zeigen, wie jedes Teil funktioniert.",
+                answer: "Es ist eine Startvorlage — das Grundgerüst einer funktionsfähigen Webanwendung, auf dem Sie ein eigenes Produkt aufbauen können. Sie enthält wichtige Bausteine: sichere Anmeldung, rollenbasierter Zugriff, ein anpassbares Designsystem, Anfrageprotokollierung, Live-Metriken, Fehlerbehandlung und eine Datenbankschicht. Die Beispielseiten zeigen, wie diese Bausteine funktionieren.",
                 highlight: [
                     { phrase: "eine Startvorlage", tone: "key" },
                     { phrase: "sichere Anmeldung, rollenbasierter Zugriff, ein anpassbares Designsystem, Anfrageprotokollierung, Live-Metriken", tone: "key" },
@@ -112,7 +112,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "dark-mode",
                 question: "Wie wechsle ich zwischen hellem und dunklem Modus?",
-                answer: "Öffnen Sie das Personalisierungsfeld und wählen Sie einen Farbschema-Modus: Hell, Dunkel oder System. System folgt der Einstellung Ihres Betriebssystems und aktualisiert sich live, wenn Sie Ihr Betriebssystem zwischen hell und dunkel umschalten. Ihre Wahl wird auf diesem Gerät gespeichert und bleibt beim nächsten Besuch erhalten.",
+                answer: "Öffnen Sie das Personalisierungsfeld und wählen Sie einen Darstellungsmodus: Hell, Dunkel oder System. System folgt der Einstellung Ihres Betriebssystems und passt sich automatisch an, wenn Sie dort zwischen hell und dunkel wechseln. Ihre Wahl wird auf diesem Gerät gespeichert und bleibt beim nächsten Besuch erhalten.",
                 highlight: [
                     { phrase: "Hell, Dunkel oder System", tone: "key" },
                     { phrase: "System folgt der Einstellung Ihres Betriebssystems", tone: "good" },
@@ -169,10 +169,10 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "version-badge",
                 question: "Was bedeutet das Versionsabzeichen neben dem App-Namen?",
-                answer: "Es zeigt die aktuelle Version und ihre Release-Stufe. Ein Release durchläuft eine Leiter — Entwicklung, Alpha, Beta, Release Candidate, dann stabil — und das Abzeichen zeigt, wo der neueste veröffentlichte Eintrag steht. Ein Abzeichen vor stabil signalisiert, dass der Build noch reift; ein stabiles Abzeichen bedeutet ein fertiges Release.",
+                answer: "Es zeigt die aktuelle Version und ihre Release-Stufe. Ein Release durchläuft mehrere Stufen — Entwicklung, Alpha, Beta, Release Candidate und schließlich stabil. Das Abzeichen zeigt die Stufe des neuesten veröffentlichten Eintrags. Eine Stufe vor „stabil“ signalisiert, dass der Build noch in Entwicklung ist; „stabil“ kennzeichnet ein fertiges Release.",
                 highlight: [
-                    { phrase: "Entwicklung, Alpha, Beta, Release Candidate, dann stabil", tone: "key" },
-                    { phrase: "ein stabiles Abzeichen bedeutet ein fertiges Release", tone: "good" },
+                    { phrase: "Entwicklung, Alpha, Beta, Release Candidate und schließlich stabil", tone: "key" },
+                    { phrase: "„stabil“ kennzeichnet ein fertiges Release", tone: "good" },
                 ],
                 tags: ["Version", "Abzeichen", "Stufe", "stabil", "Beta", "Release-Zug", "semver"],
             },

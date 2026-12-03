@@ -31,17 +31,17 @@ cookie policy first).
 1. `bun install --frozen-lockfile` (Bun 1.4.5+, see `packageManager` in `package.json`).
 2. `bun run build` (`scripts/build.ts`) → `dist\catherine-backend.exe` (Windows x64; it
    cross-compiles from macOS/Linux too) plus what the exe reads from disk:
-   `dist\src\utils\email-templates\`, `dist\src\generated\`,
-   `dist\node_modules\oracledb\build\Release\` and `dist\prebuilds\win32-x64\` (argon2).
-   **The build fails (exit 1) if any of them stages zero files** — never deploy a
-   dist folder from a failed build. The exe bundles the Bun runtime; the server
-   does not need Bun installed.
-3. Stage alongside the exe: `.env` (see C), `data\changelog.enc` (from the
-   repo — preserves changelog history), `certs\` (see C).
-   **Do NOT stage `data\server-run.json` from the build machine, and never
-   delete it on the server** (restart tracking: deleting it skips one
-   unclean-restart check; copying a dev file would fake a previous run). The
-   service creates and maintains it in `dist\data\`.
+   `dist\src\utils\email-templates\`, `dist\src\generated\`, `dist\dev-docs\`,
+   `dist\certs\`, `dist\data\`, `dist\node_modules\oracledb\build\Release\` and
+   `dist\prebuilds\win32-x64\` (argon2). The three source folders must exist;
+   the docs corpus, templates, generated assets and native addons must not be empty.
+   Never deploy a dist folder from a failed build. The exe bundles the Bun runtime.
+3. The build **replaces `dist\`** with a fresh output, including source copies of
+   `certs\` and `data\`; it does not copy `.env`. Provide `.env` separately (see C).
+   The build excludes `data\server-run.json` and its temporary files. Never delete
+   the marker on the server, or overwrite server data with build-machine copies
+   during an upgrade. Certificates can contain private keys and data can be sensitive:
+   restrict access to the build output and transfer it only through approved channels.
 4. Smoke-run the exe once interactively (`.\catherine-backend.exe`): expect
    "Native-module preflight: argon2 loaded successfully." and
    "Server listening on …"; no ALERT lines.
@@ -82,12 +82,10 @@ cookie policy first).
     `deploy/RESTART_VERIFICATION.md`; `deploy/winsw/check-shutdown-readiness.ps1`
     shows the primary, the workers and the marker writer.
 - **`APP_TZ`** (default `Asia/Manila`) must be the zone the database's
-  wall-clock values are written in. `server.ts` pins the process time zone to
-  it before the first `Date` is built, and the daily cron runs on that local
-  clock — node-cron's own `timezone` option is not used because a
-  small-ICU runtime build can silently break its resolution (the tick never
-  fires, no error). Exact-time timers are epoch-based and unaffected, but a wrong
-  `APP_TZ` shifts the daily jobs' wall-clock time.
+  wall-clock values are written in. `src/config/bootEnv.ts` pins the process time
+  zone before the first `Date` is built. Scheduled backups use event-based
+  exact-time timers and an interval sweep; a wrong `APP_TZ` can affect local
+  wall-clock interpretation.
 
 ## D. Windows service (WinSW)
 

@@ -38,22 +38,21 @@ LocaleSwitcher changes (`682f5cd`, `1c4583f`) are also pushed.
 
 Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for validation; never copy or commit a `.env`.
 
-**Next queue:** Review the open owner sign-off and follow-ups below. E4 is complete in the local environment; publication elsewhere has not been verified.
+**Next queue:** Review the remaining follow-ups below. E4 is complete in the local environment; publication elsewhere has not been verified.
 
-**Managed follow-up order:** Resolve Integrity row identity; investigate security follow-ups and deployment verification. Button/status contrast, HelpAssistant panel localization, and P1 are complete locally; B2 test stabilization is verified. Native German review, warn-icon appearance, and access to a representative IIS deployment need owner input.
+**Managed follow-up order:** Investigate security follow-ups and deployment verification. Button/status contrast, HelpAssistant panel localization, and P1 are complete locally; B2 test stabilization is verified. The dev.59 IIS 404 and header fixes are verified, and the warning icon is approved. The owner chose to skip native German review; Integrity identity checks are deferred until tables are registered.
 
-**Open owner sign-offs** (token values only, easy to change):
-- warn icon light `#8c7600` (live)
+**Owner sign-off:** light warning icon `#8c7600` approved 2026-12-03.
 
 **Follow-ups spawned:**
 - ~~button-constant contrast (`DANGER_BUTTON` / `WARNING_BUTTON`)~~ — use contrast-solved semantic foregrounds; Chromium verifies resting and hover text at ≥4.5:1 across all built-in palettes and custom green in light/dark mode.
 - ~~`--status-*-text` audit~~ — palette-generated status text now meets 4.5:1 on status fills and all five palette surfaces for every built-in palette and the tested custom palette; static light/dark defaults also pass.
-- German Help corpus + new `helpAssistant.loading/loadError` strings: machine-drafted, need native review
-- ~~HelpAssistant panel UI copy still English~~ — localized for German; en-US/en-PH behavior retained. German copy remains subject to native review.
+- German Help corpus and HelpAssistant copy: machine-drafted and partially improved; native review skipped at owner request, so linguistic accuracy remains unverified.
+- ~~HelpAssistant panel UI copy still English~~ — localized for German; en-US/en-PH behavior retained.
 - ~~Optional: `csrfService.clearToken()` after login/change-password~~ ? done 2026-12-03: `AuthService.resetSessionBoundState()` clears auth cache + CSRF token after `authenticate()` and successful password change, so the first post-login mutation no longer takes the S2 403-retry path. Rejected password change keeps the token.
 - P1 phase 2: accessible in-house menus, palette registry deferral, lazy Toastify, and the public content-route FontAwesome → react-icons migration are complete. Toastify is loaded on first notification; first toast stays queued and visible. The fast-reject `toast.promise` window is closed.
 - Axios first-use loading is implemented and measured below; the owner-approved `1.0.0-dev.57` changelog entry is published locally.
-- Integrity row identity: planner found backend-generated numeric `id` and an empty template registry; verify deployed primary-key projections and numeric precision before deciding a fix.
+- Integrity row identity: user reports no tables registered in the current deployment, so deployed row identity is not applicable today. Verify primary-key projections, uniqueness and numeric precision before registering tables; no shared Table change is justified yet.
 - ~~datapurge authorise raw Axios message~~ — uses the structured server error and request ID; network failures no longer claim the password was wrong.
 
 **Rules carried over:**
@@ -162,7 +161,7 @@ Owner rule: the React app was secure; the Next.js TS app must be **at least as s
 - Subresource Integrity for `_next/static` chunks (`experimental.sri`) — E2 checks whether it works with `output: "export"`; adopt if yes.
 - `require-trusted-types-for 'script'` CSP — E2 assesses feasibility (Mermaid/react-markdown); adopt as report-only first if blockers.
 - `server-only` / `client-only` guards on modules that must not cross the boundary (A1/A2).
-- `poweredByHeader: false` kept; IIS must not emit `X-Powered-By`. The deployed server still emits `ASP.NET`; the local configuration fix awaits deployment.
+- `poweredByHeader: false` kept; IIS must not emit `X-Powered-By`. Verified absent on the dev.59 deployment.
 
 **Gate:** E2 compares against `main` explicitly and lists every item above as kept / improved / regressed.
 
@@ -275,7 +274,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 ### Wave V — accessibility findings
 
 - ☑ **V1 · Icon-tile glyph contrast (WCAG 1.4.11, I2 ≥ 3:1)** — `senior-uiux-designer` (token proposal) → `senior-react-engineer`. Found once `e2e/button-contrast.spec.ts` tile keys were fixed (`4652d6b`; the old keys never matched, so these tests never ran). `text-success-400`/`text-warn-400` on `bg-*-400/10` ≈ 1.8–1.96:1 in light mode (39 palettes); danger 2.99:1 dark in the-divine / not-enough. 41 tests red. Do not weaken I2.
-  - **Design:** [v1-icon-tile-contrast-plan.md](v1-icon-tile-contrast-plan.md) (tokens `--success-icon|--warn-icon|--danger-icon`, light static, dark runtime-solved). Executor waits for C1+C2 (both edit `index.css`). Owner sign-off pending: warn-700 `#8c7600` (olive) look.
+  - **Design:** [v1-icon-tile-contrast-plan.md](v1-icon-tile-contrast-plan.md) (tokens `--success-icon|--warn-icon|--danger-icon`, light static, dark runtime-solved). Executor waits for C1+C2 (both edit `index.css`). Owner approved warn-700 `#8c7600` (olive).
 - ☑ **V2 · Semantic TEXT contrast (SC 1.4.3, ≥4.6:1)** — complete and pushed (`f22a6aa`). Common semantic foregrounds and grade-specific pill foregrounds are palette/theme solved; grade identity is preserved. Errored `Input` placeholders use the danger foreground.
   - **Design:** [v2-semantic-text-contrast-plan.md](v2-semantic-text-contrast-plan.md). Owner-approved starting anchors: light warn `#665600`, dark danger `#eaabb6`. Follow-ups: button-constant contrast unit, `--status-*-text` audit.
   - **Validation:** focused unit tests 173/173; browser contrast matrix 80/80; typecheck, build (88 pages), changed-file ESLint, and `git diff --check` pass.
@@ -368,14 +367,15 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 
 ## 6. Carried-over open items (not in this plan's scope; tracked in `plans/handover-2026-11-29-frontend-nextjs-ts.md`)
 
-- German text native review
+- German text native review skipped at owner request; copy remains unverified by a native speaker.
 - IIS deployment (`dev.58`, HTTPS, user-approved read-only checks 2026-12-03) — **not fully verified; open.**
   - Passed: HEAD locale-root redirects (de/en-PH/en-US) 302; canonical locale redirects 301; legacy German redirect preserves the query string; `/de/home/`, `/de/auth/`, `/de/system/data-integrity/` 200. Home CSP `script-src` uses SHA-256 hashes without `unsafe-inline`/`unsafe-eval`. Every inline-script SHA-256 is present in its CSP: `/de/home/` (78), `/en-US/auth/` (11), branded 404 (18). Static script 200 with `public, max-age=31536000, immutable`. HSTS, `nosniff`, `X-Frame-Options` and Referrer-Policy present.
   - Failed on deployment: GET/HEAD of a nonexistent locale route and GET of a nonexistent `.js` return **200** with the "Page not found" HTML (soft 404). Protected shell GET has `no-cache`, not `no-store`. `X-Powered-By: ASP.NET` is present.
-  - Local fix (2026-12-03, not yet deployed): `Frontend/public/Web.config` switches `httpErrors` from `ExecuteURL` to `File` mode and removes `X-Powered-By`; also touched `build/verify-export.ts` (comment) and `test/unit/views/clientErrorResponses.test.tsx`. Isolated IIS Express reproduced the soft 404 with the original ExecuteURL config. With the updated config, a nonexistent HTML route and `.js` return 404 with branded 404 content; `/404.html` itself is 200; `X-Powered-By` removed. **Deployed IIS is unchanged and still returns 200 for nonexistent paths** until a future deployment; re-verify there.
+  - Fix shipped in `dev.59`: `Frontend/public/Web.config` switches `httpErrors` from `ExecuteURL` to `File` mode and removes `X-Powered-By`. Verified on deployed IIS: nonexistent locale route and `.js` return 404 with branded HTML; `/404.html` itself is 200; `X-Powered-By` absent. All 18 inline scripts on the branded 404 are covered by CSP hashes. Protected shell still returns `no-cache`, not `no-store`.
+  - Authenticated browser check with disposable account: after logout, `user_session` was absent; Back reached the unauthorized page with no dashboard visible at the first observation or after five seconds. This is one browser and dashboard flow, not proof for every browser, protected page, or back-forward-cache scenario.
   - Still unverified or undecided: protected-route `no-store`, COOP/CORP, `upgrade-insecure-requests`, SRI, Trusted Types.
 - Feature-page text extraction to dictionaries (pairs well with B1: do it per feature while converting)
-- Integrity row identity: the reported missing-`id` issue is unconfirmed; verify deployed table registration and primary-key precision before changing shared Table behavior.
+- Integrity row identity: no tables registered in the current deployment (user report); the missing-`id` issue cannot be reproduced there. Verify primary-key projections, uniqueness and numeric precision before registering tables or changing shared Table behavior.
 - ~~Data-purge authorise raw error message~~ — structured server message and request ID now displayed; failed verification uses neutral input feedback.
 - ~~Stale `.jsx` paths in Backend docs~~ — done 2026-12-02 (migration-residue sweep)
 - ~~Frontend version bump~~ — `1.0.0-dev.57` approved and pushed.
@@ -430,3 +430,10 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-03 | Follow-ups: CSRF token reset after login/password change; `noindex, nofollow` on 9 protected routes; DevDocs Markdown links reject `//host`; boundary-caught stale chunks reload once (`src/utils/staleChunkReload.ts`, wired into `[lang]/error.tsx` and `ErrorBoundary`). New tests fail without fixes (CSRF 2, Markdown 1, boundaries 2). tsc 0, changed-file ESLint 0, `git diff --check` clean. Full Vitest 1974/1975 (`/bad-request` flake; rerun 53/53). Isolated worktree: typecheck ?, build 88 pages (CSP max 5,667 B), `test:built` 77/77. Shared `out/`/`.next` untouched. Still open: native German review, warn-icon sign-off, Integrity identity (deployed data), IIS header/rewrite verification for user-reported `dev.58`, dev-only dependency advisory, feature-page text extraction. |
 | 2026-12-03 | `/bad-request` flake: reproduced 2× in isolation without fix (1015 ms, 1100 ms > 1000 ms `findBy`) plus once in full suite; cause is cold lazy import of the first unstubbed error page (stale "static imports" comment corrected). `AppRouter` routes expose `load`; error-screen tests warm it in `beforeAll`. With fix: 4 isolated runs 53/53 (`/bad-request` 396–439 ms), full Vitest 1976/1976, tsc 0, ESLint/Prettier/diff-check clean. IIS `dev.58` read-only checks recorded in §6: redirects, CSP hashes, caching and security headers pass. Soft-404 (200), protected `no-cache` without `no-store`, and `X-Powered-By` found. Local Web.config File-mode fix was verified in IIS Express but is not deployed; IIS verification remains open. |
 | 2026-12-03 | Published local `1.0.0-dev.59` Version History entry for accessibility, recovery, security and IIS fixes; aligned the frontend package version. Stale-chunk recovery now avoids reload loops when session storage is blocked; focused regression tests pass. Deployment of this release remains unverified. |
+| 2026-12-03 | User reports `dev.59` deployed. Read-only IIS verification: missing locale route and missing `.js` return branded 404, direct `/404.html` returns 200, and `X-Powered-By` is absent. Inline CSP hashes verified on German home (78), English auth (11), and branded 404 (18); tested security headers remain present. Protected shell still sends `no-cache`, not `no-store`. |
+| 2026-12-03 | User reports no Integrity tables registered in the current deployment. Row-identity validation is deferred until a table is registered; no evidence supports changing shared Table behavior now. |
+| 2026-12-03 | Owner approved the light warning-icon colour `#8c7600`. |
+| 2026-12-03 | With a disposable account on deployed `dev.59`, logout followed by browser Back led to unauthorized, with no session hint or dashboard visible at the first observation or after five seconds. Protected HTML still sends `no-cache` rather than `no-store`; broader browser and protected-route behavior remains unverified. |
+| 2026-12-03 | Improved selected German Help and assistant wording, including account lockout and cookie-security explanations. Focused localization, search and corpus tests pass (68/68); changed-file ESLint passes. These local edits are not a native review, which remains open. |
+| 2026-12-03 | Owner requested skipping native German review; no native verification is claimed. Checked Dev Docs, Architecture and Runtime against selected source and tests: documentation contains outdated test-coverage statements and verification dates; Runtime model still describes a 06:00 node-cron/PKG schedule not found in current `server.ts`. Both model counts match their docs and all 241 distinct per-map file references exist. Six targeted backend suites pass (90/90). This was not an exhaustive audit of the full corpus or deployed version. |
+| 2026-12-03 | Updated the identified support documentation and map drift, including scheduler and restart-marker names; full model/corpus verification remains outside this targeted update. Backend builds now stage `dev-docs`, `certs` and `data` from source, excluding machine restart markers. Owner chose replacement of existing build output. An isolated Windows build and rebuild verified staging and replacement with a dummy certificate; missing-folder validation retained existing output. Seven targeted backend suites pass (93/93); backend typecheck and changed-file ESLint pass. Not deployed. |

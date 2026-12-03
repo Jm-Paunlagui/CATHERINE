@@ -75,7 +75,7 @@ describe("Help Assistant panel localization", () => {
         renderPanel("de", state);
         const dialog = screen.getByRole("dialog", { name: "Hilfeassistent", description: "Stellen Sie eine Frage — der passende Artikel erscheint hier." });
         expect(within(dialog).getByPlaceholderText("Hilfe durchsuchen — z. B. „Sitzung“, „Protokollierung“, „Dashboard“…")).toBeInTheDocument();
-        const prompts = ["Passwort gesperrt?", "Sitzung abgelaufen?", "Metrik-Dashboard lesen?", "Audit und Protokollierung?"];
+        const prompts = ["Warum ist mein Konto gesperrt?", "Sitzung abgelaufen?", "Wie lese ich das Metrik-Dashboard?", "Wie funktionieren Audit und Protokollierung?"];
         expect(within(dialog).getAllByRole("button").map((button) => button.textContent).filter((text) => prompts.includes(text ?? ""))).toEqual(prompts);
         fireEvent.click(within(dialog).getByRole("button", { name: prompts[1] }));
         expect(state.setQuery).toHaveBeenCalledWith(prompts[1]);

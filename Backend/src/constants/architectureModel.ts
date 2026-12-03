@@ -10,11 +10,9 @@
  * `runtimeModel.ts` (Support → Runtime). It is a JS module under `src/` (not data on disk under `scripts/`)
  * so it is bundled into the compiled .exe, which must be able to serve it.
  *
- * `buildSystemMap` (src/utils/systemMap.ts) is meant to reject the map when:
- *   - a flow step names two nodes with no edge between them,
- *   - a `Backend/...` path in `files` no longer exists, or
- *   - a route file declares an endpoint this model does not list (or the
- *     reverse) — so adding a route means adding it here.
+ * `buildSystemMap` (src/utils/systemMap.ts) checks graph, flow and layout
+ * consistency, including steps without an edge. It does not check whether
+ * paths exist or listed endpoints match route declarations.
  *
  * Bump MAP_VERIFIED_AT whenever the model is re-checked against the code; the
  * page shows it as "Verified <date>".
@@ -108,7 +106,7 @@ const nodes = [
     { id: "rt.rpc", layer: "runtime", label: "Cluster RPC hub", sub: "shared state over IPC", description: "Primary-held shared state for workers: rate-limit counters, per-user login-lockout counters (lockout.check/fail/clear), ended session families (auth.revoke -> auth.revoked broadcast, auth.sync to a late worker), security filter, scheduler state, metrics merge, cache invalidation fan-out.", files: [U("cluster/workerRpcWiring.ts"), U("cluster/ClusterRpcHub.ts"), U("cluster/ClusterRpcClient.ts"), U("cluster/PrimaryStateServices.ts"), MW("cache/ClusterCacheSync.ts")] },
     { id: "rt.workers", layer: "runtime", label: "HTTP workers", sub: "server.ts → app.ts", description: "Each worker boots app.ts on the http server; RequestWatchdog/IdleWatchdog, HttpInFlightTracker and graceful shutdown with pool cleanup.", files: [U("consoleManager.ts"), `${API}server.ts`, U("progress/RequestWatchdog.ts"), U("shutdown/HttpInFlightTracker.ts")] },
     { id: "rt.backupsched", layer: "runtime", label: "Scheduled DB backup", sub: "BackupScheduleService", description: "Separate leader-only schedule that runs a backup and emails CAN_RECEIVE_DB_BACKUP admins.", files: [S("BackupScheduleService.ts")] },
-    { id: "rt.runmarker", layer: "runtime", label: "Restart marker & boot emails", sub: "ServerRunMarker · StartupNotifier", description: "The cron leader keeps data/server-run.tson (RUNNING at boot, 30 s heartbeat, STOPPING in gracefulShutdown, STOPPED from a synchronous exit hook). The next boot reads it before overwriting: RUNNING/STOPPING = unclean restart (one CRITICAL email), otherwise a 'Server started' notice, throttled to one per 15 min unless a shutdown, crash or forced-exit email went out since the last one. Forced exit and crash are already mailed, so they are not re-reported. Same APP_CLUSTER_RUN_ID = leader handover: silent if the old leader was STOPPING, one WARNING 'Cron-leader worker restarted unexpectedly' if it was still RUNNING. STOPPED is written as soon as the audit flush and pool close finish (noteTeardownComplete), a later crash raises the stored exit code (noteExitCodeRaised), and an unclean restart whose email failed stays as pendingUnclean (max 5) until a later boot reports it. WARNING/CRITICAL boot emails also write a SERVER_ALERT_LOG FIRED row and show in Alert History; NOTICE and the shutdown emails stay email only.", files: [U("lifecycle/ServerRunMarker.ts"), U("lifecycle/StartupNotifier.ts"), `${API}src/constants/serverRunMarker.ts`, `${API}server.ts`] },
+    { id: "rt.runmarker", layer: "runtime", label: "Restart marker & boot emails", sub: "ServerRunMarker · StartupNotifier", description: "The cron leader keeps data/server-run.json (RUNNING at boot, 30 s heartbeat, STOPPING in gracefulShutdown, STOPPED from a synchronous exit hook). The next boot reads it before overwriting: RUNNING/STOPPING = unclean restart (one CRITICAL email), otherwise a 'Server started' notice, throttled to one per 15 min unless a shutdown, crash or forced-exit email went out since the last one. Forced exit and crash are already mailed, so they are not re-reported. Same APP_CLUSTER_RUN_ID = leader handover: silent if the old leader was STOPPING, one WARNING 'Cron-leader worker restarted unexpectedly' if it was still RUNNING. STOPPED is written as soon as the audit flush and pool close finish (noteTeardownComplete), a later crash raises the stored exit code (noteExitCodeRaised), and an unclean restart whose email failed stays as pendingUnclean (max 5) until a later boot reports it. WARNING/CRITICAL boot emails also write a SERVER_ALERT_LOG FIRED row and show in Alert History; NOTICE and the shutdown emails stay email only.", files: [U("lifecycle/ServerRunMarker.ts"), U("lifecycle/StartupNotifier.ts"), `${API}src/constants/serverRunMarker.ts`, `${API}server.ts`] },
     { id: "rt.alerts", layer: "runtime", label: "Alerting", sub: "MetricsStore · AlertNotifier", description: "Aggregates route metrics, raises server alerts (CRIT / DEPS / RED / SYS) and emails subscribed admins from the leader. Database outage: ORACLE_POOL_DEGRADED (warning, DEPS) after 1-2 failed pool checks, ORACLE_POOL_DOWN (critical, CRIT) after 3; reminders every ALERT_EMAIL_COOLDOWN_MIN (30 min) unless acknowledged; RESOLVED after 3 clear polls. Recipients by database state, never both (2.1.16): DB up = Access Control opt-ins only (SERVER_NOTIFY_TO if nobody opted in); DB down = SERVER_NOTIFY_TO only. 2.1.16: the critical HTML renders the rule + pool row with no raw placeholders, and a failed SERVER_ALERT_ACK read is retried each poll so a restart mid-outage does not re-send an acknowledged alert.", files: [MW("metrics/MetricsStore.ts"), S("AlertNotifierService.ts"), S("MetricsService.ts")] },
 
     // ── Data ─────────────────────────────────────────────────────────────────
@@ -121,7 +119,7 @@ const nodes = [
 
     // ── External ─────────────────────────────────────────────────────────────
     { id: "ext.smtp", layer: "external", label: "SMTP relay", sub: "corporate mail", description: "Receives all outbound mail: admin access, backups, server alerts and any project notifications." },
-    { id: "ext.fs", layer: "external", label: "Filesystem", sub: "db-backup/ · dev-docs/ · data/", description: "Backup archives on disk, the Markdown dev-docs corpus read at request time, the restart marker (data/server-run.tson, runtime state, never copied between machines) and the encrypted changelog (data/changelog.enc)." },
+    { id: "ext.fs", layer: "external", label: "Filesystem", sub: "db-backup/ · dev-docs/ · data/", description: "Backup archives on disk, the Markdown dev-docs corpus read at request time, the restart marker (data/server-run.json, runtime state, never copied between machines) and the encrypted changelog (data/changelog.enc)." },
     { id: "ext.logs", layer: "external", label: "Log files", sub: "logs/YYYY/…", description: "Daily-rotated application logs tailed by the Logs page." },
 ];
 
@@ -220,7 +218,7 @@ const E = [
     ["rt.alerts", "svc.email", "call", "server alerts"],
     ["rt.alerts", "rt.rpc", "ipc", "metrics merge"],
     ["rt.workers", "rt.runmarker", "call", "leader: read marker, then start"],
-    ["rt.runmarker", "ext.fs", "fs", "data/server-run.tson"],
+    ["rt.runmarker", "ext.fs", "fs", "data/server-run.json"],
     ["rt.runmarker", "rt.alerts", "call", "unclean / started notices"],
     ["rt.alerts", "tbl.audit", "sql", "boot alert rows (Alert History)"],
 ];

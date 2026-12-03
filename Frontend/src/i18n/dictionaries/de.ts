@@ -60,10 +60,10 @@ const de: Dictionary = {
         searchPlaceholder: "Hilfe durchsuchen — z. B. „Sitzung“, „Protokollierung“, „Dashboard“…",
         tryAsking: "Fragen Sie zum Beispiel",
         starterPrompts: {
-            lockouts: "Passwort gesperrt?",
+            lockouts: "Warum ist mein Konto gesperrt?",
             session: "Sitzung abgelaufen?",
-            metrics: "Metrik-Dashboard lesen?",
-            audit: "Audit und Protokollierung?",
+            metrics: "Wie lese ich das Metrik-Dashboard?",
+            audit: "Wie funktionieren Audit und Protokollierung?",
         },
         resultOne: "{count} Artikel gefunden",
         resultMany: "{count} Artikel gefunden",

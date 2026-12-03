@@ -87,13 +87,18 @@ Suites live under `test/server/{unit,integration,security,performance,reliabilit
 | `bun run lint` | ESLint |
 | `bun run db:seed:template` | Seeds the template accounts (`scripts/seed-template.js`) |
 | `bun run changelog:dump` / `changelog:seed` | Export / import the encrypted changelog store |
-| `bun run build` | Dev-docs freshness index, `bun build --compile` (Windows x64), then stages templates and native addons beside the exe. `build:host` builds for this machine |
+| `bun run build` | Compiles for Windows x64 and stages templates, native addons, `dev-docs/`, `certs/` and `data/` beside the exe. `build:host` builds for this machine |
 
 ## Build and deploy
 
 ```bash
-bun run build          # dist/catherine-backend.exe, plus native modules (oracledb, argon2)
+bun run build          # dist/catherine-backend.exe and staged runtime files
 ```
+
+The build replaces `dist/`, including any existing certificates and data, with copies
+from the backend source folders. It excludes `data/server-run.json` and its temporary
+files; provide `.env` separately. The output may contain private keys and sensitive data:
+restrict access and do not overwrite a running server's data with build-machine copies.
 
 See [`deploy/`](deploy/):
 - [Deployment checklist](deploy/DEPLOYMENT_CHECKLIST.md) and [runbook](deploy/DEPLOYMENT_RUNBOOK.md)

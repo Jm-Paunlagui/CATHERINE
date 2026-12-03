@@ -3,7 +3,7 @@
 > **Scope:** The **in-app developer documentation viewer** — Support → **Dev Docs** (`/support/dev-docs`). It serves *this corpus* (the `dev-docs/` directory you are reading) to ADMIN and SUPER_ADMIN over an authenticated API: a section tree, one document's raw markdown, and a literal substring search, plus a per-document **freshness** signal derived from git.
 > **Source (FE):** `Frontend/src/features/support/devdocs/` — `DevDocs.view.tsx`, `devdocs.hook.ts`, `devdocs.api.ts`, `devdocsToc.ts`, `devdocs-syntax.css`, and `components/{DocIndexNav,MarkdownDoc,MermaidBlock}.tsx`; the "On this page" rail uses `Frontend/src/components/shared/DocsPage/useScrollSpy.ts`. Route is the Next.js App Router segment `Frontend/src/app/[lang]/(admin)/support/dev-docs/page.tsx` (guarded by `(admin)/layout.tsx`); nav item in `Frontend/src/components/layout/config/nav.config.tsx`.
 > **Source (BE):** `Backend/src/routes/dev-docs.route.ts`, `src/controllers/DevDocsController.ts`, `src/services/DevDocsService.ts`, `src/constants/messages/devdocs.messages.ts`, `scripts/build-devdocs-freshness.ts` (build-time freshness snapshot), `DEV_DOCS_ERRORS` in `src/constants/errors/index.ts`, `DEV_DOCS_*` in `src/constants/responses/index.ts`.
-> **Verified 2026-10-29** against the source files above. Corpus today: 13 documents in 3 section folders (`Others`, `Support`, `System Admin`) plus `README.md` under the synthetic `Overview` section. No dedicated test suite for this feature exists in this repo (backend or frontend) — §8 cites source only. No tests were run for this revision.
+> **Source review 2026-10-29; targeted update 2026-12-03.** The original review covered the source files above. The targeted update reviewed backend test scopes, not the entire feature or corpus; see §8.
 >
 > **Related docs:**
 > - `Support/changelog-release-train-documentation.md` — the other Support nav item.
@@ -137,7 +137,7 @@ The bombs are not rendered by `MermaidBlock` at all. On a **parse** error mermai
 
 `suppressErrorRendering: true` makes the parse-error branch clean up and throw **without drawing** the error diagram. Note what this means for any future test: *"a fallback is shown"* passes with or without the flag, so the only assertion that distinguishes fixed from broken is **`document.body` gains nothing**.
 
-> Mermaid has two failure branches with separate cleanup paths — parse and draw — and only the parse branch leaks. No test in this repo asserts either branch yet (§8).
+> Mermaid has two failure branches with separate cleanup paths — parse and draw — and only the parse branch leaks. The reviewed suites do not assert either branch (§8).
 
 ### 3.5 Shell — `DevDocs.view.tsx` and `DocIndexNav.tsx`
 
@@ -254,7 +254,7 @@ The mapping is **deliberately coarse**. The question it answers is "has the code
 
 > **Why every section must be mapped.** **`UNKNOWN` is indistinguishable from "never checked"**, so an unmapped section reads "Age unknown" permanently, however recently its documents were verified — and re-verifying one changes nothing on screen. A coarse `SUSPECT` carries strictly more information than `UNKNOWN`. This cannot be fixed by writing documentation: the verdict comes from a **map key**, not from the document.
 >
-> **Why nothing would fail.** `_sectionSourceDate` returns `null` for an unmapped section, and `_freshness` turns a null into `UNKNOWN` — which is also the legitimate answer when git history is unavailable (no git, a shallow clone). A real gap and a designed fallback produce the identical value. Likewise `git log` on a deleted path still returns its last commit, so a renamed service leaves the badge working and quietly frozen. No test in this repo guards the map against either drift (§8); a coverage test that drives off the corpus **directory** and checks each mapped path exists in exact case would close it.
+> **Why nothing would fail.** `_sectionSourceDate` returns `null` for an unmapped section, and `_freshness` turns a null into `UNKNOWN` — which is also the legitimate answer when git history is unavailable (no git, a shallow clone). A real gap and a designed fallback produce the identical value. Likewise `git log` on a deleted path still returns its last commit, so a renamed service leaves the badge working and quietly frozen. The reviewed tests do not guard the map against either drift (§8); a coverage test that drives off the corpus **directory** and checks each mapped path exists in exact case would close it.
 >
 > ⚠ **Known limit.** `Others/personalize-documentation.md` documents `Frontend/src/features/personalize/` and has **no backend**, while freshness compares against `Backend/` paths only. It inherits the `Others` date, which cannot speak to it. A per-document map is the fix if that ever matters. The `Verified …` line in each document's header remains the authoritative record of what was re-checked.
 
@@ -304,7 +304,7 @@ All three are `GET`, authenticated, ADMIN/SUPER_ADMIN, `private, no-store`.
 }
 ```
 
-**Section order:** `Overview` (the root `README.md` index) comes first, then the folder sections alphabetically (`_buildManifest` collects root files before the sorted directory list). The viewer renders sections in this order and opens the first document by default, so the index is both the top of the sidebar and the landing page. Evidence: source only — `DevDocsService._buildManifest`. _Status: no test in this repo._
+**Section order:** `Overview` (the root `README.md` index) comes first, then the folder sections alphabetically (`_buildManifest` collects root files before the sorted directory list). The viewer renders sections in this order and opens the first document by default, so the index is both the top of the sidebar and the landing page. Backend fixture evidence: `test/server/unit/services/devDocsService.test.ts` checks Overview first and directory order; the viewer behaviour is source-only.
 
 **No `markdown` and no `absolutePath`** — the index is metadata. Shipping bodies here would move the whole corpus per page load and defeat the per-document audit line.
 
@@ -380,7 +380,7 @@ All three are `GET`, authenticated, ADMIN/SUPER_ADMIN, `private, no-store`.
 
 with `isLooseSecurityLevel = config.securityLevel === "loose"`. So the string reaching `__html` **is** DOMPurify output, and the only two additions to DOMPurify's default allow-list are an SVG container element and a presentational attribute — no `script`, no `on*` handler. `dompurify` is a transitive dependency of `mermaid` (not listed in `Frontend/package.json`); the resolved versions of both were not re-checked for this revision — run `bun pm ls --all | grep -E "mermaid|dompurify"` in `Frontend/` and `bun audit` before relying on a specific version.
 
-No security test in this repo pins this exemption. If one is added, it should be a conditional allow-list — one entry, with the exemption tied to the mitigation:
+No reviewed security test pins this exemption. If one is added, it should be a conditional allow-list — one entry, with the exemption tied to the mitigation:
 
 | Assertion (recommended) | What it stops |
 |---|---|
@@ -400,127 +400,115 @@ No security test in this repo pins this exemption. If one is added, it should be
 
 ## 8. Verification Q&A
 
-> **No dedicated test suite exists for this feature in this repo** — neither a backend security/route suite for `/dev-docs` nor frontend tests for `Frontend/src/features/support/devdocs/` (a file search for `*devdocs*`, `*dev-docs*`, `*mermaid*`, `*xss*` and `*useScrollSpy*` under `test/` returns nothing). Every answer below is therefore read from source; none was run. The "Gap" lines name the test that would pin each answer.
+> **Evidence convention.** Backend coverage includes `test/server/unit/services/devDocsService.test.ts` (fixture filesystem and mocked git), `test/server/security/devDocsService.security.test.ts` (fixture traversal and leakage checks), `test/server/security/devdocs-architecture-auth.security.test.ts` (router gates with stubbed services), and `test/server/integration/support/architectureDevDocs.test.ts` (HTTP projection with a stubbed service). UI observations below are source-only unless stated otherwise. The "Gap" lines identify coverage not established by those suites.
 
 **Q: Can a USER read a document?**
 No. `requireAdminAccess` (`AuthMiddleware.requireAccess` with `user.role === "ADMIN" || user.role === "SUPER_ADMIN"`) is applied with `router.use` after `AuthMiddleware.authenticate`, so every route refuses USER with 403 before the controller runs; the controller never reads the corpus for a refused caller. On screen the hook maps a 403 to "Developer documentation is available to administrators only."
-**Evidence:** source only — `Backend/src/routes/dev-docs.route.ts` (`requireAdminAccess`, `router.use`), `Frontend/src/features/support/devdocs/devdocs.hook.ts` (`apiError`).
-**Gap:** a security suite asserting 403 for USER and 401 unauthenticated on all three endpoints, plus a body check that a 403 carries no markdown.
-_Status: no test in this repo._
+**Evidence:** `devdocs-architecture-auth.security.test.ts` checks all three routes return 401 without credentials and 403 for USER without calling the stubbed service; UI message is source-only.
+**Gap:** an explicit assertion that refusal bodies contain no markdown.
 
 **Q: Who *is* admitted?**
 `ADMIN` and `SUPER_ADMIN` — the only two roles the predicate accepts.
-**Evidence:** source only — `dev-docs.route.ts` → `requireAdminAccess`.
-_Status: no test in this repo._
+**Evidence:** `devdocs-architecture-auth.security.test.ts` checks ADMIN and SUPER_ADMIN pass all three routes with stubbed service responses.
 
 **Q: Can traversal get a file out?**
 No, by construction. A caller supplies `:section/:name`; the controller rejoins them and `DevDocsService.getDoc` looks the lower-cased id up in `manifest.byId`. A miss is `DOC_NOT_FOUND` (404) before any filesystem call, and a hit's path is re-checked by `_assertInsideCorpus` (500 on disagreement). The viewer only ever requests ids the `/tree` response supplied.
-**Evidence:** source only — `DevDocsService.getDoc`, `DevDocsService._assertInsideCorpus`.
-**Gap:** a table-driven traversal test (parent, encoded, double-encoded, absolute POSIX/Windows, null byte, backslash) asserting no 200 and no file content.
-_Status: no test in this repo._
+**Evidence:** `devDocsService.security.test.ts` checks escaped paths and several parent, encoded, absolute, backslash and null-byte IDs against a fixture filesystem. The router test uses a stubbed service and allows 200 for a traversal-style key passed to that stub.
+**Gap:** double-encoded and broader end-to-end traversal cases against the real service are not established by these tests.
 
 **Q: Does a 404 leak the corpus layout?**
 No. `DEV_DOCS_ERRORS` messages name no directory (§4.4), and controller responses are projected field by field so `absolutePath` cannot ride along.
-**Evidence:** source only — `Backend/src/constants/errors/index.ts` → `DEV_DOCS_ERRORS`; `Backend/src/controllers/DevDocsController.ts`.
-_Status: no test in this repo._
+**Evidence:** `devDocsService.security.test.ts` checks a missing-doc service error does not contain the corpus root; `architectureDevDocs.test.ts` checks the HTTP 404 with a stubbed service.
 
 **Q: Could an admin-only body end up in a cache?**
 No. `_noStore(res)` sets `Cache-Control: private, no-store, max-age=0` and `Pragma: no-cache` on all three responses, and the router mounts no cache middleware.
-**Evidence:** source only — module-level `_noStore()` in `Backend/src/controllers/DevDocsController.ts`; `dev-docs.route.ts` header comment.
-_Status: no test in this repo._
+**Evidence:** source — `_noStore()` in `DevDocsController.ts`; `architectureDevDocs.test.ts` asserts no-store on the tree response only.
 
 **Q: Can `absolutePath` escape?**
 No. The tree response is built field by field (`id`, `title`, `sizeBytes`, `docCommittedAt`, `sourceCommittedAt`, `freshness`); `absolutePath` and `markdown` are never projected into it.
-**Evidence:** source only — `DevDocsController.getTree`.
-_Status: no test in this repo._
+**Evidence:** `architectureDevDocs.test.ts` checks the projected tree fields and that a document response omits a stubbed internal path.
 
 **Q: Is the search query compiled as a regex?**
 No. `DevDocsService.search` lower-cases the needle and uses `indexOf` per line — literal, so a pattern like `(a+)+$` cannot backtrack.
-**Evidence:** source only — `DevDocsService.search`.
-_Status: no test in this repo._
+**Evidence:** source — `DevDocsService.search`; `devDocsService.test.ts` checks case-insensitive fixture search, not regex behaviour explicitly.
 
 **Q: Is a too-short query rejected?**
 Yes. The service throws `INVALID_QUERY` (400) below `MIN_QUERY_LENGTH = 2`; the hook mirrors the rule on the trimmed, debounced value (400 ms), so the UI never spends a request to learn it.
-**Evidence:** source only — `DevDocsService.search`, `devdocs.hook.ts` (`MIN_QUERY_LENGTH`, `searchActive`).
-_Status: no test in this repo._
+**Evidence:** `devDocsService.test.ts` and `devDocsService.security.test.ts` check short queries; UI behaviour is source-only.
 
 **Q: Is a hostile query reflected back?**
 The response carries matched corpus lines, never the query itself, and `SEARCH_COMPLETED` logs counts only — `q` is never logged.
-**Evidence:** source only — `DevDocsService.search`, `Backend/src/constants/messages/devdocs.messages.ts` → `SEARCH_COMPLETED`.
-_Status: no test in this repo._
+**Evidence:** source only — `DevDocsService.search`, `Backend/src/constants/messages/devdocs.messages.ts` → `SEARCH_COMPLETED`; no query-log assertion was reviewed.
 
 **Q: Does freshness work on a deployed exe with no git?**
 By design, yes. `_resolveDateIndexes()` prefers live git and falls back per index to `_loadFreshnessSnapshot()` (the build-time `src/generated/devDocsFreshness.json`); when both are missing every document reads `UNKNOWN` and `FRESHNESS_SNAPSHOT_UNAVAILABLE` ("… no git history and no build snapshot …") is logged at warning — never a failed tree. `scripts/build-devdocs-freshness.ts` exits 1 if either index is empty, so a normal `bun run build` cannot ship without dates.
-**Evidence:** source only — `DevDocsService._resolveDateIndexes`, `DevDocsService._loadFreshnessSnapshot`, `Backend/scripts/build-devdocs-freshness.ts`.
-**Gap:** a unit test stubbing `_commitDateIndex` to return nothing and asserting zero `UNKNOWN` documents from a fixture snapshot.
-_Status: no test in this repo._
+**Evidence:** `devDocsService.test.ts` checks snapshot loading and per-index fallback with mocked git and a fixture filesystem; build and deployed-exe behaviour are source-only.
+**Gap:** a fixture-tree assertion of document freshness when both indexes come from the snapshot, and a deployed-exe check.
 
 **Q: Does a Support document go SUSPECT when the code it describes changes, not only when the changelog service changes?**
 Yes, by the map. `Support` maps to `ChangelogService`, `ArchitectureService`, `architectureModel`, `runtimeModel`, `utils/systemMap` and `DevDocsService`; `_sectionSourceDate` takes the newest of them, so a change to any one after the document's date makes it SUSPECT.
-**Evidence:** source only — `DevDocsService.ts` → `SECTION_SOURCE_MAP`, `_sectionSourceDate`, `_freshness`.
-**Gap:** a coverage test that drives off the corpus directory (every folder mapped), checks every mapped path exists in exact case, and asserts SUSPECT/CURRENT against a synthetic index.
-_Status: no test in this repo._
+**Evidence:** `devDocsService.test.ts` checks newest source date and synthetic CURRENT/SUSPECT cases; the full Support path list is source-only.
+**Gap:** a corpus-driven check that every folder is mapped and every mapped path exists in exact case.
 
 **Q: Does the compiled exe find `dev-docs\` beside it?**
 By design, yes — `REPO_ROOT` is `APP_ROOT`, the exe folder when compiled (§4.3). Verified 2026-11-21 on a host-compiled exe run from a clean folder (`GET /dev-docs/tree` → 200); not yet on a deployed Windows exe. `runtimePaths.test.ts` covers the compiled-entry detection; the compiled arm itself only runs inside the exe.
-**Evidence:** source only — `DevDocsService.ts` → `REPO_ROOT`.
-_Status: no test in this repo._
+**Evidence:** `runtimePaths.test.ts` covers compiled-entry detection; the cited host smoke test is a prior observation, not a deployed-Windows test.
 
 **Q: Is there a frontend test suite for this feature?**
-**No.** There are no tests under `Frontend/test/` for `devdocs.hook.ts`, `DevDocs.view.tsx`, `DocIndexNav.tsx`, `MermaidBlock.tsx` or `useScrollSpy.ts`; `MarkdownDoc.tsx` has only `Frontend/test/unit/components/markdownDocCodeNode.test.tsx` (no `node` attribute leaks onto `<code>`). The behaviours below are read from source; each names the test that would pin it.
+No dedicated viewer suite was identified in the targeted filename search. `Frontend/test/unit/components/markdownDocCodeNode.test.tsx` covers the Markdown code-node attribute; the UI behaviours below are source observations, not established by the reviewed backend tests.
 
 > **Q: Is the selection really held in the URL rather than in state?**
 > Yes. `selectedId` is `searchParams.get("doc")`, written back with `setSearchParams(…, { replace: true })`. The auto-land effect early-returns on `selectedId || !sections.length`, so a `?doc=` already in the URL is honoured, and with none it lands on the first document of the first section. Clearing the selection is transient — the same effect re-lands on the first document.
 > **Evidence:** source only — `Frontend/src/features/support/devdocs/devdocs.hook.ts`.
 > **Gap:** hook tests asserting on the real query string (auto-land writes `?doc=`; an existing `?doc=` is not overridden).
-> _Status: no test in this repo._
+> _Status: UI test not reviewed._
 
 > **Q: Does a 403 read as "you are not an admin" or as "the page is broken"?**
 > As the former, and that distinction is the reason the hook special-cases the status at all: the server refusing a non-admin **is the server working correctly**. A 403 yields "Developer documentation is available to administrators only."; any other failure yields "Failed to load developer documentation."
 > **Evidence:** source only — `devdocs.hook.ts` → `apiError`. A future test should return the failure **bodyless**, since `extractApiError(err, fallback)` prefers a server-supplied message.
-> _Status: no test in this repo._
+> _Status: UI test not reviewed._
 
 > **Q: Can a short search query spend a request?**
 > No. `MIN_QUERY_LENGTH = 2` is measured against the **trimmed, debounced** (400 ms) value, and the search request is `enabled: searchActive`, so a single character or whitespace-only fires nothing. A truncated result set carries the exact server-side `total` (counted past the 50-hit cap) alongside at most 50 rows.
 > **Evidence:** source only — `devdocs.hook.ts` (`searchActive`), `DevDocsService.search`.
-> _Status: no test in this repo._
+> _Status: UI test not reviewed._
 
 > **Q: Is the freshness badge mapped correctly — including its wording?**
 > Per source: `CURRENT` → "Current", `SUSPECT` → "Check against code", `UNKNOWN` → "Age unknown", and an unrecognised value renders **no badge** (`if (!config) return null`). "May still be accurate" lives in the SUSPECT badge's **tooltip**; the warning `Alert` carries "This document may be behind the code" / "Verify against the source before relying on it." and names both dates. Neither says "out of date". The §3.5 rule that this wording must survive copy edits is enforced only by code comments today.
 > **Evidence:** source only — `Frontend/src/features/support/devdocs/DevDocs.view.tsx` → `FreshnessBadge`.
 > **Gap:** a view test per badge arm plus a banner-wording assertion.
-> _Status: no test in this repo._
+> _Status: UI test not reviewed._
 
 > **Q: Do the table-of-contents links actually land on the headings they name?**
 > By construction. `MarkdownDoc` stamps `id={slugify(text)}` on each heading; `buildToc` (in `devdocsToc.ts`) derives nav entries from the same pure function and strips fenced code first, so a `#` inside a code block produces no TOC entry. Nothing asserts that every TOC anchor exists in the rendered document — the half a refactor could break silently.
 > **Evidence:** source only — `Frontend/src/features/support/devdocs/devdocsToc.ts`, `components/MarkdownDoc.tsx`.
 > **Gap:** a render test resolving every `a[href^="#"]` with `document.getElementById`.
-> _Status: no test in this repo._
+> _Status: UI test not reviewed._
 
 > **Q: What happens to raw HTML inside a document's markdown?**
 > It renders as literal text. `rehype-raw` is deliberately not a dependency and react-markdown renders to React elements, so a `<script>` or an `<img onerror=…>` in a document arrives as a text node rather than as parsed markup. `rehype-raw` is absent from `Frontend/package.json` today (checked for this revision). The corpus is first-party and admin-gated, so this is defence in depth rather than a live threat.
 > **Evidence:** source only — `components/MarkdownDoc.tsx`, `Frontend/package.json`.
 > **Gap:** a render test that a `<script>` / `img onerror` payload arrives as text, and a package guard that `rehype-raw` stays absent.
-> _Status: no test in this repo._
+> _Status: UI test not reviewed._
 
 > **Q: How does the diagram pan/zoom viewport behave?**
 > Per source (`MermaidBlock.tsx`): `ZOOM_STEP = 0.25`, clamped between `ZOOM_MIN = 0.5` and `ZOOM_MAX = 4` (the zoom buttons disable at the bounds); `Number(…toFixed(2))` keeps the scale free of floating-point noise; pan is **OFF by default** (a diagram that captures the pointer on touch fights a reader who was only scrolling); a drag is ignored while pan is off; and **leaving pan mode drops the offset but keeps the zoom**. The controls render only on the successful-render path.
 > **Evidence:** source only — `Frontend/src/features/support/devdocs/components/MermaidBlock.tsx`.
 > **Gap:** a viewport test with mermaid mocked (the real mermaid cannot draw under jsdom for want of text metrics, so the controls are unreachable without a mock), plus a separate test driving the **real** mermaid that asserts a malformed fence adds nothing to `document.body` (§3.4).
-> _Status: no test in this repo._
+> _Status: UI test not reviewed._
 
 > **Q: Are the corpus's Mermaid fences valid?**
-> Not verified by any test. Diagrams are data read off disk at runtime, so a malformed one is invisible to ESLint, the type checker and `bun run build`; it degrades to a `<pre>` fallback in the viewer. Common silent breakers: an unquoted `{` inside `[ ]` (opens the hexagon shape), and `;` inside a `sequenceDiagram` message or `stateDiagram-v2` label (terminates the statement).
+> Not verified by the reviewed tests. Diagrams are data read off disk at runtime, so a malformed one is invisible to ESLint, the type checker and `bun run build`; it degrades to a `<pre>` fallback in the viewer. Common silent breakers: an unquoted `{` inside `[ ]` (opens the hexagon shape), and `;` inside a `sequenceDiagram` message or `stateDiagram-v2` label (terminates the statement).
 > **Gap:** a corpus test that runs `mermaid.parse` (not `render`) over every fence under `CORPUS_ROOT`, failing with `file:line`, guarded by file/fence counts so it cannot pass vacuously.
-> _Status: no test in this repo._
+> _Status: corpus test not reviewed._
 
 > **Q: Can the "On this page" rail highlight a section that no longer exists, or throw without IntersectionObserver?**
 > No, per source. `useScrollSpy` returns the first intersecting section in `sections` order, keeps the last known id when nothing intersects, falls back to the first section, and returns early (no observer) when `IntersectionObserver` is undefined.
 > **Evidence:** source only — `Frontend/src/components/shared/DocsPage/useScrollSpy.ts`.
-> _Status: no test in this repo._
+> _Status: UI test not reviewed._
 
-**Coverage summary.** Backend: no `/dev-docs` route, security or service test exists. Frontend: no test covers the `devdocs` feature or `useScrollSpy`. Every behaviour in this document is source-only; the "Gap" lines above are the recommended suite, owned by the test engineer.
+**Coverage summary.** Backend unit, integration and security suites cover the cases identified above, often with fixtures or stubs. They do not establish the viewer's rendering, a deployed executable, or every traversal and freshness scenario. Frontend claims above remain source observations; the named gaps are candidates for the test engineer.
 
 ---
 
-_End of document. Updated 2026-10-29._
+_End of document. Targeted update 2026-12-03._

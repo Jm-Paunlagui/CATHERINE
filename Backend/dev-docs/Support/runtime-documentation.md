@@ -3,7 +3,7 @@
 > **Scope:** The **Runtime page** — Support → **Runtime** (`/support/runtime`), **SUPER_ADMIN only**. An interactive map of how the backend *runs*: boot and its guards, cluster roles, the cron-leader schedulers, scheduled backups, the request and backup watchdogs, rate limiting and the security filter, the pool breaker, alerting, crash handling and graceful shutdown. Each flow carries a `ref` badge naming the code site (or test) that exercises it.
 > **Source (FE):** `Frontend/src/features/support/runtime/` — `Runtime.view.tsx`, `runtime.hook.ts`, `runtime.api.ts` — a thin feature over the shared engine in `Frontend/src/components/shared/systemMap/` (see `Support/architecture-documentation.md` §3). Route is the Next.js App Router segment `Frontend/src/app/[lang]/(super-admin)/support/runtime/page.tsx`; nav item (SUPER_ADMIN block only) in `Frontend/src/components/layout/config/nav.config.tsx`.
 > **Source (BE):** `Backend/src/constants/runtimeModel.ts` (the hand-authored map), served by `GET /api/v1/architecture/runtime` through `src/routes/architecture.route.ts`, `src/controllers/ArchitectureController.ts` (`getRuntimeMap`), `src/services/ArchitectureService.ts` (`getMap("runtime")`) and `src/utils/systemMap.ts`. `RUNTIME_MAP_FETCHED` in `src/constants/responses/index.ts`.
-> **Verified 2026-10-29.** Re-checked against the CATHERINE source: `Backend/src/constants/runtimeModel.ts` (`MAP_VERIFIED_AT = "2026-10-26"`, `META.system` "CATHERINE — backend runtime: scheduling, backup, resilience, shutdown", 44 nodes, 95 edges, 21 flows counted by hand), the shared route/controller/service/builder (see the Architecture doc), `runtime.hook.ts` (`cacheKey "architecture/runtime"`, `downloadName "runtime.json"`), `FlowPanel.tsx` (`ref` badge), `SystemMapView.tsx` (endpoint count hidden when 0), `Backend/src/constants/clusterIpc.ts`, `PrimaryStateServices.ts`, `LoginLockoutState.ts`, `RevokedSessionSet.ts`, `AccessRevocationService.ts`, `HealthStreamHub.ts`, `LogRetentionService.ts` and `Backend/deploy/winsw/`. There is **no** `scripts/sim-server/` and no `sim:server` package script in this repo, so flow `ref`s name code sites (mostly `server.ts`), not simulation stages. No system-map test exists in `Backend/test/` or `Frontend/test/`; §8 says so. No test counts are quoted.
+> **Source review 2026-10-29; targeted update 2026-12-03.** The original review covered the model, shared map engine and selected runtime services. The targeted update checked the scheduler, clock node, test scopes and counts, not the whole model. `MAP_VERIFIED_AT` remains `"2026-11-03"`. No server-simulation harness was identified; flow `ref`s are labels, not proof.
 >
 > **Related docs:**
 > - `Support/architecture-documentation.md` — the sibling whole-system map; same engine, route and gate.
@@ -16,7 +16,7 @@
 
 ## 1. Overview
 
-The Runtime page draws the server as 44 nodes and 95 edges in seven layers — **Triggers** (WinSW, OS signals, the clock, HTTP clients, faults) → **Processes** (boot, cluster primary, HTTP worker, cron leader, shared state) → **Schedulers & jobs** (DB-backup scheduler, log retention, alert poll) → **Guards & limits** → **Shutdown & crash** → **Observability** → **Resources** — and 21 step-through flows (counts by hand from `runtimeModel.ts` on 2026-10-29):
+The Runtime page draws the server as 44 nodes and 95 edges in seven layers — **Triggers** (WinSW, OS signals, the clock, HTTP clients, faults) → **Processes** (boot, cluster primary, HTTP worker, cron leader, shared state) → **Schedulers & jobs** (DB-backup scheduler, log retention, alert poll) → **Guards & limits** → **Shutdown & crash** → **Observability** → **Resources** — and 21 step-through flows (counts confirmed for this checkout on 2026-12-03):
 
 | Flow | `ref` badge (as served) |
 | --- | --- |
@@ -100,9 +100,11 @@ Edge kinds specific to this map: `signal` (signals and exit codes), `schedule`, 
 
 ## 6. Technicalities
 
-**Keeping the map honest.** The model's header says the builder (`src/utils/systemMap.ts`) is meant to reject stale `Backend/...` paths and flow steps without an edge. No test builds the real runtime model — `Backend/test/server/unit/utils/systemMap.test.ts` exercises `buildSystemMap` against fixtures only — so `buildSystemMap` runs on it only at the first request (see `Support/architecture-documentation.md` §6). There is no server-simulation harness either, so nothing ties a flow to a runnable stage.
+**Keeping the map honest.** `buildSystemMap` checks structural consistency, including flow steps without edges, but does not check filesystem paths. `Backend/test/server/unit/services/architectureService.test.ts` builds both shipped models; `Backend/test/server/unit/utils/systemMap.test.ts` tests builder cases with fixtures, and the HTTP integration test serves both maps. These do not prove that flows reflect runtime behaviour. See `Support/architecture-documentation.md` §6.
 
-What nothing catches: a threshold that changed in code but not here. Every number on the page (120 s idle, 30 min wait cap, 1 834 s failsafe, 30 s digest window, 10 emails/hour, 90-day log-file retention (`LOG_RETENTION_DAYS`, `DEFAULT_RETENTION_DAYS = 90` in `LogRetentionService.ts`), `HEALTH_STREAM_MAX_PER_IP` default 50 …) is a **code default**; production can override several through `.env`. Only the log-retention and health-stream defaults were re-read for this document; the others are as the model states them. Re-check against `server.ts` and bump `MAP_VERIFIED_AT` after changing any of them.
+**Clock and scheduler.** `server.ts` arms event-based backup timers with a configurable post-event delay (default 15 minutes), a 15-minute interval sweep and optional boot catch-up; it does not schedule a 06:00 node-cron job. `bootEnv.ts` sets `TZ` from `APP_TZ` or `Asia/Manila` before the other server imports. Log retention checks at 15-minute intervals and alert polling uses an interval (default 60 seconds). The current build uses Bun compilation (`Backend/scripts/build.ts`), not PKG; older PKG comments in scheduler source are historical, not the current build mechanism.
+
+Structural tests do not catch a threshold that changed in code but not the model. The page lists defaults such as 120 s idle, 30 min wait cap, 1 834 s failsafe, 30 s digest window, 10 emails/hour, 90-day log retention and health-stream limit 50; several may be overridden through `.env`. These thresholds were not exhaustively re-checked in this update. Re-check the model against the code before bumping `MAP_VERIFIED_AT`.
 
 **Single-process vs clustered.** Flows that mention the primary, shared state or the critical relay apply only with `ENABLE_CLUSTERING=true`. In single-process mode the one process is always the cron leader and registers no IPC listener.
 
@@ -124,38 +126,38 @@ Identical controls to Architecture (`Support/architecture-documentation.md` §7)
 
 ## 8. Verification Q&A
 
-> **Evidence convention.** No system-map test exists in `Backend/test/` or `Frontend/test/`. Every answer below is from reading the named source on 2026-10-29 and is marked _no test in this repo_.
+> **Evidence convention.** Backend tests cover specific structural and HTTP cases below; frontend observations are source-only. The targeted update did not exhaustively verify runtime behaviour or frontend tests.
 
 **Q: Can an ADMIN or USER read the runtime map?**
 No — 403 from the server.
-**Evidence (API):** source only — `GET /runtime` sits behind the same `router.use(authenticate)` + `router.use(requireSuperAdmin)` in `architecture.route.ts`.
-**Evidence (UI):** source only — `runtime.hook.ts` `forbiddenMessage`: "The runtime map is available to Super Admins only." _Status: no test in this repo._
+**Evidence (API):** `architectureDevDocs.test.ts` checks USER receives 403 on Runtime; the shared router gate also covers ADMIN.
+**Evidence (UI):** source only — `runtime.hook.ts` `forbiddenMessage`: "The runtime map is available to Super Admins only."
 
 **Q: Who sees the Runtime nav item?**
 SUPER_ADMIN only.
 **Evidence (API):** none — UI-only; the nav item is client configuration (the server-side gate is covered above).
-**Evidence (UI):** source only — `nav.config.tsx` lists "Runtime" (`/support/runtime`) in the SUPER_ADMIN-only group; the route segment sits under `src/app/[lang]/(super-admin)/`, whose `layout.tsx` wraps it in `ProtectedRoute role={[ROLES.SADMIN]}`. _Status: no test in this repo._
+**Evidence (UI):** source only — `nav.config.tsx` lists "Runtime" (`/support/runtime`) in the SUPER_ADMIN-only group; the route segment sits under `src/app/[lang]/(super-admin)/`, whose `layout.tsx` wraps it in `ProtectedRoute role={[ROLES.SADMIN]}`.
 
 **Q: Is every flow tied to something that proves it?**
 Every flow has a `ref`, but it is a label, not a link. 19 of 21 say `server.ts`; the other two name test files that do not exist in this repo.
 **Evidence (API):** source only — `ref:` on each flow in `runtimeModel.ts`.
-**Evidence (UI):** source only — `FlowPanel.tsx` renders `f.ref` / `flow.ref`. _Status: no test in this repo._
+**Evidence (UI):** source only — `FlowPanel.tsx` renders `f.ref` / `flow.ref`.
 
 **Q: What stops the runtime map pointing at files that no longer exist?**
-Nothing automated in this repo. `buildSystemMap` checks ids, edges and placement, not file paths.
-**Evidence (API):** source only — `Backend/src/utils/systemMap.ts`.
-**Evidence (UI):** none — backend-only. _Status: no test in this repo._
+The reviewed builder and model tests do not validate file paths. `buildSystemMap` checks ids, edges and placement instead.
+**Evidence (API):** `Backend/src/utils/systemMap.ts`, `systemMap.test.ts`, `architectureService.test.ts`.
+**Evidence (UI):** none — backend-only.
 
 **Q: If the runtime model is broken, does the Architecture page still work?**
 Yes — each map is built and cached independently.
-**Evidence (API):** source only — `ArchitectureService.getMap(name)` caches per name and does not cache a failure.
-**Evidence (UI):** none — backend-only. _Status: no test in this repo._
+**Evidence (API):** `ArchitectureService.getMap(name)` caches per name; `architectureService.test.ts` checks both builds and Architecture failure retry, not a simultaneous cross-map failure.
+**Evidence (UI):** none — backend-only.
 
 **Q: Does the page call its own endpoint, not the Architecture one?**
 Yes — `GET architecture/runtime`, cached client-side for 5 minutes (`useRequest` `staleTime 300_000`).
-**Evidence (API):** source only — `GET /runtime` in `architecture.route.ts`, `private, no-store` set by the shared controller.
-**Evidence (UI):** source only — `runtime.api.ts` and `runtime.hook.ts`; `SystemMapView.tsx` renders the endpoint count only when `hook.endpointCount > 0`. _Status: no test in this repo._
+**Evidence (API):** `architectureDevDocs.test.ts` checks the Runtime route and no-store response.
+**Evidence (UI):** source only — `runtime.api.ts` and `runtime.hook.ts`; `SystemMapView.tsx` renders the endpoint count only when `hook.endpointCount > 0`.
 
 ---
 
-_End of document. Updated 2026-10-29._
+_End of document. Targeted update 2026-12-03._

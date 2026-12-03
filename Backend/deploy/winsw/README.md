@@ -19,8 +19,8 @@ after a crash.
     | `prebuilds\win32-x64\`          | always   | argon2 binary, same build step. A boot-time preflight logs an ALERT if argon2 cannot load.                                         |
     | `src\utils\email-templates\`     | always   | Email HTML + logos, same build step. The exe reads them from disk beside itself.                                                   |
     | `src\generated\`                | always   | Dev-docs freshness snapshot, same build step.                                                                                     |
-    | `data\changelog.enc`              | always   | Copy from the repo — the app auto-creates an EMPTY store if absent and the committed changelog history is silently lost.           |
-    | `certs\<PFX_FILENAME>`            | HTTPS    | `USE_HTTPS=true` (production). Missing/expired PFX fails startup → restart loop. Track expiry.                                     |
+    | `data\changelog.enc`              | always   | Staged from the source `data\` folder. Preserve the server's existing store on upgrades; an absent store starts empty.               |
+    | `certs\<PFX_FILENAME>`            | HTTPS    | Staged from source `certs\`; verify it matches the target and protect its private key. Missing/expired PFX fails startup.           |
     | `certs\<SMTP_CA_FILE>`            | int. CA  | Needed when SMTP presents an internal-CA cert (e.g. `internal-root.pem`) — **independent of `USE_HTTPS`**. Missing → system CAs.   |
     | Oracle Instant Client (from .env) | always   | `ORACLE_INSTANT_CLIENT` path readable by the service account.                                                                      |
 
