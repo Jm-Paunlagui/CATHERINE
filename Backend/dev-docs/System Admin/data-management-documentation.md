@@ -1,7 +1,7 @@
 # Data Management — Technical Documentation
 
 > **Scope:** Data Purge, Backup (purge-gating, manual, scheduled), Restore and the majority-vote archive delete for the CATHERINE template — the SUPER_ADMIN page at `/system/data-purge` ("Data Management" in the nav).
-> **Primary sources:** `Backend/src/routes/data-purge.route.ts`, `Backend/src/controllers/DataPurgeController.ts`, `Backend/src/services/{DataPurgeService,DataRestoreService,BackupArchiveService,BackupStoreService,BackupScheduleService,BackupTokenService,BackupEmailService}.js`, `Backend/src/models/{data-purge,backup-token,backup-vote}.model.js`, `Backend/src/constants/purgeTables.ts`, `Backend/.env.example`; frontend `Frontend/src/features/systemadmin/datapurge/**` and `Frontend/src/App.jsx`.
+> **Primary sources:** `Backend/src/routes/data-purge.route.ts`, `Backend/src/controllers/DataPurgeController.ts`, `Backend/src/services/{DataPurgeService,DataRestoreService,BackupArchiveService,BackupStoreService,BackupScheduleService,BackupTokenService,BackupEmailService}.ts`, `Backend/src/models/{data-purge,backup-token,backup-vote}.model.ts`, `Backend/src/constants/purgeTables.ts`, `Backend/.env.example`; frontend `Frontend/src/features/systemadmin/datapurge/**` and `Frontend/src/app/[lang]/(super-admin)/system/data-purge/page.tsx`.
 >
 > **Verified 2026-10-29 against source.** Every path cited below was opened for this revision. No test was run for this revision; §8 states what each answer rests on.
 >
@@ -31,14 +31,14 @@ The template ships its own platform tables as the example registry. A project ad
 ```mermaid
 flowchart LR
     subgraph FE["Frontend (React 19)"]
-        V["DataPurge.view.jsx<br/>Tabs: Purge / Backup / Restore"]
-        H["datapurge.hook.js<br/>useDataPurge()"]
-        A["datapurge.api.js<br/>dataPurgeApi"]
+        V["DataPurge.view.tsx<br/>Tabs: Purge / Backup / Restore"]
+        H["datapurge.hook.ts<br/>useDataPurge()"]
+        A["datapurge.api.ts<br/>dataPurgeApi"]
         V --> H --> A
     end
 
     subgraph BE["Backend (Express v5)"]
-        R["data-purge.route.js<br/>authenticate + requireSuperAdmin"]
+        R["data-purge.route.ts<br/>authenticate + requireSuperAdmin"]
         C["DataPurgeController"]
         PS["DataPurgeService"]
         RS["DataRestoreService"]
@@ -47,10 +47,10 @@ flowchart LR
         SCH["BackupScheduleService"]
         TS["BackupTokenService"]
         ES["BackupEmailService"]
-        REG[("purgeTables.js<br/>registry")]
-        M["data-purge.model.js"]
-        TM["backup-token.model.js"]
-        VM["backup-vote.model.js"]
+        REG[("purgeTables.ts<br/>registry")]
+        M["data-purge.model.ts"]
+        TM["backup-token.model.ts"]
+        VM["backup-vote.model.ts"]
     end
 
     DB[("Oracle<br/>appDb + appDbBulk")]
@@ -170,32 +170,32 @@ sequenceDiagram
 
 | Item | Location | Detail |
 | --- | --- | --- |
-| Route | `Frontend/src/App.jsx` → `AppRoutes` | `system/data-purge` → lazy `DataPurgeView`, inside `<ProtectedRoute role={[ROLES.SADMIN]} />` |
-| Role constant | `Frontend/src/App.jsx` → `ROLES` | `SADMIN: "SUPER_ADMIN"`, `ADMIN: "ADMIN"`, `USER: "USER"` |
-| Nav entry | `Frontend/src/components/layout/config/nav.config.jsx` | "Data Management", `href: "/system/data-purge"` |
-| Guard | `Frontend/src/components/routing/ProtectedRoute.jsx` | Convenience only — every endpoint re-checks `SUPER_ADMIN` server-side |
+| Route | `Frontend/src/app/[lang]/(super-admin)/system/data-purge/page.tsx` | App Router segment `system/data-purge` → renders `DataPurge.view`; the group layout `(super-admin)/layout.tsx` wraps it in `<ProtectedRoute role={[ROLES.SADMIN]}>` |
+| Role constant | `Frontend/src/types/auth.ts` → `ROLES` | `SADMIN: "SUPER_ADMIN"`, `ADMIN: "ADMIN"`, `USER: "USER"` |
+| Nav entry | `Frontend/src/components/layout/config/nav.config.tsx` | "Data Management", `href: "/system/data-purge"` |
+| Guard | `Frontend/src/components/routing/ProtectedRoute.tsx` | Convenience only — every endpoint re-checks `SUPER_ADMIN` server-side |
 
 ### 3.2 Three-layer files
 
 | Layer | File | Responsibility |
 | --- | --- | --- |
-| API | `Frontend/src/features/systemadmin/datapurge/datapurge.api.js` | `dataPurgeApi` — pure `httpClient` calls; 120 s timeout on `/backup`, `/execute`, `/restore`, `/restore/preview`, `/backups/run`, downloads |
-| Hook | `Frontend/src/features/systemadmin/datapurge/datapurge.hook.js` | `useDataPurge()` — tab state, scope catalogue, 5-step stepper, restore flow, Backup tab, vote handlers |
-| View | `Frontend/src/features/systemadmin/datapurge/DataPurge.view.jsx` | Whole-hook pattern; `Tabs` (`purge`, `backup`, `restore`) + `PurgeStepperModal`; wrapped in `ErrorBoundary` |
+| API | `Frontend/src/features/systemadmin/datapurge/datapurge.api.ts` | `dataPurgeApi` — pure `httpClient` calls; 120 s timeout on `/backup`, `/execute`, `/restore`, `/restore/preview`, `/backups/run`, downloads |
+| Hook | `Frontend/src/features/systemadmin/datapurge/datapurge.hook.ts` | `useDataPurge()` — tab state, scope catalogue, 5-step stepper, restore flow, Backup tab, vote handlers |
+| View | `Frontend/src/features/systemadmin/datapurge/DataPurge.view.tsx` | Whole-hook pattern; `Tabs` (`purge`, `backup`, `restore`) + `PurgeStepperModal`; wrapped in `ErrorBoundary` |
 
 ### 3.3 Components (`Frontend/src/features/systemadmin/datapurge/components/`)
 
 | Component | Purpose |
 | --- | --- |
-| `PurgeScopeSelector.jsx` | Group cards from `GET /scopes`, per-table compact row counts, auto-included hints |
-| `PurgeStepperModal.jsx` | `STEPS`: Scope Review → Backup → Authorise → Final Confirm → Processing. `ANIMATE_SHAKE` on phrase mismatch; red lockout panel and `acknowledgeLockout` checkbox when `T_ADMINS_DEV` is in scope; shows `RECOVERY_COMMAND` (`cd Backend && bun run db:seed:template`) |
-| `BackupPanel.jsx` | Archive list (auto vs pre-purge columns), "Back Up Now", download, verify, delete-request / vote / cancel |
-| `BackupChainBadge.jsx` | FULL / INCREMENTAL / chain-broken badge |
-| `RestorePanel.jsx` | Dropzone → `/restore/preview` report → password + phrase → `/restore` |
-| `FidelityNoticePanel.jsx` | Fidelity notes and `tablesGettingNewPks` |
-| `PurgeReportPanel.jsx` | Per-table result for purge (`deletedCount`) or restore (`insertedCount`, `hashesResigned`) |
-| `TamperedRestoreAlert.jsx` | Danger alert when `tamperedRowsRestoredUnsigned > 0` |
-| `shared/purgeGroupMeta.js` | `GROUP_META` labels: `T_` "Core & Admin", `SERVER_` "Server Alerts" (presentational only) |
+| `PurgeScopeSelector.tsx` | Group cards from `GET /scopes`, per-table compact row counts, auto-included hints |
+| `PurgeStepperModal.tsx` | `STEPS`: Scope Review → Backup → Authorise → Final Confirm → Processing. `ANIMATE_SHAKE` on phrase mismatch; red lockout panel and `acknowledgeLockout` checkbox when `T_ADMINS_DEV` is in scope; shows `RECOVERY_COMMAND` (`cd Backend && bun run db:seed:template`) |
+| `BackupPanel.tsx` | Archive list (auto vs pre-purge columns), "Back Up Now", download, verify, delete-request / vote / cancel |
+| `BackupChainBadge.tsx` | FULL / INCREMENTAL / chain-broken badge |
+| `RestorePanel.tsx` | Dropzone → `/restore/preview` report → password + phrase → `/restore` |
+| `FidelityNoticePanel.tsx` | Fidelity notes and `tablesGettingNewPks` |
+| `PurgeReportPanel.tsx` | Per-table result for purge (`deletedCount`) or restore (`insertedCount`, `hashesResigned`) |
+| `TamperedRestoreAlert.tsx` | Danger alert when `tamperedRowsRestoredUnsigned > 0` |
+| `shared/purgeGroupMeta.ts` | `GROUP_META` labels: `T_` "Core & Admin", `SERVER_` "Server Alerts" (presentational only) |
 
 ### 3.4 Hook behaviour worth knowing
 
@@ -228,7 +228,7 @@ sequenceDiagram
 | Token ledger | `Backend/src/models/backup-token.model.ts` | `consumeJti` on `T_SERVER_BACKUP_TOKEN_CONSUMED_DEV` |
 | Votes | `Backend/src/models/backup-vote.model.ts` | `castVote`, `findVotesByArchive`, `findAllPendingVotes`, `cancelRequest`, `countVotesForArchive` |
 | Registry | `Backend/src/constants/purgeTables.ts` | See §4.2 |
-| Errors / logs | `Backend/src/constants/errors/index.ts` (`PURGE_ERRORS`), `Backend/src/constants/messages/{dataPurge,dataBackup,backupEmail}.messages.js` | Every log line is a named template |
+| Errors / logs | `Backend/src/constants/errors/index.ts` (`PURGE_ERRORS`), `Backend/src/constants/messages/{dataPurge,dataBackup,backupEmail}.messages.ts` | Every log line is a named template |
 
 ### 4.2 The registry (`Backend/src/constants/purgeTables.ts`)
 
@@ -299,22 +299,22 @@ There is no database table for backup state. The index is rebuilt from each arch
    - `canonicalTimestampColumns` — signed TIMESTAMP columns, usually omitted.
 4. **Externally-owned tables** that must never be touched go on `NEVER_PURGE`, never in `PURGE_TABLES`.
 5. **Trigger-stamped immutable timestamps** go in `IMMUTABLE_TIMESTAMP_COLUMNS[table]` so preview and manifest disclose the loss.
-6. **Frontend label:** add the group to `GROUP_META` in `Frontend/src/features/systemadmin/datapurge/components/shared/purgeGroupMeta.js`. Unlabelled groups fall back to the raw key.
+6. **Frontend label:** add the group to `GROUP_META` in `Frontend/src/features/systemadmin/datapurge/components/shared/purgeGroupMeta.ts`. Unlabelled groups fall back to the raw key.
 7. **Restart and check.** A registry mistake throws at `require()` time. `GET /scopes` then lists the table with its live count.
 
-Never register `T_SERVER_BACKUP_TOKEN_CONSUMED_DEV` or `T_SERVER_BACKUP_DELETE_VOTE_DEV`. Purging them would erase replay protection and pending votes (see the headers of `backup-token.model.js` and `backup-vote.model.js`).
+Never register `T_SERVER_BACKUP_TOKEN_CONSUMED_DEV` or `T_SERVER_BACKUP_DELETE_VOTE_DEV`. Purging them would erase replay protection and pending votes (see the headers of `backup-token.model.ts` and `backup-vote.model.ts`).
 
 ### 4.7 Pools and DEMO_MODE
 
 | Work | Pool |
 | --- | --- |
-| `countRows`, `existsByKey` (interactive pre-flight) | `appDb` (`data-purge.model.js` `_db`) |
+| `countRows`, `existsByKey` (interactive pre-flight) | `appDb` (`data-purge.model.ts` `_db`) |
 | `purgeTables` transaction | `appDbBulk` (`_bulkDb`) |
 | Backup streams (`streamTable`, `streamAllTables`) | `appDbBulk` (`db.withConnection("appDbBulk", …)`) |
 | Restore transaction | `appDbBulk` (`createDb(PURGE_POOL)` in `DataRestoreService`) |
 | Token ledger, votes | `appDb` |
 
-With `DEMO_MODE=true` (`Backend/src/config/demoMode.ts`), `BackupTokenModel` and `BackupVoteModel` use the in-memory store (`Backend/src/models/demo/demoStore.ts`: `backupTokensConsumed`, `backupVotes`, `nextBackupVoteId`), keeping the same exactly-once semantics. `data-purge.model.js` has **no** demo branch. Behaviour of `/scopes`, `/preview`, `/backup`, `/execute` and `/restore` with no Oracle pool open was not verified for this revision.
+With `DEMO_MODE=true` (`Backend/src/config/demoMode.ts`), `BackupTokenModel` and `BackupVoteModel` use the in-memory store (`Backend/src/models/demo/demoStore.ts`: `backupTokensConsumed`, `backupVotes`, `nextBackupVoteId`), keeping the same exactly-once semantics. `data-purge.model.ts` has **no** demo branch. Behaviour of `/scopes`, `/preview`, `/backup`, `/execute` and `/restore` with no Oracle pool open was not verified for this revision.
 
 ### 4.8 Environment variables (`Backend/.env.example`)
 
@@ -400,9 +400,9 @@ Base path `/api/v1/data-purge`. Every route: `authenticate` → `requireSuperAdm
 | `Backend/src/routes/data-purge.route.ts` (`/execute` block) | The `/execute` comment sits above the `/authorise` comment and route. |
 | `Backend/src/routes/data-purge.route.ts` + `DataPurgeController.restore` / `restorePreview` JSDoc | Mention `.zip.enc` and a `passphrase` field. Nothing reads a passphrase, and multer accepts only `.zip`. |
 | `DataPurgeController` header | Lists `DELETE /backups/:id — deleteBackup`. No such route or method exists. |
-| `datapurge.api.js` `deleteBackup` + `datapurge.hook.js` `handleDeleteArchive` | Call that non-existent route, which would return 404. `BackupPanel.jsx` uses `handleRequestDelete` instead. |
+| `datapurge.api.ts` `deleteBackup` + `datapurge.hook.ts` `handleDeleteArchive` | Call that non-existent route, which would return 404. `BackupPanel.tsx` uses `handleRequestDelete` instead. |
 | `DataPurgeService.backup` JSDoc, `DataPurgeController.backup` JSDoc, `BackupStoreService` header | Describe an "encrypted copy" email / `sendPurgeBackup` / email attachment. The code calls `sendPurgeNotification` with no attachment (`Backend/src/config/bootGuard.ts` confirms). |
-| `Backend/src/models/data-purge.model.ts` header | Cites a `dataPurgeModel.pool.test.js`. No such file exists in the repo. |
+| `Backend/src/models/data-purge.model.ts` header | Previously cited a `dataPurgeModel.pool.test.js` that never existed. The current header no longer cites it; `Backend/test/server/unit/models/dataPurgeModel.test.ts` now exists (not re-read for this revision). |
 | `DataPurgeController.requestDeleteBackup` | Check-then-insert. Two different admins requesting at the same moment could both pass the "no existing votes" check. |
 
 ---
@@ -434,19 +434,19 @@ Base path `/api/v1/data-purge`. Every route: `authenticate` → `requireSuperAdm
 
 ## 8. Verification Q&A
 
-No test was run for this revision. The repository has **no test file dedicated to data purge, backup, restore, the purge registry, backup tokens or delete votes**; searches of `Backend/test/**` and `Frontend/src/**` for `DataPurge`, `BackupStore`, `BackupToken`, `purgeTables`, `BackupVote`, `DataRestore` and `X-Backup-Token` found no match except `Backend/test/server/integration/admin-management/admin-management.test.js`, which exercises a `backupToken` on the Access Control delete route only. Every other answer below rests on source.
+No test was run for this revision. Existing backend suites cover parts of these flows: `dataPurgeModel.test.ts`, `dataPurgeService.test.ts` and `dataPurgeService.wave2.test.ts`, controller/execute tests, restore integration tests, backup-store/token tests, and `data-purge-auth.security.test.ts`. Coverage is not exhaustive; answers below remain source-backed unless a test is named.
 
 | # | Question | Answer | Evidence |
 | --- | --- | --- | --- |
 | 1 | Can a non-SUPER_ADMIN reach any data-purge endpoint? | No — 403 from the router-level guard. | `Backend/src/routes/data-purge.route.ts`: `requireSuperAdmin`, `router.use`. Not run for this revision. |
 | 2 | How many tables can be purged, and on which pool? | Four, all `appDbBulk`. | `Backend/src/constants/purgeTables.ts`: `PURGE_TABLES`, `PURGE_POOL`, `assertRegistryIntegrity` |
 | 3 | Are `NEVER_PURGE` and `IMMUTABLE_TIMESTAMP_COLUMNS` populated? | No, both are empty. | `Backend/src/constants/purgeTables.ts`: `NEVER_PURGE`, `IMMUTABLE_TIMESTAMP_COLUMNS` |
-| 4 | Can the client pick an arbitrary table name? | No — unknown names are rejected and only registry names reach SQL. | `DataPurgeService.resolveScope`, `_assertSafeScope`; `data-purge.model.js`: `_requireEntry` |
+| 4 | Can the client pick an arbitrary table name? | No — unknown names are rejected and only registry names reach SQL. | `DataPurgeService.resolveScope`, `_assertSafeScope`; `data-purge.model.ts`: `_requireEntry` |
 | 5 | Can `/execute` run without a backup? | No — 401 `BACKUP_TOKEN_REQUIRED`. | `DataPurgeService.executePurge` Step 3 |
-| 6 | Can one token be used twice? | No — the second `consumeJti` hits ORA-00001 → `replayed`. | `BackupTokenService.consume`; `backup-token.model.js`: `consumeJti` |
+| 6 | Can one token be used twice? | No — the second `consumeJti` hits ORA-00001 → `replayed`. | `BackupTokenService.consume`; `backup-token.model.ts`: `consumeJti` |
 | 7 | Does a rejected `/execute` burn the token? | Yes, if the rejection comes at Step 3 or later. A Step 0–2 rejection does not. | `DataPurgeService.executePurge` Step 0 and Step 3 comments |
 | 8 | Can a token cover a wider scope than was backed up? | No — 401 `BACKUP_TOKEN_SCOPE_MISMATCH`. | `DataPurgeService.executePurge`: `uncoveredTables` |
-| 9 | What if rows changed after the backup? | 409 `ROW_COUNT_CHANGED`. Append-only log tables are counted only up to `highWater`. | `executePurge` Step 6; `_scopedHighWater`; `data-purge.model.js`: `_boundedFilter` |
+| 9 | What if rows changed after the backup? | 409 `ROW_COUNT_CHANGED`. Append-only log tables are counted only up to `highWater`. | `executePurge` Step 6; `_scopedHighWater`; `data-purge.model.ts`: `_boundedFilter` |
 | 10 | Is the purge atomic? | Yes — one `Transaction` on `appDbBulk`; any failure rolls back every table. | `DataPurgeModel.purgeTables` |
 | 11 | Is the audit row lost when `T_AUDIT_LOGS_DEV` is purged? | No — it is written after the commit, outside the transaction. | `DataPurgeService._writePostCommitAudit`; Step 9 comment |
 | 12 | Does the purge email attach the archive? | No — notification only; scheduled and manual backups never email. | `BackupEmailService.sendPurgeNotification` header; `Backend/src/config/bootGuard.ts` comment |
@@ -454,11 +454,11 @@ No test was run for this revision. The repository has **no test file dedicated t
 | 14 | Can an edited archive be restored? | No — signature verification fails first. | `DataRestoreService._verifyAndParseArchive` |
 | 15 | Can an incremental archive be uploaded? | No — 422 `RESTORE_INCREMENTAL_UPLOAD`. | `DataRestoreService._preflight` |
 | 16 | Can a single admin delete an archive alone when several SUPER_ADMINs exist? | No — `floor(n/2)+1` votes are needed. | `DataPurgeController.requestDeleteBackup`, `voteDeleteBackup` |
-| 17 | Can the same admin vote twice? | No — the unique constraint returns `already-voted` → 409. | `backup-vote.model.js`: `castVote`; `Backend/sql/01_schema.sql` section 8 |
+| 17 | Can the same admin vote twice? | No — the unique constraint returns `already-voted` → 409. | `backup-vote.model.ts`: `castVote`; `Backend/sql/01_schema.sql` section 8 |
 | 18 | Can a delete orphan an incremental chain? | No — 409 `BACKUP_DELETE_HAS_DEPENDENTS`. | `BackupStoreService.deleteArchive` |
 | 19 | Can `:id` traverse the filesystem? | No — 400 `BACKUP_ARCHIVE_ID_INVALID`. | `BackupStoreService._validateArchiveId` |
-| 20 | Do the token and vote tables survive a purge? | Yes — neither is registered. | `backup-token.model.js` / `backup-vote.model.js` headers; `purgeTables.js` |
-| 21 | Is a backup token required for the Access Control hard delete too? | Yes — that route returns 400 without `backupToken`. | `Backend/test/server/integration/admin-management/admin-management.test.js` ("returns 400 with details when backupToken is missing"). Not run for this revision. |
-| 22 | Does the FE read the authoritative purge phrase from `/backup`? | Yes — from the `X-Confirm-Phrase` header. | `datapurge.hook.js` file header; `CorsMiddleware.js` `exposedHeaders` |
+| 20 | Do the token and vote tables survive a purge? | Yes — neither is registered. | `backup-token.model.ts` / `backup-vote.model.ts` headers; `purgeTables.ts` |
+| 21 | Is a backup token required for the Access Control hard delete too? | Yes — that route returns 400 without `backupToken`. | `Backend/test/server/integration/admin-management/admin-management.test.ts` ("returns 400 with details when backupToken is missing"). Not run for this revision. |
+| 22 | Does the FE read the authoritative purge phrase from `/backup`? | Yes — from the `X-Confirm-Phrase` header. | `datapurge.hook.ts` file header; `CorsMiddleware.ts` `exposedHeaders` |
 
 _End of document. Updated 2026-10-29._

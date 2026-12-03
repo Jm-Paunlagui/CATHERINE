@@ -9,6 +9,11 @@ lerna-debug.log*
 
 node_modules
 dist
+# Next.js
+.next
+out
+next-env.d.ts
+*.tsbuildinfo
 dist-ssr
 *.local
 
@@ -56,3 +61,6 @@ project-profile.md
 
 # Office lock files
 ~$*
+
+# CSP connect-src origin artefact (next.config.ts -> build/verify-export.ts)
+build/.csp-origin.json

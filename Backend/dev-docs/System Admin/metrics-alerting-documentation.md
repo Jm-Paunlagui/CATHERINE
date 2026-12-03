@@ -27,18 +27,18 @@ The notifier is **off by default** (`ENABLE_SERVER_NOTIFICATIONS=false`). It run
 ```mermaid
 flowchart TD
     subgraph FE[Frontend]
-        LMV[LogsManagement.view.jsx<br/>Metrics + Health tabs] --> MH[metrics.hook.js<br/>useMetrics needs]
-        MH --> MA[metrics.api.js<br/>httpClient]
-        SSW[ServerStatusWatch.jsx] --> USS[useServerStatusStream.js<br/>EventSource]
-        FMB[utils/frontendMetrics.js<br/>fetch keepalive]
+        LMV[LogsManagement.view.tsx<br/>Metrics + Health tabs] --> MH[metrics.hook.ts<br/>useMetrics needs]
+        MH --> MA[metrics.api.ts<br/>httpClient]
+        SSW[ServerStatusWatch.tsx] --> USS[useServerStatusStream.ts<br/>EventSource]
+        FMB[utils/frontendMetrics.ts<br/>fetch keepalive]
     end
 
     subgraph BE[Backend]
-        MW[MetricsMiddleware<br/>app.js step 5a] --> MS[(MetricsStore<br/>in-process)]
-        ORA[config/adapters/oracle.js<br/>pool health check] -->|recordPoolStats| MS
+        MW[MetricsMiddleware<br/>app.ts step 5a] --> MS[(MetricsStore<br/>in-process)]
+        ORA[config/adapters/oracle.ts<br/>pool health check] -->|recordPoolStats| MS
         SNS[ServerNotificationService] -->|recordNotificationDelivery| MS
 
-        MA --> MR[metrics.route.js] --> MC[MetricsController]
+        MA --> MR[metrics.route.ts] --> MC[MetricsController]
         MC --> MSV[MetricsService]
         MC --> ANS[AlertNotifierService]
         MSV --> MS
@@ -50,7 +50,7 @@ flowchart TD
         ANS --> SAL[serverAlertLog.model]
         ANS --> SAA[serverAlertAck.model]
 
-        USS --> HR[health.route.js /stream]
+        USS --> HR[health.route.ts /stream]
         HR --> HSH[HealthStreamHub]
         HSH --> RS[ReadinessService]
         FMB -->|POST /metrics/frontend| MR
@@ -117,26 +117,26 @@ stateDiagram-v2
 
 | File | Responsibility |
 | --- | --- |
-| `Frontend/src/features/systemadmin/logsmanagement/LogsManagement.view.jsx` | The Logging & Observability page. Its `METRICS_TAB_NEEDS` map decides which datasets `useMetrics` fetches for each top-level tab. |
-| `Frontend/src/features/systemadmin/logsmanagement/components/MetricsPageTab.jsx` | The **Metrics** tab. Pill sub-tabs: RED Metrics · System · Dependencies · Frontend Vitals · Alerts (`defaultTab="red"`). The Alerts label shows the live count. |
-| `Frontend/src/features/systemadmin/logsmanagement/components/OverviewPageTab.jsx` | The Overview tab. Uses summary, alerts, snapshot and health. |
-| `Frontend/src/features/systemadmin/logsmanagement/components/DependenciesTab.jsx` | Oracle pool USE view (utilisation, queue, health) per pool. |
-| `Frontend/src/features/systemadmin/logsmanagement/components/FrontendVitalsTab.jsx` | Aggregated Web Vitals. |
-| `Frontend/src/features/systemadmin/metrics/metrics.api.js` | `metricsApi`: `snapshot`, `summary`, `alerts`, `healthLive`, `healthReady` (treats 503 as data), `notificationStatus`, `testSendNotification`, `alertHistory`, `acknowledgeAlert`, `unacknowledgeAlert`. |
-| `Frontend/src/features/systemadmin/metrics/metrics.hook.js` | `useMetrics({ needs })` and `METRICS_NEEDS` (`SNAPSHOT`, `SUMMARY`, `ALERTS`, `HEALTH`, `NOTIFICATIONS`). Each dataset uses `useRequest` with `staleTime: 30_000`. Also holds the ack modal state and the SUPER_ADMIN test-send gate (`isSuperAdmin`). |
-| `Frontend/src/features/systemadmin/metrics/components/RedMetricsTab.jsx` | Per-route RED table. |
-| `Frontend/src/features/systemadmin/metrics/components/SystemTab.jsx` | Heap, GC, event loop, memory trend. |
-| `Frontend/src/features/systemadmin/metrics/components/AlertsTab.jsx` | Active alerts with ack/unack controls. Has an Active / History toggle. |
-| `Frontend/src/features/systemadmin/metrics/components/AlertHistoryTab.jsx` | Paginated history with severity/rule/date filters. |
-| `Frontend/src/features/systemadmin/metrics/components/AckAlertModal.jsx` | Acknowledge confirmation with an optional note. |
-| `Frontend/src/features/systemadmin/metrics/components/NotificationStatusPanel.jsx` | Enabled flag, masked recipients, recent sends, and the test-send control (SUPER_ADMIN only). |
-| `Frontend/src/features/systemadmin/metrics/components/HealthTab.jsx` | Liveness and readiness results. Mounted as the top-level **Health** tab. |
-| `Frontend/src/features/systemadmin/metrics/metricsStyles.js` | Range-based token colour helpers. |
-| `Frontend/src/features/systemadmin/metrics/Metrics.view.jsx` | The older standalone dashboard (Overview/RED/System/Alerts/Health). It calls `useMetrics()` with no `needs`, so it fetches everything. Still routed (§3.3). |
-| `Frontend/src/components/shared/serverStatus/useServerStatusStream.js` | Opens `EventSource` on `/health/stream`. Handles `status`, `heartbeat` and `shutdown` frames. `HEARTBEAT_STALE_MS = 40000`. Retries after a refusal once `STREAM_RETRY_AFTER_REFUSAL_MS = 60000` has passed. |
-| `Frontend/src/components/shared/serverStatus/ServerStatusWatch.jsx` | Mounts the stream. Falls back to readiness polling when the stream reports `{ fallback: true }`. |
-| `Frontend/src/utils/frontendMetrics.js` | Pre-auth telemetry buffer. Flushes every 30 s or at 20 vitals. Errors flush immediately. The buffer holds at most 100 items and a failed flush is retried once after 5 s. Uses `fetch` with `keepalive: true`. |
-| `Frontend/src/utils/webVitals.js` | Web Vitals collection that feeds `frontendMetrics`. |
+| `Frontend/src/features/systemadmin/logsmanagement/LogsManagement.view.tsx` | The Logging & Observability page. Its `METRICS_TAB_NEEDS` map decides which datasets `useMetrics` fetches for each top-level tab. |
+| `Frontend/src/features/systemadmin/logsmanagement/components/MetricsPageTab.tsx` | The **Metrics** tab. Pill sub-tabs: RED Metrics · System · Dependencies · Frontend Vitals · Alerts (`defaultTab="red"`). The Alerts label shows the live count. |
+| `Frontend/src/features/systemadmin/logsmanagement/components/OverviewPageTab.tsx` | The Overview tab. Uses summary, alerts, snapshot and health. |
+| `Frontend/src/features/systemadmin/logsmanagement/components/DependenciesTab.tsx` | Oracle pool USE view (utilisation, queue, health) per pool. |
+| `Frontend/src/features/systemadmin/logsmanagement/components/FrontendVitalsTab.tsx` | Aggregated Web Vitals. |
+| `Frontend/src/features/systemadmin/metrics/metrics.api.ts` | `metricsApi`: `snapshot`, `summary`, `alerts`, `healthLive`, `healthReady` (treats 503 as data), `notificationStatus`, `testSendNotification`, `alertHistory`, `acknowledgeAlert`, `unacknowledgeAlert`. |
+| `Frontend/src/features/systemadmin/metrics/metrics.hook.ts` | `useMetrics({ needs })` and `METRICS_NEEDS` (`SNAPSHOT`, `SUMMARY`, `ALERTS`, `HEALTH`, `NOTIFICATIONS`). Each dataset uses `useRequest` with `staleTime: 30_000`. Also holds the ack modal state and the SUPER_ADMIN test-send gate (`isSuperAdmin`). |
+| `Frontend/src/features/systemadmin/metrics/components/RedMetricsTab.tsx` | Per-route RED table. |
+| `Frontend/src/features/systemadmin/metrics/components/SystemTab.tsx` | Heap, GC, event loop, memory trend. |
+| `Frontend/src/features/systemadmin/metrics/components/AlertsTab.tsx` | Active alerts with ack/unack controls. Has an Active / History toggle. |
+| `Frontend/src/features/systemadmin/metrics/components/AlertHistoryTab.tsx` | Paginated history with severity/rule/date filters. |
+| `Frontend/src/features/systemadmin/metrics/components/AckAlertModal.tsx` | Acknowledge confirmation with an optional note. |
+| `Frontend/src/features/systemadmin/metrics/components/NotificationStatusPanel.tsx` | Enabled flag, masked recipients, recent sends, and the test-send control (SUPER_ADMIN only). |
+| `Frontend/src/features/systemadmin/metrics/components/HealthTab.tsx` | Liveness and readiness results. Mounted as the top-level **Health** tab. |
+| `Frontend/src/features/systemadmin/metrics/metricsStyles.ts` | Range-based token colour helpers. |
+| ~~`Metrics.view.jsx`~~ (removed) | The older standalone dashboard no longer exists: there is no `Metrics.view.tsx` and no `system/metrics` route in `Frontend/src/app/`. Its tabs live on in the Logging & Observability page (§3.3). |
+| `Frontend/src/components/shared/serverStatus/useServerStatusStream.ts` | Opens `EventSource` on `/health/stream`. Handles `status`, `heartbeat` and `shutdown` frames. `HEARTBEAT_STALE_MS = 40000`. Retries after a refusal once `STREAM_RETRY_AFTER_REFUSAL_MS = 60000` has passed. |
+| `Frontend/src/components/shared/serverStatus/ServerStatusWatch.tsx` | Mounts the stream. Falls back to readiness polling when the stream reports `{ fallback: true }`. |
+| `Frontend/src/utils/frontendMetrics.ts` | Pre-auth telemetry buffer. Flushes every 30 s or at 20 vitals. Errors flush immediately. The buffer holds at most 100 items and a failed flush is retried once after 5 s. Uses `fetch` with `keepalive: true`. |
+| `Frontend/src/utils/webVitals.ts` | Web Vitals collection that feeds `frontendMetrics`. |
 
 ### 3.2 Tab → dataset gating
 
@@ -147,11 +147,11 @@ stateDiagram-v2
 | `health` | `HEALTH` |
 | `audit-logs`, `retention`, `archive-reader` | `[]` (every metrics fetch off) |
 
-Alert history is fetched only while `alertsView === "history"` and alerts are wanted (`metrics.hook.js`).
+Alert history is fetched only while `alertsView === "history"` and alerts are wanted (`metrics.hook.ts`).
 
-### 3.3 Routing and roles (`Frontend/src/App.jsx`)
+### 3.3 Routing and roles (`Frontend/src/app/[lang]/(super-admin)/`)
 
-`ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" }`. Both `system/logging-and-observability` (`LogsManagementView`) and `system/metrics` (`MetricsView`) sit under `<ProtectedRoute role={[ROLES.SADMIN]} />`. The UI is therefore stricter than the API, which accepts `userLevel >= 2` for most reads (§5). The status banner stream is mounted app-wide and needs no role.
+`ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" }` (`Frontend/src/types/auth.ts`). `system/logging-and-observability` (App Router page `system/logging-and-observability/page.tsx`, rendering `LogsManagement.view`) sits in the `(super-admin)` route group, whose `layout.tsx` wraps it in `<ProtectedRoute role={[ROLES.SADMIN]}>`. There is no separate `system/metrics` route. The UI is therefore stricter than the API, which accepts `userLevel >= 2` for most reads (§5). The status banner stream is mounted app-wide and needs no role.
 
 ---
 
@@ -161,7 +161,7 @@ Alert history is fetched only while `alertsView === "history"` and alerts are wa
 
 | File | Responsibility |
 | --- | --- |
-| `Backend/src/middleware/metrics/MetricsMiddleware.ts` | `defaultMetrics.handle`. Registered at `app.js` step **5a**, after response-time tracking. Records route, status and duration on `finish`. |
+| `Backend/src/middleware/metrics/MetricsMiddleware.ts` | `defaultMetrics.handle`. Registered at `app.ts` step **5a**, after response-time tracking. Records route, status and duration on `finish`. |
 | `Backend/src/middleware/metrics/MetricsStore.ts` | Singleton store. Per-route ring of 1000 durations (`RING_BUFFER_SIZE`). 5-minute windows (`ERROR_WINDOW_MS = LATENCY_WINDOW_MS = 300_000`, 10 s buckets). System poll every `SYSTEM_POLL_INTERVAL_MS = 10_000`. `APDEX_THRESHOLD_MS = 500`. Also `recordPoolStats` and `recordNotificationDelivery`. |
 | `Backend/src/middleware/metrics/metricsMerge.ts` | `mergeMetricsSnapshots`, the cluster-wide merge used by `MetricsService.getClusterSnapshot`. |
 | `Backend/src/services/MetricsService.ts` | `getSnapshot`, `getClusterSnapshot`, `getSummary`, `evaluateAlerts`, `evaluateAlertHolds`, `ingestFrontendMetrics`. Owns every threshold constant. |
@@ -199,7 +199,7 @@ A rule with no entry in the map falls back to `FALLBACK_CHANNEL = "server-system
 
 ### 4.3 Pool statistics (`appDb`, `appDbBulk`)
 
-`POOL_NAMES` comes from `Backend/src/config/database.ts`. Each health-check tick in `oracle.js` pushes `{connectionsInUse, connectionsOpen, poolMax, queueLength, healthy, consecutiveFailures}`. A failed check sends zeroed counters plus the failure signal, so rules 9 and 10 can fire while a pool is down. `MetricsStore.recordPoolStats` derives `utilization = inUse/open` and `capacity = open/poolMax`. The snapshot exposes these as `dependencies.oracle[pool].poolUtilization` and related fields. For readiness, `READINESS_GATING_POOLS = ["appDb"]`. Saturation (NJS-076) of `appDbBulk` still counts as up (`ReadinessService`).
+`POOL_NAMES` comes from `Backend/src/config/database.ts`. Each health-check tick in `oracle.ts` pushes `{connectionsInUse, connectionsOpen, poolMax, queueLength, healthy, consecutiveFailures}`. A failed check sends zeroed counters plus the failure signal, so rules 9 and 10 can fire while a pool is down. `MetricsStore.recordPoolStats` derives `utilization = inUse/open` and `capacity = open/poolMax`. The snapshot exposes these as `dependencies.oracle[pool].poolUtilization` and related fields. For readiness, `READINESS_GATING_POOLS = ["appDb"]`. Saturation (NJS-076) of `appDbBulk` still counts as up (`ReadinessService`).
 
 ### 4.4 Email channels, subject and recipients
 
@@ -332,7 +332,7 @@ All of these are documented in `Backend/.env.example`. The notifier values use `
 | Secrets in alert history | CWE-532 | `AlertNotifierService._sanitizeDetails` uses `SENSITIVE_KEY_PATTERN` to redact; stacks and payloads are size-capped. |
 | Error detail leakage | CWE-209 / CWE-200 | The SSE payload is only `{ready, cause}` with `cause ∈ {null,"database"}` (`HealthStreamHub._publish`). `ReadinessService` returns static error strings. The legacy `/health` omits host, pid and environment. |
 | Recipient disclosure | CWE-200 | The status endpoint masks addresses (`ServerNotificationService.maskEmail` in `_getStatusLocal`). |
-| SQL injection | CWE-89 | Named binds throughout. The history WHERE clause uses literal column names (`serverAlertLog.model.js:buildWhere`). The table name comes from env or a constant, never from the request. |
+| SQL injection | CWE-89 | Named binds throughout. The history WHERE clause uses literal column names (`serverAlertLog.model.ts:buildWhere`). The table name comes from env or a constant, never from the request. |
 | Resource exhaustion via SSE | CWE-400 / CWE-770 | `HEALTH_STREAM_MAX_PER_IP` and `HEALTH_STREAM_MAX_TOTAL` (429), coalesced probes, `HEALTH_PROBE_TIMEOUT_MS`. |
 | Unauthenticated ingestion abuse | CWE-770 | 30 req/min limiter, at most 50 events per batch, string truncation (`MetricsService.ingestFrontendMetrics`). |
 | Mail-bombing through test send | CWE-799 | SUPER_ADMIN only plus 3 req/min (`notificationTestLimiter`). |
@@ -353,43 +353,43 @@ Yes. `AlertNotifierService._runPollTick` sets `shouldSend` only for FIRED, ESCAL
 Yes. `clearPollCount >= _recoveryConfirmPolls()` (default 3) in `_runPollTick`, and held keys skip the count (`MetricsService.evaluateAlertHolds`). *Tests:* none found. Source only.
 
 **Q3. Which pools are monitored and how do their stats arrive?**
-`appDb` and `appDbBulk` (`Backend/src/config/database.ts:POOL_NAMES`), fed by the health check in `Backend/src/config/adapters/oracle.ts` → `MetricsStore.recordPoolStats`. *Tests:* `Backend/test/server/unit/middleware/metricsStore.test.js` ("Oracle pool stats (recordPoolStats / USE method)").
+`appDb` and `appDbBulk` (`Backend/src/config/database.ts:POOL_NAMES`), fed by the health check in `Backend/src/config/adapters/oracle.ts` → `MetricsStore.recordPoolStats`. *Tests:* `Backend/test/server/unit/middleware/metricsStore.test.ts` ("Oracle pool stats (recordPoolStats / USE method)").
 
 **Q4. Is the RED error rate 5xx-only?**
-Yes. The rationale is in `MetricsStore.computeRates` and the `evaluateAlerts` doc comment. *Tests:* `Backend/test/server/unit/middleware/metricsStore.test.js` ("RED three-bucket model", "computeRates()").
+Yes. The rationale is in `MetricsStore.computeRates` and the `evaluateAlerts` doc comment. *Tests:* `Backend/test/server/unit/middleware/metricsStore.test.ts` ("RED three-bucket model", "computeRates()").
 
 **Q5. What is the email subject format?**
 `[APP_NAME][SEVERITY] channel: headline` (`ServerNotificationService.sendChannelDigest`). *Tests:* none found. Source only.
 
 **Q6. Who receives the emails?**
-By database state, never both: active admins whose `CAN_RECEIVE_SRV_*` flag is `'Y'` while the database answers, `SERVER_NOTIFY_TO` while it is down or when nobody opted in. *Tests:* `Backend/test/server/unit/services/serverNotification.recipientsByDbState.test.js`. Source (`ServerNotificationService.resolveRecipients`, `Backend/src/models/admin.model.ts` channel→flag map). *Tests:* none found.
+By database state, never both: active admins whose `CAN_RECEIVE_SRV_*` flag is `'Y'` while the database answers, `SERVER_NOTIFY_TO` while it is down or when nobody opted in. *Tests:* `Backend/test/server/unit/services/serverNotification.recipientsByDbState.test.ts`. Source (`ServerNotificationService.resolveRecipients`, `Backend/src/models/admin.model.ts` channel→flag map). *Tests:* none found.
 
 **Q7. Can an acknowledgement hide a worsening incident?**
-No. `_checkAndUpdateAck` clears the ack when severity rises above `severityAtAck` or the TTL expires, and ESCALATED always sends. *Tests:* the HTTP contract for ack/unack is in `Backend/test/server/integration/metrics/metrics-notifications.test.js` ("POST /api/v1/metrics/alerts/ack", "DELETE /api/v1/metrics/alerts/ack"), with the service stubbed. The escalation-override logic itself has no test.
+No. `_checkAndUpdateAck` clears the ack when severity rises above `severityAtAck` or the TTL expires, and ESCALATED always sends. *Tests:* the HTTP contract for ack/unack is in `Backend/test/server/integration/metrics/metrics-notifications.test.ts` ("POST /api/v1/metrics/alerts/ack", "DELETE /api/v1/metrics/alerts/ack"), with the service stubbed. The escalation-override logic itself has no test.
 
 **Q8. Does `GET /metrics/alerts` return ack state?**
-Yes, via `decorateAlertsWithAckState`. *Tests:* `metrics-notifications.test.js` ("GET /api/v1/metrics/alerts — ack-state decoration").
+Yes, via `decorateAlertsWithAckState`. *Tests:* `metrics-notifications.test.ts` ("GET /api/v1/metrics/alerts — ack-state decoration").
 
 **Q9. Is the history filter validated?**
-Yes. `MetricsController.getAlertHistory` checks `VALID_HISTORY_SEVERITIES` and uses `parseHistoryDate`, which also enforces `from ≤ to`. *Tests:* `metrics-notifications.test.js` ("GET /api/v1/metrics/alerts/history").
+Yes. `MetricsController.getAlertHistory` checks `VALID_HISTORY_SEVERITIES` and uses `parseHistoryDate`, which also enforces `from ≤ to`. *Tests:* `metrics-notifications.test.ts` ("GET /api/v1/metrics/alerts/history").
 
 **Q10. Is test-send restricted?**
-SUPER_ADMIN plus 3 req/min (`metrics.route.js:notificationTestLimiter`). *Tests:* `metrics-notifications.test.js` ("POST /api/v1/metrics/notifications/test"), and `metrics.route.js` exports the limiter so tests can reset it.
+SUPER_ADMIN plus 3 req/min (`metrics.route.ts:notificationTestLimiter`). *Tests:* `metrics-notifications.test.ts` ("POST /api/v1/metrics/notifications/test"), and `metrics.route.ts` exports the limiter so tests can reset it.
 
 **Q11. Is pre-auth ingestion bounded?**
-Yes: 30 req/min, 1–50 items per batch, CSRF-exempt (`MetricsService.ingestFrontendMetrics`). *Tests:* `Backend/test/server/integration/metrics.test.js` and `Backend/test/server/integration/metrics/metrics.test.js` ("POST /api/v1/metrics/frontend").
+Yes: 30 req/min, 1–50 items per batch, CSRF-exempt (`MetricsService.ingestFrontendMetrics`). *Tests:* `Backend/test/server/integration/metrics.test.ts` and `Backend/test/server/integration/metrics/metrics.test.ts` ("POST /api/v1/metrics/frontend").
 
 **Q12. Do `/health/live` and `/health/ready` behave as documented?**
-`/live` always returns 200 and never touches the DB. `/ready` returns 200 or 503 depending on `ReadinessService.evaluate`. *Tests:* `Backend/test/server/integration/health/health-probes.test.js`. The legacy `/health` is covered in `Backend/test/server/integration/health.test.js`.
+`/live` always returns 200 and never touches the DB. `/ready` returns 200 or 503 depending on `ReadinessService.evaluate`. *Tests:* `Backend/test/server/integration/health/health-probes.test.ts`. The legacy `/health` is covered in `Backend/test/server/integration/health.test.ts`.
 
 **Q13. Is the SSE stream capped and does it heartbeat?**
 Per source, yes: `HealthStreamHub.canAccept` (429 above 50 per IP or 2000 in total) and a heartbeat every `HEALTH_STREAM_HEARTBEAT_MS` (15 s). *Tests:* none for `/health/stream` or `HealthStreamHub` in `Backend/test/`. Source only.
 
 **Q14. Are alert tables environment-specific and overridable?**
-Yes. `resolveTableName()` in `serverAlertLog.model.js` and `serverAlertAck.model.js` uses `SERVER_ALERT_*_TABLE` when set, otherwise `T_SERVER_ALERT_*` in production and `*_DEV` elsewhere. *Tests:* none found.
+Yes. `resolveTableName()` in `serverAlertLog.model.ts` and `serverAlertAck.model.ts` uses `SERVER_ALERT_*_TABLE` when set, otherwise `T_SERVER_ALERT_*` in production and `*_DEV` elsewhere. *Tests:* none found.
 
 **Q15a. Do outage emails render, retry the ack read and stay quiet during shutdown?**
-Yes. *Tests:* `Backend/test/server/unit/services/alertNotifier.outageEmailFixes.test.js`, `Backend/test/server/integration/metrics/oracleOutageEmailLifecycle.integration.test.js`, `Backend/test/server/reliability/oracleOutageDuringShutdown.reliability.test.js`, `Backend/test/server/security/oraclePoolOutageEmail.security.test.js` (hostile pool name escaped, CWE-79), `Backend/test/server/performance/oraclePoolOutagePoll.perf.test.js`. Real server: `node scripts/sim-server/runner.js` (outage-recovery section, `flakyOracle` preload).
+Yes. *Tests:* `Backend/test/server/unit/services/alertNotifier.outageEmailFixes.test.ts`, `Backend/test/server/integration/metrics/oracleOutageEmailLifecycle.integration.test.ts`, `Backend/test/server/reliability/oracleOutageDuringShutdown.reliability.test.ts`, `Backend/test/server/security/oraclePoolOutageEmail.security.test.ts` (hostile pool name escaped, CWE-79), `Backend/test/server/performance/oraclePoolOutagePoll.perf.test.ts`. The real-server harness previously cited here (`scripts/sim-server/runner.js`, `flakyOracle` preload) is not in this repo.
 
 **Q15. Is the frontend side tested?**
 No test in `Frontend/test/` references `useMetrics`, `metricsApi`, `useServerStatusStream` or `frontendMetrics`. UI behaviour is backed by source only.

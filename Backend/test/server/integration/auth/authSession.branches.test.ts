@@ -75,16 +75,21 @@ describe("auth session over HTTP", () => {
     it("login -> refresh rotates the cookie pair; logout then kills the replayed access token at once (440)", async () => {
         const a = request.agent(app);
         const token = (await a.get("/api/v1/csrf/token")).body?.token;
-        const send = (url: string) => a.post(url).set("x-csrf-token", token).send({});
         const login = await a.post("/api/v1/auth/login").set("x-csrf-token", token).send({ userId: "adm", password: "pw" });
         expect(login.status).toBe(200);
         const accessCookie = (login.headers["set-cookie"] as unknown as string[]).find((c) => c.startsWith("app.access-token"))!.split(";")[0];
+
+        // Login binds CSRF to the session family: the pre-login token is refetched.
+        const t2 = (await a.get("/api/v1/csrf/token")).body?.token;
+        expect(t2).not.toBe(token);
+        const send = (url: string) => a.post(url).set("x-csrf-token", t2).send({});
 
         const refreshed = await send("/api/v1/auth/refresh");
         expect(refreshed.status).toBe(200);
         expect(AuthRefreshTokenModel.rotate).toHaveBeenCalledTimes(1);
 
         expect((await a.get("/api/v1/auth/me")).status).toBe(200);
+        // Same token after refresh rotation: the fid is carried over.
         const out = await send("/api/v1/auth/logout");
         expect(out.status).toBe(200);
         expect(cookieNames(out)).toEqual(expect.arrayContaining(["app.access-token", "app.refresh-token"]));

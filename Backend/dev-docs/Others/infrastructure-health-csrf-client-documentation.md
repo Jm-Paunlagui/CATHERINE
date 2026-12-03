@@ -14,13 +14,13 @@
 > rejected: health, CSRF and client error reporting are each too small to carry a document, and all
 > three are cross-cutting infrastructure a reader generally arrives at together.
 >
-> **Verified 2026-10-29 against source** (`routes/health.route.js`, `services/ReadinessService.js`, `services/HealthStreamHub.js`, `config/database.js`, `config/adapters/oracle.js`, `routes/csrf.route.js`, `middleware/security/CsrfMiddleware.js` on both sides, `routes/client.route.js`, `services/ClientService.js`, `middleware/cache/`, `config/demoMode.js`, `config/bootGuard.js`, `app.js`, `server.ts`). Test files cited below exist in the repo; **none were run for this revision**, so no pass counts are quoted.
+> **Verified 2026-10-29 against source** (`routes/health.route.ts`, `services/ReadinessService.ts`, `services/HealthStreamHub.ts`, `config/database.ts`, `config/adapters/oracle.ts`, `routes/csrf.route.ts`, `middleware/security/CsrfMiddleware.ts` (backend) and its frontend counterpart (now `Frontend/src/lib/security/CsrfService.ts`), `routes/client.route.ts`, `services/ClientService.ts`, `middleware/cache/`, `config/demoMode.ts`, `config/bootGuard.ts`, `app.ts`, `server.ts`). Test files cited below exist in the repo; **none were run for this revision**, so no pass counts are quoted.
 
-> **Key facts.** (1) `/ready` (`src/services/ReadinessService.ts`) is 200 only when **every** pool in `POOL_NAMES` (`appDb`, `appDbBulk`) answers — a saturated `appDbBulk` still counts as up, a saturated `appDb` does not — **and** every `PoolHealthMonitor` circuit breaker is closed. A successful probe closes that pool's breaker at once (`recordProbeSuccess`), so the UI never says "Back online" while `withConnection` still fails fast. Concurrent evaluations share one probe round. (2) **`GET /api/v1/health/stream`** (`src/services/HealthStreamHub.ts`, unauthenticated SSE): sends `retry: 3000`, the current `status {ready, cause}` (`cause` is `"database"` or null; no ORA-/NJS- text, CWE-209), then a `status` frame only when the verdict changes, a `heartbeat` every `HEALTH_STREAM_HEARTBEAT_MS` (default 15 s) and `shutdown` on drain; it re-evaluates on every breaker flip and every `HEALTH_STREAM_EVAL_MS` (default 30 s). 429 `TOO_MANY_HEALTH_STREAMS` above `HEALTH_STREAM_MAX_PER_IP` (50) / `HEALTH_STREAM_MAX_TOTAL` (2000); 503 `ServerShuttingDown` while draining. State is per worker. (3) **Detection cadence** (`config/adapters/oracle.js` → `PoolHealthMonitor`): every 30 s, every 5 s while any pool is failing or a stream client is watching; a connectivity error inside `withConnection` (ORA-12541/12514/12170/…, NJS-500/501/503/510/521, DPI-1080, acquire timeout) nudges an immediate check (debounced 250 ms). The UI (`ServerStatusWatch`) keeps the stream open and falls back to polling `/ready` when it is refused. (4) **Demo mode:** with `DEMO_MODE=true` no Oracle pool is opened (`server.ts`); see §E.
+> **Key facts.** (1) `/ready` (`src/services/ReadinessService.ts`) is 200 only when **every** pool in `POOL_NAMES` (`appDb`, `appDbBulk`) answers — a saturated `appDbBulk` still counts as up, a saturated `appDb` does not — **and** every `PoolHealthMonitor` circuit breaker is closed. A successful probe closes that pool's breaker at once (`recordProbeSuccess`), so the UI never says "Back online" while `withConnection` still fails fast. Concurrent evaluations share one probe round. (2) **`GET /api/v1/health/stream`** (`src/services/HealthStreamHub.ts`, unauthenticated SSE): sends `retry: 3000`, the current `status {ready, cause}` (`cause` is `"database"` or null; no ORA-/NJS- text, CWE-209), then a `status` frame only when the verdict changes, a `heartbeat` every `HEALTH_STREAM_HEARTBEAT_MS` (default 15 s) and `shutdown` on drain; it re-evaluates on every breaker flip and every `HEALTH_STREAM_EVAL_MS` (default 30 s). 429 `TOO_MANY_HEALTH_STREAMS` above `HEALTH_STREAM_MAX_PER_IP` (50) / `HEALTH_STREAM_MAX_TOTAL` (2000); 503 `ServerShuttingDown` while draining. State is per worker. (3) **Detection cadence** (`config/adapters/oracle.ts` → `PoolHealthMonitor`): every 30 s, every 5 s while any pool is failing or a stream client is watching; a connectivity error inside `withConnection` (ORA-12541/12514/12170/…, NJS-500/501/503/510/521, DPI-1080, acquire timeout) nudges an immediate check (debounced 250 ms). The UI (`ServerStatusWatch`) keeps the stream open and falls back to polling `/ready` when it is refused. (4) **Demo mode:** with `DEMO_MODE=true` no Oracle pool is opened (`server.ts`); see §E.
 >
-> **Server vs database.** The UI's reachability probe (`Frontend/src/components/shared/serverStatus/serverStatus.api.js`) reads only `GET /api/v1/health/ready`: 200 = healthy; 503 `ServerShuttingDown` = restarting; a 503 API envelope with `ServiceUnavailableError` or `data.ready === false` = **the database is down** (the server answers; `/health/live` stays 200); no API envelope or a network error = **the server is down**.
+> **Server vs database.** The UI's reachability probe (`Frontend/src/components/shared/serverStatus/serverStatus.api.ts`) reads only `GET /api/v1/health/ready`: 200 = healthy; 503 `ServerShuttingDown` = restarting; a 503 API envelope with `ServiceUnavailableError` or `data.ready === false` = **the database is down** (the server answers; `/health/live` stays 200); no API envelope or a network error = **the server is down**.
 >
-> **Request intake.** A `Content-Encoding: br` body is refused 415 (`middleware/parsing/BodyParserMiddleware.js`); a multipart field name with an array index above 100 is refused (`src/constants/multipart.ts` → `MULTIPART_FIELD_LIMITS.fieldArrayIndexLimit`); the JSON body limit is `BODY_LIMIT` (default `10mb`).
+> **Request intake.** A `Content-Encoding: br` body is refused 415 (`middleware/parsing/BodyParserMiddleware.ts`); a multipart field name with an array index above 100 is refused (`src/constants/multipart.ts` → `MULTIPART_FIELD_LIMITS.fieldArrayIndexLimit`); the JSON body limit is `BODY_LIMIT` (default `10mb`).
 >
 > **Draining.** While draining, the legacy `GET /api/v1/health` answers **200** `{ uptime, timestamp, database: "draining" }` from memory with no Oracle borrow, and `/ready` answers 503 `ServerShuttingDown` with `Retry-After` from `SHUTDOWN_RETRY_AFTER_SEC` (`src/constants/shutdownGate.ts`, 5 s) — §A.2, §A.3, §A.5.
 >
@@ -40,7 +40,7 @@ The Health system exposes four unauthenticated endpoints for infrastructure tool
 ```mermaid
 sequenceDiagram
     participant LB as Load Balancer / K8s
-    participant BE as Backend (health.route.js)
+    participant BE as Backend (health.route.ts)
     participant ORA as Oracle Pools
 
     Note over LB,BE: Liveness Probe
@@ -66,9 +66,9 @@ sequenceDiagram
 
 The liveness probe is a pure process check — it never contacts the database, ensuring it remains responsive even during pool exhaustion.
 
-The readiness probe probes every named pool from `POOL_NAMES` (`src/config/database.ts` — `appDb` and the bulk/export pool `appDbBulk`) concurrently via `db.withConnection()` (`ReadinessService.evaluate`). Every pool must answer **and** every pool's breaker must be closed. **`READINESS_GATING_POOLS`** (`["appDb"]`) only decides which pools may **not** be saturated: `appDbBulk` is a load-shedding bulkhead with a bounded `queueMax`, so an `NJS-076` saturation there is the bulkhead working as designed and counts as up. Gating on it would let an export or purge burst 503 `/ready` and make the load balancer drop the **whole** service while interactive `appDb` is healthy. `database.js` throws at module load if a gating pool name is not a registered pool (fail-closed on a typo).
+The readiness probe probes every named pool from `POOL_NAMES` (`src/config/database.ts` — `appDb` and the bulk/export pool `appDbBulk`) concurrently via `db.withConnection()` (`ReadinessService.evaluate`). Every pool must answer **and** every pool's breaker must be closed. **`READINESS_GATING_POOLS`** (`["appDb"]`) only decides which pools may **not** be saturated: `appDbBulk` is a load-shedding bulkhead with a bounded `queueMax`, so an `NJS-076` saturation there is the bulkhead working as designed and counts as up. Gating on it would let an export or purge burst 503 `/ready` and make the load balancer drop the **whole** service while interactive `appDb` is healthy. `database.ts` throws at module load if a gating pool name is not a registered pool (fail-closed on a typo).
 
-**Draining.** Once a stop has begun (`InFlightTaskRegistry.isShuttingDown()` is true), `/ready` answers **503** with `error.type: "ServerShuttingDown"` and `data: { ready: false, draining: true }` straight away. It does **not** probe any pool: a load balancer and the UI's "server is restarting" banner only need the 503, and the pools are about to close. The shutdown gate (`ShutdownGateMiddleware`, app.js step 3b) refuses every other route with 503 `ServerShuttingDown` + `Retry-After: 5`, but lets `/api/v1/health*` and OPTIONS through, so `/live` and `/ready` still answer during the drain. The `/ready` draining 503 sends `Retry-After: 5` (the same `SHUTDOWN_RETRY_AFTER_SEC` as the gate's own 503), and the legacy `GET /api/v1/health` answers 200 with `database: "draining"` instead of borrowing a pool connection for every monitor poll.
+**Draining.** Once a stop has begun (`InFlightTaskRegistry.isShuttingDown()` is true), `/ready` answers **503** with `error.type: "ServerShuttingDown"` and `data: { ready: false, draining: true }` straight away. It does **not** probe any pool: a load balancer and the UI's "server is restarting" banner only need the 503, and the pools are about to close. The shutdown gate (`ShutdownGateMiddleware`, app.ts step 3b) refuses every other route with 503 `ServerShuttingDown` + `Retry-After: 5`, but lets `/api/v1/health*` and OPTIONS through, so `/live` and `/ready` still answer during the drain. The `/ready` draining 503 sends `Retry-After: 5` (the same `SHUTDOWN_RETRY_AFTER_SEC` as the gate's own 503), and the legacy `GET /api/v1/health` answers 200 with `database: "draining"` instead of borrowing a pool connection for every monitor poll.
 
 Three further properties of each probe (`probePool`):
 
@@ -183,8 +183,8 @@ Three further properties of each probe (`probePool`):
 
 The React frontend uses the health endpoints in two places:
 
-- **Server status banner.** `ServerStatusWatch` keeps `GET health/stream` open (`useServerStatusStream`) and falls back to polling `/ready` (`useReadinessWatch`) when the stream is refused or `EventSource` is missing. While the banner shows "restarting" or "can't reach the server", `Frontend/src/components/shared/serverStatus/serverStatus.api.js` probes `GET health/ready` (flagged `_serverStatusProbe`, so `HttpClient` does not retry it or treat it as a takeover). 200 clears the banner ("Back online."); 503 `ServerShuttingDown` keeps it in "restarting"; a 503 with any other error envelope counts as reachable; no answer counts as unreachable. Probes run only while the banner is up and the tab is visible.
-- **Metrics → Health tab** (`Frontend/src/features/systemadmin/metrics/metrics.api.js` → `healthLive()`, `healthReady()`; `healthReady` accepts 200 and 503) for admin visibility.
+- **Server status banner.** `ServerStatusWatch` keeps `GET health/stream` open (`useServerStatusStream`) and falls back to polling `/ready` (`useReadinessWatch`) when the stream is refused or `EventSource` is missing. While the banner shows "restarting" or "can't reach the server", `Frontend/src/components/shared/serverStatus/serverStatus.api.ts` probes `GET health/ready` (flagged `_serverStatusProbe`, so `HttpClient` does not retry it or treat it as a takeover). 200 clears the banner ("Back online."); 503 `ServerShuttingDown` keeps it in "restarting"; a 503 with any other error envelope counts as reachable; no answer counts as unreachable. Probes run only while the banner is up and the tab is visible.
+- **Metrics → Health tab** (`Frontend/src/features/systemadmin/metrics/metrics.api.ts` → `healthLive()`, `healthReady()`; `healthReady` accepts 200 and 503) for admin visibility.
 
 ## A.4. Security
 
@@ -199,18 +199,18 @@ The React frontend uses the health endpoints in two places:
 
 > **Q:** Does the liveness probe always return 200 regardless of DB state?
 > **A:** Yes. It returns process info only — `alive`, `pid`, `uptime`, `timestamp`.
-> **Evidence:** `Backend/test/server/integration/health/health-probes.test.js` → `"always returns 200 (no DB dependency)"`, `"body.data contains pid (number), uptime (number), timestamp (ISO string)"`, `"does not require auth token"`, `"responds in under 100ms (no DB call — pure process info)"`. _Status: not run for this revision._
+> **Evidence:** `Backend/test/server/integration/health/health-probes.test.ts` → `"always returns 200 (no DB dependency)"`, `"body.data contains pid (number), uptime (number), timestamp (ISO string)"`, `"does not require auth token"`, `"responds in under 100ms (no DB call — pure process info)"`. _Status: not run for this revision._
 > **Evidence (UI):** none — backend-only.
 
 > **Q:** Does the readiness probe correctly detect a down Oracle pool?
 > **A:** Yes. It returns 503 with `ready: false` and per-pool `checks`, each carrying a fixed `error` string.
-> **Evidence:** `Backend/test/server/integration/health/health-probes.test.js` (stubs `db.withConnection` to reject with ORA-12541) → `"when ready:false the HTTP status is 503 and data.ready is false"`, `"data.checks contains the oracle_appDb key"`, `"failed pools report an error string in the checks object"`. _Status: not run for this revision._
+> **Evidence:** `Backend/test/server/integration/health/health-probes.test.ts` (stubs `db.withConnection` to reject with ORA-12541) → `"when ready:false the HTTP status is 503 and data.ready is false"`, `"data.checks contains the oracle_appDb key"`, `"failed pools report an error string in the checks object"`. _Status: not run for this revision._
 > **Gap:** no test covers the breaker-open rule, the `appDbBulk` saturation tolerance, the probe timeout, or the Health tab rendering a 503.
 
 > **Q:** What does `/ready` answer while the server is stopping?
 > **A:** 503 `ServerShuttingDown` with `data: { ready: false, draining: true }` and `Retry-After: 5`, at once, with no pool probe. The shutdown gate lets `/health*` through, so the probe still answers. The UI's server status banner reads this as "restarting" and keeps probing until `/ready` answers 200.
 > **Evidence:** source only — `Backend/src/routes/health.route.ts` (`InFlightTaskRegistry.isShuttingDown()` branch), `Backend/src/middleware/security/ShutdownGateMiddleware.ts`.
-> _Status: no test in this repo._ (`Backend/test/server/reliability/graceful-shutdown.test.js` covers SIGTERM and in-flight draining, not the `/ready` body.)
+> _Status: no test in this repo._ (`Backend/test/server/reliability/graceful-shutdown.test.ts` covers SIGTERM and in-flight draining, not the `/ready` body.)
 
 > **Q:** What does the legacy `GET /api/v1/health` answer while the server is stopping?
 > **A:** 200 `{ uptime, timestamp, database: "draining" }`, from memory. It does not borrow an Oracle connection, so a monitor polling it during the drain adds no pool load.
@@ -219,7 +219,7 @@ The React frontend uses the health endpoints in two places:
 
 > **Q:** Does the legacy endpoint leak sensitive info?
 > **A:** No. It strips `host`, `pid`, and `environment` from the response.
-> **Evidence:** `Backend/test/server/integration/health.test.js` → `"response body includes uptime and timestamp but NOT environment or host (L3)"`. _Status: not run for this revision._
+> **Evidence:** `Backend/test/server/integration/health.test.ts` → `"response body includes uptime and timestamp but NOT environment or host (L3)"`. _Status: not run for this revision._
 > **Evidence (UI):** none — the legacy endpoint has no UI caller.
 
 > **Q:** Does `/health/stream` cap concurrent connections?
@@ -240,12 +240,12 @@ CSRF protection uses the **double-submit cookie** pattern via the `csrf-csrf` li
 ```mermaid
 sequenceDiagram
     participant Browser
-    participant FE as Frontend (CsrfMiddleware)
+    participant FE as Frontend (CsrfService)
     participant HC as HttpClient (Axios)
     participant BE as Backend (Express)
     participant CC as csrf-csrf library
 
-    Note over Browser,BE: 1. App Bootstrap (main.jsx mount)
+    Note over Browser,BE: 1. App Bootstrap (CsrfProvider mount, in background)
     FE->>BE: GET /api/v1/csrf/token (credentials: include)
     BE->>CC: generateCsrfToken(req, res)
     CC-->>BE: token string + sets HTTP-only cookie
@@ -282,12 +282,12 @@ The double-submit cookie pattern ensures that an attacker on a different origin 
 
 | File                                        | Responsibility                                                                                                       |
 | ------------------------------------------- | -------------------------------------------------------------------------------------------------------------------- |
-| `src/middleware/security/CsrfMiddleware.js` | Singleton — token lifecycle (init, refresh, clear), auto-refresh scheduling, retry logic, observable pattern         |
-| `src/middleware/HttpClient.js`              | Request interceptor (inject `x-csrf-token`), response interceptor (403 → force-refresh → retry once)                 |
-| `src/contexts/security/CsrfContext.jsx`     | React provider — wraps singleton, exposes `{ csrfToken, loading, error, isInitialized, refreshToken, clearToken }`   |
-| `src/main.jsx`                              | CsrfGate — blocks rendering until CSRF initialized; hard redirects to `/service-is-currently-unavailable` on failure |
+| `src/lib/security/CsrfService.ts`           | Singleton — token lifecycle (init, refresh, clear), auto-refresh scheduling, retry logic, observable pattern         |
+| `src/lib/http/HttpClient.ts`                | Request interceptor (inject `x-csrf-token`), response interceptor (403 → force-refresh → retry once)                 |
+| `src/contexts/security/CsrfContext.tsx`     | React provider — wraps singleton, exposes `{ csrfToken, loading, error, isInitialized, refreshToken, clearToken }`   |
+| `src/app/providers/AppProviders.tsx` + `CsrfBootRedirect.tsx` | Mounts `CsrfProvider` (replaces the old `main.jsx` CsrfGate). No render gate: the token initialises in the background and every mutation awaits `ensureTokenReady()`; `CsrfBootRedirect` hard-redirects boot-time CSRF failures (e.g. to `/service-is-currently-unavailable`) |
 
-### CsrfMiddleware Configuration
+### CsrfService Configuration
 
 | Setting         | Value                                                                    |
 | --------------- | ------------------------------------------------------------------------ |
@@ -299,15 +299,15 @@ The double-submit cookie pattern ensures that an attacker on a different origin 
 
 ### HttpClient CSRF Integration
 
-- **Request interceptor:** For mutating methods not in `CSRF_EXEMPT` list, calls `CsrfMiddleware.ensureTokenReady()` and sets `x-csrf-token` header
+- **Request interceptor:** For mutating methods not in `CSRF_EXEMPT` list, calls `CsrfService.ensureTokenReady()` and sets `x-csrf-token` header
 - **Response interceptor:** Detects CSRF errors (403 + code in `CSRF_SECRET_MISSING`, `CSRF_TOKEN_MISSING`, `CSRF_TOKEN_INVALID`, `CSRF_TOKEN_EXPIRED`), retries exactly once with force-refreshed token (`_retry` guard prevents infinite loops)
 - **CSRF_EXEMPT endpoints:** `csrf/token`, `csrf/refresh`, `csrf/status`
 
 ### Session Lifecycle Integration
 
-- On 440 (session timeout): `CsrfMiddleware.clearToken()` + redirect to `/login-timeout`
-- On 498 (invalid token): `CsrfMiddleware.clearToken()` + redirect to `/invalid-token`
-- On logout: `CsrfMiddleware.clearToken()` via `auth.hook.js`
+- On 440 (session timeout): `CsrfService.clearToken()` + redirect to `/login-timeout`
+- On 498 (invalid token): `CsrfService.clearToken()` + redirect to `/invalid-token`
+- On logout: `CsrfService.clearToken()` via `AuthService.signout()` (`src/lib/auth/AuthService.ts`)
 
 ## B.4. Backend Implementation
 
@@ -317,11 +317,11 @@ The double-submit cookie pattern ensures that an attacker on a different origin 
 | `POST /api/v1/csrf/refresh` | Authenticated | Exempt | Rotate token (requires existing CSRF session) |
 | `GET /api/v1/csrf/status`   | None          | Exempt | Introspect CSRF configuration                 |
 
-**All `/api/v1/csrf` paths are CSRF-exempt** (`app.js` `CSRF_EXEMPT_PATHS`, step 9) to avoid the bootstrap catch-22. `POST /csrf/refresh` uses `AuthMiddleware.authenticatePendingPasswordChange`, so a session restricted to a forced password change can still rotate its token (see the auth doc §2.3).
+**All `/api/v1/csrf` paths are CSRF-exempt** (`app.ts` `CSRF_EXEMPT_PATHS`, step 9) to avoid the bootstrap catch-22. `POST /csrf/refresh` uses `AuthMiddleware.authenticatePendingPasswordChange`, so a session restricted to a forced password change can still rotate its token (see the auth doc §2.3).
 
 ### CsrfMiddleware (Backend)
 
-**File:** `src/middleware/security/CsrfMiddleware.js`
+**File:** `src/middleware/security/CsrfMiddleware.ts`
 
 | Setting                  | Value                                                                                          |
 | ------------------------ | ---------------------------------------------------------------------------------------------- |
@@ -335,7 +335,7 @@ The double-submit cookie pattern ensures that an attacker on a different origin 
 | Token sources            | `x-csrf-token` header → `body._csrf` → `body.csrfToken`                                        |
 | Protected methods        | POST, PUT, DELETE, PATCH                                                                       |
 
-### Global Mounting (app.js Step 9)
+### Global Mounting (app.ts Step 9)
 
 ```js
 const CSRF_EXEMPT_PATHS = ["/api/v1/csrf", "/api/v1/metrics/frontend"];
@@ -445,25 +445,25 @@ populated only in development.
 ## B.6. Verification Q&A
 
 > **Q:** Is the CSRF token stored only in memory (never localStorage)?
-> **A:** Yes. The CsrfMiddleware singleton stores the token in a private instance variable. It is never written to localStorage, sessionStorage, or a readable cookie.
-> **Evidence:** source only — `Frontend/src/middleware/security/CsrfMiddleware.js` (header comment and `_token` field).
+> **A:** Yes. The frontend CsrfService singleton stores the token in a private instance variable. It is never written to localStorage, sessionStorage, or a readable cookie.
+> **Evidence:** source only — `Frontend/src/lib/security/CsrfService.ts` (header comment and `_token` field).
 > **Gap:** no unit test asserts the token is absent from `localStorage` / `sessionStorage` / `document.cookie`.
 > _Status: no test in this repo._
 
 > **Q:** Does the auto-retry on 403 prevent infinite loops?
 > **A:** Yes. The HttpClient response interceptor uses a `_retry` flag on the original request. A second consecutive 403 surfaces the error to the user.
-> **Evidence:** `Frontend/test/reliability/csrf-retry.test.jsx` → `"surfaces a SECOND consecutive CSRF 403 to the caller instead of retrying again"`, `"refreshes the token at most once per failed request — no refresh storm on the retry"`, `"retries a POST exactly once after a CSRF 403, sending the refreshed token, and succeeds"`. _Status: not run for this revision._
-> **Evidence (API):** `Backend/test/server/security/csrf.test.js` → `"POST with a forged CSRF token returns 403"`. _Status: not run for this revision._
+> **Evidence:** `Frontend/test/reliability/csrf-retry.test.tsx` → `"surfaces a SECOND consecutive CSRF 403 to the caller instead of retrying again"`, `"refreshes the token at most once per failed request — no refresh storm on the retry"`, `"retries a POST exactly once after a CSRF 403, sending the refreshed token, and succeeds"`. _Status: not run for this revision._
+> **Evidence (API):** `Backend/test/server/security/csrf.test.ts` → `"POST with a forged CSRF token returns 403"`. _Status: not run for this revision._
 
 > **Q:** Does the backend fail-fast on missing CSRF*SECRET?
 > **A:** Yes. The CsrfMiddleware constructor throws in ALL environments (not just production) when `CSRF_SECRET` is missing.
-> **Evidence:** `Backend/test/server/unit/middleware/csrf.test.js` → `"throws in ALL environments when no secret is provided (CWE-352 fail-fast fix)"`, `"throws in development too when no CSRF_SECRET is configured (fail-fast — no dev fallback)"`. _Status: not run for this revision._
-> **Evidence (UI):** none — backend-only. Separately, `config/bootGuard.js` requires `CSRF_SECRET` ≥ 32 characters and exits in production on a violation.
+> **Evidence:** `Backend/test/server/unit/middleware/csrf.test.ts` → `"throws in ALL environments when no secret is provided (CWE-352 fail-fast fix)"`, `"throws in development too when no CSRF_SECRET is configured (fail-fast — no dev fallback)"`. _Status: not run for this revision._
+> **Evidence (UI):** none — backend-only. Separately, `config/bootGuard.ts` requires `CSRF_SECRET` ≥ 32 characters and exits in production on a violation.
 
 > **Q:** Does a POST without a CSRF token get rejected?
 > **A:** Yes. Returns 403 with code `CSRF_TOKEN_INVALID`.
-> **Evidence:** `Backend/test/server/security/csrf.test.js` → `"POST without CSRF token returns 403"`, `"POST with valid CSRF token is accepted (not blocked by CSRF)"`, `"POST with a forged CSRF token returns 403"`; `Backend/test/server/integration/csrf.test.js` covers `/token`, `/status` and `/refresh` (401 without a JWT). _Status: not run for this revision._
-> **Evidence (UI):** `Frontend/test/security/csrf-injection-invariants.test.jsx` → `"sends NO x-csrf-token on a GET"`, `"the mirrored exempt list is exactly the three bootstrap endpoints — no more, no less"`. _Status: not run for this revision._
+> **Evidence:** `Backend/test/server/security/csrf.test.ts` → `"POST without CSRF token returns 403"`, `"POST with valid CSRF token is accepted (not blocked by CSRF)"`, `"POST with a forged CSRF token returns 403"`; `Backend/test/server/integration/csrf.test.ts` covers `/token`, `/status` and `/refresh` (401 without a JWT). _Status: not run for this revision._
+> **Evidence (UI):** `Frontend/test/security/csrf-injection-invariants.test.tsx` → `"sends NO x-csrf-token on a GET"`, `"the mirrored exempt list is exactly the three bootstrap endpoints — no more, no less"`. _Status: not run for this revision._
 
 ---
 
@@ -500,14 +500,14 @@ sequenceDiagram
     EB->>EB: Display error card with copyable Request ID
 ```
 
-The pipeline is intentionally auth-gated — anonymous visitors' pre-auth render errors are surfaced via dev-only `console.error` in `clientLogger.js` but not forwarded to the server. This prevents unauthenticated traffic from polluting the log stream.
+The pipeline is intentionally auth-gated — anonymous visitors' pre-auth render errors are surfaced via dev-only `console.error` in `clientLogger.ts` but not forwarded to the server. This prevents unauthenticated traffic from polluting the log stream.
 
 ## C.3. Frontend Implementation
 
 | File                                        | Responsibility                                                                                                                |
 | ------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------- |
-| `src/components/feedback/ErrorBoundary.jsx` | React class component — catches render errors, displays fallback UI with Request ID, "Try again" button, dev-only stack trace |
-| `src/utils/clientLogger.js`                 | `clientLogger.error(message, info)` — builds payload, posts to backend, returns `requestId` or `null`, **never throws**       |
+| `src/components/feedback/ErrorBoundary.tsx` | React class component — catches render errors, displays fallback UI with Request ID, "Try again" button, and a dev-only error message (not a stack trace) |
+| `src/utils/clientLogger.ts`                 | `clientLogger.error(message, info)` — builds payload, posts to backend, returns `requestId` or `null`, **never throws**       |
 
 ### ErrorBoundary Fallback UI
 
@@ -515,7 +515,7 @@ The pipeline is intentionally auth-gated — anonymous visitors' pre-auth render
 - "Something went wrong" heading
 - `RequestIdTag` component (copyable, for support tracing)
 - "Try again" button (resets error state)
-- Dev-only stack trace (`import.meta.env.DEV`)
+- Dev-only error detail (`process.env.NODE_ENV !== "production"`, rendered by `ErrorFallback.tsx`)
 
 ### Request ID Sources
 
@@ -542,7 +542,7 @@ The pipeline is intentionally auth-gated — anonymous visitors' pre-auth render
 ```json
 {
     "message": "Cannot read properties of undefined (reading 'map')",
-    "stack": "TypeError: Cannot read properties...\n  at Component (Component.jsx:42)",
+    "stack": "TypeError: Cannot read properties...\n  at Component (Component.tsx:42)",
     "componentStack": "\n    at Component\n    at App",
     "url": "/dashboard",
     "userAgent": "Mozilla/5.0 (Windows NT 10.0)",
@@ -578,20 +578,20 @@ The pipeline is intentionally auth-gated — anonymous visitors' pre-auth render
 
 > **Q:** Does the client logger never throw, even on server failure?
 > **A:** Yes. All errors are silently swallowed via `.catch(() => {})`. Returns `null` on failure.
-> **Evidence (UI):** `Frontend/test/reliability/error-boundary.test.jsx` → `"never crashes a second time when clientLogger's own POST fails — the fallback UI still works, just without a Request ID"`. _Status: not run for this revision._
-> **Gap:** no direct unit test for `Frontend/src/utils/clientLogger.js`.
+> **Evidence (UI):** `Frontend/test/reliability/error-boundary.test.tsx` → `"never crashes a second time when clientLogger's own POST fails — the fallback UI still works, just without a Request ID"`. _Status: not run for this revision._
+> **Gap:** no direct unit test for `Frontend/src/utils/clientLogger.ts`.
 
 > **Q:** Are XSS payloads in the error message reflected in the response?
 > **A:** No. The payload is logged server-side only and never included in the response body.
-> **Evidence:** source only — `Backend/src/controllers/ClientController.ts` (fixed success message), `Backend/src/services/ClientService.ts`. `Backend/test/server/integration/client/client-errors.test.js` → `"response shape matches { status, code, message, data } contract"` pins the shape but sends no XSS payload.
+> **Evidence:** source only — `Backend/src/controllers/ClientController.ts` (fixed success message), `Backend/src/services/ClientService.ts`. `Backend/test/server/integration/client/client-errors.test.ts` → `"response shape matches { status, code, message, data } contract"` pins the shape but sends no XSS payload.
 > **Gap:** no test sends an XSS string and asserts it is absent from the body.
 > _Status: not run for this revision._
 
 > **Q:** Does the endpoint reject unauthenticated requests?
 > **A:** Yes. Returns 401 without JWT.
-> **Evidence:** `Backend/test/server/integration/client/client-errors.test.js` → `"returns 401 when no Authorization header is provided"`, `"returns 401 when token is structurally invalid"`, `"returns 440 when token is expired (AuthMiddleware maps TokenExpiredError → 440)"`, `"returns 403 when token is signed with wrong secret (M-11: tampered → 403)"`, `"returns 403 when CSRF token is absent"`, `"returns 413 when body exceeds size limit"`. _Status: not run for this revision._
+> **Evidence:** `Backend/test/server/integration/client/client-errors.test.ts` → `"returns 401 when no Authorization header is provided"`, `"returns 401 when token is structurally invalid"`, `"returns 440 when token is expired (AuthMiddleware maps TokenExpiredError → 440)"`, `"returns 403 when token is signed with wrong secret (M-11: tampered → 403)"`, `"returns 403 when CSRF token is absent"`, `"returns 413 when body exceeds size limit"`. _Status: not run for this revision._
 > **Note:** one title in that file still says `"returns 200 for APPROVER role"`; `APPROVER` is not a role in this template (owner: test engineer).
-> **Evidence (UI):** `Frontend/test/reliability/error-boundary.test.jsx` (same title as above). _Status: not run for this revision._
+> **Evidence (UI):** `Frontend/test/reliability/error-boundary.test.tsx` (same title as above). _Status: not run for this revision._
 
 > **Q:** Does the service handle null/undefined payloads gracefully?
 > **A:** Yes. Destructuring with defaults handles missing fields. Falls back to `"unknown"` for userId.
@@ -605,11 +605,11 @@ Test files that exist (none run for this revision, so no counts are quoted):
 
 | Feature      | Backend test files | Frontend test files |
 | ------------ | ------------------ | ------------------- |
-| Health       | `integration/health.test.js`, `integration/health/health-probes.test.js`, `reliability/graceful-shutdown.test.js` (under `Backend/test/server/`) | none |
-| CSRF         | `unit/middleware/csrf.test.js`, `integration/csrf.test.js`, `security/csrf.test.js` | `reliability/csrf-retry.test.jsx`, `security/csrf-injection-invariants.test.jsx`, `performance/csrf-token-coalescing.test.jsx`, `performance/csrf-retry-bounded.test.jsx`, `chaos/csrf-refresh-failure.test.jsx` (under `Frontend/test/`) |
-| Client Error | `integration/client/client-errors.test.js` | `reliability/error-boundary.test.jsx` |
+| Health       | `integration/health.test.ts`, `integration/health/health-probes.test.ts`, `reliability/graceful-shutdown.test.ts` (under `Backend/test/server/`) | none |
+| CSRF         | `unit/middleware/csrf.test.ts`, `integration/csrf.test.ts`, `security/csrf.test.ts` | `reliability/csrf-retry.test.tsx`, `security/csrf-injection-invariants.test.tsx`, `performance/csrf-token-coalescing.test.tsx`, `performance/csrf-retry-bounded.test.tsx`, `chaos/csrf-refresh-failure.test.tsx` (under `Frontend/test/`) |
+| Client Error | `integration/client/client-errors.test.ts` | `reliability/error-boundary.test.tsx` |
 
-**⚠ No test covers:** health probe behaviour under partial pool failure, breaker-open, `appDbBulk` saturation or probe timeout; `/health/stream`; the draining bodies of `/ready` and `/health`; a health security suite (no info-leak / header checks); the frontend `CsrfMiddleware` memory-only storage; `ClientService` and `clientLogger` units; `/client/help-miss`; XSS non-reflection. For Part D's gaps, see §D.3.
+**⚠ No test covers:** health probe behaviour under partial pool failure, breaker-open, `appDbBulk` saturation or probe timeout; `/health/stream`; the draining bodies of `/ready` and `/health`; a health security suite (no info-leak / header checks); the frontend `CsrfService` memory-only storage; `ClientService` and `clientLogger` units; `/client/help-miss`; XSS non-reflection. For Part D's gaps, see §D.3.
 
 ---
 
@@ -652,10 +652,10 @@ A control or dialog without a programmatic name is announced by screen readers a
 
 | Component | Contract |
 | --- | --- |
-| `forms/Select.jsx` | Trigger id is `id ?? name ?? useId()`; the `<label>` has an id and `htmlFor` that id. The trigger is named by `aria-labelledby="<label id> <value id>"`, so its name is the label followed by the current value (for example "Status All Statuses"). This names every labelled `Select` in the app. |
-| `forms/Timepicker.jsx` | Same label + value naming (for example "Start Time 09:00"); `aria-haspopup="dialog"`, `aria-controls` pointing at the popup while it is open, and the popup is `role="dialog"` named by the label. Errors are wired through `aria-describedby` and `aria-invalid`; every option button is `type="button"`. |
-| `ui/Modal.jsx` | `role="dialog"`, `aria-modal="true"`, named by its title through `aria-labelledby` pointing at the title `<h2 id>`. A modal without a `title` can pass the optional `ariaLabel` prop instead; it is ignored when a title is set. |
-| `ui/Drawer.jsx` | `role="dialog"`, `aria-modal="true"`, named by its title `<h2 id>` through `aria-labelledby`. |
+| `forms/Select.tsx` | Trigger id is `id ?? name ?? useId()`; the `<label>` has an id and `htmlFor` that id. The trigger is named by `aria-labelledby="<label id> <value id>"`, so its name is the label followed by the current value (for example "Status All Statuses"). This names every labelled `Select` in the app. |
+| `forms/Timepicker.tsx` | Same label + value naming (for example "Start Time 09:00"); `aria-haspopup="dialog"`, `aria-controls` pointing at the popup while it is open, and the popup is `role="dialog"` named by the label. Errors are wired through `aria-describedby` and `aria-invalid`; every option button is `type="button"`. |
+| `ui/Modal.tsx` | `role="dialog"`, `aria-modal="true"`, named by its title through `aria-labelledby` pointing at the title `<h2 id>`. A modal without a `title` can pass the optional `ariaLabel` prop instead; it is ignored when a title is set. |
+| `ui/Drawer.tsx` | `role="dialog"`, `aria-modal="true"`, named by its title `<h2 id>` through `aria-labelledby`. |
 
 Titled `Modal`s and `Drawer`s are named by their titles. The title-less modals pass `ariaLabel`: `ProfileModal`
 ("Your profile"), `EmailFailureModal` ("Email delivery failed") and `PersonalizeModal` ("Personalize appearance").
@@ -671,10 +671,10 @@ Titled `Modal`s and `Drawer`s are named by their titles. The title-less modals p
 > because of the guard.
 > **Evidence:** source only — `Backend/src/middleware/cache/CacheStore.ts` (`_generation`, `_invalidateInFlight`,
 > `getOrSet`), `Backend/src/middleware/cache/CacheMiddleware.ts` (`read`, generation captured at MISS).
-> **Regression controls** (normal caching still works): `Backend/test/server/unit/middleware/cache/cacheStore.chaos.test.js`
+> **Regression controls** (normal caching still works): `Backend/test/server/chaos/cacheStore.chaos.test.ts`
 > → `"50 simultaneous getOrSet() calls on a missing key: all callers get a valid (non-undefined) result"`, `"second call
 > with same key after a successful load hits the cache — loader called only once"`, `"set() and get() continue to work
-> normally after flush()"`; `Backend/test/server/unit/middleware/cache/cacheMiddleware.chaos.test.js` → `"stores the
+> normally after flush()"`; `Backend/test/server/chaos/cacheMiddleware.chaos.test.ts` → `"stores the
 > response in cache after controller calls res.json() with 200"`, `"second request after MISS is a HIT (cache was
 > populated)"`. _Status: not run for this revision._
 > **Gap:** no test drives an invalidation **while** a loader is in flight (store guard, `SingleFlight` swap, cluster
@@ -685,10 +685,10 @@ Titled `Modal`s and `Drawer`s are named by their titles. The title-less modals p
 > **A:** Per source, yes. A labelled `Select` is named "label + current value" via `aria-labelledby`, with the trigger id
 > falling back to `useId()` when it has neither `id` nor `name`. A titled `Modal` or `Drawer` is named by its title
 > `<h2 id>`; a title-less `Modal` uses `ariaLabel`.
-> **Evidence:** `Frontend/test/unit/components/select.test.jsx` → ``"associates the label with the trigger button via
-> htmlFor/id (falls back to `name`)"``; `Frontend/test/unit/components/modal.test.jsx` → `"marks the dialog aria-modal so
+> **Evidence:** `Frontend/test/unit/components/select.test.tsx` → ``"associates the label with the trigger button via
+> htmlFor/id (falls back to `name`)"``; `Frontend/test/unit/components/modal.test.tsx` → `"marks the dialog aria-modal so
 > assistive tech treats the page behind it as inert"`. _Status: not run for this revision._ Source:
-> `Frontend/src/components/forms/Select.jsx`, `forms/Timepicker.jsx`, `ui/Modal.jsx`, `ui/Drawer.jsx`.
+> `Frontend/src/components/forms/Select.tsx`, `forms/Timepicker.tsx`, `ui/Modal.tsx`, `ui/Drawer.tsx`.
 > **Gap:** no test asserts the label + value name, the `useId()` fallback, the Modal/Drawer name-by-title, the
 > `ariaLabel` path, the Timepicker popup role, or that `ProfileModal` / `EmailFailureModal` / `PersonalizeModal` are
 > findable by name. There are no `drawer` or `timepicker` test files.
@@ -725,16 +725,16 @@ function (not a cached constant) so it reflects `process.env` after `dotenv` loa
   skips `db.initializePools()`, logs `serverMessages.DEMO_MODE_POOLS_SKIPPED` and still announces boot. No Oracle
   pool is opened at boot; what `/ready` reports in demo mode is not verified (see §E.5).
 - **`DEMO_MODE=false` / unset** — the normal path: `appDb` / `appDbBulk` against the SQL schema in `Backend/sql/`.
-- **Production guard:** `config/bootGuard.js` records a violation when `NODE_ENV=production` and `DEMO_MODE=true`;
+- **Production guard:** `config/bootGuard.ts` records a violation when `NODE_ENV=production` and `DEMO_MODE=true`;
   production violations exit the process.
 - Documented in `.env.example` (`DEMO_MODE=false`, "Demo mode" block).
 
 ## E.3. Tests never reach a real database
 
-`Backend/test/server/setup.js` (Vitest setup, runs before any `src/` module) sets `NODE_ENV=test`, dummy
+`Backend/test/server/setup.ts` (Vitest setup, runs before any `src/` module) sets `NODE_ENV=test`, dummy
 `DB_HOST=127.0.0.1` / `DB_PORT=1521` / `DB_APP_SERVICE_NAME=testdb` / `APP_DB_USERNAME=test_app`, test-only
 secrets, `ENABLE_CLUSTERING=false`, and stubs the audit-log insert so no background Oracle borrow happens.
-Integration suites that touch a pool stub `db.withConnection` (for example `health-probes.test.js`). There is no
+Integration suites that touch a pool stub `db.withConnection` (for example `health-probes.test.ts`). There is no
 live-database test gate and no write-capable seed-script guard in this repo.
 
 ## E.4. Security
@@ -745,32 +745,32 @@ live-database test gate and no write-capable seed-script guard in this repo.
 | Demo fixtures in production | `bootGuard` refuses `DEMO_MODE=true` with `NODE_ENV=production` |
 | Weak or placeholder secrets | `bootGuard` `SECRET_RULES` (≥ 32 chars, no template placeholder); production violation exits |
 | Driver error text leaking to callers (CWE-209) | Health checks return fixed `"probe failed"` / `"probe timeout"`; raw error logged server-side only |
-| Tests touching a real DB | `setup.js` dummy connection values; pool calls stubbed per suite |
+| Tests touching a real DB | `setup.ts` dummy connection values; pool calls stubbed per suite |
 
 ## E.5. Verification Q&A
 
 > **Q:** What are the `appDb` pool defaults, and does an explicit env value win?
 > **A:** `poolMin` 5 / `poolMax` 20 when unset; `APP_POOL_MIN` / `APP_POOL_MAX` win when set; `APP_POOL_MIN=0` falls back to 5 (`parseInt || default`).
-> **Evidence:** `Backend/test/unit/config/database.poolConfig.test.js` → `"DB-P-02: poolMin defaults to 5 when APP_POOL_MIN is not set"`, `"DB-P-03: poolMax defaults to 20 when APP_POOL_MAX is not set"`, `"DB-P-04: poolMin reads APP_POOL_MIN env var when set"`, `"DB-P-07: APP_POOL_MIN=0 falls back to default 5 (falsy branch: 0 || 5 === 5)"`. _Status: not run for this revision._
+> **Evidence:** `Backend/test/unit/config/database.poolConfig.test.ts` → `"DB-P-02: poolMin defaults to 5 when APP_POOL_MIN is not set"`, `"DB-P-03: poolMax defaults to 20 when APP_POOL_MAX is not set"`, `"DB-P-04: poolMin reads APP_POOL_MIN env var when set"`, `"DB-P-07: APP_POOL_MIN=0 falls back to default 5 (falsy branch: 0 || 5 === 5)"`. _Status: not run for this revision._
 > **Evidence (UI):** none — backend-only.
 
 > **Q:** Does `DEMO_MODE=true` open any Oracle pool, and is it refused in production?
 > **A:** Per source, no pool is opened (`server.ts` skips `db.initializePools()`), and `bootGuard` records a violation for `DEMO_MODE=true` with `NODE_ENV=production`. The in-memory refresh-token store behaves like the table (rotation, reuse detection, revoke, purge, unique `JTI_HASH`).
-> **Evidence:** source only — `Backend/server.ts`, `Backend/src/config/demoMode.ts`, `Backend/src/config/bootGuard.ts`. `Backend/test/server/unit/models/authRefreshTokenDemo.test.js` → `"rotate: first wins, replay is 'reused', unknown is 'absent'"`, `"insert rejects a duplicate JTI_HASH like UQ_TARTD_JTI_HASH"`. _Status: not run for this revision._
+> **Evidence:** source only — `Backend/server.ts`, `Backend/src/config/demoMode.ts`, `Backend/src/config/bootGuard.ts`. `Backend/test/server/unit/models/authRefreshTokenDemo.test.ts` → `"rotate: first wins, replay is 'reused', unknown is 'absent'"`, `"insert rejects a duplicate JTI_HASH like UQ_TARTD_JTI_HASH"`. _Status: not run for this revision._
 > **Gap:** no test for the `bootGuard` DEMO_MODE rule or for what `/ready` answers in demo mode (`ReadinessService` still probes `POOL_NAMES`, so it is expected to report not-ready — unverified).
 > **Evidence (UI):** none — backend-only.
 
 > **Q:** Can a test run reach a real database?
-> **A:** Not through the shared setup: `setup.js` points the connection at dummy values (`127.0.0.1`, `testdb`, `test_app`) and stubs the audit-log insert; suites that hit a pool stub `db.withConnection`. Nothing enforces this beyond convention — a suite that drops the stub would try `127.0.0.1:1521`.
-> **Evidence:** source only — `Backend/test/server/setup.js`.
+> **A:** Not through the shared setup: `setup.ts` points the connection at dummy values (`127.0.0.1`, `testdb`, `test_app`) and stubs the audit-log insert; suites that hit a pool stub `db.withConnection`. Nothing enforces this beyond convention — a suite that drops the stub would try `127.0.0.1:1521`.
+> **Evidence:** source only — `Backend/test/server/setup.ts`.
 > _Status: no test in this repo._
 > **Evidence (UI):** none — backend-only.
 
 Command to run the suites cited in this document (Backend, from `Backend/`):
-`bunx vitest run test/server/integration/health test/server/integration/health.test.js test/server/integration/csrf.test.js test/server/security/csrf.test.js test/server/unit/middleware/csrf.test.js test/server/integration/client test/server/reliability/graceful-shutdown.test.js test/server/unit/middleware/cache test/unit/config/database.poolConfig.test.js test/server/unit/models/authRefreshTokenDemo.test.js`
+`bunx vitest run test/server/integration/health test/server/integration/health.test.ts test/server/integration/csrf.test.ts test/server/security/csrf.test.ts test/server/unit/middleware/csrf.test.ts test/server/integration/client test/server/reliability/graceful-shutdown.test.ts test/server/chaos/cacheStore.chaos.test.ts test/server/chaos/cacheMiddleware.chaos.test.ts test/unit/config/database.poolConfig.test.ts test/server/unit/models/authRefreshTokenDemo.test.ts`
 
 Frontend (from `Frontend/`):
-`bunx vitest run test/reliability/csrf-retry.test.jsx test/security/csrf-injection-invariants.test.jsx test/reliability/error-boundary.test.jsx test/unit/components/select.test.jsx test/unit/components/modal.test.jsx`
+`bunx vitest run test/reliability/csrf-retry.test.tsx test/security/csrf-injection-invariants.test.tsx test/reliability/error-boundary.test.tsx test/unit/components/select.test.tsx test/unit/components/modal.test.tsx`
 
 ---
 

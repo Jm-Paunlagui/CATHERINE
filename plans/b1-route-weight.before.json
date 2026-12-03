@@ -1,0 +1,211 @@
+[
+  {
+    "locale": "en-US",
+    "route": "home",
+    "scripts": 19,
+    "jsRaw": 1266059,
+    "jsGzip": 405099,
+    "inlineScripts": 11,
+    "inlineBytes": 14783,
+    "htmlBytes": 191268,
+    "rscTxtBytes": 36420
+  },
+  {
+    "locale": "en-US",
+    "route": "about/getting-started",
+    "scripts": 18,
+    "jsRaw": 1216321,
+    "jsGzip": 386013,
+    "inlineScripts": 11,
+    "inlineBytes": 15223,
+    "htmlBytes": 113887,
+    "rscTxtBytes": 37435
+  },
+  {
+    "locale": "en-US",
+    "route": "about/database-connection",
+    "scripts": 18,
+    "jsRaw": 1209340,
+    "jsGzip": 385729,
+    "inlineScripts": 11,
+    "inlineBytes": 15255,
+    "htmlBytes": 87671,
+    "rscTxtBytes": 37531
+  },
+  {
+    "locale": "en-US",
+    "route": "about/mira-orm",
+    "scripts": 18,
+    "jsRaw": 1211215,
+    "jsGzip": 386831,
+    "inlineScripts": 11,
+    "inlineBytes": 15167,
+    "htmlBytes": 119713,
+    "rscTxtBytes": 37267
+  },
+  {
+    "locale": "en-US",
+    "route": "about/money",
+    "scripts": 18,
+    "jsRaw": 1202506,
+    "jsGzip": 384817,
+    "inlineScripts": 11,
+    "inlineBytes": 15156,
+    "htmlBytes": 95520,
+    "rscTxtBytes": 37234
+  },
+  {
+    "locale": "en-US",
+    "route": "about/cors-setup",
+    "scripts": 18,
+    "jsRaw": 1197781,
+    "jsGzip": 382343,
+    "inlineScripts": 11,
+    "inlineBytes": 15183,
+    "htmlBytes": 75708,
+    "rscTxtBytes": 37315
+  },
+  {
+    "locale": "en-US",
+    "route": "about/help",
+    "scripts": 18,
+    "jsRaw": 1188031,
+    "jsGzip": 379911,
+    "inlineScripts": 11,
+    "inlineBytes": 15142,
+    "htmlBytes": 32536,
+    "rscTxtBytes": 37192
+  },
+  {
+    "locale": "en-US",
+    "route": "about/changelog",
+    "scripts": 20,
+    "jsRaw": 1260623,
+    "jsGzip": 403766,
+    "inlineScripts": 11,
+    "inlineBytes": 15537,
+    "htmlBytes": 33590,
+    "rscTxtBytes": 38209
+  },
+  {
+    "locale": "en-US",
+    "route": "auth",
+    "scripts": 18,
+    "jsRaw": 1202820,
+    "jsGzip": 384952,
+    "inlineScripts": 11,
+    "inlineBytes": 14608,
+    "htmlBytes": 26201,
+    "rscTxtBytes": 35979
+  },
+  {
+    "locale": "en-US",
+    "route": "user/logout",
+    "scripts": 18,
+    "jsRaw": 1175643,
+    "jsGzip": 375782,
+    "inlineScripts": 11,
+    "inlineBytes": 15229,
+    "htmlBytes": 20627,
+    "rscTxtBytes": 37411
+  },
+  {
+    "locale": "en-US",
+    "route": "bad-request",
+    "scripts": 19,
+    "jsRaw": 1335739,
+    "jsGzip": 411862,
+    "inlineScripts": 11,
+    "inlineBytes": 14922,
+    "htmlBytes": 41642,
+    "rscTxtBytes": 36795
+  },
+  {
+    "locale": "en-US",
+    "route": "unauthorized",
+    "scripts": 19,
+    "jsRaw": 1335739,
+    "jsGzip": 411862,
+    "inlineScripts": 11,
+    "inlineBytes": 14932,
+    "htmlBytes": 46528,
+    "rscTxtBytes": 36825
+  },
+  {
+    "locale": "en-US",
+    "route": "page-not-found",
+    "scripts": 19,
+    "jsRaw": 1335739,
+    "jsGzip": 411862,
+    "inlineScripts": 11,
+    "inlineBytes": 14948,
+    "htmlBytes": 47855,
+    "rscTxtBytes": 36873
+  },
+  {
+    "locale": "en-US",
+    "route": "login-timeout",
+    "scripts": 19,
+    "jsRaw": 1335739,
+    "jsGzip": 411862,
+    "inlineScripts": 11,
+    "inlineBytes": 14944,
+    "htmlBytes": 47409,
+    "rscTxtBytes": 36861
+  },
+  {
+    "locale": "en-US",
+    "route": "invalid-token",
+    "scripts": 19,
+    "jsRaw": 1335739,
+    "jsGzip": 411862,
+    "inlineScripts": 11,
+    "inlineBytes": 14940,
+    "htmlBytes": 51480,
+    "rscTxtBytes": 36849
+  },
+  {
+    "locale": "en-US",
+    "route": "too-many-requests",
+    "scripts": 19,
+    "jsRaw": 1335739,
+    "jsGzip": 411862,
+    "inlineScripts": 11,
+    "inlineBytes": 14975,
+    "htmlBytes": 29076,
+    "rscTxtBytes": 36954
+  },
+  {
+    "locale": "en-US",
+    "route": "service-is-currently-unavailable",
+    "scripts": 19,
+    "jsRaw": 1335739,
+    "jsGzip": 411862,
+    "inlineScripts": 11,
+    "inlineBytes": 15097,
+    "htmlBytes": 45252,
+    "rscTxtBytes": 37311
+  },
+  {
+    "locale": "en-US",
+    "route": "signature-mismatch",
+    "scripts": 19,
+    "jsRaw": 1335739,
+    "jsGzip": 411862,
+    "inlineScripts": 11,
+    "inlineBytes": 14997,
+    "htmlBytes": 40928,
+    "rscTxtBytes": 37011
+  },
+  {
+    "locale": "en-US",
+    "route": "dashboard",
+    "scripts": 19,
+    "jsRaw": 1189711,
+    "jsGzip": 381416,
+    "inlineScripts": 11,
+    "inlineBytes": 15496,
+    "htmlBytes": 33529,
+    "rscTxtBytes": 38100
+  }
+]

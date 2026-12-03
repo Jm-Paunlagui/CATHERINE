@@ -4,7 +4,7 @@
 >
 > **Primary source files:**
 > Backend: `Backend/src/utils/logger.ts`, `Backend/src/utils/logRedaction.ts`, `Backend/src/utils/requestContext.ts`, `Backend/src/middleware/traceability/TraceabilityMiddleware.ts`, `Backend/src/middleware/traceability/AuditLogMiddleware.ts`, `Backend/src/services/AuditLogService.ts`, `Backend/src/services/SystemLogTailService.ts`, `Backend/src/services/LogRetentionService.ts`, `Backend/src/models/audit.log.model.ts`, `Backend/src/models/audit.log.file.model.ts`, `Backend/src/routes/audit-log.route.ts`, `Backend/src/controllers/AuditLogController.ts`, `Backend/src/routes/client.route.ts`, `Backend/src/controllers/ClientController.ts`, `Backend/src/services/ClientService.ts`, `Backend/src/utils/cluster/critRelay.ts`, `Backend/src/app.ts`, `Backend/server.ts`.
-> Frontend: `Frontend/src/features/systemadmin/logsmanagement/` (`logsmanagement.api.js`, `logmanagement.hook.js`, `LogsManagement.view.jsx`, `components/*`), `Frontend/src/utils/clientLogger.js`, `Frontend/src/components/feedback/ErrorBoundary.jsx`, `Frontend/src/middleware/HttpClient.js`, `Frontend/src/App.jsx`.
+> Frontend: `Frontend/src/features/systemadmin/logsmanagement/` (`logsmanagement.api.ts`, `logmanagement.hook.ts`, `LogsManagement.view.tsx`, `components/*`), `Frontend/src/utils/clientLogger.ts`, `Frontend/src/components/feedback/ErrorBoundary.tsx`, `Frontend/src/lib/http/HttpClient.ts`, `Frontend/src/app/[lang]/(super-admin)/system/logging-and-observability/page.tsx`.
 >
 > **Verified 2026-10-29 against source.** Tests were not run for this revision.
 
@@ -33,19 +33,19 @@ In plain terms:
 ```mermaid
 flowchart LR
     subgraph FE["Frontend (React 19)"]
-        EB["ErrorBoundary.jsx"] --> CL["clientLogger.js"]
-        LMV["LogsManagement.view.jsx"] --> HOOK["logmanagement.hook.js"]
-        HOOK --> API["logsmanagement.api.js<br/>auditLogApi / systemLogApi"]
+        EB["ErrorBoundary.tsx"] --> CL["clientLogger.ts"]
+        LMV["LogsManagement.view.tsx"] --> HOOK["logmanagement.hook.ts"]
+        HOOK --> API["logsmanagement.api.ts<br/>auditLogApi / systemLogApi"]
     end
 
     subgraph BE["Backend (Express v5)"]
         TM["TraceabilityMiddleware<br/>step 3 + 4a"]
         ALM["AuditLogMiddleware<br/>step 3a"]
-        CR["client.route.js"] --> CS["ClientService"]
-        AR["audit-log.route.js"] --> AC["AuditLogController"]
+        CR["client.route.ts"] --> CS["ClientService"]
+        AR["audit-log.route.ts"] --> AC["AuditLogController"]
         AC --> AS["AuditLogService"]
         AC --> SLT["SystemLogTailService"]
-        LOG["logger.js"] --> RED["logRedaction.js"]
+        LOG["logger.ts"] --> RED["logRedaction.ts"]
         ALM --> AS
         AS --> AM["AuditLogModel"]
         AM -->|db / auto| ORA[("T_AUDIT_LOGS_DEV<br/>or T_AUDIT_LOGS")]
@@ -80,7 +80,7 @@ sequenceDiagram
     participant BP as Body parsers
     participant LI as TraceabilityMiddleware.logIncoming
     participant H as Route handler
-    participant L as logger.js
+    participant L as logger.ts
     participant AS as AuditLogService
     participant M as AuditLogModel
 
@@ -103,7 +103,7 @@ sequenceDiagram
     AS->>M: insert / insertBatch
 ```
 
-### 2.3 Log write path inside `logger.js`
+### 2.3 Log write path inside `logger.ts`
 
 1. `logger.<level>(...)` → `#normalizeLogArguments` → `log(level, message, meta)`.
 2. `log()` drops the record if the level is less severe than `LOG_LEVEL`, or if the message is empty.
@@ -120,11 +120,11 @@ sequenceDiagram
 
 ### 3.1 Route and access
 
-`Frontend/src/App.jsx` defines `ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" }`. The page is registered inside the `ProtectedRoute role={[ROLES.SADMIN]}` group:
+`Frontend/src/types/auth.ts` defines `ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" }`. The page is the App Router segment `Frontend/src/app/[lang]/(super-admin)/system/logging-and-observability/page.tsx`; the `(super-admin)/layout.tsx` route group wraps it in `ProtectedRoute role={[ROLES.SADMIN]}`:
 
 | Path | Component | Guard |
 | --- | --- | --- |
-| `/system/logging-and-observability` | `LogsManagementView` (lazy) | `SUPER_ADMIN` only |
+| `/system/logging-and-observability` | `LogsManagement.view` | `SUPER_ADMIN` only |
 
 The frontend guard is a convenience. The backend predicates in §5 are the real control. Note that several backend routes also allow `ADMIN` (see §5.1), but no `ADMIN`-reachable screen currently calls them.
 
@@ -132,9 +132,9 @@ The frontend guard is a convenience. The backend predicates in §5 are the real 
 
 | Layer | File | Responsibility |
 | --- | --- | --- |
-| API | `logsmanagement.api.js` | `auditLogApi` (list, stats, requestLogs, traceExcel, exportExcel, exportLogs, deleteRange, createStream) and `systemLogApi` (list, createStream). Binary exports use `responseType: "arraybuffer"` and a 120 s timeout. SSE uses a native `EventSource` with `withCredentials: true`. |
-| Hook | `logmanagement.hook.js` | `useLogsManagement({ activeTab })` — stats date range (default last 30 days), table filters (`fromDate`, `toDate`, `method`, `statusCategory`, `endpoint`, `search`), pagination, trace modal state, System Logs filters and live tail, export/delete stepper. Requests are gated by the active tab. |
-| View | `LogsManagement.view.jsx` | Six top-level tabs, wrapped in `ErrorBoundary`. |
+| API | `logsmanagement.api.ts` | `auditLogApi` (list, stats, requestLogs, traceExcel, exportExcel, exportLogs, deleteRange, createStream) and `systemLogApi` (list, createStream). Binary exports use `responseType: "arraybuffer"` and a 120 s timeout. SSE uses a native `EventSource` with `withCredentials: true`. |
+| Hook | `logmanagement.hook.ts` | `useLogsManagement({ activeTab })` — stats date range (default last 30 days), table filters (`fromDate`, `toDate`, `method`, `statusCategory`, `endpoint`, `search`), pagination, trace modal state, System Logs filters and live tail, export/delete stepper. Requests are gated by the active tab. |
+| View | `LogsManagement.view.tsx` | Six top-level tabs, wrapped in `ErrorBoundary`. |
 
 ### 3.3 Tabs
 
@@ -145,17 +145,17 @@ The frontend guard is a convenience. The backend predicates in §5 are the real 
 | `audit-logs` | Audit Logs | `AuditLogsPageTab` with two sub-tabs: **User Traffic** (`AuditStatsRow` + `AuditLogTable`, DB-backed) and **System** (`SystemLogsTab`, file-backed). |
 | `health` | Health | `HealthTab` (liveness / readiness). |
 | `retention` | Log Retention | `DeleteLoggingTab` — 3-step stepper: select range + export (Excel and ZIP), confirm deletion, done. |
-| `archive-reader` | Archive Reader | `ArchiveReaderTab` + `archiveReader.hook.js` — opens exported Excel / ZIP files offline and rebuilds a trace (`buildTrace`, `phaseRank`). |
+| `archive-reader` | Archive Reader | `ArchiveReaderTab` + `archiveReader.hook.ts` — opens exported Excel / ZIP files offline and rebuilds a trace (`buildTrace`, `phaseRank`). |
 
 The metrics and health tabs are covered in their own documents; this document covers the logging and audit parts.
 
 ### 3.4 Request trace modal
 
-`RequestLogsModal.jsx` lives at the view root so it overlays any tab. Clicking an audit row calls `auditLogApi.requestLogs(REQUEST_ID, date)`. The modal parses each raw line client-side (`detectPhase`, `extractTimestamp`, `extractLocation`, `extractMessage`) and shows the PARAMS, BODY and auth sections. A Super Admin can download the trace as a two-sheet workbook (`auditLogApi.traceExcel`).
+`RequestLogsModal.tsx` lives at the view root so it overlays any tab. Clicking an audit row calls `auditLogApi.requestLogs(REQUEST_ID, date)`. The modal parses each raw line client-side (`detectPhase`, `extractTimestamp`, `extractLocation`, `extractMessage`) and shows the PARAMS, BODY and auth sections. A Super Admin can download the trace as a two-sheet workbook (`auditLogApi.traceExcel`).
 
 ### 3.5 System Logs sub-tab
 
-`SystemLogsTab.jsx` has two modes:
+`SystemLogsTab.tsx` has two modes:
 
 - **Browse** — `systemLogApi.list({ date, maxPriority | level, page, pageSize, search })`. Page size is clamped to 200 (`SYSTEM_LOGS_MAX_PAGE_SIZE`, mirrors the server cap).
 - **Live** — only when the selected date is today. Opens `systemLogApi.createStream({ maxPriority | level })` and appends `lines` events. The hook keeps at most `MAX_LIVE_SYSTEM_ROWS = 500` rows.
@@ -166,12 +166,12 @@ The level filter options come from `SYSTEM_LOG_LEVEL_OPTIONS` in the hook: `"5"`
 
 - `ErrorBoundary.componentDidCatch` calls `clientLogger.error(error, info)`.
 - `clientLogger.error` posts `{ message, stack, componentStack, url, userAgent, timestamp }` to `client/errors` through the shared `HttpClient` (cookie auth + CSRF header). It returns `res.data.requestId` or `null`, and never throws.
-- In `import.meta.env.DEV` it also echoes to `console.error`. Production builds do not.
+- When `process.env.NODE_ENV !== "production"` it also echoes to `console.error`. Production builds do not.
 - The fallback UI shows the request id: either `error.requestId` (set by `HttpClient` for a failed API call) or the id returned by the report.
 
 ### 3.7 Traceability header
 
-`Frontend/src/middleware/HttpClient.js` adds `X-Client-Username: <displayName>@<userId>` (or `anonymous@unknown`) to every request. The backend logger uses it for the `[user (C) ip]` prefix of HTTP lifecycle lines (§4.2).
+`Frontend/src/lib/http/HttpClient.ts` adds `X-Client-Username: <displayName>@<userId>` (or `anonymous@unknown`) to every request. The backend logger uses it for the `[user (C) ip]` prefix of HTTP lifecycle lines (§4.2).
 
 ---
 
@@ -190,12 +190,12 @@ The level filter options come from `SYSTEM_LOG_LEVEL_OPTIONS` in the hook: `"5"`
 
 `TraceabilityMiddleware.restoreContext` re-enters the ALS context after multer, which loses it.
 
-**Security filter — GET/HEAD body guard (CVE-2026-123864).** As its last check, `SecurityFilterMiddleware` refuses any GET or HEAD request that has a `Transfer-Encoding` header (any value) or a `Content-Length` above 0. The response is a 400 `BodyNotAllowedError` with `Connection: close`, sent before the body parsers, auth or any SSE handler run. It logs one `GET_BODY_REFUSED` warning with the fields method, path (no query string) and ip. No header or body values are logged. There is **no strike** toward the IP block, because a misbehaving proxy would otherwise lock out every user behind it. The method whitelist does not exempt it. Refusals that already happen keep their status and strike (a `GET /.env` with a body is still a 404 plus a strike). Switch: `SECURITY_FILTER_REJECT_GET_BODY` (default on; only the exact value `"false"` disables it; restart to apply). Evidence: `Backend/test/server/unit/middleware/securityFilter.bodyless.test.js` (U1–U14) and `Backend/test/server/security/securityFilter.bodylessMethods.security.test.js` (I1–I7, raw socket).
+**Security filter — GET/HEAD body guard (CVE-2026-123864).** As its last check, `SecurityFilterMiddleware` refuses any GET or HEAD request that has a `Transfer-Encoding` header (any value) or a `Content-Length` above 0. The response is a 400 `BodyNotAllowedError` with `Connection: close`, sent before the body parsers, auth or any SSE handler run. It logs one `GET_BODY_REFUSED` warning with the fields method, path (no query string) and ip. No header or body values are logged. There is **no strike** toward the IP block, because a misbehaving proxy would otherwise lock out every user behind it. The method whitelist does not exempt it. Refusals that already happen keep their status and strike (a `GET /.env` with a body is still a 404 plus a strike). Switch: `SECURITY_FILTER_REJECT_GET_BODY` (default on; only the exact value `"false"` disables it; restart to apply). Evidence: `Backend/test/server/unit/middleware/securityFilter.bodyless.test.ts` (U1–U14) and `Backend/test/server/security/securityFilter.bodylessMethods.security.test.ts` (I1–I7, raw socket).
 
 ### 4.2 Line format
 
 ```text
-[<host> (S) <ipv4>] [YYYY-MM-DD HH:MM:SS.mmm] [LEVEL] [PID:1234] [fn @ src/path/file.js:42] [FUNC] [0078812966528-0448-0000] - message | META: {"key":"value"}
+[<host> (S) <ipv4>] [YYYY-MM-DD HH:MM:SS.mmm] [LEVEL] [PID:1234] [fn @ src/path/file.ts:42] [FUNC] [0078812966528-0448-0000] - message | META: {"key":"value"}
 ```
 
 - For HTTP lifecycle lines the first bracket is `[<X-Client-Username or user id> (C) <req.ip>]`, a phase tag (`[Incoming Request]` / `[Request Complete]`) follows the location, and the message is `[METHOD @ url] [PARAMS @ …] [BODY @ …]`.
@@ -221,7 +221,7 @@ Helpers: `cache()` and `database()` log at DEBUG, `performance()` at WARNING whe
 
 ### 4.4 Directory layout
 
-`Logger.CONFIG.LOG_BASE_DIR` is `<dir of exe>/logs` in the compiled exe (`IS_COMPILED`, `utils/runtimePaths.js`) and `<cwd>/logs` otherwise. `AuditLogService`, `LogRetentionService` and `AuditLogFileModel` repeat the same resolution, so reads and writes always target the same tree.
+`Logger.CONFIG.LOG_BASE_DIR` is `<dir of exe>/logs` in the compiled exe (`IS_COMPILED`, `utils/runtimePaths.ts`) and `<cwd>/logs` otherwise. `AuditLogService`, `LogRetentionService` and `AuditLogFileModel` repeat the same resolution, so reads and writes always target the same tree.
 
 ```text
 logs/
@@ -253,7 +253,7 @@ Keys starting with `_` (for example `_clientMachine`) and the five structural ke
 
 **Search still works.** `searchCandidates(needle)` returns the raw needle plus the three tokens a digits-only needle would have produced, and `AuditLogService.getSystemLogs` matches any of them.
 
-### 4.6 Request-line redaction (`TraceabilityMiddleware.js`)
+### 4.6 Request-line redaction (`TraceabilityMiddleware.ts`)
 
 `createRequestMessage` redacts query params and body keys whose normalised name contains any `SENSITIVE_PATTERNS` entry (credentials and PII: `password`, `token`, `secret`, `auth`, `otp`, `pin`, `email`, `phone`, `address`, `dob`, …). Nested objects go through `deepRedact` (depth cap 8; a circular body prints `[Complex Object]`). Bodies are deliberately not truncated.
 
@@ -377,7 +377,7 @@ JSON routes use the standard envelope `sendSuccess(message, data)`; `Traceabilit
   "code": 200,
   "message": "System log entries fetched successfully.",
   "data": {
-    "rows": [{ "ts": "2026-10-29 09:14:02.118", "level": "WARNING", "machine": "HOST (S) 10.0.0.5", "pid": 4120, "location": "fn @ src/services/X.js:88", "phase": null, "method": "FUNC", "requestId": null, "message": "…", "meta": null }],
+    "rows": [{ "ts": "2026-10-29 09:14:02.118", "level": "WARNING", "machine": "HOST (S) 10.0.0.5", "pid": 4120, "location": "fn @ src/services/X.ts:88", "phase": null, "method": "FUNC", "requestId": null, "message": "…", "meta": null }],
     "total": 1, "page": 1, "pageSize": 50, "totalPages": 1, "truncatedFiles": []
   },
   "requestId": "0078812966528-0448-0000"
@@ -442,23 +442,23 @@ When entries were dropped, `#processWriteQueue` writes one line (`WRITE_QUEUE_OV
 
 | Concern | CWE | Control | Where |
 | --- | --- | --- | --- |
-| Sensitive data in logs | CWE-532, CWE-200 | Keyed pseudonyms for labelled ids, email masking, per-record at enqueue; `_noRedact` ignored in production | `logRedaction.js` `scrubValue`/`scrubMeta`; `logger.js` `log()` |
-| Credentials in request lines | CWE-532 | `SENSITIVE_PATTERNS` + `deepRedact` on params and body | `TraceabilityMiddleware.js` |
+| Sensitive data in logs | CWE-532, CWE-200 | Keyed pseudonyms for labelled ids, email masking, per-record at enqueue; `_noRedact` ignored in production | `logRedaction.ts` `scrubValue`/`scrubMeta`; `logger.ts` `log()` |
+| Credentials in request lines | CWE-532 | `SENSITIVE_PATTERNS` + `deepRedact` on params and body | `TraceabilityMiddleware.ts` |
 | Credentials in audit PARAMS | CWE-532, CWE-200 | Two-tier key matching, value → `[REDACTED]`, 2000-byte cap | `AuditLogMiddleware._sanitizeParams` |
 | Raw ids in audit ENDPOINT | CWE-200 | Canonical route label instead of the concrete path | `AuditLogMiddleware._buildRecord` |
-| Offline reversal of pseudonyms | CWE-916-style brute force | HMAC keyed by HKDF(`DATA_SIGNING_SECRET`), not a bare hash | `logRedaction.js` `getKey` |
-| Log injection | CWE-117 | Help-miss query: control chars stripped, 120-char cap. Meta values are JSON-encoded (newlines escaped). Request-line body/param strings are **not** escaped (see §8.3). | `ClientService.logHelpMiss`; `logger.js` `#safeStringify` |
-| Spoofed client IP in forensic lines | CWE-290 | `req.ip` only; `X-Forwarded-For` / `X-Real-IP` ignored | `logger.js` `#getClientIp`; `AuditLogMiddleware` `CLIENT_IP` |
-| Spoofed username in HTTP lines | CWE-290 | **Not controlled** — `X-Client-Username` is client-set and copied unscrubbed into `_clientMachine` | `logger.js` `#createClientMachineIdentifier` |
+| Offline reversal of pseudonyms | CWE-916-style brute force | HMAC keyed by HKDF(`DATA_SIGNING_SECRET`), not a bare hash | `logRedaction.ts` `getKey` |
+| Log injection | CWE-117 | Help-miss query: control chars stripped, 120-char cap. Meta values are JSON-encoded (newlines escaped). Request-line body/param strings are **not** escaped (see §8.3). | `ClientService.logHelpMiss`; `logger.ts` `#safeStringify` |
+| Spoofed client IP in forensic lines | CWE-290 | `req.ip` only; `X-Forwarded-For` / `X-Real-IP` ignored | `logger.ts` `#getClientIp`; `AuditLogMiddleware` `CLIENT_IP` |
+| Spoofed username in HTTP lines | CWE-290 | **Not controlled** — `X-Client-Username` is client-set and copied unscrubbed into `_clientMachine` | `logger.ts` `#createClientMachineIdentifier` |
 | ReDoS in audit search | CWE-1333 | Regex metacharacters escaped, 100-char cap | `AuditLogService.getList` |
 | Path traversal in log reads/exports | CWE-22, CWE-59 | Date regex + resolved-prefix check; `lstat` rejects symlinks in ZIP export | `getSystemLogs`, `exportToZip` |
 | Header injection in download names | CWE-113 | Filename parts stripped to `[0-9-]` / `[A-Za-z0-9_-]` | `AuditLogController.exportExcel`, `exportLogs`, `exportTraceExcel` |
-| Cached data served to the wrong caller | CWE-639 | Cache read placed after `authenticate` + `requireAccess` | `audit-log.route.js` |
-| Unbounded memory on disk stall | CWE-400, CWE-770 | `LOG_MAX_QUEUE_LENGTH` cap; audit `PENDING_MAX`; relay size caps; tail `MAX_ROWS_PER_TICK` | `logger.js`, `AuditLogService`, `critRelay.js`, `SystemLogTailService` |
-| Telemetry flood | CWE-400 | 20/min limiter on help-miss; **none** on `/client/errors` beyond auth and `BODY_LIMIT` | `client.route.js` |
-| Error detail shown to users | CWE-209 | Frontend shows only a generic fallback + request id; stack goes server-side | `ErrorBoundary.jsx`, `clientLogger.js` |
+| Cached data served to the wrong caller | CWE-639 | Cache read placed after `authenticate` + `requireAccess` | `audit-log.route.ts` |
+| Unbounded memory on disk stall | CWE-400, CWE-770 | `LOG_MAX_QUEUE_LENGTH` cap; audit `PENDING_MAX`; relay size caps; tail `MAX_ROWS_PER_TICK` | `logger.ts`, `AuditLogService`, `critRelay.ts`, `SystemLogTailService` |
+| Telemetry flood | CWE-400 | 20/min limiter on help-miss; **none** on `/client/errors` beyond auth and `BODY_LIMIT` | `client.route.ts` |
+| Error detail shown to users | CWE-209 | Frontend shows only a generic fallback + request id; stack goes server-side | `ErrorBoundary.tsx`, `clientLogger.ts` |
 | Logs kept forever | CWE-459 | Verified retention sweep of `logs/YYYY/MM/DD`; does **not** cover `logs/Main/` | `LogRetentionService` |
-| Destructive actions | — | Export and range delete are SUPER_ADMIN only; delete invalidates the cache namespace | `audit-log.route.js` |
+| Destructive actions | — | Export and range delete are SUPER_ADMIN only; delete invalidates the cache namespace | `audit-log.route.ts` |
 
 ---
 
@@ -472,55 +472,55 @@ Evidence points to `file:symbol`. Tests listed exist in the repo; they were **no
 None. `Backend/src/utils/logger.ts:Logger` is in-house; `fs.promises.appendFile` writes the files.
 
 **Q: Where does a WARNING line go on 29 Oct 2026?**
-`logs/2026/10/29/warning.log` (or `warning_N.log` after roll-over). Evidence: `logger.js:#getLogDirectory`, `#writeToFile`, `#getAvailableFilename`.
+`logs/2026/10/29/warning.log` (or `warning_N.log` after roll-over). Evidence: `logger.ts:#getLogDirectory`, `#writeToFile`, `#getAvailableFilename`.
 
 **Q: Is an INFO line written when `LOG_LEVEL=WARNING`?**
-No. `log()` returns when `LEVELS[level] > currentLevel`. `WARN` is accepted as an alias. Evidence: `logger.js:constructor`, `log`. Test: `Backend/test/server/unit/utils/logger.test.js`.
+No. `log()` returns when `LEVELS[level] > currentLevel`. `WARN` is accepted as an alias. Evidence: `logger.ts:constructor`, `log`. Test: `Backend/test/server/unit/utils/logger.test.ts`.
 
 **Q: Does every line of a request carry the same id?**
-Yes, when logged inside the ALS context opened by `TraceabilityMiddleware.handle`. The id is captured at enqueue. Evidence: `TraceabilityMiddleware.js:handle`, `logger.js:log`.
+Yes, when logged inside the ALS context opened by `TraceabilityMiddleware.handle`. The id is captured at enqueue. Evidence: `TraceabilityMiddleware.ts:handle`, `logger.ts:log`.
 
 **Q: Does a malformed-JSON 400 still get an id, a trace and an audit row?**
-Yes. `handle` and the audit middleware run above the parsers, and `res.end` emits the missing Incoming line idempotently. Evidence: `app.js` steps 3/3a/4a, `TraceabilityMiddleware.js:handle` (`emitIncoming`).
+Yes. `handle` and the audit middleware run above the parsers, and `res.end` emits the missing Incoming line idempotently. Evidence: `app.ts` steps 3/3a/4a, `TraceabilityMiddleware.ts:handle` (`emitIncoming`).
 
 **Q: Which audit table is used in production?**
-`T_AUDIT_LOGS`; elsewhere `T_AUDIT_LOGS_DEV`; `AUDIT_LOG_TABLE` overrides both. Evidence: `audit.log.model.js:resolveTableName`. Test: `Backend/test/server/unit/models/auditLogStorage.test.js` ("table name resolution").
+`T_AUDIT_LOGS`; elsewhere `T_AUDIT_LOGS_DEV`; `AUDIT_LOG_TABLE` overrides both. Evidence: `audit.log.model.ts:resolveTableName`. Test: `Backend/test/server/unit/models/auditLogStorage.test.ts` ("table name resolution").
 
 **Q: What happens in `auto` mode when the audit table is missing?**
-The first failed write switches the process to the file tier permanently and re-routes the failed batch. Evidence: `audit.log.model.js:writeWithFallback`. Test: `auditLogStorage.test.js` ("AUDIT_LOG_STORAGE=auto (default)").
+The first failed write switches the process to the file tier permanently and re-routes the failed batch. Evidence: `audit.log.model.ts:writeWithFallback`. Test: `auditLogStorage.test.ts` ("AUDIT_LOG_STORAGE=auto (default)").
 
 **Q: Does the file fallback rotate and keep lines whole?**
-Yes — 50 MB roll-over and a serialised write chain. Evidence: `audit.log.file.model.js:CONFIG`, `writeChain`. Test: `Backend/test/server/unit/models/auditLogFileModel.test.js`.
+Yes — 50 MB roll-over and a serialised write chain. Evidence: `audit.log.file.model.ts:CONFIG`, `writeChain`. Test: `Backend/test/server/unit/models/auditLogFileModel.test.ts`.
 
 **Q: Are audit rows written one per request?**
-No; they are batched (25 rows / 1 s) with retry and a 1000-row cap. Evidence: `AuditLogService.js:insertAsync`, `_flushOnce`.
+No; they are batched (25 rows / 1 s) with retry and a 1000-row cap. Evidence: `AuditLogService.ts:insertAsync`, `_flushOnce`.
 
 **Q: In DEMO_MODE, is Oracle touched for audit?**
-No; every model method uses the demo store. Evidence: `audit.log.model.js` (`isDemoMode()` branches). Test: `auditLogStorage.test.js` ("DEMO_MODE=true").
+No; every model method uses the demo store. Evidence: `audit.log.model.ts` (`isDemoMode()` branches). Test: `auditLogStorage.test.ts` ("DEMO_MODE=true").
 
 **Q: Can an ADMIN read raw system logs?**
-Yes, through the API (`isAdminOrSuperAdmin`), although the frontend page is SUPER_ADMIN only. Evidence: `audit-log.route.js` (`/system-logs`), `App.jsx` (`ROLES.SADMIN` group).
+Yes, through the API (`isAdminOrSuperAdmin`), although the frontend page is SUPER_ADMIN only. Evidence: `audit-log.route.ts` (`/system-logs`), `src/app/[lang]/(super-admin)/layout.tsx` (`ROLES.SADMIN` group).
 
 **Q: Who can export or delete?**
-SUPER_ADMIN only. Evidence: `audit-log.route.js` (`isSuperAdmin` on `/export/*`, `/:requestId/export/trace`, `DELETE /`). Test: `Backend/test/server/integration/audit-log/audit-log.test.js` (export and range-delete suites).
+SUPER_ADMIN only. Evidence: `audit-log.route.ts` (`isSuperAdmin` on `/export/*`, `/:requestId/export/trace`, `DELETE /`). Test: `Backend/test/server/integration/audit-log/audit-log.test.ts` (export and range-delete suites).
 
 **Q: Are static segments safe from the `:requestId` route?**
-Yes, by declaration order. Test: `audit-log.test.js` ("route ordering — static segments not matched as :requestId").
+Yes, by declaration order. Test: `audit-log.test.ts` ("route ordering — static segments not matched as :requestId").
 
 **Q: Does audit search escape regex input?**
-Yes. Evidence: `AuditLogService.js:getList`. Test: `audit-log.test.js` ("REGRESSION — GET /api/v1/audit-logs with ?search= param").
+Yes. Evidence: `AuditLogService.ts:getList`. Test: `audit-log.test.ts` ("REGRESSION — GET /api/v1/audit-logs with ?search= param").
 
 **Q: Does `POST /client/errors` require authentication?**
-Yes; any role is accepted. Evidence: `client.route.js`. Test: `Backend/test/server/integration/client/client-errors.test.js`.
+Yes; any role is accepted. Evidence: `client.route.ts`. Test: `Backend/test/server/integration/client/client-errors.test.ts`.
 
 **Q: Does a failing error report crash the boundary again?**
-No; `clientLogger.error` swallows its own failure. Evidence: `clientLogger.js:error`. Tests: `Frontend/test/reliability/error-boundary.test.jsx`, `Frontend/test/chaos/network-failure-contained.test.jsx`, `Frontend/test/performance/client-logger-no-fanout.test.jsx`.
+No; `clientLogger.error` swallows its own failure. Evidence: `clientLogger.ts:error`. Tests: `Frontend/test/reliability/error-boundary.test.tsx`, `Frontend/test/chaos/network-failure-contained.test.tsx`, `Frontend/test/performance/client-logger-no-fanout.test.tsx`.
 
 **Q: Does the fallback UI leak the stack?**
-No. Test: `Frontend/test/security/error-disclosure-invariants.test.jsx`.
+No. Test: `Frontend/test/security/error-disclosure-invariants.test.tsx`.
 
 **Q: Is the system live tail one timer per viewer?**
-No; one shared poller, deltas only. Evidence: `SystemLogTailService.js:_start`, `_tick`, `_readDelta`.
+No; one shared poller, deltas only. Evidence: `SystemLogTailService.ts:_start`, `_tick`, `_readDelta`.
 
 **Q: Which worker runs retention?**
 The cron leader only. Evidence: `server.ts` (`if (IS_CRON_LEADER) … LogRetentionService.start()`).
@@ -531,16 +531,16 @@ No test file in `Backend/test` references `logRedaction`, `TraceabilityMiddlewar
 
 ### 8.3 Code issues noticed (not fixed here)
 
-1. **Overflow line uses level `"CRIT"`** → written to `crit.log`, invisible to the System Logs browser, live tail and trace. `logger.js:#processWriteQueue`. Owner: backend.
-2. **Request-line strings are not newline-escaped** — a body or query string value containing `\n` can forge a new log line (CWE-117). `TraceabilityMiddleware.js:createRequestMessage`. Owner: security / backend.
-3. **`X-Client-Username` is trusted** for the `[user (C) ip]` prefix and left unscrubbed (CWE-290). `logger.js:#createClientMachineIdentifier`. Owner: security.
-4. **`/client/errors` has no rate limiter** and no field length caps (bounded only by `BODY_LIMIT`, 10 MB). `client.route.js`, `ClientService.logError`. Owner: security / backend.
+1. **Overflow line uses level `"CRIT"`** → written to `crit.log`, invisible to the System Logs browser, live tail and trace. `logger.ts:#processWriteQueue`. Owner: backend.
+2. **Request-line strings are not newline-escaped** — a body or query string value containing `\n` can forge a new log line (CWE-117). `TraceabilityMiddleware.ts:createRequestMessage`. Owner: security / backend.
+3. **`X-Client-Username` is trusted** for the `[user (C) ip]` prefix and left unscrubbed (CWE-290). `logger.ts:#createClientMachineIdentifier`. Owner: security.
+4. **`/client/errors` has no rate limiter** and no field length caps (bounded only by `BODY_LIMIT`, 10 MB). `client.route.ts`, `ClientService.logError`. Owner: security / backend.
 5. **`logs/Main/` is never retention-swept** — `LogRetentionService` only walks digit-named folders; audit JSON lines accumulate. It is also not included in `exportToZip`. Owner: backend.
 6. **Time zone mismatch** — `exportToZip` and `deleteRange` compute day folders in the process time zone, while the logger writes Asia/Manila folders. Owner: backend.
 7. **`getRequestLogs` skips files over 10 MB**, unlike the tail-window read of `getSystemLogs`. Owner: backend.
 8. **Inline log string** in `AuditLogService.exportToZip` (path traversal warning) breaks the `constants/messages` rule. Owner: backend.
-9. **`LOG_MAX_SAFESTR_LENGTH` only truncates serialised objects**, not plain strings, while `.env.example` says "truncate logged strings". `logger.js:#safeStringify`. Owner: docs / backend.
-10. **Doc drift in constants** — `Backend/src/constants/runtimeModel.ts` (`obs.logger`) says "microsecond timestamps"; the code writes milliseconds. The `audit-log.route.js` header comment shows stats/list cache keys without the date/filter dimensions the code actually uses. Owner: docs.
+9. **`LOG_MAX_SAFESTR_LENGTH` only truncates serialised objects**, not plain strings, while `.env.example` says "truncate logged strings". `logger.ts:#safeStringify`. Owner: docs / backend.
+10. **Doc drift in constants** — `Backend/src/constants/runtimeModel.ts` (`obs.logger`) says "microsecond timestamps"; the code writes milliseconds. The `audit-log.route.ts` header comment shows stats/list cache keys without the date/filter dimensions the code actually uses. Owner: docs.
 11. **Unused helpers** `createHttpLoggerMiddleware` and `getLogStats` (§6.8). Owner: backend.
 
 ---
@@ -551,27 +551,27 @@ Only variables read by the code paths in this document. Defaults are the code de
 
 | Variable | Read in | Code default | Effect |
 | --- | --- | --- | --- |
-| `LOG_LEVEL` | `logger.js` `CONFIG.CURRENT_LEVEL` | `INFO` | Least severe level written. Case-insensitive; `WARN` = `WARNING`; unknown → INFO. |
-| `ENABLE_CONSOLE_LOGS` | `logger.js` `CONFIG.CONSOLE_OUTPUT` | — | `false` always disables console. Otherwise console is on when `true`, when `NODE_ENV` ≠ `production`, or when `DOCKER_CONTAINER=true`. |
-| `DOCKER_CONTAINER` | `logger.js` | `false` | `true` forces console output (unless `ENABLE_CONSOLE_LOGS=false`). |
-| `NODE_ENV` | `logger.js`, `audit.log.model.js` | — | `production` selects `T_AUDIT_LOGS`, turns console off by default, and disables `_noRedact`. |
-| `LOG_EXCLUDE_HEALTH` | `logger.js`, `TraceabilityMiddleware.js` | `false` | `true` = no request lines for URLs containing `/health`. |
-| `LOG_EXCLUDE_URLS` | `logger.js`, `TraceabilityMiddleware.js` | empty | Comma-separated substrings; matching URLs get no request lines. |
-| `LOG_MAX_SAFESTR_LENGTH` | `logger.js` `CONFIG.MAX_SAFESTR_LENGTH` | `Infinity` | Max length of a serialised object in a line (plain strings are not truncated). |
-| `LOG_CALLSITE` | `logger.js` `#injectCallSite`, `#captureCallSite` | `true` | `false` skips stack capture; location shows `anonymous @`. |
-| `LOG_MAX_QUEUE_LENGTH` | `logger.js` constructor | `10000` | Write-queue cap; oldest entries dropped beyond it. |
-| `LOG_RETENTION_DAYS` | `LogRetentionService.js` | `90` | Day folders older than N days are removed. `0` disables. Invalid or < 1 → 90 with a warning. Read live each sweep. |
+| `LOG_LEVEL` | `logger.ts` `CONFIG.CURRENT_LEVEL` | `INFO` | Least severe level written. Case-insensitive; `WARN` = `WARNING`; unknown → INFO. |
+| `ENABLE_CONSOLE_LOGS` | `logger.ts` `CONFIG.CONSOLE_OUTPUT` | — | `false` always disables console. Otherwise console is on when `true`, when `NODE_ENV` ≠ `production`, or when `DOCKER_CONTAINER=true`. |
+| `DOCKER_CONTAINER` | `logger.ts` | `false` | `true` forces console output (unless `ENABLE_CONSOLE_LOGS=false`). |
+| `NODE_ENV` | `logger.ts`, `audit.log.model.ts` | — | `production` selects `T_AUDIT_LOGS`, turns console off by default, and disables `_noRedact`. |
+| `LOG_EXCLUDE_HEALTH` | `logger.ts`, `TraceabilityMiddleware.ts` | `false` | `true` = no request lines for URLs containing `/health`. |
+| `LOG_EXCLUDE_URLS` | `logger.ts`, `TraceabilityMiddleware.ts` | empty | Comma-separated substrings; matching URLs get no request lines. |
+| `LOG_MAX_SAFESTR_LENGTH` | `logger.ts` `CONFIG.MAX_SAFESTR_LENGTH` | `Infinity` | Max length of a serialised object in a line (plain strings are not truncated). |
+| `LOG_CALLSITE` | `logger.ts` `#injectCallSite`, `#captureCallSite` | `true` | `false` skips stack capture; location shows `anonymous @`. |
+| `LOG_MAX_QUEUE_LENGTH` | `logger.ts` constructor | `10000` | Write-queue cap; oldest entries dropped beyond it. |
+| `LOG_RETENTION_DAYS` | `LogRetentionService.ts` | `90` | Day folders older than N days are removed. `0` disables. Invalid or < 1 → 90 with a warning. Read live each sweep. |
 | `SYSTEM_LOG_MAX_READ_BYTES` | `AuditLogService.getSystemLogs` | `5242880` | Tail bytes read per level file per browse request. |
 | `SYSTEM_LOG_STREAM_POLL_MS` | `SystemLogTailService._pollIntervalMs` | `5000` | Live-tail poll interval (read when the poller starts). |
 | `AUDIT_LOG_ENABLED` | `AuditLogMiddleware` constructor | `true` | `false` = no audit rows; file logs continue. |
 | `AUDIT_LOG_EXCLUDE_HEALTH` | `AuditLogMiddleware` constructor | `true` | Skips `/health` audit rows unless `false`. |
 | `AUDIT_LOG_EXCLUDE_PATHS` | `AuditLogMiddleware` constructor | `/api/v1/audit-logs` | Comma-separated path prefixes not audited. |
-| `AUDIT_LOG_STORAGE` | `audit.log.model.js` `storageMode` | `auto` | `db` \| `file` \| `auto` (§4.7). Resolved once per process. |
-| `AUDIT_LOG_TABLE` | `audit.log.model.js` `resolveTableName` | empty | Overrides the audit table name. |
-| `DATA_SIGNING_SECRET` | `logRedaction.js` `getKey` | `unkeyed-dev` (redaction fallback only; production boot requires it) | HKDF input for log pseudonyms. Rotation breaks correlation with older lines. |
+| `AUDIT_LOG_STORAGE` | `audit.log.model.ts` `storageMode` | `auto` | `db` \| `file` \| `auto` (§4.7). Resolved once per process. |
+| `AUDIT_LOG_TABLE` | `audit.log.model.ts` `resolveTableName` | empty | Overrides the audit table name. |
+| `DATA_SIGNING_SECRET` | `logRedaction.ts` `getKey` | `unkeyed-dev` (redaction fallback only; production boot requires it) | HKDF input for log pseudonyms. Rotation breaks correlation with older lines. |
 | `DEMO_MODE` | `Backend/src/config/demoMode.ts` `isDemoMode` | `false` | `true` = audit model uses the in-memory demo store. |
 | `APP_NAME` | `AuditLogService.exportToExcel`, `exportTraceExcel` | `CATHERINE` | Workbook `creator` field. |
-| `BODY_LIMIT` | `BodyParserMiddleware.js` | `10mb` | Upper bound on a client error report body. |
+| `BODY_LIMIT` | `BodyParserMiddleware.ts` | `10mb` | Upper bound on a client error report body. |
 | `ENABLE_CLUSTERING` | `server.ts` / cluster supervisor | `false` | Multiple workers share the same log files; non-leaders relay critical logs. |
 | `APP_CLUSTER_RUN_ID` | `server.ts`, `ClusterSupervisor` (via `SERVER_RUN_MARKER.CLUSTER_RUN_ID_ENV`) | random UUID per primary run | Set by the primary on each fork, not in `.env.example`. Not an operator setting. |
 

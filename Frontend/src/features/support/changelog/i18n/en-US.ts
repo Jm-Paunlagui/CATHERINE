@@ -1,0 +1,107 @@
+/** Version History UI text, source locale. Values are byte-identical to the former JSX literals. */
+const text = {
+    heading: {
+        titleLead: "Version ",
+        titleAccent: "History",
+        subtitle: "What's changed in this release",
+    },
+    actions: {
+        newEntry: "New Entry",
+        cancel: "Cancel",
+        create: "Create Entry",
+        save: "Save Changes",
+        delete: "Delete",
+    },
+    modals: {
+        createTitle: "New Changelog Entry",
+        editTitle: "Edit Changelog Entry",
+        deleteTitle: "Delete Entry",
+        deleteLead: "Are you sure you want to permanently delete ",
+        deleteTail: "? This action cannot be undone.",
+    },
+    form: {
+        type: "Type",
+        displayDate: "Display Date",
+        datePlaceholder: "Pick a date",
+        version: "Version",
+        title: "Title",
+        message: "Message",
+        whatChanged: "What Changed",
+        hintLead: "One item per line. Indent nested items with ",
+        hintEmphasis: "2 spaces",
+        hintTail: " to create sub-bullets.",
+        authors: "Authors (comma-separated)",
+        authorsPlaceholder: "e.g. John Moises Paunlagui, Adrian Parco",
+        coAuthors: "Co-authors (comma-separated)",
+        coAuthorsPlaceholder: "e.g. Skyler Clyde, Mark Angelo",
+    },
+    nav: {
+        landmark: "Release notes by date",
+        heading: "Release Notes",
+        releaseOne: "{count} release",
+        releaseMany: "{count} releases",
+        dateOne: "{count} date",
+        dateMany: "{count} dates",
+        tally: "{releases} across {dates}",
+        searchPlaceholder: "Search date or version…",
+        noMatch: "No dates match “{query}”.",
+    },
+    panel: {
+        by: "By:",
+        coAuthors: "Co-authors:",
+        editEntry: "Edit entry",
+        deleteEntry: "Delete entry",
+        hideChanges: "Hide changes",
+        changeOne: "{count} change",
+        changeMany: "{count} changes",
+        older: "Older",
+        newer: "Newer",
+        empty: "No changelog entries yet.",
+        shippedOne: "{count} release shipped this day",
+        shippedMany: "{count} releases shipped this day",
+    },
+    release: {
+        heading: "Release Control",
+        noRelease: "No release in flight",
+        ga: "GA",
+        promote: "Promote to {stage}",
+        cut: "Cut {version} to Stable",
+        openNext: "Open next cycle:",
+        patch: "Patch",
+        minor: "Minor",
+        major: "Major",
+        hintNoCycle: "No cycle in flight — open one to start logging changes. Every action opens an entry you review before it’s written.",
+        hintRc: "Release candidate — review and cut to stable when ready. A new fix is just a new entry at rc.",
+        hintDefault: "Promote when this stage is ready. Each action opens a pre-filled entry you review before saving.",
+    },
+    hook: {
+        loadFailed: "Failed to load version history.",
+        createSuccess: "Entry created.",
+        createFailed: "Failed to create entry.",
+        updateSuccess: "Entry updated.",
+        updateFailed: "Failed to update entry.",
+        deleteSuccess: "Entry deleted.",
+        deleteFailed: "Failed to delete entry.",
+    },
+    typeLabels: {
+        breaking: "Breaking",
+        feat: "Feature",
+        fix: "Bug Fix",
+        patch: "Patch",
+        perf: "Performance",
+        refactor: "Refactor",
+        security: "Security",
+        test: "Test",
+        docs: "Docs",
+        chore: "Chore",
+        release: "Release",
+    },
+};
+
+export type ChangelogText = typeof text;
+/** Localized fallback feedback emitted by changelog hook actions. */
+export type ChangelogHookText = typeof text.hook;
+/** Localized display names for backend changelog type keys. */
+export type ChangelogTypeLabels = typeof text.typeLabels;
+
+export default text;

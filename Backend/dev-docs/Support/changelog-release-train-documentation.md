@@ -1,11 +1,11 @@
 # Changelog & Release Train — Technical Documentation
 
 > **Scope:** Version history management, AES-256-GCM encrypted file-based storage, SemVer release train lifecycle, and the "Version History" UI.
-> **Source (FE):** `Frontend/src/features/support/changelog/` (`changelog.api.js`, `changelog.hook.js`, `Changelog.view.jsx`, `components/*`), `Frontend/src/contexts/version/VersionContext.jsx`, `Frontend/src/components/layout/config/nav.config.jsx` (`canSeeVersion`). Route `about/changelog` (public) in `Frontend/src/App.jsx`.
-> **Source (BE):** `Backend/src/routes/changelog.route.ts`, `src/controllers/{ChangelogController,ReleaseController}.js`, `src/services/{ChangelogService,ReleaseService}.js`, `src/models/changelog.model.ts`, `src/config/bootGuard.ts`, `CHANGELOG_ERRORS` in `src/constants/errors/index.ts`, `CHANGELOG_*` / `RELEASE_STATE_FETCHED` in `src/constants/responses/index.ts`; store `Backend/data/changelog.enc`; scripts `Backend/scripts/{dump-changelog,seed-changelog}.js`.
+> **Source (FE):** `Frontend/src/features/support/changelog/` (`changelog.api.ts`, `changelog.hook.ts`, `Changelog.view.tsx`, `components/*`), `Frontend/src/contexts/version/VersionContext.tsx`, `Frontend/src/components/layout/config/nav.config.tsx` (`canSeeVersion`). Route `about/changelog` (public) is the Next.js App Router segment `Frontend/src/app/[lang]/about/changelog/page.tsx`.
+> **Source (BE):** `Backend/src/routes/changelog.route.ts`, `src/controllers/{ChangelogController,ReleaseController}.ts`, `src/services/{ChangelogService,ReleaseService}.ts`, `src/models/changelog.model.ts`, `src/config/bootGuard.ts`, `CHANGELOG_ERRORS` in `src/constants/errors/index.ts`, `CHANGELOG_*` / `RELEASE_STATE_FETCHED` in `src/constants/responses/index.ts`; store `Backend/data/changelog.enc`; scripts `Backend/scripts/{dump-changelog,seed-changelog}.ts`.
 > Diagrams render in GitHub/GitLab/Obsidian/VS Code preview.
 >
-> **Verified 2026-10-29** against the source files above. The only test touching this feature in this repo is `Frontend/test/integration/changelog-httpclient.test.jsx` (CSRF injection over the real `HttpClient`); there is no backend changelog/release test. No tests were run for this revision. The sibling **Dev Docs** item has its own document, `Support/dev-docs-viewer-documentation.md`.
+> **Verified 2026-10-29** against the source files above. The repository has backend route, security, service, model, and release-train tests (`Backend/test/server/{integration/changelog/changelogRoutes.test.ts,security/changelog-auth.security.test.ts,unit/services/{changelogService,releaseService}.test.ts,unit/models/changelogModel.test.ts}`), plus frontend changelog HTTP and UI tests. Their coverage is cited below; they were not run for this document revision. The sibling **Dev Docs** item has its own document, `Support/dev-docs-viewer-documentation.md`.
 
 ## 1. Overview
 
@@ -94,16 +94,16 @@ Every write generates a fresh 12-byte IV. The GCM auth tag provides both confide
 
 | File                                                                   | Responsibility                                                                                                                 |
 | ---------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------ |
-| `src/features/support/changelog/changelog.api.js`                      | HTTP calls — `list()`, `listPublic()`, `latestPublic()`, `create()`, `update()`, `delete()`, `release.current()`               |
-| `src/features/support/changelog/changelog.hook.js`                     | `useChangelog()` — entries, modals, form state, date journey navigation, release train actions, `whatChanged` serialization    |
-| `src/features/support/changelog/Changelog.view.jsx`                    | Page view — date journey layout, `ErrorBoundary` + `ANIMATE_PAGE_ENTER`                                                        |
-| `src/features/support/changelog/components/ChangelogForm.jsx`          | Shared create/edit form (type, date, version, title, message, whatChanged, authors, coAuthors)                                 |
-| `src/features/support/changelog/components/DateJourneyNav.jsx`         | Sticky right rail — year-grouped date list, search, vertical journey line connector                                            |
-| `src/features/support/changelog/components/DateJourneyPanel.jsx`       | Selected-date content panel — timeline, entry cards, collapsible "What Changed", older/newer steppers                          |
-| `src/features/support/changelog/components/ReleaseControl.jsx`         | SUPER_ADMIN card — current version, visual ladder progress strip, promote/cut/open buttons                                     |
-| `src/features/support/changelog/components/shared/changelogMeta.js`    | `TYPE_META` (11 types with badge variant, icon, label, dot colour), date formatting, `buildDateGroups()`, `filterDateGroups()` |
-| `src/features/support/changelog/components/shared/ChangelogBadges.jsx` | `VersionBadge` (orange mono pill) + `StageBadge` (inferred from version pre-release tag)                                       |
-| `src/contexts/version/VersionContext.jsx`                              | Fetches `latestPublic()` (falls back to `listPublic()` on a 404) → resolves real app version for navbar/sidebar badge, caches in `sessionStorage` |
+| `src/features/support/changelog/changelog.api.ts`                      | HTTP calls — `list()`, `listPublic()`, `latestPublic()`, `create()`, `update()`, `delete()`, `release.current()`               |
+| `src/features/support/changelog/changelog.hook.ts`                     | `useChangelog()` — entries, modals, form state, date journey navigation, release train actions, `whatChanged` serialization    |
+| `src/features/support/changelog/Changelog.view.tsx`                    | Page view — date journey layout, `ErrorBoundary` + `ANIMATE_PAGE_ENTER`                                                        |
+| `src/features/support/changelog/components/ChangelogForm.tsx`          | Shared create/edit form (type, date, version, title, message, whatChanged, authors, coAuthors)                                 |
+| `src/features/support/changelog/components/DateJourneyNav.tsx`         | Sticky right rail — year-grouped date list, search, vertical journey line connector                                            |
+| `src/features/support/changelog/components/DateJourneyPanel.tsx`       | Selected-date content panel — timeline, entry cards, collapsible "What Changed", older/newer steppers                          |
+| `src/features/support/changelog/components/ReleaseControl.tsx`         | SUPER_ADMIN card — current version, visual ladder progress strip, promote/cut/open buttons                                     |
+| `src/features/support/changelog/components/shared/changelogMeta.ts`    | `TYPE_META` (11 types with badge variant, icon, label, dot colour), date formatting, `buildDateGroups()`, `filterDateGroups()` |
+| `src/features/support/changelog/components/shared/ChangelogBadges.tsx` | `VersionBadge` (orange mono pill) + `StageBadge` (inferred from version pre-release tag)                                       |
+| `src/contexts/version/VersionContext.tsx`                              | Fetches `latestPublic()` (falls back to `listPublic()` on a 404) → resolves real app version for navbar/sidebar badge, caches in `sessionStorage` |
 
 ### Key UI Behaviours
 
@@ -131,7 +131,7 @@ Every write generates a fresh 12-byte IV. The GCM auth tag provides both confide
 | `chore`    | grey                      | Chore       |
 | `release`  | green                     | Release     |
 
-An unknown type falls back to `TYPE_META.feat` for display. The backend allow-list (`VALID_TYPES` in `ChangelogService.js`) is the same 11 values.
+An unknown type falls back to `TYPE_META.feat` for display. The backend allow-list (`VALID_TYPES` in `ChangelogService.ts`) is the same 11 values.
 
 **Rule — `release` is a stage marker, never a container for changes.** `release` is used only for a cycle's opening entry, "promoted to Alpha / Beta / Release Candidate", "released (Stable)" and re-releases. Every actual change is its own typed entry (`feat`, `fix`, `patch`, `perf`, `security`, `refactor`, `docs`, `test`, `chore`, `breaking`) in the stage it shipped in, and every entry gets its own increment (`-dev.N`, `-alpha.N`, `-beta.N`, `-rc.N`): two entries never share a prerelease version. Only a stable version may repeat (released + re-released).
 
@@ -166,7 +166,7 @@ An unknown type falls back to `TYPE_META.feat` for display. The backend allow-li
 - **IV:** 12 random bytes per write (`crypto.randomBytes(12)`)
 - **Key resolution:** `CHANGELOG_ENCRYPTION_KEY` (64-char hex) → `DATA_SIGNING_SECRET` (≥32 chars, SHA-256 hashed)
 - **Auth tag:** GCM authentication tag (integrity verification)
-- **File location:** `Backend/data/changelog.enc` (resolved beside the compiled exe: `PROJECT_ROOT = APP_ROOT` from `utils/runtimePaths.js`)
+- **File location:** `Backend/data/changelog.enc` (resolved beside the compiled exe: `PROJECT_ROOT = APP_ROOT` from `utils/runtimePaths.ts`)
 - **File format:** `{ iv: "<hex>", authTag: "<hex>", ciphertext: "<hex>" }`
 
 ### Cross-Process File Lock
@@ -210,7 +210,7 @@ Read-only service that derives the release-train state from the highest-preceden
 
 `CHANGELOG_ENCRYPTION_KEY` is one of the `SECRET_RULES` in `src/config/bootGuard.ts` (minimum 32 characters, must not be a `.env.example` placeholder). In production (`NODE_ENV=production`) any violation causes `process.exit(1)` (fail closed); in development it is logged as a warning.
 
-> Note the two checks differ: the boot guard accepts ≥32 characters, while `changelog.model.js` `resolveKey()` uses the key only when it is **exactly 64 characters** (hex → 32 bytes) and otherwise falls back to SHA-256 of `DATA_SIGNING_SECRET`. A 32–63-character key passes the boot guard but is silently ignored by the model. Flagged for the backend owner; not changed here.
+> Note the two checks differ: the boot guard accepts ≥32 characters, while `changelog.model.ts` `resolveKey()` uses the key only when it is **exactly 64 characters** (hex → 32 bytes) and otherwise falls back to SHA-256 of `DATA_SIGNING_SECRET`. A 32–63-character key passes the boot guard but is silently ignored by the model. Flagged for the backend owner; not changed here.
 
 ## 5. How Frontend and Backend Connect (the Contract)
 
@@ -256,7 +256,7 @@ Read-only service that derives the release-train state from the highest-preceden
 
 **Auth:** None. **Rate limit:** the SAME 30 req/min limiter instance as `/public` — one per-IP budget across both. `data` is exactly `/public`'s `data[0]` (`ChangelogService.latestPublic()` is `listPublic()[0] ?? null`, never a second sort), or `null` for an empty store.
 
-A performance-only route: `VersionContext` needs one field, and reading the whole public list for it on every landing-page visit grows with the store; this answers one entry. The badge falls back to `/public` on a 404, so a UI deployed ahead of the API shows the same version. No test in this repo covers this route (source only — `ChangelogService.latestPublic`, `VersionContext.jsx`).
+A performance-only route: `VersionContext` needs one field, and reading the whole public list for it on every landing-page visit grows with the store; this answers one entry. The badge falls back to `/public` on a 404, so a UI deployed ahead of the API shows the same version. `Backend/test/server/integration/changelog/changelogRoutes.test.ts` covers the latest route for populated and empty stores.
 
 ### `POST /api/v1/changelog` — Create Entry
 
@@ -347,7 +347,7 @@ A performance-only route: `VersionContext` needs one field, and reading the whol
 
 The `VersionContext` provider calls `changelogApi.latestPublic()` (`GET /changelog/public/latest`) to resolve the real app version for the navbar/sidebar badge; only a **404** (an API that predates the route) falls back to `listPublic()`, and any other failure leaves the badge unresolved rather than downloading the full list. The resolved version is cached in `sessionStorage` (key `app_ver`). After any release-train action, the hook calls `refreshVersionBadge()` to update the badge immediately.
 
-**Who sees the version.** The badge and the **Version History** nav entry are shown to **ADMIN and SUPER_ADMIN only**. `canSeeVersion(role)` in `Frontend/src/components/layout/config/nav.config.jsx` (backed by `VERSION_VISIBLE_ROLES = new Set(["ADMIN", "SUPER_ADMIN"])`) is the single source of truth; `Navbar.jsx`, `Sidebar.jsx` and `SidebarHeader.jsx` all call it. The reason is CWE-200 — a visible version string helps an attacker match known CVEs, and a USER has no need for it. ⚠ This is **surfaced visibility only**: `/about/changelog` stays link-reachable and `GET /changelog/public` stays unauthenticated, by design — anyone who knows the URL can still read the version.
+**Who sees the version.** The badge and the **Version History** nav entry are shown to **ADMIN and SUPER_ADMIN only**. `canSeeVersion(role)` in `Frontend/src/components/layout/config/nav.config.tsx` (backed by `VERSION_VISIBLE_ROLES = new Set(["ADMIN", "SUPER_ADMIN"])`) is the single source of truth; `Navbar.tsx`, `Sidebar.tsx` and `SidebarHeader.tsx` all call it. The reason is CWE-200 — a visible version string helps an attacker match known CVEs, and a USER has no need for it. ⚠ This is **surfaced visibility only**: `/about/changelog` stays link-reachable and `GET /changelog/public` stays unauthenticated, by design — anyone who knows the URL can still read the version.
 
 ## 6. Technicalities
 
@@ -379,10 +379,10 @@ The app writes the store only through `ChangelogService` → `ChangelogModel` (t
 
 | Step | Script | Reads | Writes |
 |---|---|---|---|
-| 1. Dump | `dump-changelog.js` (`bun run changelog:dump`) | `data/changelog.enc` via `ChangelogModel.listAll()` (`.env` loaded by absolute path, so any cwd works) | `scripts/changelog-dump.json` — **decrypted plaintext**, oldest → newest |
-| 2. Seed | `seed-changelog.js` (`bun run changelog:seed`) | the in-file `SEED_ENTRIES` array (oldest → newest; `.env` loaded relative to the **current directory**, so run it from `Backend/`) | `data/changelog.enc` via `ChangelogModel.resetStore(SEED_ENTRIES)` — **wipes and rewrites the whole store** under the same lockfile |
+| 1. Dump | `dump-changelog.ts` (`bun run changelog:dump`) | `data/changelog.enc` via `ChangelogModel.listAll()` (`.env` loaded by absolute path, so any cwd works) | `scripts/changelog-dump.json` — **decrypted plaintext**, oldest → newest |
+| 2. Seed | `seed-changelog.ts` (`bun run changelog:seed`) | the in-file `SEED_ENTRIES` array (oldest → newest; `.env` loaded relative to the **current directory**, so run it from `Backend/`) | `data/changelog.enc` via `ChangelogModel.resetStore(SEED_ENTRIES)` — **wipes and rewrites the whole store** under the same lockfile |
 
-The seed does not read the dump file; to carry UI-written entries into a re-seed, copy them from the dump into `SEED_ENTRIES` by hand. Run `dump-changelog.js` immediately before any seed, because the seed overwrites everything written through the UI.
+The seed does not read the dump file; to carry UI-written entries into a re-seed, copy them from the dump into `SEED_ENTRIES` by hand. Run `dump-changelog.ts` immediately before any seed, because the seed overwrites everything written through the UI.
 
 > ⚠ **`scripts/changelog-dump.json` is a plaintext copy of the encrypted store** — including the `authors`/`coAuthors` the public route strips. It is **present in this repo** and `Backend/.gitignore` does **not** list it (checked for this revision). Whether it should be tracked is a security decision for the backend/security owner; until then, regenerate it locally only when needed and treat its contents as non-public.
 
@@ -406,58 +406,49 @@ The seed does not read the dump file; to carry UI-written entries into a re-seed
 
 ## 8. Verification Q&A
 
-> **No backend test for the changelog or release train exists in this repo**, and the only frontend test is `Frontend/test/integration/changelog-httpclient.test.jsx`. Answers below are read from source unless a test is named; none was run for this revision.
+> Backend coverage is in `changelogRoutes.test.ts`, `changelog-auth.security.test.ts`, `changelogService.test.ts`, `changelogModel.test.ts`, and `releaseService.test.ts`; frontend coverage includes `changelog-httpclient.test.tsx`, `changelog.page.test.tsx`, and `changelogHookText.test.tsx`. Answers below cite the most relevant suite; none was run for this document revision.
 
 > **Q:** Are mutating endpoints properly restricted to SUPER_ADMIN?
 > **A:** Yes, per source. POST/PUT/DELETE and `GET /release/current` all run `AuthMiddleware.authenticate` then `requireSuperAdmin` (`user.role === "SUPER_ADMIN"`), so USER and ADMIN are refused with 403.
-> **Evidence:** source only — `Backend/src/routes/changelog.route.ts`.
-> **Gap:** a security suite covering JWT bypass, role escalation (ADMIN/USER denied on mutations), CSRF and no stack-trace leakage.
-> _Status: no test in this repo._
+> **Evidence:** `Backend/test/server/security/changelog-auth.security.test.ts` verifies missing/forged credentials and that ADMIN/USER are denied on gated mutations; `changelogRoutes.test.ts` verifies SUPER_ADMIN mutations.
 
 > **Q:** Do mutations carry the CSRF token and GET requests not?
 > **A:** Yes. `list()` (GET) reaches the endpoint with no `x-csrf-token`; `create`/`update`/`delete` carry the bootstrapped token through the real `HttpClient`, and a 500 on create still proves the token was sent.
-> **Evidence (UI):** `Frontend/test/integration/changelog-httpclient.test.jsx` → `"rejects create() on a 500 but proves the CSRF token WAS sent — a server failure is not an injection failure"`, `"list() (GET) reaches the real endpoint carrying NO x-csrf-token and unwraps the success envelope"`.
-> _Status: not run for this revision._
+> **Evidence (UI):** `Frontend/test/integration/changelog-httpclient.test.tsx` → `"rejects create() on a 500 but proves the CSRF token WAS sent — a server failure is not an injection failure"`, `"list() (GET) reaches the real endpoint carrying NO x-csrf-token and unwraps the success envelope"`; `Backend/test/server/security/changelog-auth.security.test.ts` verifies a mutation without CSRF is rejected.
 
 > **Q:** Does the cross-process lock prevent concurrent write corruption?
 > **A:** By design, yes. `withLock()` wraps every create/update/delete/resetStore: exclusive `wx` lockfile, 25 ms retry, 5 s acquisition timeout → `STORE_UNAVAILABLE` (503), stale lock (>10 s) stolen.
-> **Evidence:** source only — `Backend/src/models/changelog.model.ts` (`_acquireLock`, `withLock`).
-> **Gap:** a chaos test for concurrent creates, a live lock → 503, and stale-lock recovery.
-> _Status: no test in this repo._
+> **Evidence:** `Backend/test/server/unit/models/changelogModel.test.ts` covers lock acquisition/release, stale-lock recovery, contention timeout, and bounded waiting; `_acquireLock` / `withLock` implement the cross-process lock.
 
 > **Q:** Does the public endpoint strip author information?
 > **A:** Yes, per source. `listPublic()` destructures out `authors` and `coAuthors`; `latestPublic()` is `listPublic()[0] ?? null`, so the badge read is stripped the same way.
-> **Evidence:** source only — `Backend/src/services/ChangelogService.ts`.
-> **Gap:** a security test that stubs `ChangelogModel.listAll` with fixtures carrying authors and asserts no name in either public body. A frontend MSW handler cannot cover this — it replaces the server with a fixture.
-> _Status: no test in this repo._
+> **Evidence:** `Backend/test/server/integration/changelog/changelogRoutes.test.ts` and `Backend/test/server/security/changelog-auth.security.test.ts` verify public author stripping; `Backend/test/server/unit/services/changelogService.test.ts` covers both `listPublic()` and `latestPublic()`.
 > **Evidence (UI):** none — backend-only; no screen shows this. The Version History view never renders `authors`/`coAuthors` for any role (only date/version/stage/type/message/whatChanged) — there is no screen where a stripping regression could even become visible.
 
 > **Q:** Does validation correctly reject invalid SemVer versions?
 > **A:** Yes, per source. `SEMVER_RE = /^\d+\.\d+\.\d+(?:-(?:dev|alpha|beta|rc)(?:\.\d+)+)?$/` is anchored; `DATE_RE` requires `YYYY-MM-DD`; `type` must be in `VALID_TYPES` (11 values). A failure is a 400 with a `details` array. The Create/Edit form has no client-side format gate — it surfaces whatever the backend returns.
-> **Evidence:** source only — `Backend/src/services/ChangelogService.ts`.
-> **Gap:** a unit test for the SemVer accept/reject matrix, the 11 types and partial-update acceptance.
-> _Status: no test in this repo._
+> **Evidence:** `Backend/test/server/unit/services/changelogService.test.ts` covers normalization and partial updates; `Backend/test/server/integration/changelog/changelogRoutes.test.ts` covers invalid versions/types and missing required fields.
 
 > **Q:** Does the frontend date journey support deep linking?
 > **A:** Yes. The selected date is mirrored to `?date=YYYY-MM-DD` query param. On mount, the hook reads the query param and selects the corresponding date group.
-> **Evidence:** source only — `Frontend/src/features/support/changelog/changelog.hook.js` (`useSearchParams`, `urlDate`). UI-only; the backend serves the same list regardless of which date the URL names.
+> **Evidence:** source only — `Frontend/src/features/support/changelog/changelog.hook.ts` (`useSearchParams`, `urlDate`). UI-only; the backend serves the same list regardless of which date the URL names.
 > _Status: no test in this repo._
 
 > **Q:** Does the VersionContext correctly resolve the app version from the changelog?
-> **A:** Per source, yes. It reads `latestPublic()` (`GET /changelog/public/latest`), caches the result in `sessionStorage` under `app_ver`, falls back to `listPublic()` only on a 404 (any other error is rethrown), and keeps the build-time fallback (`APP_VERSION` / `APP_STAGE` from `src/config/appVersion.js`) for an empty store or a failure.
-> **Evidence:** source only — `Frontend/src/contexts/version/VersionContext.jsx`, `Backend/src/services/ChangelogService.ts` → `latestPublic`.
+> **A:** Per source, yes. It reads `latestPublic()` (`GET /changelog/public/latest`), caches the result in `sessionStorage` under `app_ver`, falls back to `listPublic()` only on a 404 (any other error is rethrown), and keeps the build-time fallback (`APP_VERSION` / `APP_STAGE` from `src/config/appVersion.ts`) for an empty store or a failure.
+> **Evidence:** source only — `Frontend/src/contexts/version/VersionContext.tsx`, `Backend/src/services/ChangelogService.ts` → `latestPublic`.
 > _Status: no test in this repo._
 
 ### Coverage Summary
 
 > **Q: Does a server fault get masked by the public-endpoint fallback?**
 > **A:** No, per source. The hook falls back to `changelog/public` only when `list()` fails with 401 or 403; any other status is rethrown and reported.
-> **Evidence:** source only — `Frontend/src/features/support/changelog/changelog.hook.js` (`status !== 401 && status !== 403`).
+> **Evidence:** source only — `Frontend/src/features/support/changelog/changelog.hook.ts` (`status !== 401 && status !== 403`).
 > _Status: no test in this repo._
 
-**Tested:** frontend CSRF injection for the changelog api over the real `HttpClient` (`Frontend/test/integration/changelog-httpclient.test.jsx`, with MSW handlers in `Frontend/test/helpers/msw/handlers/changelog.handlers.js`).
+**Tested:** backend route CRUD, public/latest projections, role/CSRF gates, validation, encrypted model persistence and locking, and release-train state are covered by the suites cited above. Frontend coverage includes the real-HttpClient CSRF contract, server page shell, and localized hook fallbacks.
 
-**Not tested in this repo:** every backend path — CRUD, the SUPER_ADMIN gate, author stripping on `/public` and `/public/latest`, validation, the file lock, encryption round-trip, `ReleaseService.getState()` drafts — and on the frontend the date journey, deep linking, `VersionContext` and the public fallback. The offline scripts in §6 have no tests. Recommended suites are owned by the test engineer.
+**Remaining gaps:** no direct frontend test was found for date-journey deep linking or `VersionContext` session-storage/fallback behavior. The offline scripts in §6 also have no tests. The listed suites were not run for this document revision.
 
 ---
 

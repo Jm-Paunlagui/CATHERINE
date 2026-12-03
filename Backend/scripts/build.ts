@@ -1,6 +1,6 @@
 #!/usr/bin/env bun
 /**
- * build.js — compiles the backend into one Bun executable and stages what it reads from disk.
+ * build.ts — compiles the backend into one Bun executable and stages what it reads from disk.
  *
  *   bun run build              → dist/catherine-backend.exe   (Windows x64, the production target)
  *   bun run build:host         → dist/catherine-backend for THIS machine — run it to smoke-test
@@ -14,15 +14,16 @@
  *   1. scripts/build-devdocs-freshness.ts writes src/generated/devDocsFreshness.json.
  *   2. `bun build --compile --sourcemap=inline` bundles server.ts + node_modules into the executable.
  *   3. Stages, beside the exe, every file the server reads through APP_ROOT
- *      (src/utils/runtimePaths.ts): email templates and the freshness snapshot.
+ *      (src/utils/runtimePaths.ts): email templates, the freshness snapshot, dev-docs,
+ *      certs and data. Machine-specific restart markers are excluded.
  *      `bun build --compile` bakes the BUILD machine's absolute import.meta.dir into the binary,
  *      so nothing may be read relative to import.meta.dir at runtime.
  *   4. Stages the native addons for the target platform:
  *        oracledb → dist/node_modules/oracledb/build/Release/  (passed as initOracleClient binaryDir)
  *        argon2   → dist/prebuilds/<platform-arch>/            (node-gyp-build's exe-relative lookup)
  *
- * Deployed separately, beside the exe (see deploy/DEPLOYMENT_RUNBOOK.md): .env, dev-docs/,
- * data/, certs/. logs/ is created at runtime.
+ * Deployed separately, beside the exe (see deploy/DEPLOYMENT_RUNBOOK.md): .env.
+ * logs/ is created at runtime. The staged certs and data may contain sensitive material.
  *
  * FAIL-LOUD CONTRACT: a native addon or asset that stages nothing fails the build (exit 1).
  * A missing native addon is a boot crash in the exe — WinSW then restart-loops the service.
@@ -32,8 +33,9 @@
 import fs from "fs";
 import path from "path";
 import { spawnSync } from "child_process";
+import { fileURLToPath } from "url";
 
-const ROOT = path.join(import.meta.dir, "..");
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const DIST = path.join(ROOT, "dist");
 const NODE_MODULES = path.join(ROOT, "node_modules");
 const PKG = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8")) as { name: string; version: string };
@@ -55,6 +57,7 @@ const TARGETS: Record<string, Platform> = {
 
 /** Directories (relative to Backend/) the server reads through appPath(); copied as-is. */
 const ASSET_DIRS = ["src/utils/email-templates", "src/generated"];
+const DEPLOYMENT_DIRS = ["dev-docs", "certs", "data"] as const;
 
 function parseArgs(argv: string[]): { target: string } {
     const args = { target: "bun-windows-x64" };
@@ -70,23 +73,47 @@ function run(cmd: string, cmdArgs: string[]): void {
     if (r.status !== 0) throw new Error(`${cmd} ${cmdArgs.join(" ")} exited with ${r.status}`);
 }
 
-function copyDir(src: string, dest: string): number {
+function copyDir(src: string, dest: string, exclude?: (relativePath: string) => boolean, prefix = ""): number {
     fs.mkdirSync(dest, { recursive: true });
     let count = 0;
     for (const entry of fs.readdirSync(src, { withFileTypes: true })) {
+        const relative = path.join(prefix, entry.name);
+        if (exclude?.(relative)) continue;
         const s = path.join(src, entry.name);
         const d = path.join(dest, entry.name);
-        if (entry.isDirectory()) count += copyDir(s, d);
-        else {
+        if (entry.isSymbolicLink()) throw new Error(`Cannot stage symbolic link: ${s}`);
+        if (entry.isDirectory()) count += copyDir(s, d, exclude, relative);
+        else if (entry.isFile()) {
             fs.copyFileSync(s, d);
             count++;
-        }
+        } else throw new Error(`Cannot stage non-file entry: ${s}`);
     }
     return count;
 }
 
+function validateDeploymentFolders(root: string): void {
+    for (const rel of DEPLOYMENT_DIRS) {
+        const src = path.join(root, rel);
+        if (!fs.existsSync(src) || !fs.lstatSync(src).isDirectory()) {
+            throw new Error(`Required deployment folder is missing or not a directory: ${src}`);
+        }
+    }
+}
+
+function stageDeploymentFolders(root: string, dist: string): void {
+    validateDeploymentFolders(root);
+    for (const rel of DEPLOYMENT_DIRS) {
+        const exclude = rel === "data"
+            ? (file: string) => file === "server-run.json" || /^server-run\.json\..*\.tmp$/.test(file)
+            : undefined;
+        const count = copyDir(path.join(root, rel), path.join(dist, rel), exclude);
+        if (rel === "dev-docs" && count === 0) throw new Error("Required deployment folder is empty: dev-docs");
+        console.log(`  ✔  ${rel}/ (${count} file(s))`);
+    }
+}
+
 function stageNatives({ platform, arch }: Platform, failures: string[]) {
-    const staged = [];
+    const staged: string[] = [];
 
     // oracledb: build/Release/oracledb-<ver>-<platform>-<arch>.node
     const oraRelease = path.join(NODE_MODULES, "oracledb", "build", "Release");
@@ -123,6 +150,7 @@ function main() {
     const plat: Platform = host ? { platform: process.platform, arch: process.arch } : target!;
     const exeName = PKG.name + (plat.platform === "win32" ? ".exe" : "");
 
+    validateDeploymentFolders(ROOT);
     run(process.execPath, ["scripts/build-devdocs-freshness.ts"]);
 
     fs.rmSync(DIST, { recursive: true, force: true });
@@ -134,7 +162,7 @@ function main() {
     // The map is already embedded (inline); Bun still writes a copy beside the exe. Don't ship it twice.
     fs.rmSync(path.join(DIST, `${exeName}.map`), { force: true });
 
-    const failures = [];
+    const failures: string[] = [];
     for (const rel of ASSET_DIRS) {
         const src = path.join(ROOT, rel);
         if (!fs.existsSync(src)) {
@@ -146,6 +174,7 @@ function main() {
         else console.log(`  ✔  ${rel}/ (${n} file(s))`);
     }
 
+    stageDeploymentFolders(ROOT, DIST);
     for (const f of stageNatives(plat, failures)) console.log(`  ✔  ${f.replace(/\\/g, "/")}`);
 
     if (failures.length > 0) {
@@ -157,4 +186,6 @@ function main() {
     console.log(`\nBuild OK: dist/${exeName} (${plat.platform}-${plat.arch}).`);
 }
 
-main();
+if (import.meta.main) main();
+
+export { stageDeploymentFolders };

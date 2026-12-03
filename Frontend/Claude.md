@@ -1,7 +1,40 @@
 # CLAUDE.md — Aumovio UI Component Usage Guide
 
-> **Persona:** Senior React + Tailwind CSS v4 Developer with design-system expertise.
+> **Persona:** Senior Next.js (App Router) + React 19 + TypeScript + Tailwind CSS v4 Developer with design-system expertise.
+>
+> **Stack:** Next.js 16 App Router, **static export** (`out/`, served by IIS), strict TypeScript, locales **en-US · en-PH · de** under `/<locale>/<path>/`. Dev: `bun run dev` → http://localhost:5173/en-US/. See §0.
 > Every feature use component library — never inline ad-hoc markup when component exists.
+
+---
+
+## 0. Next.js, routing and i18n (read first)
+
+| Concern | Where | Rule |
+| --- | --- | --- |
+| Routes | `src/app/[lang]/**/page.tsx` | One thin `page.tsx` per route. It renders a server `<Feature>.page.tsx` (no directive, no hooks; imported only by route `page.tsx` files and tests). Client code lives in `<Feature>.view.tsx` (the hook caller, starts with `"use client"`) or in leaf components that carry their own `"use client"`. A route `page.tsx` is `async` + `routeLocale(params)` (`@/i18n/server`) only when the page needs text; it passes `lang` to a sync `.page.tsx`. Protected groups stay client-only (`.view`). |
+| Access control | `src/app/[lang]/(authenticated\|super-admin\|admin)/layout.tsx` | Route groups wrap `ProtectedRoute` (children-based). Add a protected page by putting it in the right group folder. |
+| Chrome | `src/components/layout/AppShell.tsx` | Navbar/Sidebar/banners; `BARE_ROUTES` / `NAVBAR_ONLY_ROUTES` live in `src/config/routes.ts` (pure, locale-free paths; AppShell re-exports them). |
+| Error and loading segments | `src/app/[lang]/error.tsx` | This boundary keeps the locale shell mounted and offers a retry via `reset()`. There is deliberately no shared `loading.tsx`: it hid prerendered public content behind a streamed fallback. Use local Suspense for interactive islands that need it. |
+| Providers + boot | `src/app/[lang]/layout.tsx`, `src/app/providers/AppProviders.tsx` | `[lang]/layout.tsx` (server) → `LocaleProvider({locale, dict})` → `AppProviders` (telemetry, cross-tab sign-out, `NextNavigationProvider`, `ClientProviderChain` = Theme → Csrf + `CsrfBootRedirect` → Layout → Version → ErrorBoundary → AppShell). **Non-blocking**: no top-level Suspense and no CSRF render gate; the token initialises in the background, every mutation still awaits `ensureTokenReady()`, boot failures redirect from `CsrfBootRedirect`, and `AuthService.isAuth()` waits for the boot to settle. |
+| Navigation | `@/lib/navigation` | **Never import `next/navigation` or `next/link` in app code.** Use `Link`, `NavLink`, `Navigate`, `useNavigate`, `useLocation`, `useSearchParams` from `@/lib/navigation` — same API as React Router. Static internal paths are checked against the generated route tree via `AppPath`; `bun run typecheck` runs `next typegen` before TypeScript. Runtime return paths must come from `sanitizeReturnTo`. Reads return **locale-free** paths (`"/dashboard"`); writes add the active locale. `useLocation()` has `readSearch()` (call it in effects/handlers), not `search`. `useSearchParams()` is the ONLY reactive query reader and CSR-bails the nearest `<Suspense>` at prerender, so wrap its callers in a local `<Suspense>` (Help, Changelog do). |
+| Hard navigation | `@/lib/navigation/hard` | `hardReplace(appPath)`, `currentAppPath()` — never `window.location.replace("/x")` with a bare path. |
+| Locales | `src/i18n/config.ts` | `LOCALES = ["en-US","en-PH","de"]`, exact BCP 47 tags in the URL. `localizePath`, `splitLocalePath`, `matchLocale`. |
+| Strings | `src/i18n/dictionaries/{en-US,en-PH,de}.ts` | en-US is the source; its shape is the `Dictionary` type, so a missing key in another locale is a compile error. Read with `useDictionary()`; locale with `useLocale()`. Nav wording is keyed by href (`nav.items["/dashboard"]`). **de is machine-drafted — needs native review.** **Feature text** (page prose, headings, form copy) does NOT go in the shell dictionary (it would ride in every page's payload): it lives in `src/features/<f>/i18n/{en-US,en-PH,de,index}.ts`, where `index.ts` starts with `import "server-only"` and exports `get<Feature>Text(locale)`. The server `.page.tsx` reads it and passes slices to client islands as props; islands import only `import type { <F>Text } from "@/features/<f>/i18n/en-US"` (enforced by `test/security/client-feature-text-imports.test.ts`). en-US values are the source (byte-identical to the literals they replace); de carries the `⚠ Machine-drafted` header; `{token}` placeholders go through `formatText` (`@/i18n/format`), never `dangerouslySetInnerHTML`. Parity is enforced by `test/unit/i18n/featureTextParity.test.ts`. `getDictionary()` / `getAllDictionaries()` are **server-only** (`import "server-only"`): only `[lang]/layout.tsx` and `global-not-found.tsx` import them; client code gets the dictionary through `LocaleProvider` and `useDictionary()`. Client-safe pieces: `@/i18n/types`, `@/i18n/title`. |
+| Env | `.env` | `NEXT_PUBLIC_*` (was `VITE_*`). Only `NEXT_PUBLIC_` vars reach the browser; they are inlined at build. |
+| Hydration | `src/hooks/useHydrated.ts`, `src/contexts/*/…Store.ts` | Never read storage, `window`, `navigator`, time or random during render: prerender and the first client pass must match. Use an external store with `useSyncExternalStore(subscribe, readClient, readServer)` (Theme, Layout) or gate the value with `useHydrated()` (false until after hydration). Persist only in setters, never in a mount effect. `NEXT_PUBLIC_*` names matching `SECRET\|TOKEN\|KEY\|PASSWORD` fail the build (`build/public-env-guard.ts`). |
+| CSP | `build/verify-export.ts`, `build/csp-origin.ts` | Runs after `next build`: hashes every page's inline scripts into per-page `<location>` CSP blocks in `out/Web.config`, merging the site-wide (root + 404) hashes into each. `connect-src` comes from `build/.csp-origin.json`, written by `next.config.ts` from `NEXT_PUBLIC_API_BASE_URL` in production builds only (gitignored, consumed by verify-export) — never from verify-export's own env. Never add `'unsafe-inline'` / `'unsafe-eval'`. The theme boot script (`src/app/themeBootScript.ts`) is the one static inline script, set in `<head>` of `[lang]/layout.tsx` and `global-not-found.tsx`; it only sets `dataset.theme` from allow-listed storage values and is hashed automatically. Change it only together with a build (`bun run test:built` checks the hash in every location). |
+| TypeScript | `tsconfig.json`, `src/types/` | `strict` + `noUncheckedIndexedAccess`, no `@ts-nocheck` / `@ts-ignore` anywhere (migration finished — `docs/ts-migration.md` is history). API responses: `httpClient.get<ApiSuccess<T>>()`, errors via `apiErrorOf(err)` / `httpStatusOf(err)`, CSRF 403s are `CsrfErrorEnvelope` — all in `src/types/api.ts`; never redeclare envelope shapes. Roles: `Role` from `src/types/auth.ts`. Components export `<Name>Props`; hooks export `Use<Feature>Result`. |
+| Prefetch | `@/lib/navigation` `Link`, `build/verify-export.ts` | Delegates to Next.js native prefetch behavior. Unset uses Next's default policy (including visible static-route prefetch); `prefetch={false}` opts out. No adapter-level prefetch implementation. Use `bun run build`: the post-build step flattens nested RSC segment filenames emitted by Next 16.4.6 on Windows to the dot-separated URLs the browser requests. Keep the built-output and browser prefetch checks on Next upgrades. |
+| 404 | `src/app/global-not-found.tsx` (`experimental.globalNotFound`) | Becomes `out/404.html`; locale from the URL segment or browser language; no app chrome, no API calls. Re-verify the flag on every Next upgrade. |
+| Fonts | `src/app/fonts.ts` | Aumovio 400 and 700 use `next/font/local`. Locale pages preload both faces; the standalone 404 loads them through CSS without preload. |
+| Page metadata | `src/i18n/metadata.ts` | Every `page.tsx` exports `generateMetadata = pageMetadata("/route")`; titles live in `meta.pages` of each dictionary (missing key = compile error, enforced by `test/unit/app/pageMetadataCoverage.test.ts`). Error routes + `/user/logout` are noindex via `NOINDEX_ROUTES`. Do not set `document.title` by hand (`useDocumentTitle` is unused). |
+| Static images | `@/components/ui/assetSrc` | `import x from "*.png"` is a `StaticImageData` object under Next — always `src={assetSrc(x)}`, never `src={x}`. |
+
+Rules:
+
+- A page is a static file per locale (`out/de/dashboard/index.html`). No server, no API routes, no Server Actions, no middleware/proxy — static export forbids them.
+- Keep app logic locale-agnostic: compare and store **locale-free** paths (returnTo, lastLocation, BARE_ROUTES). Only `@/lib/navigation` and `localizePath` know about the prefix.
+- New user-facing shell text goes in all three dictionaries. New feature-page text goes in the feature's `i18n/` modules (see the Strings row), never in the shell dictionary. Pages not yet extracted keep their literals until their T-* unit runs.
 
 ---
 
@@ -83,7 +116,7 @@
 | Auth guard               | `ProtectedRoute`        | `components/routing/ProtectedRoute`   |
 | Error catch              | `ErrorBoundary`         | `components/feedback/ErrorBoundary`   |
 | Copyable Request ID      | `RequestIdTag`          | `components/feedback/RequestIdTag`    |
-| Outage lock + auto-redirect | `ServerLockGuard` | `components/shared/serverStatus` (renders `null`; mounted once in `App.jsx` after `ServerStatusWatch`; never mount it again). Reader hook: `useServerLock`. A control that must stay usable during an outage carries `data-lock-exempt` (see "Outage lock" below) |
+| Outage lock + auto-redirect | `ServerLockGuard` | `components/shared/serverStatus` (renders `null`; mounted once in `AppShell.tsx` after `ServerStatusWatch`; never mount it again). Reader hook: `useServerLock`. A control that must stay usable during an outage carries `data-lock-exempt` (see "Outage lock" below) |
 | Loading indicator        | `LoadingSpinner`        | `components/feedback/LoadingSpinner`  |
 | Toast utilities          | `toast`                 | `components/ui/toast.utils`           |
 
@@ -116,15 +149,20 @@ Dark mode controlled by `data-theme="dark"` on `<html>`. Use `dark:` prefix:
 <div className="bg-white dark:bg-[#1a1030] text-black/85 dark:text-white/85" />
 ```
 
-### Contrast-safe accent tokens (runtime CSS variables)
+### Contrast-safe foreground and accent tokens (runtime CSS variables)
 
-These variables are computed per palette by `applyPaletteVars()` in `personalize.palettes.js` to guarantee WCAG contrast regardless of which accent palette is active. Use them instead of raw `text-orange-400` when the element must meet contrast requirements.
+These variables are computed per palette by `applyPaletteVars()` in `personalize.palettes.ts` to guarantee WCAG contrast regardless of which accent palette is active. Use them instead of raw accent or semantic shades when the element must meet contrast requirements.
 
 | Variable              | Guarantees                    | Light mode                       | Dark mode                       |
 | --------------------- | ----------------------------- | -------------------------------- | ------------------------------- |
 | `--text-accent`       | ≥ 4.5:1 on surface            | Darkened primary                 | Lightened primary               |
 | `--accent-foreground` | ≥ 4.5:1 on white/dark surface | Same as `--text-accent`          | Same as `--text-accent`         |
 | `--accent-icon`       | ≥ 3:1 on white/dark surface   | Slightly lighter than foreground | Slightly darker than foreground |
+| `--success-icon`      | ≥ 3:1 on own /10–/20 tint, worst surface (icons only) | success-700 `#1a703e` | success-400, solved upward per palette |
+| `--warn-icon`         | ≥ 3:1 on own /10–/20 tint, worst surface (icons only) | warn-700 `#8c7600`    | warn-400, solved upward per palette    |
+| `--danger-icon`       | ≥ 3:1 on own /10–/20 tint, worst surface (icons only) | danger-500 `#b82220`  | danger-300, solved upward per palette  |
+| `--{success,warn,danger}-foreground` | ≥ 4.6:1 on semantic fills and bare surfaces | Solved for active palette | Solved for active palette |
+| `--{success,warn,danger}-foreground-{300,400,500,600}` | ≥ 4.6:1 on matching graded fills and surfaces; grade order preserved | Solved for active palette | Solved for active palette |
 | `--nav-active-text`   | ≥ 4.5:1 on nav surface        | Computed active text             | Computed active text            |
 | `--side-active-text`  | ≥ 4.5:1 on sidebar surface    | Computed active text             | Computed active text            |
 | `--accent-on-dark`    | ≥ L 0.3 relative luminance    | —                                | Lightened primary               |
@@ -143,7 +181,9 @@ These variables are computed per palette by `applyPaletteVars()` in `personalize
 > - **Icons** (FontAwesome/Heroicon on a card, header, toolbar, or tinted badge) → `text-(--accent-icon)` (≥ 3:1).
 > - **Inline accent text / numeric values / active tab labels** → `text-(--accent-foreground)` (≥ 4.5:1).
 > - **Accent _backgrounds_, fills, borders, dots, and hover-bg pairs** (`bg-orange-400`, `bg-orange-400/10`, `border-orange-400/20`) stay as-is — only the **foreground colour** on a surface needs the token.
-> - **Semantic status colours** (`success` / `danger` / `warn` / `blue` / `purple`) are not part of the palette and must **not** be swapped — only the accent (orange/primary) family shifts with the user's palette.
+> - **Semantic icons** (success / warn / danger glyphs on a tile, card or inline) → `text-(--success-icon)` / `text-(--warn-icon)` / `text-(--danger-icon)`, never raw `text-*-400` (`text-success-400` is only 2.12:1 on white, `text-warn-400` 1.41:1). Icon tokens are **3:1 only — never use them for text** (text needs 4.5:1; use a `-foreground` token). Share tile classes via `ICON_TILE_TONE` in `pre-set-styles.ts`.
+> - **Semantic text** (success / warn / danger messages, errors, status labels) → `text-(--{family}-foreground)`. Graded pills that retain their shade identity use `text-(--{family}-foreground-{shade})`. Never use raw semantic shade text or icon tokens for text. For shared icon tiles, use `ICON_TILE_TONE.<family>.text` for labels and `.icon` for glyphs.
+> - **Palette families.** `applyPaletteVars()` re-shifts the orange/primary, purple/secondary, blue, turquoise and yellow families with the user's palette (blue and purple **are** palette-shifted: use `--blue-foreground` / `--secondary-foreground`). Success / danger / warn **fills** remain fixed, while their common and grade-specific foreground tokens are solved for the active palette and theme. Always-dark panels keep literal dark shades.
 >   The `text-orange-700 dark:text-orange-300` shade-pair pattern is acceptable where already used (it follows the "darkest readable shade" rule), but new code should prefer the tokens.
 
 ### Card surface border token
@@ -173,6 +213,12 @@ These variables are computed per palette by `applyPaletteVars()` in `personalize
 ---
 
 ## 3. Feature Development Workflow
+
+### Step 0 — Page shell (`Feature.page.tsx`, server)
+
+Server Component, no directive, no hooks. Renders static markup and the shared server-safe components, reads feature text via `get<Feature>Text(lang)` (sync; `lang: Locale` arrives as a prop from the async route `page.tsx` that called `routeLocale(params)`), and mounts the client island(s) with serializable props only (strings, numbers, plain objects, ReactNode; never functions or icon components). From a `"use client"` module a server file imports components and types only, never calls its functions. A shell that wraps a `useSearchParams()` reader keeps a local `<Suspense>` around that client view (there is no `loading.tsx` and no Suspense in `AppShell`). Static data for a server page lives in `<feature>.content.ts` (a pure function, not a hook).
+
+**Feature text:** `src/features/<f>/i18n/{en-US,en-PH,de,index}.ts` (en-US is the source and defines `<F>Text`; en-PH spreads it; de starts with `/** ⚠ Machine-drafted German — needs native review before release. */`; `index.ts` is `import "server-only"` + `get<F>Text`).
 
 ### Step 1 — API layer (`feature.api.js`)
 
@@ -216,9 +262,9 @@ export const useWidget = () => {
 };
 ```
 
-### Step 3 — View (`Feature.view.jsx`)
+### Step 3 — View (`Feature.view.tsx`, client)
 
-Presentation only. Imports hook + components. Never imports API directly.
+Starts with `"use client"`; the one hook caller. Presentation only. Imports hook + components. Never imports API directly.
 
 **Hook-object pattern (mandatory):** Call the hook in one line with no destructuring. Pass the whole hook object to every first-level sub-component as `hook={hook}`. Sub-components receive `{ hook }` and access properties directly (`hook.loading`, `hook.rows`, etc.). Never assemble prop bundles (e.g. `uploadProps`, `listProps`) to spread into children.
 
@@ -582,15 +628,15 @@ Rules apply to **every feature** in this codebase.
 
 - JWT tokens stored **only in HTTP-only cookies** (set by server).
   Never store tokens in `localStorage`, `sessionStorage`, or React state.
-- CSRF token lives **in memory only** (`CsrfMiddleware._token`).
+- CSRF token lives **in memory only** (`CsrfService._token`).
   Never written to localStorage or non-HTTP-only cookie.
-- Call `AuthMiddleware.signout()` on logout — removes token cookie **and** clears localStorage user data.
+- Call `AuthService.signout()` on logout — removes token cookie **and** clears localStorage user data.
 - `ProtectedRoute` re-verifies token on every mount — don't cache role checks across navigations at component level.
 
 ### 5.2 Cross-Site Request Forgery (CWE-352)
 
 - `HttpClient` auto-injects `x-csrf-token` on every mutating request (POST, PUT, PATCH, DELETE). **Never bypass this interceptor** by importing Axios directly.
-- On 403 with `CSRF_TOKEN_INVALID`, interceptor retries once after `CsrfMiddleware.forceRefresh()`. No manual handling needed.
+- On 403 with `CSRF_TOKEN_INVALID`, interceptor retries once after `CsrfService.forceRefresh()`. No manual handling needed.
 
 ### 5.3 Cross-Site Scripting (CWE-79)
 
@@ -656,7 +702,7 @@ if (!isStrongPassword(form.password)) {
 
 - Run `bun audit` before every release. Address critical/high severity advisories.
 - Pin exact versions for security-sensitive packages (auth, crypto, HTTP).
-- Never commit `.env` files — all secrets in environment variables injected at build time via Vite (`VITE_*`).
+- Never commit `.env` files. Only `NEXT_PUBLIC_*` variables are inlined into the browser bundle at build time — never put a secret in one.
 
 ### 5.8 Content Security Policy (CSP)
 
@@ -700,34 +746,32 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 > (`"SUPER_ADMIN" | "ADMIN" | "USER"`). Passing a numeric array — `role={[2, 3]}` —
 > matches nothing and **silently denies every user**, including a super admin.
 
-```jsx
-// App.jsx role constants — define ALL roles here.
-// The value is the string persisted in T_ADMINS_DEV.ROLE.
-const ROLES = {
-    SADMIN: "SUPER_ADMIN",
-    ADMIN: "ADMIN",
-    USER: "USER",
-};
+```tsx
+// src/types/auth.ts — define ALL roles here. The value is the string persisted
+// in T_ADMINS_DEV.ROLE; the `Role` type rejects numbers at compile time.
+export const ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" } as const;
 
-// Role-only guard
-<Route element={<ProtectedRoute role={[ROLES.USER, ROLES.ADMIN]} />}>
-  <Route path="dashboard" element={<DashboardView />} />
-</Route>
+// Role-only guard — a route group layout guards every page beneath it.
+// src/app/[lang]/(authenticated)/layout.tsx
+export default function Layout({ children }: { children: ReactNode }) {
+    return <ProtectedRoute role={ALL_ROLES}>{children}</ProtectedRoute>;
+}
+// → src/app/[lang]/(authenticated)/dashboard/page.tsx  is served at /<lang>/dashboard/
 
-// Role + fine-grained permission
-// `check` is a predicate over the decoded user — the app defines the
-// permission vocabulary; the template ships only the mechanism.
-<Route element={
-  <ProtectedRoute
-    role={[ROLES.ADMIN, ROLES.SADMIN]}
-    check={(user) => user.permissions?.includes('REPORTS')}
-  />
-}>
-  <Route path="reports" element={<ReportsView />} />
-</Route>
+// Role + fine-grained permission — `check` is a predicate over the decoded user;
+// the app defines the permission vocabulary, the template ships only the mechanism.
+// src/app/[lang]/(reports)/layout.tsx
+export default function Layout({ children }: { children: ReactNode }) {
+    return (
+        <ProtectedRoute role={[ROLES.ADMIN, ROLES.SADMIN]} check={(user) => user.permissions?.includes("REPORTS") ?? false}>
+            {children}
+        </ProtectedRoute>
+    );
+}
+// → src/app/[lang]/(reports)/reports/page.tsx
 ```
 
-Canonical role source: `ROLES` and `ALL_ROLES` in `src/App.jsx` (mirrored by `VALID_ROLES` in `features/systemadmin/adminmanagement/adminmanagement.hook.js`). Current route gates:
+Canonical role source: `ROLES`, `ALL_ROLES` and the `Role` type in `src/types/auth.ts` (mirrored by `VALID_ROLES` in `features/systemadmin/adminmanagement/adminmanagement.hook.js`). Current route gates:
 
 | Routes | Access |
 | --- | --- |
@@ -744,7 +788,7 @@ Canonical role source: `ROLES` and `ALL_ROLES` in `src/App.jsx` (mirrored by `VA
 `ProtectedRoute` props: `role` (array of role strings), `check` (`(user) => boolean`),
 `redirectTo` (default `/unauthorized`).
 
-Permission strings (`area` values) defined **inline at each route** in `App.jsx`, not in shared constant — keeps access control readable and co-located with route.
+Permission predicates (`check`) are defined **inline in the route group's `layout.tsx`**, not in a shared constant — keeps access control readable and co-located with the routes it guards.
 
 ---
 
@@ -753,7 +797,7 @@ Permission strings (`area` values) defined **inline at each route** in `App.jsx`
 | Data type                  | Solution                                        |
 | -------------------------- | ----------------------------------------------- |
 | Server data with caching   | `useRequest` hook                               |
-| Auth state                 | `AuthMiddleware.isAuth()` (cached 5 min)        |
+| Auth state                 | `AuthService.isAuth()` (cached 5 min)        |
 | UI / local component state | `useState` / `useReducer`                       |
 | Cross-component UI state   | React context (`LayoutContext`, `ThemeContext`) |
 | Form state                 | Local `useState` object                         |
@@ -770,7 +814,7 @@ React 18 Strict Mode intentionally mounts → unmounts → remounts every compon
 | Fetch mechanism                          | Protection against duplicate HTTP calls                                   | Notes                                      |
 | ---------------------------------------- | ------------------------------------------------------------------------- | ------------------------------------------ |
 | `useRequest`                             | **Built-in** — module-scope `IN_FLIGHT` map deduplicates concurrent calls | Preferred for all server data              |
-| `AuthMiddleware.isAuth()`                | **Built-in** — 5-min internal cache absorbs the second call               | No guard needed in consuming hooks         |
+| `AuthService.isAuth()`                | **Built-in** — 5-min internal cache absorbs the second call               | No guard needed in consuming hooks         |
 | Raw `useCallback` fetcher in `useEffect` | **Must add `initFiredRef` guard manually**                                | Required whenever `useRequest` is not used |
 
 **The `initFiredRef` pattern (mandatory for raw fetchers):**
@@ -816,7 +860,7 @@ useEffect(() => {
 **Checklist — before writing a new hook with `useEffect` fetching:**
 
 - [ ] Can I use `useRequest`? If yes — do it. Deduplication is automatic.
-- [ ] Am I calling only `AuthMiddleware.isAuth()`? It caches internally — no guard needed.
+- [ ] Am I calling only `AuthService.isAuth()`? It caches internally — no guard needed.
 - [ ] Am I calling any other async/API function from `useEffect`? → Add `initFiredRef`.
 
 ---
@@ -865,8 +909,7 @@ const filtered = useMemo(() => rows.filter((r) => r.active), [rows]);
 src/
 ├── assets/styles/
 │   ├── index.css           # @theme tokens, @font-face, animations
-│   ├── pre-set-styles.js   # Tailwind class constants + animation system
-│   └── pre-set-styles.components.jsx  # component exports split out for Fast Refresh
+│   └── pre-set-styles.js   # Tailwind class constants + animation system
 ├── components/
 │   ├── charts/             # ApexCharts wrappers
 │   ├── feedback/           # ErrorBoundary, LoadingSpinner
@@ -894,17 +937,28 @@ src/
 │   └── <feature>/
 │       ├── <feature>.api.js
 │       ├── <feature>.hook.js
-│       ├── <Feature>.view.jsx           ← orchestrator; calls hook, fans out props to tab components
+│       ├── <Feature>.page.tsx           ← server shell (no directive); renders text + islands
+│       ├── <feature>.content.ts         ← static data for a server page (pure fn, not a hook)
+│       ├── i18n/                        ← {en-US,en-PH,de,index}.ts feature text (index is server-only)
+│       ├── <Feature>.view.tsx           ← client orchestrator ("use client"); calls hook, fans out props to tab components
 │       └── components/                  ← add when view exceeds ~400 lines
 │           ├── <TabName>Tab.jsx         ← one file per tab / major section
 │           ├── <ModalName>Modal.jsx     ← one file per modal
 │           └── shared/                  ← sub-components + pure helpers used by 2+ components
 ├── hooks/                  # useDebounce, useDocumentTitle, usePagination, useRequest, useLiveStream,
 │                           #   useSessionWarning, useExportAccess, useScrollportHeightVar
-├── middleware/
-│   ├── authentication/AuthMiddleware.js
-│   ├── security/CsrfMiddleware.js
-│   └── HttpClient.js
+├── app/                    # Next.js App Router — routes only
+│   ├── (root)/             # "/" → best-locale redirect (own root layout)
+│   ├── providers/          # AppProviders (provider chain + boot, ex-main.jsx)
+│   └── [lang]/             # layout.tsx (html lang, metadata), page.tsx, one folder per route
+│       ├── (authenticated)/ (super-admin)/ (admin)/   # guarded route groups
+├── i18n/                   # config.ts, LocaleProvider.tsx, nav.ts, dictionaries/
+├── lib/
+│   ├── auth/AuthService.ts
+│   ├── security/CsrfService.ts
+│   ├── http/HttpClient.ts
+│   └── navigation/         # locale-aware Link/useNavigate/… + hard.ts
+├── types/                  # auth.ts (ROLES, Role, AuthUser)
 └── utils/                  # chartDefaults, formatters, storage, tokens, validators, pagination,
                             #   clientLogger, frontendMetrics, serverStatus, excelUtils, retryAfter, …
 ```
@@ -919,11 +973,14 @@ src/
 
 | Artifact           | Convention               | Example                                  |
 | ------------------ | ------------------------ | ---------------------------------------- |
-| Component file     | PascalCase + `.jsx`      | `UserCard.jsx`                           |
-| View file          | PascalCase + `.view.jsx` | `Dashboard.view.jsx`                     |
-| Hook file          | camelCase + `.hook.js`   | `user.hook.js`                           |
-| API file           | camelCase + `.api.js`    | `user.api.js`                            |
-| Utility file       | camelCase + `.js`        | `formatters.js`                          |
+| Component file     | PascalCase + `.tsx`      | `UserCard.tsx`                           |
+| View file          | PascalCase + `.view.tsx` | `Dashboard.view.tsx`                     |
+| Page shell (server) | PascalCase + `.page.tsx` | `Help.page.tsx`                         |
+| Static content     | camelCase + `.content.ts` | `home.content.ts`                      |
+| Feature text       | `i18n/<locale>.ts` + `i18n/index.ts` | `i18n/de.ts`                |
+| Hook file          | camelCase + `.hook.ts`   | `user.hook.ts`                           |
+| API file           | camelCase + `.api.ts`    | `user.api.ts`                            |
+| Utility file       | camelCase + `.ts`        | `formatters.ts`                          |
 | CSS class constant | SCREAMING_SNAKE          | `MAIN_BUTTON`                            |
 | Component export   | Named + default          | `export function X` + `export default X` |
 

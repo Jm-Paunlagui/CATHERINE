@@ -189,11 +189,11 @@ Key `Frontend/.env` values:
 
 | Variable                  | Set to                                                                         |
 | ------------------------- | ------------------------------------------------------------------------------ |
-| `VITE_API_BASE_URL`       | Backend API base **with trailing slash**, e.g. `http://localhost:2108/api/v1/` |
-| `VITE_APP_NAME`           | Display name (default `CATHERINE`).                                            |
-| `VITE_SESSION_TIMEOUT_MS` | Match the backend `JWT_EXPIRES_IN` (e.g. `1800000` = 30 min).                  |
+| `NEXT_PUBLIC_API_BASE_URL`       | Backend API base **with trailing slash**, e.g. `http://localhost:2108/api/v1/` |
+| `NEXT_PUBLIC_APP_NAME`           | Display name (default `CATHERINE`).                                            |
+| `NEXT_PUBLIC_SESSION_TIMEOUT_MS` | Match the backend `JWT_EXPIRES_IN` (e.g. `1800000` = 30 min).                  |
 
-> Make sure `VITE_API_BASE_URL` points at the **port you set in `Backend/.env`**
+> Make sure `NEXT_PUBLIC_API_BASE_URL` points at the **port you set in `Backend/.env`**
 > (the example file ships `:3000`; change it to your backend port).
 
 Also add your frontend origin to the backend `CORS_ORIGINS` list (e.g.
@@ -270,7 +270,7 @@ Features to explore as `admin`:
 | `[CryptoVault] ARGON2_PEPPER must be ≥ 32 chars`  | Generate one with the `node -e` command in §3.3 and set it in `Backend/.env`.          |
 | `[CryptoVault] DATA_SIGNING_SECRET must be set`   | Same — generate and set a distinct value.                                              |
 | Login works but the app can't call the API (CORS) | Add your frontend origin to `CORS_ORIGINS` in `Backend/.env`.                          |
-| Frontend hits the wrong port                      | Set `VITE_API_BASE_URL` to your backend port (with trailing slash).                    |
+| Frontend hits the wrong port                      | Set `NEXT_PUBLIC_API_BASE_URL` to your backend port (with trailing slash).                    |
 | Health check OK but DB calls fail                 | Check the Oracle service name + credentials; the pool retries lazily on first request. |
 | Observability dashboard is empty                  | Run `Backend/sql/02_seed_demo.sql`, or generate traffic by using the app.              |
 

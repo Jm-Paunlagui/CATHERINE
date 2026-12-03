@@ -48,25 +48,25 @@ Backend/
 ├── logs/                              # Auto-created rotating log files (YYYY/MM/DD/level.log)
 │
 └── src/
-    ├── app.js                         # Express app — middleware chain + routes
+    ├── app.ts                         # Express app — middleware chain + routes
     │
     ├── config/
-    │   ├── index.js                   # Adapter factory — exports active DB adapter
-    │   ├── database.js                # Connection registry: appDb + appDbBulk, POOL_NAMES, READINESS_GATING_POOLS
-    │   ├── bootGuard.js               # validateSecrets (weak secrets refused at boot)
-    │   ├── demoMode.js                # DEMO_MODE (no Oracle)
+    │   ├── index.ts                   # Adapter factory — exports active DB adapter
+    │   ├── database.ts                # Connection registry: appDb + appDbBulk, POOL_NAMES, READINESS_GATING_POOLS
+    │   ├── bootGuard.ts               # validateSecrets (weak secrets refused at boot)
+    │   ├── demoMode.ts                # DEMO_MODE (no Oracle)
     │   ├── mira.ts                    # The Mira instance (pools from database.ts, driver, logger), created on first use
     │   ├── db.ts                      # Query library for models: Mira's API + createDb
     │   └── adapters/
-    │       └── oracle.js              # CATHERINE's db API on Mira (watchdog, probe, metrics feed)
+    │       └── oracle.ts              # CATHERINE's db API on Mira (watchdog, probe, metrics feed)
     │
     ├── constants/
-    │   ├── index.js                   # Re-exports HTTP_STATUS + all sub-modules
-    │   ├── authTokens.js              # Cookie names, token types, issuer/audiences, revoke reasons
-    │   ├── authRateLimits.js          # Limits for the four auth rate limiters
+    │   ├── index.ts                   # Re-exports HTTP_STATUS + all sub-modules
+    │   ├── authTokens.ts              # Cookie names, token types, issuer/audiences, revoke reasons
+    │   ├── authRateLimits.ts          # Limits for the four auth rate limiters
     │   ├── errors/                    # AppError class + error message strings
     │   ├── responses/                 # sendSuccess / sendError helpers + response strings
-    │   └── messages/                  # One <namespace>.messages.js per area (auth, admin, auditLog,
+    │   └── messages/                  # One <namespace>.messages.ts per area (auth, admin, auditLog,
     │                                  #   cache, cluster, dataPurge, integrity, metrics, server, watchdog, ...)
     │
     ├── middleware/
@@ -82,7 +82,7 @@ Backend/
     │   │                              #   ClusterCacheSync, SingleFlight
     │   └── errorHandling/             # ErrorHandlerMiddleware, OraCode, NjsCode
     │
-    ├── routes/                        # index.js + one *.route.js per mount (see Route Table)
+    ├── routes/                        # index.ts + one *.route.ts per mount (see Route Table)
     ├── controllers/                   # One class per resource, thin HTTP layer
     ├── models/                        # admin, user, audit.log(.file), auth.refresh.token, backup-token,
     │                                  #   backup-vote, changelog, data-purge, integrity, serverAlertLog/Ack,
@@ -90,12 +90,12 @@ Backend/
     ├── services/                      # Business logic classes (Auth, AdminManagement, AuditLog, Metrics,
     │                                  #   Integrity, DataPurge/Restore, Backup*, Changelog, DevDocs, ...)
     └── utils/
-        ├── logger.js                  # Custom logger (daily rotation, no truncation)
-        ├── catchAsync.js              # Async error wrapper for controllers
-        ├── consoleManager.js          # Class: ASCII art, process title, daily clear
-        ├── runtimePaths.js            # IS_COMPILED / APP_ROOT / appPath — every on-disk path
-        ├── formatUtcStamp.js          # Engine-neutral "Nov 3, 2026, 2:32 PM" email stamps
-        └── nanoidLoader.js            # Nanoid with fallback chain
+        ├── logger.ts                  # Custom logger (daily rotation, no truncation)
+        ├── catchAsync.ts              # Async error wrapper for controllers
+        ├── consoleManager.ts          # Class: ASCII art, process title, daily clear
+        ├── runtimePaths.ts            # IS_COMPILED / APP_ROOT / appPath — every on-disk path
+        ├── formatUtcStamp.ts          # Engine-neutral "Nov 3, 2026, 2:32 PM" email stamps
+        └── nanoidLoader.ts            # Nanoid with fallback chain
 ```
 
 ---
@@ -145,7 +145,7 @@ module.exports = { RateLimiterMiddleware, defaultRateLimiter };
 ```
 
 ```js
-// app.js usage
+// app.ts usage
 const {
     defaultRateLimiter,
 } = require("./middleware/security/RateLimiterMiddleware");
@@ -210,16 +210,16 @@ Original `messages.js` was single large file mixing Oracle pool and Oracle wrapp
 
 ```
 constants/messages/
-├── index.js                  # Re-exports all namespaces as named exports
-├── oracle.messages.js        # Pool lifecycle, health monitor, driver init
-├── oracleWrapper.messages.js # Oracle-Mongo-Wrapper parser/schema validation
-├── auth.messages.js          # JWT verify errors, permission denied details
-├── middleware.messages.js    # IP blocked, rate limit exceeded, CSRF, security filter
-└── database.messages.js      # Generic DB op failed, connection timeout
+├── index.ts                  # Re-exports all namespaces as named exports
+├── oracle.messages.ts        # Pool lifecycle, health monitor, driver init
+├── oracleWrapper.messages.ts # Oracle-Mongo-Wrapper parser/schema validation
+├── auth.messages.ts          # JWT verify errors, permission denied details
+├── middleware.messages.ts    # IP blocked, rate limit exceeded, CSRF, security filter
+└── database.messages.ts      # Generic DB op failed, connection timeout
 ```
 
 ```js
-// ✅ constants/messages/index.js
+// ✅ constants/messages/index.ts
 module.exports = {
     ...require("./oracle.messages"), // { oracleMessages }
     ...require("./oracleWrapper.messages"), // { oracleMongoWrapperMessages }
@@ -312,7 +312,7 @@ router.delete(
 | --- | --- | --- |
 | `SUPER_ADMIN` | 3 | `T_ADMINS_DEV.ROLE` CHECK constraint (`sql/01_schema.sql`) |
 | `ADMIN` | 2 | same |
-| `USER` | 1 | same; frontend mirror is `ROLES` in `Frontend/src/App.jsx` |
+| `USER` | 1 | same; frontend mirror is `ROLES` in `Frontend/src/types/auth.ts` |
 
 No other roles exist. `AuthService` checks admins (`T_ADMINS_DEV`) first, then users (`T_USERS_DEV`).
 
@@ -416,7 +416,7 @@ Client request complete:
 **Logs NEVER truncated by default.** Truncation defeats traceability. `MAX_SAFESTR_LENGTH` configurable via `LOG_MAX_SAFESTR_LENGTH` env var (defaults to `Infinity`). Set limit only if disk I/O is specific concern.
 
 ```js
-// logger.js — safeStringify with configurable max
+// logger.ts — safeStringify with configurable max
 #safeStringify(value, maxLength = this._maxSafeStrLength) {
     // maxLength defaults to Infinity (no cut)
 }
@@ -478,7 +478,7 @@ class OracleAdapter {
 }
 ```
 
-**Rule:** All log message template strings (e.g. `POOL_CREATING(name)`) live in `constants/messages/oracle.messages.js` — never inline strings in class methods.
+**Rule:** All log message template strings (e.g. `POOL_CREATING(name)`) live in `constants/messages/oracle.messages.ts` — never inline strings in class methods.
 
 ### Choosing the Right Level — Canonical Decision Rules
 
@@ -686,8 +686,8 @@ or reviewed against a four-key success shape is wrong.
 ```
 
 `title` comes from `HTTP_STATUS_TITLES` in `src/constants/responses/index.ts`, which
-the frontend mirrors code-for-code in `Frontend/src/constants/httpStatus.js`. That
-parity is enforced by `Frontend/test/unit/constants/httpStatus.test.js`, which reads
+the frontend mirrors code-for-code in `Frontend/src/constants/httpStatus.ts`. That
+parity is enforced by `Frontend/test/unit/constants/httpStatus.test.ts`, which reads
 these backend files directly — changing a title on one side without the other fails
 the suite.
 
@@ -734,7 +734,7 @@ request watchdog is **not** an `app.use` step: it attaches to the HTTP server's
 `request` event in `server.ts`.
 
 ```js
-// app.js — numbered exactly as the file comments them
+// app.ts — numbered exactly as the file comments them
 app.use(defaultHelmet.handle);            // 1.  Security headers
 app.use(defaultSecurityFilter.handle);    // 2.  Block scanners / traversal EARLY; refuses GET/HEAD with a body (400 BodyNotAllowedError, no strike, `SECURITY_FILTER_REJECT_GET_BODY`)
 app.use(defaultTraceability.handle);      // 3.  Request ID + request/response logging
@@ -754,6 +754,10 @@ app.use(/* CSRF gate */);                 // 9.  CSRF — AFTER cookie-parser so
                                           //     token header on the request that fetches the token).
                                           //     POST /api/v1/metrics/frontend is exempt (unauthenticated
                                           //     fetch keepalive telemetry sink with its own limiter).
+                                          //     Token bound to sha256(access-cookie fid) via
+                                          //     utils/auth/csrfSessionBinding; IP fallback when no valid
+                                          //     access cookie. Login / change-password / logout invalidate
+                                          //     the token; client refetches (HttpClient 403 retry).
 app.use(defaultErrorHandler.captureResponseBody); // 10. Capture body for logging
 app.use(defaultIpFilter.handle);          // 11. IP allowlist (ENABLE_IP_FILTER)
 app.use(defaultRateLimiter.handle);       // 12. Rate limiting — Sliding Window Counter over NodeCache
@@ -770,12 +774,13 @@ app.use(defaultErrorHandler.handle);          // global error handler — everyt
 **Step 9 is a security step and must not be dropped when this list is summarised.**
 
 `HEALTH_PATH_RE` (`/^\/api\/v\d+\/health(\/|$)/`) is declared separately in
-`RateLimiterMiddleware.js:41` and `ShutdownGateMiddleware.js:27` — keep the two copies
+`RateLimiterMiddleware.ts:38` and `ShutdownGateMiddleware.ts:27` — keep the two copies
 identical. Rate limiting exempts health paths; the shutdown gate lets probes answer during
 a drain so the orchestrator sees the state change. The request watchdog exempts health
 paths through its own `EXEMPT_RULES`.
 
-Cache stores are registered in `app.js` **before** `require("./routes")` (routes call
+Cache stores are registered in `src/config/cacheStores.ts`, a side-effect module that
+`app.ts` imports **above** `import routes from "./routes"` (routes call
 `registry.resolve(name)` at module load), then `ClusterCacheSync.initWorker(registry)` runs:
 
 | Store | TTL / check / max keys |
@@ -811,7 +816,7 @@ Note the login credential field is **`userId`**, not `username`.
 ## Route Conventions
 
 - All routes prefixed with `/api/v1/`
-- Group by resource; one `<resource>.route.js` per mount, aggregated in `src/routes/index.ts`
+- Group by resource; one `<resource>.route.ts` per mount, aggregated in `src/routes/index.ts`
 - Project feature routes mount at the placeholder comment `Project feature routes mount here.` in `src/routes/index.ts`
 - Inside a router: auth gates first, then cache reads, then validation, then the controller
 
@@ -1071,7 +1076,7 @@ deliberately; do not inherit a default.
 
 ### Excel / export (§3.3)
 
-- `excelFormat.js` `moneyFmtFor(currencyCode)` builds one number format per
+- `excelFormat.ts` `moneyFmtFor(currencyCode)` builds one number format per
   currency from the registry (symbol + display scale), negatives in red so a
   credit is never misread as a debit.
 - `exportCurrencyBasis(...)` stamps every workbook with the currency and the
@@ -1094,7 +1099,7 @@ bun run build:host   # dist/catherine-backend for this machine — smoke-test a 
 Compiled-exe rules:
 
 1. **Never read a file relative to `__dirname`.** `bun build --compile` bakes the BUILD machine's absolute `__dirname` into the binary, so on the server it points at nothing. Resolve every on-disk path through `src/utils/runtimePaths.ts` (`APP_ROOT` = exe folder when compiled, Backend folder otherwise; `appPath(...)`).
-2. `scripts/build.ts` stages beside the exe: `src/utils/email-templates/`, `src/generated/`, `node_modules/oracledb/build/Release/` (Thick binary, passed as `initOracleClient({ binaryDir })`) and `prebuilds/<platform-arch>/` (argon2, found by node-gyp-build's exe-relative lookup). It fails the build if any stages nothing. A new on-disk asset must be added to `ASSET_DIRS` there.
+2. `scripts/build.ts` stages beside the exe: `src/utils/email-templates/`, `src/generated/`, `dev-docs/`, `certs/`, `data/`, `node_modules/oracledb/build/Release/` (Thick binary) and `prebuilds/<platform-arch>/` (argon2). It requires the three source folders and a non-empty docs corpus; empty `certs/` or `data/` are allowed. The build replaces `dist/` and excludes the machine-specific `data/server-run.json` and temporary marker files. `.env` is not copied. Treat staged certs and data as sensitive; do not overwrite server runtime data when deploying.
 3. The source map is embedded (`--sourcemap=inline`) so log call-sites read `src/...:line`, not `root/catherine-backend:line`.
 4. `Intl` output differs between engines (JavaScriptCore writes "Nov 3, 2026 at 2:32 PM"; V8 "Nov 3, 2026, 2:32 PM"). Never use `dateStyle`/`timeStyle` for text that tests or emails depend on — use `formatUtcStamp` or `formatToParts`.
 5. `src/utils/consoleManager.ts` sets the process title for the exe window.
@@ -1150,11 +1155,11 @@ Cache subsystem lives in `src/middleware/cache/`. **Domain-agnostic** — ships 
 
 ```
 src/middleware/cache/
-├── index.js           # Barrel — import everything from here
-├── CacheStore.js      # Low-level NodeCache wrapper (get/set/del/flush/getOrSet)
-├── CacheRegistry.js   # Singleton registry: register → resolve → statsAll
-├── CacheKeyBuilder.js # Fluent, deterministic key construction
-└── CacheMiddleware.js # Express middleware factory (read / invalidate / invalidateWhere)
+├── index.ts           # Barrel — import everything from here
+├── CacheStore.ts      # Low-level NodeCache wrapper (get/set/del/flush/getOrSet)
+├── CacheRegistry.ts   # Singleton registry: register → resolve → statsAll
+├── CacheKeyBuilder.ts # Fluent, deterministic key construction
+└── CacheMiddleware.ts # Express middleware factory (read / invalidate / invalidateWhere)
 ```
 
 ### Four Building Blocks
@@ -1192,7 +1197,7 @@ OPTISv2 backend at `D:\Web\OPTISv2\OPITS-BE` used as reference for advanced patt
 ## What NOT to Change
 
 - `oracle-mongo-wrapper` query optimizer (Oracle hints) — not needed at this level
-- Overall CTE-chaining approach in `aggregatePipeline.js` — it works
+- Overall CTE-chaining approach of the aggregation pipeline — it works (now inside the external `@paunlagui/mira` package, not this repo)
 - `withConnection` / `withTransaction` / `withBatchConnection` API surface — stable
 
 ---
@@ -1226,12 +1231,12 @@ Baseline at the 2026-10-28 re-sync (user-reported, not re-run here): **77 test f
 test/server/
 ├── setup.ts                        # Global test setup: env loading, DB teardown helpers
 ├── helpers/
-│   ├── request.js                  # Supertest app factory (creates a fresh app per suite)
-│   ├── auth.js                     # JWT token factory (sign tokens for any permission level)
-│   ├── db.js                       # Seed/teardown helpers for Oracle scratch tables
+│   ├── request.ts                  # Supertest app factory (creates a fresh app per suite)
+│   ├── auth.ts                     # JWT token factory (sign tokens for any permission level)
+│   ├── db.ts                       # Seed/teardown helpers for Oracle scratch tables
 │   └── fixtures/
-│       ├── users.fixture.js        # Standard user payloads
-│       └── responses.fixture.js    # Expected response shapes
+│       ├── users.fixture.ts        # Standard user payloads
+│       └── responses.fixture.ts    # Expected response shapes
 │
 ├── unit/                           # Pure function / class tests — no DB, no HTTP
 │   ├── middleware/
@@ -1306,7 +1311,7 @@ The runner is configured by `vitest.config.mts` at the Backend root:
   process, sequentially, because the suite mutates shared in-memory middleware state.
 - `setupFiles: ["./test/server/setup.ts"]` — sets `process.env.*` and stubs
   `AuditLogService.insertAsync` before any module loads (see Test Setup below).
-- `include: ["test/**/*.test.js"]`; excludes `test/encryption/cryptosuite.test.ts`
+- `include: ["test/**/*.test.ts"]`; excludes `test/encryption/cryptosuite.test.ts`
   (custom async runner).
 - Coverage thresholds: branches 85, lines 80, functions 85, statements 80.
 
@@ -1719,7 +1724,7 @@ Integration tests fire real HTTP requests against live Express app instance (cre
 ### Setup Helper
 
 ```js
-// test/helpers/request.js
+// test/server/helpers/request.ts
 "use strict";
 
 const request = require("supertest");
@@ -1733,7 +1738,7 @@ module.exports = request(app);
 ```
 
 ```js
-// test/server/helpers/auth.js
+// test/server/helpers/auth.ts
 "use strict";
 
 const jwt = require("jsonwebtoken");
