@@ -19,10 +19,9 @@
         "incremental": true,
         "types": ["node", "vitest/globals", "@testing-library/jest-dom"],
         "plugins": [{ "name": "next" }],
-        "baseUrl": ".",
         "paths": {
-            "@/*": ["src/*"],
-            "@test/*": ["test/*"]
+            "@/*": ["./src/*"],
+            "@test/*": ["./test/*"]
         }
     },
     "include": ["next-env.d.ts", "src/**/*.ts", "src/**/*.tsx", "test/**/*.ts", "test/**/*.tsx", "e2e/**/*.ts", "e2e-out/**/*.ts", "build/**/*.ts", "*.config.ts", ".next/types/**/*.ts", ".next/dev/types/**/*.ts"],
