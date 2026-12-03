@@ -13,6 +13,8 @@ export interface SearchInputProps {
     onChange?: (value: string) => void;
     onSubmit?: (value: string) => void;
     placeholder?: string;
+    /** Accessible label for the clear button. */
+    clearLabel?: string;
     disabled?: boolean;
     loading?: boolean;
     suggestions?: string[];
@@ -24,7 +26,7 @@ export interface SearchInputProps {
     comet?: boolean;
 }
 
-export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Search…", disabled = false, loading = false, suggestions = [], onSuggestionSelect, debounce = 0, size = "md", comet = true }: SearchInputProps) {
+export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Search…", clearLabel = "Clear search", disabled = false, loading = false, suggestions = [], onSuggestionSelect, debounce = 0, size = "md", comet = true }: SearchInputProps) {
     const [local, setLocal] = useState(value);
     const [showSug, setShowSug] = useState(false);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -131,7 +133,7 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Sea
                     local && (
                         <button
                             type="button"
-                            aria-label="Clear search"
+                            aria-label={clearLabel}
                             onClick={() => {
                                 setLocal("");
                                 onChange?.("");

@@ -49,3 +49,18 @@ describe("MarkdownDoc — <code> carries no `node` attribute", () => {
         expect(nodeWarnings).toEqual([]);
     });
 });
+
+describe("MarkdownDoc — link hrefs", () => {
+    it.each([
+        ["same-page anchor", "#setup", "#setup"],
+        ["same-origin path", "/en-US/about/help/", "/en-US/about/help/"],
+        ["https", "https://example.com/doc", "https://example.com/doc"],
+        ["protocol-relative", "//evil.example/x", "#"],
+        ["backslash (percent-encoded by the parser, stays same-origin)", "/\\evil.example/x", "/%5Cevil.example/x"],
+        ["javascript scheme", "javascript:alert(1)", "#"],
+        ["relative file", "./other.md", "#"],
+    ])("%s", (_label, href, expected) => {
+        const { container } = render(<MarkdownDoc markdown={`[link](<${href}>)`} />);
+        expect(container.querySelector("a")?.getAttribute("href")).toBe(expected);
+    });
+});

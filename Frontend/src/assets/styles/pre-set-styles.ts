@@ -146,7 +146,7 @@ export const ACCENT_BUTTON = `font-aumovio-bold tracking-wide
 
 /** Danger / destructive button */
 export const DANGER_BUTTON = `font-aumovio-bold tracking-wide
-  text-danger-400 bg-danger-100 dark:bg-danger-400/15 border border-danger-400/20 dark:border-danger-400/35
+  text-(--danger-foreground) bg-danger-100 dark:bg-danger-400/15 border border-danger-400/20 dark:border-danger-400/35
   hover:bg-danger-400 hover:text-white hover:border-transparent
   hover:shadow-xl hover:shadow-danger-400/30 dark:hover:shadow-danger-400/50
   ${DEFAULT_BUTTON_TRANSITION}`;
@@ -160,7 +160,7 @@ export const OPTIONS_BUTTON = `font-aumovio-bold tracking-wide
 
 /** Warning button */
 export const WARNING_BUTTON = `font-aumovio-bold tracking-wide
-  text-warn-400 bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30
+  text-(--warn-foreground) bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30
   hover:bg-warn-400 hover:text-black hover:border-transparent
   hover:shadow-xl hover:shadow-warn-400/30 dark:hover:shadow-warn-400/50
   ${DEFAULT_BUTTON_TRANSITION}`;

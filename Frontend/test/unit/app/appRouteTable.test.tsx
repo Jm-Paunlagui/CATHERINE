@@ -12,9 +12,12 @@
  *   views' own behaviour is covered by their feature suites. The marker's TEXT
  *   is what is asserted — never that a mock was called.
  *
- *   The eight error screens are NOT stubbed: they are static imports, cheap,
- *   and their status code in the <h1> is the cleanest proof the right element
- *   rendered.
+ *   The eight error screens are NOT stubbed: their status code in the <h1> is
+ *   the cleanest proof the right element rendered. Like every page, they load
+ *   lazily through AppRouter's import.meta.glob, so their modules are warmed in
+ *   beforeAll; otherwise the first one pays the cold transform of the shared
+ *   error-screen modules inside findBy's 1 s window (the recurring /bad-request
+ *   timeout).
  *
  * ROLE MATRIX — copied from src/App.jsx. Every route is driven once per role
  * its wrapper admits, so a role silently dropped from an array fails here.
@@ -27,7 +30,7 @@
 import { screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 import AuthService from "@/lib/auth/AuthService";
 import type { Role } from "@/types/auth";
@@ -61,7 +64,7 @@ vi.mock("@/features/support/architecture/Architecture.view", async () => ({ defa
 vi.mock("@/features/support/runtime/Runtime.view", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("support/Runtime") }));
 
 // Imported AFTER the mocks.
-const { default: App } = await import("@test/helpers/AppRouter");
+const { default: App, findRoute } = await import("@test/helpers/AppRouter");
 
 // Pinned literal copy of the role strings (independent of @/types/auth ROLES, so a
 // renamed role value fails here); `satisfies` keeps each one a valid `Role`.
@@ -155,7 +158,11 @@ describe("App route table — gated routes render for every role the wrapper adm
     });
 });
 
-describe("App route table — error screens (static imports, not lazy)", () => {
+describe("App route table — error screens (unstubbed, lazily loaded)", () => {
+    // Load cost is not under test here; route resolution is. Warm the real page modules first.
+    beforeAll(async () => {
+        await Promise.all(ERROR_ROUTES.map(({ path }) => present(findRoute(path), `route ${path}`).load()));
+    });
     it.each(ERROR_ROUTES)("$path renders the $code screen", async ({ path, code }) => {
         const { container } = renderWithProviders(<App />, { initialEntries: [path] });
         // The ambient decorations render loose digits, so the <h1> display is the unambiguous target.

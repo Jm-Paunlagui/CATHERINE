@@ -205,8 +205,12 @@ describe("ClientErrorResponses — routing (read from the src/app/[lang] page tr
 
     it("routes unknown paths to the 404 page", () => {
         // Production: IIS serves out/404.html (public/Web.config httpErrors). Tests: AppRouter's fallback.
-        expect(fs.readFileSync(path.resolve(HERE, "../../../public/Web.config"), "utf8")).toMatch(/statusCode="404" path="\/404\.html"/);
+        expect(fs.readFileSync(path.resolve(HERE, "../../../public/Web.config"), "utf8")).toMatch(/statusCode="404" path="404\.html" responseMode="File"/);
         expect(fs.readFileSync(TEST_ROUTER, "utf8")).toMatch(/Navigate to="\/page-not-found"/);
+    });
+
+    it("removes the inherited IIS X-Powered-By header", () => {
+        expect(fs.readFileSync(path.resolve(HERE, "../../../public/Web.config"), "utf8")).toMatch(/<remove name="X-Powered-By"\s*\/>/);
     });
 });
 

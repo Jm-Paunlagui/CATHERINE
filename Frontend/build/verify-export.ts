@@ -10,7 +10,7 @@
  *    <location> block in out/Web.config. Per page, not site-wide: ~90 pages ×
  *    ~7 scripts would blow past safe response-header sizes in one header.
  *    The root page and 404.html hashes go into the site-wide header, because
- *    404.html is served (ExecuteURL) at arbitrary paths. They are ALSO merged
+ *    404.html is served as a static error file at arbitrary paths. They are ALSO merged
  *    into every per-page <location> policy: a <location path="de"> is inherited
  *    by /de/<missing>/, where IIS serves 404.html, and that location's `remove`
  *    drops the site-wide CSP, so the 404 page's own scripts would be blocked.

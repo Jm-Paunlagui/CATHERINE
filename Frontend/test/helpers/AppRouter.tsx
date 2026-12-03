@@ -48,6 +48,8 @@ interface RouteEntry {
     /** Source file, for diagnostics. */
     file: string;
     Page: ComponentType;
+    /** The raw module loader behind `Page`; await it to warm the import outside a test's `findBy` window. */
+    load: () => Promise<unknown>;
     /** Outermost → innermost group layouts (the [lang] root layout is excluded). */
     Layouts: ComponentType<{ children?: ReactNode }>[];
 }
@@ -79,7 +81,7 @@ function buildRoutes(): RouteEntry[] {
                 },
             };
         });
-        return { path: urlPathOf(dir), file, Page, Layouts: layoutLoaders.map((l) => lazy(l)) };
+        return { path: urlPathOf(dir), file, Page, load, Layouts: layoutLoaders.map((l) => lazy(l)) };
     });
 }
 

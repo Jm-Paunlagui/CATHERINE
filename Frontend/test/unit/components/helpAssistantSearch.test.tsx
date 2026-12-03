@@ -38,6 +38,7 @@ import { HelpArticlesProvider } from "@/features/support/help/helpArticles.conte
 import type { Locale } from "@/i18n/config";
 import { loginAs } from "@test/helpers/auth";
 import { invalidateCache } from "@/hooks/useRequest";
+import { getDictionary } from "@/i18n/dictionaries";
 
 /** Navigation + the locale's server-loaded Help corpus (what AppShell provides in the app). */
 const wrapperFor = (locale: Locale) =>
@@ -131,5 +132,34 @@ describe("Help Assistant search — chatbot-like intelligence", function () {
         expect(questions).toContain("Was passiert, wenn ich zu oft ein falsches Passwort eingebe?");
         // …and no English copy leaks into the German launcher.
         expect(questions.some((q) => q.includes("password"))).toBe(false);
+    });
+
+    it("German starter prompts reach their intended role-visible categories", async function () {
+        loginAs("SUPER_ADMIN");
+        const { result } = renderHook(() => useHelpAssistant(), { wrapper: wrapperFor("de") });
+        await waitFor(() => expect(result.current.isReady).toBe(true));
+        const prompts = getDictionary("de").helpAssistant.starterPrompts;
+        for (const [prompt, category] of [
+            [prompts.lockouts, "account-login"],
+            [prompts.session, "account-login"],
+            [prompts.metrics, "metrics-observability"],
+            [prompts.audit, "logging-audit"],
+        ]) {
+            act(() => result.current.setQuery(prompt!));
+            await waitFor(() => expect(result.current.results.some((item) => item.categoryId === category), `${prompt}: ${result.current.results.map((item) => item.categoryId).join(", ")}`).toBe(true));
+        }
+    });
+
+    it("German starter results respect USER role visibility", async function () {
+        const { result } = await renderReady("de");
+        const prompts = getDictionary("de").helpAssistant.starterPrompts;
+        for (const prompt of Object.values(prompts)) {
+            act(() => result.current.setQuery(prompt));
+            expect(result.current.results.every((item) => item.categoryId !== "metrics-observability" && item.categoryId !== "logging-audit")).toBe(true);
+        }
+        for (const prompt of [prompts.lockouts, prompts.session]) {
+            act(() => result.current.setQuery(prompt));
+            expect(result.current.results.some((item) => item.categoryId === "account-login")).toBe(true);
+        }
     });
 });

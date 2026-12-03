@@ -133,7 +133,8 @@ export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
                 return <hr className="my-6 border-grey-200 dark:border-white/10" />;
             },
             a({ href, children }) {
-                const safe = typeof href === "string" && /^(https?:|#|\/)/i.test(href) ? href : "#";
+                // Same-page anchors, same-origin paths and http(s) only. `//host` and `/\host` are protocol-relative in browsers (CWE-601).
+                const safe = typeof href === "string" && /^(?:https?:|#|\/(?![/\\]))/i.test(href) ? href : "#";
                 const external = /^https?:/i.test(safe);
                 return (
                     <a href={safe} className="underline text-(--accent-foreground) hover:opacity-80" {...(external ? { target: "_blank", rel: "noopener noreferrer" } : {})}>

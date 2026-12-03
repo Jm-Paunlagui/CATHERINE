@@ -24,6 +24,7 @@ import Badge from "@/components/ui/Badge";
 import { KBD } from "@/components/ui/KBD";
 import { Spinner } from "@/components/ui/Spinner";
 import { useDictionary } from "@/i18n/LocaleProvider";
+import { formatText } from "@/i18n/format";
 
 import { HelpArticleCard } from "@/features/support/help/components/HelpArticleCard";
 import type { UseHelpAssistantResult } from "@/components/shared/HelpAssistant/useHelpAssistant";
@@ -55,9 +56,6 @@ const BADGE_VARIANTS: Record<string, "blue" | "orange" | "amber" | "grey" | "pur
     red: "red",
 };
 
-/** Curated starter prompts shown before the user types — pure UX affordance. */
-const STARTER_PROMPTS = ["How do password lockouts work?", "What is a session timeout?", "How do I read the metrics dashboard?", "How does audit logging work?"];
-
 /**
  * The open Help Assistant panel, portalled to document.body.
  *
@@ -66,6 +64,9 @@ const STARTER_PROMPTS = ["How do password lockouts work?", "What is a session ti
 export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAssistantResult }) {
     const { closeAssistant, query, setQuery, clearQuery, results, totalMatches, capped, suggestion, applySuggestion, hasQuery, expandedArticleId, toggleArticle, goToHelpCenter, articlesStatus, loadArticles } = assistant;
     const dict = useDictionary();
+    const copy = dict.helpAssistant;
+    const starterPrompts = [copy.starterPrompts.lockouts, copy.starterPrompts.session, copy.starterPrompts.metrics, copy.starterPrompts.audit];
+    const [suggestionBefore, suggestionAfter] = copy.suggestion.split("{suggestion}");
     const searchRef = useRef<HTMLDivElement | null>(null);
 
     // Mounted only while open: replicate the base Modal's open behaviour so this bespoke panel is
@@ -113,20 +114,20 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                             </span>
                             <div className="min-w-0">
                                 <h2 id="help-assistant-title" className="text-sm font-aumovio-bold text-black/85 dark:text-white/90 leading-tight">
-                                    Help Assistant
+                                    {copy.title}
                                 </h2>
                                 <p id="help-assistant-subtitle" className="text-[11px] text-grey-500 dark:text-white/45 leading-tight">
-                                    Ask a question — the matching article appears here.
+                                    {copy.subtitle}
                                 </p>
                             </div>
                         </div>
-                        <button data-lock-exempt="" onClick={closeAssistant} aria-label="Close" className={`flex items-center justify-center rounded-lg w-7 h-7 shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3) ${TRANSITION_COLORS}`}>
+                        <button data-lock-exempt="" onClick={closeAssistant} aria-label={dict.common.close} className={`flex items-center justify-center rounded-lg w-7 h-7 shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3) ${TRANSITION_COLORS}`}>
                             <XMarkIcon className="w-4 h-4" />
                         </button>
                     </div>
 
                     <div ref={searchRef}>
-                        <SearchInput value={query} onChange={setQuery} placeholder="Search help — e.g. “session timeout”, “logging”, “metrics”…" debounce={120} size="md" />
+                        <SearchInput value={query} onChange={setQuery} placeholder={copy.searchPlaceholder} clearLabel={copy.clearSearch} debounce={120} size="md" />
                     </div>
                 </div>
 
@@ -135,9 +136,9 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                     {/* Idle — no query yet: show starter prompts */}
                     {!hasQuery && (
                         <div className={ANIMATE_FADE_IN}>
-                            <p className="text-[11px] uppercase tracking-wide font-aumovio-bold text-grey-400 dark:text-white/40 mb-3">Try asking</p>
+                            <p className="text-[11px] uppercase tracking-wide font-aumovio-bold text-grey-400 dark:text-white/40 mb-3">{copy.tryAsking}</p>
                             <div className="flex flex-col gap-2">
-                                {STARTER_PROMPTS.map((prompt, i) => (
+                                {starterPrompts.map((prompt, i) => (
                                     <button
                                         key={prompt}
                                         type="button"
@@ -180,7 +181,7 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                         <div className="space-y-1">
                             <div className="flex items-center justify-between mb-3">
                                 <p className="text-[11px] text-grey-500 dark:text-white/45">
-                                    {totalMatches} {totalMatches === 1 ? "article" : "articles"} found
+                                    {formatText(totalMatches === 1 ? copy.resultOne : copy.resultMany, { count: totalMatches })}
                                 </p>
                             </div>
                             {results.map((result, i) => (
@@ -195,7 +196,7 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                             ))}
                             {capped && (
                                 <p className="pt-2 text-center text-[11px] text-grey-400 dark:text-white/40">
-                                    Showing the top {results.length} of {totalMatches}. Open the full Help Center to see them all.
+                                    {formatText(copy.cappedResults, { shown: results.length, total: totalMatches })}
                                 </p>
                             )}
                         </div>
@@ -211,26 +212,26 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                             <span className="flex items-center justify-center w-12 h-12 rounded-full bg-grey-100 dark:bg-white/5 text-grey-400 mb-3">
                                 <MagnifyingGlassIcon className="w-6 h-6" />
                             </span>
-                            <p className="text-sm font-aumovio-bold text-black/80 dark:text-white/85">Sorry, I couldn’t find anything for “{query.trim()}”</p>
+                            <p className="text-sm font-aumovio-bold text-black/80 dark:text-white/85">{formatText(copy.noResults, { query: query.trim() })}</p>
 
                             {suggestion ? (
                                 <p className="text-xs text-grey-500 dark:text-white/45 mt-1 max-w-xs">
-                                    Did you mean{" "}
+                                    {suggestionBefore}
                                     <button type="button" onClick={applySuggestion} className={`font-aumovio-bold text-(--text-accent) hover:text-(--text-accent-hover) underline underline-offset-2 ${TRANSITION_COLORS}`}>
                                         {suggestion}
                                     </button>
-                                    ?
+                                    {suggestionAfter}
                                 </p>
                             ) : (
-                                <p className="text-xs text-grey-500 dark:text-white/45 mt-1 max-w-xs">Try a shorter keyword, or browse everything in the full Help Center.</p>
+                                <p className="text-xs text-grey-500 dark:text-white/45 mt-1 max-w-xs">{copy.noResultsHint}</p>
                             )}
 
                             <div className="flex items-center gap-4 mt-4">
                                 <button type="button" onClick={clearQuery} className={`text-xs font-aumovio-bold text-(--text-accent) hover:text-(--text-accent-hover) ${TRANSITION_COLORS}`}>
-                                    Clear search
+                                    {copy.clearSearch}
                                 </button>
                                 <button type="button" onClick={goToHelpCenter} className={`inline-flex items-center gap-1 text-xs font-aumovio-bold text-grey-500 dark:text-white/50 hover:text-grey-700 dark:hover:text-white/80 ${TRANSITION_COLORS}`}>
-                                    Browse Help Center <ArrowRightIcon className="w-3.5 h-3.5" />
+                                    {copy.browseHelpCenter} <ArrowRightIcon className="w-3.5 h-3.5" />
                                 </button>
                             </div>
                         </div>
@@ -240,10 +241,10 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                 {/* Footer: full Help Center CTA + shortcut hint */}
                 <div className="flex-none flex items-center justify-between gap-3 px-5 py-3 border-t border-grey-200 dark:border-grey-700 bg-grey-50 dark:bg-white/5">
                     <span className="hidden sm:flex items-center gap-1.5 text-[11px] text-grey-400 dark:text-white/40">
-                        <KBD keys={["Ctrl", "K"]} size="sm" /> to toggle
+                        <KBD keys={["Ctrl", "K"]} size="sm" /> {copy.toggleHint}
                     </span>
                     <Button variant="ghost" size="sm" rightIcon={ArrowRightIcon} onClick={goToHelpCenter}>
-                        Open full Help Center
+                        {copy.openHelpCenter}
                     </Button>
                 </div>
             </div>

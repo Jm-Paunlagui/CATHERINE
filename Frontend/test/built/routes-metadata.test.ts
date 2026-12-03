@@ -4,7 +4,7 @@
  *   - every `src/app/[lang]/**\/page.tsx` route is exported for every locale
  *   - each page's `<html lang>` is its URL locale
  *   - canonical = the page's own localized URL; hreflang = every locale + x-default (default locale)
- *   - `noindex, nofollow` exactly on NOINDEX_ROUTES; nowhere else
+ *   - `noindex, nofollow` exactly on NOINDEX_ROUTES (error/session-exit + protected shells); nowhere else
  *   - the locale index (`/<lang>/`) carries hreflang but no canonical (it only redirects)
  *   - the global 404 is noindex
  *
@@ -138,7 +138,7 @@ describe("robots", () => {
         expect([...NOINDEX_ROUTES].filter((r) => !routes.includes(r))).toEqual([]);
     });
 
-    it("noindex, nofollow exactly on error / session-exit routes; every other page is indexable", () => {
+    it("noindex, nofollow exactly on error / session-exit routes and protected shells; every other page is indexable", () => {
         const wrong: string[] = [];
         for (const locale of LOCALES) {
             for (const route of routes) {

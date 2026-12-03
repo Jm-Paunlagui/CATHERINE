@@ -292,7 +292,7 @@ describe("<HelpAssistant /> with the lazy corpus", () => {
         const hits = serveCorpus();
         fireEvent.click(screen.getByRole("button", { name: de.common.retry }));
         await waitFor(() => expect(screen.queryByText(de.helpAssistant.loadError)).toBeNull());
-        expect(await screen.findByText(/articles? found/, {}, { timeout: 3000 })).toBeInTheDocument();
+        expect(await screen.findByText(/\d+ Artikel gefunden/, {}, { timeout: 3000 })).toBeInTheDocument();
         expect(hits).toEqual(["/de/help-articles.json"]);
     });
 });

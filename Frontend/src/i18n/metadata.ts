@@ -54,10 +54,16 @@ export function buildLocaleLayoutMetadata(lang: Locale): Metadata {
     };
 }
 
-/** Error and session-exit routes that must never be indexed or followed. */
-export const NOINDEX_ROUTES: ReadonlySet<string> = new Set(["/bad-request", "/unauthorized", "/page-not-found", "/login-timeout", "/invalid-token", "/too-many-requests", "/service-is-currently-unavailable", "/signature-mismatch", "/user/logout"]);
+/** Error and session-exit routes. */
+const ERROR_AND_EXIT_ROUTES = ["/bad-request", "/unauthorized", "/page-not-found", "/login-timeout", "/invalid-token", "/too-many-requests", "/service-is-currently-unavailable", "/signature-mismatch", "/user/logout"];
 
-/** Metadata for one page: localized title + canonical + hreflang set (+ noindex for NOINDEX_ROUTES). */
+/** Pages under the (authenticated|admin|super-admin) route groups: the exported HTML is only a sign-in-gated client shell. */
+export const PROTECTED_ROUTES: ReadonlySet<string> = new Set(["/dashboard", "/auth/change-password", "/support/dev-docs", "/support/architecture", "/support/runtime", "/system/admin-management", "/system/data-integrity", "/system/data-purge", "/system/logging-and-observability"]);
+
+/** Routes that must never be indexed or followed: error/session-exit pages and protected shells. */
+export const NOINDEX_ROUTES: ReadonlySet<string> = new Set([...ERROR_AND_EXIT_ROUTES, ...PROTECTED_ROUTES]);
+
+/** Metadata for one page: localized title + canonical + hreflang set (+ noindex/nofollow for NOINDEX_ROUTES). */
 export function buildPageMetadata(lang: Locale, route: PageRoute): Metadata {
     const dict = getDictionary(lang);
     return {

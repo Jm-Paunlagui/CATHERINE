@@ -22,6 +22,7 @@
 
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import clientLogger from "@/utils/clientLogger";
+import { isChunkLoadError, reloadOnceForStaleChunk } from "@/utils/staleChunkReload";
 import { ErrorFallback } from "@/components/feedback/ErrorFallback";
 
 export interface ErrorBoundaryProps {
@@ -56,6 +57,8 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
                 this.setState({ requestId: serverRequestId });
             }
         });
+        // React does not re-dispatch boundary-caught errors to window, so stale chunks are handled here too.
+        if (isChunkLoadError(error)) reloadOnceForStaleChunk();
     }
 
     handleReset(): void {

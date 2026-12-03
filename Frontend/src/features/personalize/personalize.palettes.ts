@@ -1257,13 +1257,18 @@ export function applyPaletteVars(colors: PaletteColors, isDark: boolean = false,
     }
 
     // ── Status colour tokens ──────────────────────────────────────────────────
-    // Computed against surface-0 (content area — where most statuses appear).
+    // Status text also appears on elevated surfaces and its own status fill.
     const statusSurface = levels[0];
     Object.entries(STATUS_HUES).forEach(([status, { hue, saturation }]) => {
         const sc = computeStatusColor(hue, saturation, statusSurface, mode);
+        const worstSurface = worstCaseSurface([...levels, sc.bg], isDark);
+        let text = sc.text;
+        if (getContrastRatio(text, worstSurface) < 4.6) {
+            text = isDark ? lightenToContrast(text, worstSurface, 4.6) : darkenToContrast(text, worstSurface, 4.6);
+        }
         root.style.setProperty(`--status-${status}-bg`, sc.bg);
         root.style.setProperty(`--status-${status}-base`, sc.base);
-        root.style.setProperty(`--status-${status}-text`, sc.text);
+        root.style.setProperty(`--status-${status}-text`, text);
     });
 
     // ── Palette-aware surface colours ─────────────────────────────────────────

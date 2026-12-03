@@ -29,44 +29,13 @@ import { NextNavigationProvider } from "@/lib/navigation";
 import { currentAppPath } from "@/lib/navigation/hard";
 import { CsrfBootRedirect } from "./CsrfBootRedirect";
 import { frontendMetrics } from "@/utils/frontendMetrics";
+import { isChunkLoadError, reloadOnceForStaleChunk } from "@/utils/staleChunkReload";
 import { initWebVitals } from "@/utils/webVitals";
 
 // ─── Frontend observability bootstrap ─────────────────────────────────────────
 // Once per document, as early as possible — before auth/CSRF, even on /auth.
 // Web Vitals + uncaught errors → POST /api/v1/metrics/frontend (no auth).
 let telemetryStarted = false;
-
-const CHUNK_RELOAD_KEY = "app:chunk-reload-at";
-const CHUNK_RELOAD_COOLDOWN_MS = 60_000;
-
-function isChunkLoadError(reason: unknown): boolean {
-    const name = (reason as { name?: unknown } | null)?.name;
-    const message = (reason as { message?: unknown } | null)?.message;
-    return name === "ChunkLoadError" || (typeof message === "string" && /Loading chunk .* failed|Failed to fetch dynamically imported module/.test(message));
-}
-
-/**
- * Stale-chunk recovery (deployment-only failure mode). A redeploy replaces every
- * hashed chunk under /_next/static; a tab left open on the old HTML then 404s a
- * chunk. Reload once to pick up the new HTML; the timestamp guard stops a loop if
- * the reload does not fix it (the root ErrorBoundary renders instead).
- */
-function reloadOnceForStaleChunk(): boolean {
-    let last = 0;
-    try {
-        last = Number(sessionStorage.getItem(CHUNK_RELOAD_KEY) ?? 0);
-    } catch {
-        /* storage blocked — fall through to one reload */
-    }
-    if (Date.now() - last < CHUNK_RELOAD_COOLDOWN_MS) return false;
-    try {
-        sessionStorage.setItem(CHUNK_RELOAD_KEY, String(Date.now()));
-    } catch {
-        /* ignore */
-    }
-    window.location.reload();
-    return true;
-}
 
 function startTelemetry(): void {
     if (telemetryStarted) return;

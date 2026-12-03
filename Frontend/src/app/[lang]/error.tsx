@@ -10,7 +10,7 @@
  *
  * Reporting mirrors ErrorBoundary.componentDidCatch: clientLogger.error() once per error, keeping
  * the server-assigned Request ID for the support tag. Rendering is the shared ErrorFallback, which
- * hides the message outside development (CWE-209).
+ * hides the message outside development (CWE-209). A stale-chunk failure reloads once (staleChunkReload).
  *
  * "Try again" calls `reset()` (clear the boundary, re-render the children). Next 16.3+ also passes
  * `retry()`, which additionally re-fetches the segment from the server; a static export has no
@@ -20,6 +20,7 @@ import { useEffect, useRef, useState } from "react";
 
 import { ErrorFallback } from "@/components/feedback/ErrorFallback";
 import clientLogger from "@/utils/clientLogger";
+import { isChunkLoadError, reloadOnceForStaleChunk } from "@/utils/staleChunkReload";
 
 export interface SegmentErrorProps {
     /** The thrown value. Client-component throws arrive as-is (may not be an Error). */
@@ -45,6 +46,8 @@ export default function LocaleError({ error, reset }: SegmentErrorProps) {
         void clientLogger.error(err, undefined).then((serverRequestId) => {
             if (serverRequestId) setLoggedId({ error, id: serverRequestId });
         });
+        // A redeploy removed this tab's chunks: reload once for the new HTML instead of showing the fallback.
+        if (isChunkLoadError(error)) reloadOnceForStaleChunk();
     }, [error, err]);
 
     const requestId = err.requestId ?? (loggedId && loggedId.error === error ? loggedId.id : null);

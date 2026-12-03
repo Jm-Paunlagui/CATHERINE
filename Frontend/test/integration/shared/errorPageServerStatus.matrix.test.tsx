@@ -64,7 +64,9 @@ describe("523 page in App — matrix gap fill", () => {
             http.get(apiUrl("matrix/ping"), () => HttpResponse.json({ status: "success", code: 200, message: "ok", data: {} })),
         );
         renderWithProviders(<App />, { initialEntries: [ROUTE] });
-        await waitFor(() => expect(panel()).toHaveAttribute("data-service-status", "unavailable"));
+        // A probe can settle before the lazy page mounts; the next respects Retry-After.
+        const servicePanel = await screen.findByTestId("service-status-panel", undefined, { timeout: 5000 });
+        await waitFor(() => expect(servicePanel).toHaveAttribute("data-service-status", "unavailable"), { timeout: 3500 });
 
         await httpClient.get("matrix/ping"); // HttpClient reports OK (no `healthy`) for any response < 500
         await sleep(300);

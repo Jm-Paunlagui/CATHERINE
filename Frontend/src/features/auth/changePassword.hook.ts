@@ -8,7 +8,7 @@
  *   - Form state (currentPassword, newPassword, confirmPassword)
  *   - Client-side validation: non-empty, passwords match, new ≠ current
  *   - Calls PATCH auth/change-password
- *   - On success: refreshes stored user, clears auth cache, navigates to the
+ *   - On success: refreshes stored user, clears auth cache + session-bound CSRF token, navigates to the
  *     role's landing page (see roleRedirect.ts)
  *   - Shake animation trigger (shaking / setShaking)
  */
@@ -147,7 +147,7 @@ export const useChangePassword = (): UseChangePasswordResult => {
                     localStorage.setItem("session_exp", String(Date.now() + SESSION_TIMEOUT_MS));
                 }
 
-                AuthService.clearAuthCache();
+                AuthService.resetSessionBoundState(); // new session cookies were issued
                 toast.success(res.data?.message || "Your password has been updated.");
                 navigate(getLandingPath(user?.role));
                 return true;

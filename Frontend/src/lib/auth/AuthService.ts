@@ -95,7 +95,7 @@ class AuthService {
      * @param {Function} [next]
      */
     static authenticate(userDisplay?: UserDisplay | null, next?: () => void): void {
-        AuthService.clearAuthCache();
+        AuthService.resetSessionBoundState();
         localStorage.setItem("user_session", "1");
         if (userDisplay && typeof userDisplay === "object") {
             AuthService.setLocalStorage("user_display", {
@@ -128,6 +128,16 @@ class AuthService {
         clearLastLocation(); // the next person on a shared browser must not be "returned" to this user's page
         clearRequestCache(); // CWE-524: cached per-user responses must not outlive the session
         csrfService.clearToken(); // session-bound CSRF token lives in memory only; next mutation fetches a fresh one
+    }
+
+    /**
+     * Call when the server issues new session cookies (login, password change). The access-cookie
+     * family id changes, so a CSRF token bound to the old session (or the pre-login IP) is stale:
+     * drop it so the next mutation fetches one bound to the new session instead of failing once.
+     */
+    static resetSessionBoundState(): void {
+        AuthService.clearAuthCache();
+        csrfService.clearToken();
     }
 
     /**

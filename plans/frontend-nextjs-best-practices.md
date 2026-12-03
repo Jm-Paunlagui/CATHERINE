@@ -40,17 +40,17 @@ Keep `NEXT_PUBLIC_API_BASE_URL=https://example.test:2108/api/v1/` inline for val
 
 **Next queue:** Review the open owner sign-off and follow-ups below. E4 is complete in the local environment; publication elsewhere has not been verified.
 
-**Managed follow-up order:** Resolve Integrity row identity; audit button/status contrast; investigate the security and test-flake follow-ups; then continue HelpAssistant localization and deployment verification. P1 remains open pending assessment against its original tool target. Native German review, warn-icon appearance, and access to a representative IIS deployment need owner input.
+**Managed follow-up order:** Resolve Integrity row identity; investigate security follow-ups and deployment verification. Button/status contrast, HelpAssistant panel localization, and P1 are complete locally; B2 test stabilization is verified. Native German review, warn-icon appearance, and access to a representative IIS deployment need owner input.
 
 **Open owner sign-offs** (token values only, easy to change):
 - warn icon light `#8c7600` (live)
 
 **Follow-ups spawned:**
-- button-constant contrast unit (`DANGER_BUTTON` / `WARNING_BUTTON`)
-- `--status-*-text` audit
+- ~~button-constant contrast (`DANGER_BUTTON` / `WARNING_BUTTON`)~~ — use contrast-solved semantic foregrounds; Chromium verifies resting and hover text at ≥4.5:1 across all built-in palettes and custom green in light/dark mode.
+- ~~`--status-*-text` audit~~ — palette-generated status text now meets 4.5:1 on status fills and all five palette surfaces for every built-in palette and the tested custom palette; static light/dark defaults also pass.
 - German Help corpus + new `helpAssistant.loading/loadError` strings: machine-drafted, need native review
-- HelpAssistant panel UI copy (starter prompts, "articles found") still English
-- Optional: `csrfService.clearToken()` after login/change-password (S2 already recovers via 403 retry)
+- ~~HelpAssistant panel UI copy still English~~ — localized for German; en-US/en-PH behavior retained. German copy remains subject to native review.
+- ~~Optional: `csrfService.clearToken()` after login/change-password~~ ? done 2026-12-03: `AuthService.resetSessionBoundState()` clears auth cache + CSRF token after `authenticate()` and successful password change, so the first post-login mutation no longer takes the S2 403-retry path. Rejected password change keeps the token.
 - P1 phase 2: accessible in-house menus, palette registry deferral, lazy Toastify, and the public content-route FontAwesome → react-icons migration are complete. Toastify is loaded on first notification; first toast stays queued and visible. The fast-reject `toast.promise` window is closed.
 - Axios first-use loading is implemented and measured below; the owner-approved `1.0.0-dev.57` changelog entry is published locally.
 - Integrity row identity: planner found backend-generated numeric `id` and an empty template registry; verify deployed primary-key projections and numeric precision before deciding a fix.
@@ -162,7 +162,7 @@ Owner rule: the React app was secure; the Next.js TS app must be **at least as s
 - Subresource Integrity for `_next/static` chunks (`experimental.sri`) — E2 checks whether it works with `output: "export"`; adopt if yes.
 - `require-trusted-types-for 'script'` CSP — E2 assesses feasibility (Mermaid/react-markdown); adopt as report-only first if blockers.
 - `server-only` / `client-only` guards on modules that must not cross the boundary (A1/A2).
-- `poweredByHeader: false` kept; no `X-Powered-By` from IIS (E2 checks Web.config).
+- `poweredByHeader: false` kept; IIS must not emit `X-Powered-By`. The deployed server still emits `ASP.NET`; the local configuration fix awaits deployment.
 
 **Gate:** E2 compares against `main` explicitly and lists every item above as kept / improved / regressed.
 
@@ -282,7 +282,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
 ### Wave P — performance
 
-- ◐ **P1 · First-load JS on every route** (baseline `plans/b1-route-weight.md`). Analysis done by `senior-performance-engineer`.
+- ☑ **P1 · First-load JS on every route** (baseline `plans/b1-route-weight.md`). Analysis done by `senior-performance-engineer`.
   - **Real modern first-load:** ~336–366 KB gzip. `report:route-weight` also counts a 39 KB `noModule` polyfill. ~137 KB is the Next+React floor.
   - **Fixes:**
 
@@ -295,7 +295,7 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
 
   - **Phase 1 target:** auth/logout/error ≤ 330 KB (tool), home/docs ≤ 360 KB (tool).
   - **Phase 2 (follow-ups):** accessible in-house menus replaced Headless UI and removed its dependency; palette registry, Toastify, and public content icons are deferred/replaced as measured below. Axios first-use loading is implemented and measured below.
-  - **Acceptance:** identical jsGzip across locales, dashboard not growing, no new inline scripts, CSP header ≤ 8 KB.
+  - **Acceptance:** identical jsGzip across locales, dashboard not growing, no new application inline scripts, CSP header ≤ 8 KB. Owner accepted generated, CSP-hashed RSC data scripts as an exception to the original literal inline-script criterion.
   - T-HELP-ARTICLES already removed `help.data` (−10.9 KB net).
   - **Phase 1 done:** fixes 1–4 landed. Saved: auth/logout/error routes −42 KB; other routes ~−13 KB.
   - **Phase 2 completed items:** accessible in-house profile menus replaced Headless UI in both layout headers, including keyboard navigation, Escape/outside close, and focus handling; unused dependency removed. Palette registry now loads on demand; saved palette applies after hydration while mode/transparency apply immediately, and stale loads cannot override newer choices. The Toastify API and container load only after the first notification; Toastify's event queue preserves that first toast while the chunk mounts. `toast.promise` now observes fast rejections before the chunk loads while returning the original promise. Public home/about content icons migrated from FontAwesome to named `react-icons/fa6` exports without changing page/client boundaries or adding dependencies. Built-export guards confirm palette and ToastContainer sentinels are absent from initial page output.
@@ -310,7 +310,9 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
     | home | 376,234 → 363,053 | 323,092 |
     | dashboard | 372,814 → 359,632 | 319,671 |
 
-    Phase-1 measurements: locales identical; CSP header 5,613 B. Auth/logout/error landed ~3 KB over the 330 KB tool target; the noModule-excluded number was 293 KB. Escape was inert during the brief Help panel chunk load. Phase 2 is complete as described above; P1 remains in progress pending assessment against its original tool target.
+    Phase-1 measurements: locales identical; CSP header 5,613 B. Auth/logout/error landed ~3 KB over the 330 KB tool target; the noModule-excluded number was 293 KB. Escape was inert during the brief Help panel chunk load.
+
+    **Source verification before later follow-ups:** isolated clean `3aed52d` baseline and a second build with the six local production edits then present, checked by file hash before and after the build. Tool `jsGzip` budgets pass for every listed route: auth 266,155 B, logout 257,550 B, error routes 272,063 B; home 268,638 B and docs at most 315,076 B. All 19 measured route weights are identical across the three locales. Dashboard falls 292,535 → 292,531 B versus the clean build. CSP max is 5,667 B; built-export tests 77/77 pass. Application inline-script hashes are unchanged for all 57 route/locale pairs; Next generated one additional RSC inline script on `about/mira-orm` and `login-timeout` in each locale. The owner accepted these generated scripts as an exception. These route weights were not remeasured after subsequent follow-ups.
 
 ### Wave D — naming & hygiene (anytime; codemod, conflicts with everything → run alone)
 
@@ -328,13 +330,13 @@ Order follows dependencies. Units within one wave can run in parallel (disjoint 
   - no protected-data leak
   - loading/error segments
   - fonts, prefetch, locale switch
-  - Windows export had nested RSC segment filenames while the browser requested flat URLs. The post-build verifier now renames them without duplicating payloads; Chromium received HTTP 200 on the exact prefetch URL. Low-priority follow-ups: stale-chunk retry and noindex on protected shells.
+  - Windows export had nested RSC segment filenames while the browser requested flat URLs. The post-build verifier now renames them without duplicating payloads; Chromium received HTTP 200 on the exact prefetch URL. Low-priority follow-ups: ~~stale-chunk retry~~ (2026-12-03: error-boundary-caught `ChunkLoadError` now triggers the same reload-once guard as `window` errors) and ~~noindex on protected shells~~ (2026-12-03: `PROTECTED_ROUTES` added to `NOINDEX_ROUTES`; built output verified).
 - ☑ **E2 · Security review** (`code-reviewer-cwe-cve`):
   - the inline theme script + CSP hash
   - RSC payload leakage
   - the boot-gate change (CSRF before mutation)
   - also resume the not-reached items from the 2026-11-29 G1 report (handover file)
-  - Review found no §2a regressions or Critical/High/Medium findings. Low follow-ups: Markdown link validation, protected-route cache behavior, IIS response header, and the dev-only dependency advisory. Type-cast sweep remains separate.
+  - Review found no §2a regressions or Critical/High/Medium findings. Low follow-ups: ~~Markdown link validation~~ (2026-12-03: DevDocs links reject protocol-relative `//host`, CWE-601), protected-route cache behavior (`no-store` needs IIS config + deployment verification), IIS response header (deployment), and the dev-only dependency advisory (not investigated). Type-cast sweep remains separate.
 - ☑ **E3 · Tests** (`senior-test-engineer`):
   - Playwright suite against the **built `out/`**, not `next dev`: hydration-clean, public-route content, 404, locale switch, root redirect, boot redirect keeps the locale.
   - Built-output assertions (routes × locales, `lang`, canonical/hreflang, noindex).
@@ -367,13 +369,17 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 ## 6. Carried-over open items (not in this plan's scope; tracked in `plans/handover-2026-11-29-frontend-nextjs-ts.md`)
 
 - German text native review
-- IIS deployment: user reports frontend and backend working on IIS (2026-12-02). Specific rewrite-rule cases tested were not recorded.
+- IIS deployment (`dev.58`, HTTPS, user-approved read-only checks 2026-12-03) — **not fully verified; open.**
+  - Passed: HEAD locale-root redirects (de/en-PH/en-US) 302; canonical locale redirects 301; legacy German redirect preserves the query string; `/de/home/`, `/de/auth/`, `/de/system/data-integrity/` 200. Home CSP `script-src` uses SHA-256 hashes without `unsafe-inline`/`unsafe-eval`. Every inline-script SHA-256 is present in its CSP: `/de/home/` (78), `/en-US/auth/` (11), branded 404 (18). Static script 200 with `public, max-age=31536000, immutable`. HSTS, `nosniff`, `X-Frame-Options` and Referrer-Policy present.
+  - Failed on deployment: GET/HEAD of a nonexistent locale route and GET of a nonexistent `.js` return **200** with the "Page not found" HTML (soft 404). Protected shell GET has `no-cache`, not `no-store`. `X-Powered-By: ASP.NET` is present.
+  - Local fix (2026-12-03, not yet deployed): `Frontend/public/Web.config` switches `httpErrors` from `ExecuteURL` to `File` mode and removes `X-Powered-By`; also touched `build/verify-export.ts` (comment) and `test/unit/views/clientErrorResponses.test.tsx`. Isolated IIS Express reproduced the soft 404 with the original ExecuteURL config. With the updated config, a nonexistent HTML route and `.js` return 404 with branded 404 content; `/404.html` itself is 200; `X-Powered-By` removed. **Deployed IIS is unchanged and still returns 200 for nonexistent paths** until a future deployment; re-verify there.
+  - Still unverified or undecided: protected-route `no-store`, COOP/CORP, `upgrade-insecure-requests`, SRI, Trusted Types.
 - Feature-page text extraction to dictionaries (pairs well with B1: do it per feature while converting)
 - Integrity row identity: the reported missing-`id` issue is unconfirmed; verify deployed table registration and primary-key precision before changing shared Table behavior.
 - ~~Data-purge authorise raw error message~~ — structured server message and request ID now displayed; failed verification uses neutral input feedback.
 - ~~Stale `.jsx` paths in Backend docs~~ — done 2026-12-02 (migration-residue sweep)
 - ~~Frontend version bump~~ — `1.0.0-dev.57` approved and pushed.
-- Order-dependent Vitest flakes (fail at HEAD too): `/bad-request` route-table case; `errorPageServerStatus.matrix` B2 (fails alone, passes in full run order)
+- Vitest flakes: ~~`/bad-request` route-table timeout~~ — root cause found 2026-12-03: `AppRouter` loads every page lazily via `import.meta.glob`, so the first error-route test paid the cold transform of shared error-screen modules inside `findBy`'s 1 s window (1015/1100/1200 ms vs ~330 ms for later routes). The error-screen describe now preloads those page loaders in `beforeAll`. Fix verified locally; watch future full runs. `errorPageServerStatus.matrix` B2 now waits separately for lazy page mount and the retry-delayed probe; six cold runs and shuffled matrix/route suite passed. Root cause was not conclusively established.
 - ~~Migration residue: feature comments, `architectureModel.ts` / `runtimeModel.ts` paths and stack metadata, `CryptoVault.ts`, `helpTelemetry.ts`, `Frontend/.env.example`.~~ Done 2026-12-02; architecture/runtime model source paths resolve (187 + 86 refs).
 - ~~Dev-doc verification claims: Personalize/changelog/data-management test inventories and ErrorBoundary dev output.~~ Corrected 2026-12-02.
 
@@ -416,3 +422,11 @@ D6 ─ D-1 (run alone, before or after waves; not concurrently)
 | 2026-12-02 | Data Purge authorization now preserves structured API errors and request IDs; network errors no longer incorrectly identify the password as wrong. Focused tests 2/2, frontend typecheck and changed-file ESLint pass. |
 | 2026-12-02 | Integrity identity planning: backend already emits numeric IDs, but the template registry is empty and numeric conversion may lose precision. Actual deployed primary-key projections must be checked before implementation; no tests run for this assessment. |
 | 2026-12-02 | Published local `1.0.0-dev.58` changelog covering migration cleanup and Data Purge feedback; aligned the frontend package version. IIS changelog publication remains unverified. |
+| 2026-12-03 | Status text contrast: fixed palette-derived status text on elevated surfaces. Static defaults and all named palettes plus custom green pass 4.5:1 against their status fills and five surfaces; focused tests 82/82 pass. P1 current-HEAD targets remain unverified: the existing export has no verified source provenance, and historical phase-1 tool values exceeded the auth and home limits. |
+| 2026-12-03 | B2 test: separated lazy-route mount from readiness-state waiting and allowed for the configured probe retry without weakening assertions. Six cold B2 runs and the shuffled matrix/route suite (59/59) pass; the precise race remains unconfirmed. |
+| 2026-12-03 | Fixed legacy danger/warning button label contrast using semantic foreground tokens. Chromium contrast matrix passed 80/80 palette/theme cases at rest and on hover; changed-file ESLint passes. |
+| 2026-12-03 | Localized HelpAssistant panel copy and search clear labels; verified German starter queries against role-visible categories. Combined contrast, HelpAssistant, lazy-corpus and B2 regression suite: 282/282; TypeScript and changed-file ESLint pass. German native review remains open. |
+| 2026-12-03 | P1 isolated baseline and local-source builds: original JS budgets and locale parity pass, dashboard does not grow, CSP max 5,667 B, built tests 77/77. Application inline-script hashes unchanged; owner accepted the additional generated RSC scripts on two routes. P1 complete locally. |
+| 2026-12-03 | Follow-ups: CSRF token reset after login/password change; `noindex, nofollow` on 9 protected routes; DevDocs Markdown links reject `//host`; boundary-caught stale chunks reload once (`src/utils/staleChunkReload.ts`, wired into `[lang]/error.tsx` and `ErrorBoundary`). New tests fail without fixes (CSRF 2, Markdown 1, boundaries 2). tsc 0, changed-file ESLint 0, `git diff --check` clean. Full Vitest 1974/1975 (`/bad-request` flake; rerun 53/53). Isolated worktree: typecheck ?, build 88 pages (CSP max 5,667 B), `test:built` 77/77. Shared `out/`/`.next` untouched. Still open: native German review, warn-icon sign-off, Integrity identity (deployed data), IIS header/rewrite verification for user-reported `dev.58`, dev-only dependency advisory, feature-page text extraction. |
+| 2026-12-03 | `/bad-request` flake: reproduced 2× in isolation without fix (1015 ms, 1100 ms > 1000 ms `findBy`) plus once in full suite; cause is cold lazy import of the first unstubbed error page (stale "static imports" comment corrected). `AppRouter` routes expose `load`; error-screen tests warm it in `beforeAll`. With fix: 4 isolated runs 53/53 (`/bad-request` 396–439 ms), full Vitest 1976/1976, tsc 0, ESLint/Prettier/diff-check clean. IIS `dev.58` read-only checks recorded in §6: redirects, CSP hashes, caching and security headers pass. Soft-404 (200), protected `no-cache` without `no-store`, and `X-Powered-By` found. Local Web.config File-mode fix was verified in IIS Express but is not deployed; IIS verification remains open. |
+| 2026-12-03 | Published local `1.0.0-dev.59` Version History entry for accessibility, recovery, security and IIS fixes; aligned the frontend package version. Stale-chunk recovery now avoids reload loops when session storage is blocked; focused regression tests pass. Deployment of this release remains unverified. |

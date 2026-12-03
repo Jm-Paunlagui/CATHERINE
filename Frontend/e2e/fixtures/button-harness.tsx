@@ -22,7 +22,7 @@ import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
 import "../../src/assets/styles/index.css";
-import { ICON_TILE, ICON_TILE_NEUTRAL, ICON_TILE_TONE } from "../../src/assets/styles/pre-set-styles";
+import { DANGER_BUTTON, ICON_TILE, ICON_TILE_NEUTRAL, ICON_TILE_TONE, WARNING_BUTTON } from "../../src/assets/styles/pre-set-styles";
 import { ThemeProvider } from "../../src/contexts/theme/ThemeContext";
 import Input from "../../src/components/forms/Input";
 import Button from "../../src/components/ui/Button";
@@ -164,6 +164,15 @@ function ButtonHarness({ variant }) {
     );
 }
 
+function LegacyButtonHarness() {
+    return (
+        <div data-testid="legacy-surface" style={{ background: "var(--bg-surface)", padding: 24 }}>
+            <button type="button" className={`${DANGER_BUTTON} px-4 py-2`} data-testid="legacy-danger">Danger</button>
+            <button type="button" className={`${WARNING_BUTTON} px-4 py-2`} data-testid="legacy-warning">Warning</button>
+        </div>
+    );
+}
+
 function TilesHarness() {
     return (
         <div data-testid="mount">
@@ -193,7 +202,7 @@ createRoot(document.getElementById("root")).render(
         <ThemeProvider>
             <div style={{ minHeight: "100vh", padding: 48, background: "var(--bg-surface)" }}>
                 <div style={{ maxWidth: 900 }}>
-                    {mode === "tiles" ? <TilesHarness /> : mode === "text" ? <SemanticTextHarness /> : <ButtonHarness variant={q.get("v") ?? "primary"} />}
+                    {mode === "tiles" ? <TilesHarness /> : mode === "text" ? <SemanticTextHarness /> : mode === "legacy" ? <LegacyButtonHarness /> : <ButtonHarness variant={q.get("v") ?? "primary"} />}
                 </div>
             </div>
         </ThemeProvider>
