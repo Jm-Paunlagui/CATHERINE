@@ -90,7 +90,7 @@ const es: CORSSetupText = {
     },
     production: {
         title: "Refuerzo para producción",
-        intro: "En producción, los patrones amplios de redes privadas representan un riesgo (**CWE-942: política permisiva entre dominios**), ya que podrían confiar en un atacante de la misma red. Por eso:",
+        intro: "En producción, los patrones amplios de redes privadas representan un riesgo (**CWE-942: política permisiva entre dominios**), ya que, de lo contrario, se podría confiar en un atacante del mismo segmento de red. Por eso:",
         items: {
             disableBroadPatterns: {
                 title: "NODE_ENV=production desactiva los patrones amplios",

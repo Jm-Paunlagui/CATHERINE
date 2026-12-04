@@ -120,7 +120,7 @@ describe("Help Assistant panel localization", () => {
         const query = " <img src=x onerror=alert(1)> ";
         const state = assistant({ query, hasQuery: true, suggestion: "password" });
         const view = renderPanel(locale, state);
-        const expected = locale === "de" ? formatText(getDictionary("de").helpAssistant.noResults, { query: "<img src=x onerror=alert(1)>" }) : "Sorry, I couldn’t find anything for “<img src=x onerror=alert(1)>”";
+        const expected = locale === "de" ? formatText(getDictionary("de").helpAssistant.noResults, { query: "<img src=x onerror=alert(1)>" }) : "Sorry, I couldn’t find anything for “<img src=x onerror=alert(1)>”.";
         expect(screen.getByText(expected)).toBeInTheDocument();
         expect(screen.getByRole("dialog").querySelector("img")).toBeNull();
         expect(screen.getByRole("button", { name: "password" }).parentElement).toHaveTextContent(locale === "de" ? "Meinten Sie password?" : "Did you mean password?");

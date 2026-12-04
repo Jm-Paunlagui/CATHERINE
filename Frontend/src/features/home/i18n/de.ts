@@ -39,7 +39,7 @@ const text: HomeText = {
             "Wir haben Project Catherine angesichts einer ernüchternden Realität entwickelt: KI-Modelle können inzwischen Software-Schwachstellen schneller entdecken und ausnutzen, als die meisten menschlichen Sicherheitsteams sie beheben können. Die Folgen für Unternehmen, die öffentliche Sicherheit und die Datenintegrität könnten schwerwiegend sein. Catherine ist ein dringender Versuch, zu zeigen, wie eine angemessen geschützte Webanwendung aussieht.",
             "Im Rahmen von Project Catherine haben wir eine 14-stufige Middleware-Sicherheitskette, eine klassenbasierte OOP-Backend-Architektur mit Express v5, ein React-19-Frontend mit dem Aumovio Design System v3.1 und eine Oracle-Datenbankintegration über den oracle-mongo-wrapper implementiert – gehärtet gegen die OWASP Top 10 und bestimmten CWE-Kennungen zugeordnet.",
         ],
-        quote: "Kein einzelner Entwickler kann Cybersicherheit allein lösen. Catherine ist ein Anfang – eine Vorlage, die zeigt, wie jede Ebene einer modernen Webanwendung gestärkt werden kann. Der Schutz unserer digitalen Infrastruktur dauert Jahre; die Fähigkeiten von KI entwickeln sich in Monaten. Damit Verteidiger die Oberhand behalten, müssen wir Sicherheit standardmäßig einbauen.",
+        quote: "Kein einzelner Entwickler kann Cybersicherheit allein bewältigen. Catherine ist ein Anfang – eine Vorlage, die zeigt, wie jede Ebene einer modernen Webanwendung gestärkt werden kann. Der Schutz unserer digitalen Infrastruktur ist eine Aufgabe für Jahre; die Fähigkeiten von KI entwickeln sich in Monaten. Damit Verteidiger die Oberhand behalten, müssen wir Sicherheit standardmäßig einbauen.",
         attribution: "John Moises Paunlagui – Urheber von Project Catherine",
     },
     cybersecurity: {
@@ -49,7 +49,7 @@ const text: HomeText = {
             before: [
                 "Die Software, auf die wir uns täglich verlassen – für Bankensysteme, medizinische Daten, Logistiknetzwerke, Stromnetze und vieles mehr – enthielt schon immer Fehler. Viele sind geringfügig, doch manche sind schwerwiegende Sicherheitslücken, über die Angreifer Systeme übernehmen, Abläufe stören oder Daten stehlen könnten. Laut der ",
                 "Durch die neuesten fortschrittlichen KI-Modelle sind Kosten, Aufwand und erforderliche Fachkenntnisse zur Suche und Ausnutzung von Software-Schwachstellen drastisch gesunken. Der ",
-                "Die Risiken KI-gestützter Cyberangriffe sind ernst, doch es gibt Grund zur Hoffnung: Dieselben Fähigkeiten, die KI-Modelle in falschen Händen gefährlich machen, sind wertvoll, um Fehler in wichtiger Software zu finden und zu beheben sowie neue Software mit deutlich weniger Sicherheitslücken zu erstellen. Project Catherine zeigt diesen defensiven Vorteil. Laut ",
+                "Die Risiken KI-gestützter Cyberangriffe sind ernst, doch es gibt Grund zur Hoffnung: Dieselben Fähigkeiten, die KI-Modelle in falschen Händen gefährlich machen, sind wertvoll, um Fehler in wichtiger Software zu finden und zu beheben sowie neue Software mit deutlich weniger Sicherheitslücken zu erstellen. Project Catherine zeigt diesen defensiven Vorteil. Laut dem ",
             ],
             link: ["NIST National Vulnerability Database", "Verizon Data Breach Investigations Report 2026", "Verizon DBIR"],
             after: [
@@ -90,7 +90,7 @@ const text: HomeText = {
             "Brute-Force-Anmeldeversuche und API-Missbrauch durch schnelle Anfragen. Die RateLimiterMiddleware setzt Routenlimits durch (5 Anfragen pro Zeitfenster für Authentifizierung, Standardlimits für andere Routen).",
             "Versuche, Stacktraces, Fehlerdetails und interne Pfade auszulesen. Die ErrorHandlerMiddleware gibt in der Produktion allgemeine Meldungen zurück und legt keinen internen Zustand offen.",
             "Sondierungen bekannter RCE-Angriffswege – WebLogic, Java-Deserialisierung, Log4Shell-.jar-Payloads und .class-Uploads. Die SecurityFilterMiddleware blockiert bekannte Exploit-Muster und gefährliche Dateiendungen.",
-            "Payloads über dem Body-Limit von 10 MB sollen den Serverspeicher erschöpfen. Die BodyParserMiddleware weist übergroße Anfragen zurück, bevor sie gepuffert werden, und verhindert so Ressourcenerschöpfung.",
+            "Payloads über dem Body-Limit von 10 MB sollen den Serverspeicher erschöpfen. Die BodyParserMiddleware weist übergroße Anfragen zurück, bevor sie gepuffert werden, und verhindert so Denial-of-Service durch Ressourcenerschöpfung.",
         ],
     },
     architecture: {
@@ -142,7 +142,7 @@ const text: HomeText = {
     techStack: {
         badge: "Technologie",
         title: "Technologie-Stack",
-        intro: "Catherine basiert auf einem modernen, praxiserprobten Stack für Sicherheit, Leistung und Entwicklerfreundlichkeit. Bei jeder Technologieentscheidung hatte mehrschichtige Verteidigung höchste Priorität.",
+        intro: "Catherine basiert auf einem modernen, praxiserprobten Stack, der nach Sicherheit, Leistung und Entwicklerfreundlichkeit ausgewählt wurde. Bei jeder Technologieentscheidung hatte mehrschichtige Verteidigung höchste Priorität.",
         stacks: {
             frontend: { title: "Frontend", items: ["React 19 mit Suspense", "Tailwind CSS v4 (Aumovio DS v3.1)", "Dreischichtige Architektur", "HTTP-only-Cookie-Authentifizierung (CWE-287)", "DOMPurify-Sanitierung (CWE-79)", "Anfragen ausschließlich über HttpClient (CWE-352)"] },
             backend: { title: "Backend", items: ["Node.js + Express v5", "Klassenbasierte OOP-Architektur", "14-stufige Middleware-Kette", "catchAsync für jeden Controller", "Standardisierte AppError-Fehler", "Strukturierter Logger (kein console.log)"] },
@@ -174,7 +174,7 @@ const text: HomeText = {
         },
         calloutTitle: "Open Source und Community",
         callout:
-            "Project Catherine ist als Ressource für die Community gedacht. Wir laden Sicherheitsforschende, Entwicklerinnen und Entwickler sowie Organisationen ein, die Vorlage zu erweitern, zu prüfen und Beiträge zu leisten. Jeder Beitrag macht das gesamte Ökosystem sicherer. Der Schutz der Webinfrastruktur dauert Jahre; KI-Fähigkeiten entwickeln sich in Monaten. Damit Verteidiger die Oberhand gewinnen, müssen wir gemeinsam handeln.",
+            "Project Catherine ist als Ressource für die Community gedacht. Wir laden Sicherheitsforschende, Entwicklerinnen und Entwickler sowie Organisationen ein, die Vorlage zu erweitern, zu prüfen und Beiträge zu leisten. Jeder Beitrag macht das gesamte Ökosystem sicherer. Der Schutz der Webinfrastruktur ist eine Aufgabe für Jahre; KI-Fähigkeiten entwickeln sich in Monaten. Damit Verteidiger die Oberhand gewinnen, müssen wir gemeinsam handeln.",
     },
     badgeStatus: {
         complete: "Abgeschlossen",
@@ -205,10 +205,10 @@ const text: HomeText = {
             descriptions: [
                 "Weltweite durchschnittliche Kosten einer Datenschutzverletzung von 4,88 Mio. US-Dollar – ein Rekordwert. Veröffentlicht von IBM Security und dem Ponemon Institute.",
                 "Über 362.000 katalogisierte CVEs. Die NVD wird vom National Institute of Standards and Technology der USA geführt.",
-                "31 % der Sicherheitsverletzungen beginnen mit Software-Schwachstellen; 48 % umfassen Ransomware; 15 Angriffstechniken werden durch generative KI verstärkt.",
+                "31 % der Sicherheitsverletzungen beginnen mit Software-Schwachstellen; bei 48 % ist Ransomware beteiligt; 15 Angriffstechniken werden durch generative KI verstärkt.",
                 "Erfasst gemeldete Cyberkriminalitätsverluste in den USA. Der Bericht für 2024 dokumentierte Rekordverluste von mehr als 16 Milliarden US-Dollar.",
                 "Das branchenübliche Informationsdokument zu Sicherheitsrisiken von Webanwendungen. Catherines Schutzmaßnahmen decken die vollständigen OWASP Top 10 ab.",
-                "Jede Catherine-Schutzmaßnahme ist konkreten CWE-Kennungen zugeordnet – der gemeinschaftlich entwickelten Liste von Software- und Hardware-Schwachstellen.",
+                "Jede Catherine-Schutzmaßnahme ist konkreten CWE-Kennungen zugeordnet – aus der gemeinschaftlich entwickelten Liste von Software- und Hardware-Schwachstellen.",
             ],
         },
     },

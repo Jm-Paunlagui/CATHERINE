@@ -120,7 +120,7 @@ const text: GettingStartedText = {
             name: "Nome visualizzato (predefinito: CATHERINE).",
             timeout: "Deve corrispondere a JWT_EXPIRES_IN del backend (ad es. 1800000 = 30 min).",
         },
-        tip: "💡 Il file di esempio usa `http://localhost:2108/api/v1/` (la porta predefinita del backend, con HTTP semplice). Per raggiungerlo da altri dispositivi, sostituiscilo con l'IP LAN del computer, ad es. `http://192.168.0.193:2108/api/v1/`. Aggiungi anche l'origine del frontend (ad es. `http://192.168.0.193:5173`) a `CORS_ORIGINS` nel backend (vedi la guida **Configurazione CORS**). I valori `NEXT_PUBLIC_*` vengono incorporati all'avvio di `bun run dev` o durante la build: riavvia quindi il server di sviluppo dopo le modifiche. Una build di produzione (`Frontend/.env.production`) non riesce se `NEXT_PUBLIC_API_BASE_URL` non è impostata o usa `http://` semplice, salvo che `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.",
+        tip: "💡 Il file di esempio usa `http://localhost:2108/api/v1/` (la porta predefinita del backend, con HTTP semplice). Per raggiungerlo da altri dispositivi, sostituiscilo con l'IP LAN del computer, ad es. `http://192.168.0.193:2108/api/v1/`. Aggiungi anche l'origine del frontend (ad es. `http://192.168.0.193:5173`) a `CORS_ORIGINS` nel backend (vedi la guida **Configurazione CORS**). I valori `NEXT_PUBLIC_*` vengono incorporati all'avvio di `bun run dev` o durante la build: riavvia quindi il server di sviluppo dopo le modifiche. Una build di produzione (`Frontend/.env.production`) non riesce se `NEXT_PUBLIC_API_BASE_URL` non è impostata o usa `http://` semplice, a meno che non sia impostato `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.",
     },
     running: {
         title: "Avvio dell'app",

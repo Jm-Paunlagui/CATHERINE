@@ -11,7 +11,7 @@ const text = {
         defaultDescription: "Open this feature.",
     },
     greetingLead: "Welcome back, ",
-    greetingFallback: "Welcome back, there",
+    greetingFallback: "Welcome back",
     productLine: "CATHERINE Template",
     quickAccess: "Quick Access",
     noFeatures: "No features are assigned to your role yet.",

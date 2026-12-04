@@ -11,7 +11,7 @@ const text: DashboardText = {
     shortcut: {
         changePassword: "Cambiar contraseña",
         changePasswordDescription: "Actualiza la contraseña de tu cuenta.",
-        defaultDescription: "Abrir esta función.",
+        defaultDescription: "Abre esta función.",
     },
     greetingLead: "Te damos la bienvenida de nuevo, ",
     greetingFallback: "Te damos la bienvenida de nuevo",

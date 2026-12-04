@@ -76,9 +76,9 @@ const fr = {
         },
         cadence: {
             waiting: "En attente de la première vérification…",
-            line: "Dernière vérification {time} · Tentative {attempt} · Prochaine vérification dans {seconds} s",
+            line: "Dernière vérification à {time} · Tentative {attempt} · Prochaine vérification dans {seconds} s",
             checkingNow: "Vérification en cours…",
-            lineChecking: "Dernière vérification {time} · Tentative {attempt} · Vérification en cours…",
+            lineChecking: "Dernière vérification à {time} · Tentative {attempt} · Vérification en cours…",
             lessThanAMinute: "moins d’une minute",
             minutes: "{minutes} min",
         },

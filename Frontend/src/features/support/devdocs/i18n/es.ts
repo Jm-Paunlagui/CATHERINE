@@ -46,7 +46,7 @@ const text: DevDocsText = {
         noMatches: "No hay coincidencias.",
         matchOne: "{count} coincidencia",
         matchMany: "{count} coincidencias",
-        firstResults: "primeros {count}",
+        firstResults: "primeras {count}",
         freshnessTip: "Este documento podría estar desactualizado con respecto al código que describe",
     },
 };

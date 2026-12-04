@@ -79,7 +79,7 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "accent-palette": {
         question: "Posso cambiare i colori principali dell'app?",
-        answer: "Sì. Scegli una delle palette nominate oppure un singolo colore personalizzato, da cui l'app ricava uno schema coordinato completo. Appena scegli, cambiano tutti i colori principali dell'app (pulsanti, link, evidenziazioni e grafici), perché fanno riferimento alle stesse variabili di colore. Testi e icone restano leggibili con qualsiasi palette, poiché l'app ricalcola automaticamente il contrasto sia per la modalità chiara sia per quella scura.",
+        answer: "Sì. Scegli una delle palette predefinite oppure un singolo colore personalizzato, da cui l'app ricava uno schema coordinato completo. Appena scegli, cambiano tutti i colori principali dell'app (pulsanti, link, evidenziazioni e grafici), perché fanno riferimento alle stesse variabili di colore. Testi e icone restano leggibili con qualsiasi palette, poiché l'app ricalcola automaticamente il contrasto sia per la modalità chiara sia per quella scura.",
         highlights: ["un singolo colore personalizzato, da cui l'app ricava uno schema coordinato completo", "ricalcola automaticamente il contrasto"],
         tags: ["palette", "accento", "colore", "colore personalizzato", "aspetto", "tema"],
     },
@@ -175,8 +175,8 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "no-raw-sql": {
         question: "Gli sviluppatori scrivono SQL diretto? È protetto dalle injection?",
-        answer: "Per il normale accesso ai dati non si scrive SQL diretto a mano. L'app usa un livello di query che trasforma richieste semplici e strutturate in istruzioni sicure per il database: ogni valore fornito passa come parametro associato e ogni nome di tabella o colonna viene racchiuso tra virgolette. Poiché non è possibile concatenare un valore nella query, il comune attacco injection non ha semplicemente una superficie su cui agire.",
-        highlights: ["ogni valore fornito passa come parametro associato", "il comune attacco injection non ha semplicemente una superficie su cui agire"],
+        answer: "Per il normale accesso ai dati non si scrive SQL diretto a mano. L'app usa un livello di query che trasforma richieste semplici e strutturate in istruzioni sicure per il database: ogni valore fornito passa come parametro associato e ogni nome di tabella o colonna viene racchiuso tra virgolette. Poiché non è possibile concatenare un valore nella query, il comune attacco injection semplicemente non ha una superficie su cui agire.",
+        highlights: ["ogni valore fornito passa come parametro associato", "il comune attacco injection semplicemente non ha una superficie su cui agire"],
         tags: ["SQL", "injection", "sicuro", "bind variable", "query", "database", "sicurezza"],
     },
     "demo-mode": {
@@ -210,7 +210,7 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         tags: ["cache", "memorizzazione nella cache", "prestazioni", "lettura", "store", "memoria"],
     },
     "cache-invalidation": {
-        question: "Come evita l'app di servire dati in cache obsoleti dopo una modifica?",
+        question: "In che modo l'app evita di servire dati in cache obsoleti dopo una modifica?",
         answer: "La parte difficile della cache non è memorizzare i dati, ma sapere quando eliminarli. Quando una richiesta modifica i dati, l'app svuota le voci di cache interessate, così la lettura successiva le ricostruisce dalla fonte. Se l'app usa più processi worker, un'invalidazione su un worker viene inoltrata agli altri, così nessuno continua a servire una copia obsoleta dopo una modifica.",
         highlights: ["l'app svuota le voci di cache interessate", "viene inoltrata agli altri", "nessuno continua a servire una copia obsoleta"],
         tags: ["cache", "invalidazione", "obsoleto", "aggiornato", "worker", "cluster"],
@@ -253,7 +253,7 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "boot-guard": {
         question: "Che cos'è il controllo boot guard eseguito all'avvio?",
-        answer: "All'avvio, il server convalida la configurazione prima di fare qualsiasi altra cosa. Il boot guard verifica che ogni segreto richiesto sia presente, sufficientemente lungo e non sia ancora il segnaposto del template. In produzione, se manca qualcosa o non è sicuro, il processo rifiuta di avviarsi invece di partire in uno stato non sicuro: un controllo fail-closed che trasforma una configurazione errata in un chiaro errore di avvio, non in una vulnerabilità silenziosa.",
+        answer: "All'avvio, il server convalida la configurazione prima di fare qualsiasi altra cosa. Il boot guard verifica che ogni segreto richiesto sia presente, sufficientemente lungo e non sia ancora il segnaposto del template. In produzione, se qualcosa manca o non è sicuro, il processo rifiuta di avviarsi invece di partire in uno stato non sicuro: un controllo fail-closed che trasforma una configurazione errata in un chiaro errore di avvio, non in una vulnerabilità silenziosa.",
         highlights: ["convalida la configurazione prima di fare qualsiasi altra cosa", "il processo rifiuta di avviarsi invece di partire in uno stato non sicuro", "fail-closed"],
         tags: ["avvio", "startup", "configurazione", "segreti", "convalida", "fail-closed"],
     },
@@ -294,8 +294,8 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         tags: ["log", "consultazione", "traccia di audit", "flusso dal vivo", "osservabilità", "logging"],
     },
     "how-metrics-work": {
-        question: "Come misura l'app le proprie prestazioni?",
-        answer: "Si misura senza strumenti di monitoraggio esterni. L'app registra continuamente la durata di ogni route, il numero di richieste servite e la frequenza degli errori, oltre a controlli in background sullo stato del sistema. Registrare una richiesta costa poco: i valori vengono ordinati e riepilogati solo quando apri effettivamente la dashboard.",
+        question: "In che modo l'app misura le proprie prestazioni?",
+        answer: "Misura sé stessa senza strumenti di monitoraggio esterni. L'app registra continuamente la durata di ogni route, il numero di richieste servite e la frequenza degli errori, oltre a controlli in background sullo stato del sistema. Registrare una richiesta costa poco: i valori vengono ordinati e riepilogati solo quando apri effettivamente la dashboard.",
         highlights: ["senza strumenti di monitoraggio esterni", "la durata di ogni route, il numero di richieste servite e la frequenza degli errori"],
         tags: ["metriche", "osservabilità", "prestazioni", "monitoraggio", "dashboard", "telemetria"],
     },
@@ -330,7 +330,7 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         tags: ["firma", "manomissione", "integrità", "account", "RBAC", "sicurezza"],
     },
     "safety-guards": {
-        question: "Cosa impedisce a un amministratore di bloccare tutti fuori dall'app?",
+        question: "Cosa impedisce a un amministratore di escludere tutti dall'app?",
         answer: "Ci sono due protezioni. Prima di eliminare o disattivare un account, l'app conta i super amministratori ancora attivi e rifiuta l'azione se ne rimarrebbero zero: non puoi mai rimuovere l'ultimo super amministratore. Inoltre, non è mai possibile impostare una nuova password sul valore predefinito noto per la reimpostazione, così il segnaposto non può diventare silenziosamente una credenziale reale e funzionante.",
         highlights: ["non puoi mai rimuovere l'ultimo super amministratore", "non è mai possibile impostare una nuova password sul valore predefinito noto per la reimpostazione"],
         tags: ["protezione", "ultimo admin", "controllo", "password predefinita", "RBAC", "blocco"],

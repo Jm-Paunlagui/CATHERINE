@@ -56,10 +56,10 @@ const fr: CORSSetupText = {
         ...enUS.resolve,
         title: "Résolution d’une origine",
         intro: "`CorsMiddleware` vérifie dans l’ordre l’en-tête `Origin` de chaque requête :",
-        decisions: ["Aucun en-tête `Origin` (requêtes de même origine, curl, serveur à serveur) → **autorisé**.", "L’origine figure dans `CORS_ORIGINS` → **autorisée**.", "L’origine correspond à un motif dynamique (ci-dessous) → **autorisée**.", "Sinon → **bloquée** et consignée (`CORS: origin blocked — …`)."],
+        decisions: ["Aucun en-tête `Origin` (requêtes de même origine, curl, serveur à serveur) → **autorisée**.", "L’origine figure dans `CORS_ORIGINS` → **autorisée**.", "L’origine correspond à un motif dynamique (ci-dessous) → **autorisée**.", "Sinon → **bloquée** et consignée (`CORS: origin blocked — …`)."],
         patternsTitle: "Motifs dynamiques",
         patterns: {
-            loopback: { name: "localhost · 127.0.0.1", value: "Boucle locale — toujours autorisée, quel que soit le port et l’environnement." },
+            loopback: { name: "localhost · 127.0.0.1", value: "Boucle locale — toujours autorisée, quels que soient le port et l’environnement." },
             privateRanges: { name: "192.168.x.x · 10.x.x.x · 172.16–31.x.x", value: "Plages privées (RFC-1918) — autorisées en développement ou lorsque CORS_ALLOW_BROAD_PATTERNS=true. C’est pourquoi votre IP LAN fonctionne automatiquement en développement." },
             intranetTlds: { name: "*.local · *.lan · *.corp · *.vpn · *.internal", value: "TLD d’intranet — même règle : uniquement en développement ou après activation explicite." },
         },
@@ -90,7 +90,7 @@ const fr: CORSSetupText = {
         },
         envTitle: "Backend/.env (production)",
         wildcardTitle: "N’utilisez jamais de caractère générique avec des identifiants",
-        wildcard: "Comme `credentials: true`, l’API renvoie l’origine autorisée précise : elle ne doit jamais être `*`. En production, ajoutez toujours les origines exactes à la liste d’autorisation.",
+        wildcard: "Comme `credentials: true` est activé, l’API renvoie l’origine autorisée précise : elle ne doit jamais être `*`. En production, ajoutez toujours les origines exactes à la liste d’autorisation.",
     },
     troubleshooting: {
         ...enUS.troubleshooting,

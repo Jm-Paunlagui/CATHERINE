@@ -29,7 +29,7 @@ const es = {
         incidentNoteTitle: "Si el problema continúa, anota:",
         incidentDetails: {
             time: "La hora en que ocurrió",
-            activity: "Qué estabas haciendo",
+            activity: "Lo que estabas haciendo cuando ocurrió",
             messages: "Los mensajes de error que viste",
         },
         status: {

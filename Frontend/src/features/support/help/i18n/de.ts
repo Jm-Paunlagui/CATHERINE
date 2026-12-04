@@ -113,7 +113,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "dark-mode",
                 question: "Wie wechsle ich zwischen hellem und dunklem Modus?",
-                answer: "Öffnen Sie das Personalisierungsbereich und wählen Sie einen Darstellungsmodus: Hell, Dunkel oder System. System folgt der Einstellung Ihres Betriebssystems und passt sich automatisch an, wenn Sie dort zwischen hell und dunkel wechseln. Ihre Wahl wird auf diesem Gerät gespeichert und bleibt beim nächsten Besuch erhalten.",
+                answer: "Öffnen Sie den Personalisierungsbereich und wählen Sie einen Darstellungsmodus: Hell, Dunkel oder System. System folgt der Einstellung Ihres Betriebssystems und passt sich automatisch an, wenn Sie dort zwischen hell und dunkel wechseln. Ihre Wahl wird auf diesem Gerät gespeichert und bleibt beim nächsten Besuch erhalten.",
                 highlight: [
                     { phrase: "Hell, Dunkel oder System", tone: "key" },
                     { phrase: "System folgt der Einstellung Ihres Betriebssystems", tone: "good" },
@@ -160,7 +160,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "where-changelog",
                 question: "Wo sehe ich, was sich zwischen Versionen geändert hat?",
-                answer: "Die Seite Versionsverlauf listet jeden Release-Eintrag auf – ein Datum, eine Versionsnummer, eine Überschrift und eine Aufzählung der Änderungen. Sie ist öffentlich, Sie können sie also schon vor der Anmeldung lesen, und das Versions-Badge in der App stammt aus dem neuesten Eintrag dort.",
+                answer: "Die Seite „Versionsverlauf“ listet jeden Release-Eintrag auf – ein Datum, eine Versionsnummer, eine Überschrift und eine Aufzählung der Änderungen. Sie ist öffentlich, Sie können sie also schon vor der Anmeldung lesen, und das Versions-Badge in der App stammt aus dem neuesten Eintrag dort.",
                 highlight: [
                     { phrase: "ein Datum, eine Versionsnummer, eine Überschrift und eine Aufzählung der Änderungen", tone: "key" },
                     { phrase: "Sie ist öffentlich", tone: "good" },
@@ -235,7 +235,7 @@ const corpus: HelpCorpusCopy = [
             },
             {
                 id: "money-inert",
-                question: "Berechnet diese App Geld oder führt sie ein Guthabenkonto?",
+                question: "Zieht diese App Geld ein oder führt sie ein Guthabenkonto?",
                 answer: "Nein. Die Geldfunktion ist ein Werkzeugkasten, kein Produkt. Es gibt kein Guthabenkonto, kein Hauptbuch und keinen Zahlungsbildschirm – nur das exakte Dezimal-Fundament, auf dem ein Projekt eine Geldfunktion aufbauen würde. Solange keine Basiswährung konfiguriert ist, bleibt die Geldmechanik vollständig inaktiv.",
                 highlight: [
                     { phrase: "ein Werkzeugkasten, kein Produkt", tone: "key" },
@@ -323,12 +323,12 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "server-outage-lock",
                 question: "Warum verblasst die Seite, zeigt „Weiterleitung in“ und leitet mich dann weiter, während der Server nicht verfügbar ist?",
-                answer: "Das ist Absicht. Solange die Meldung oben sagt, dass der Server neu startet oder nicht erreichbar ist, sind die Schaltflächen, Links und Felder auf der Seite pausiert: Sie wirken verblasst und ein Klick bewirkt nichts, damit Sie kein Formular ausfüllen, nur um dann beim Speichern zu scheitern. Lesen und Scrollen funktionieren weiterhin, und auch die Meldung oben, Hinweis-Pop-ups, die Hell/Dunkel-Schaltfläche und das ×, das ein offenes Fenster schließt, bleiben bedienbar. Neben der Meldung läuft ein Countdown („Weiterleitung in 57 s“) bis eine Minute nach Beginn des Problems; bei null gelangen Sie zum Bildschirm „Dienst nicht verfügbar“, der sich die Seite merkt, auf der Sie waren, sodass Fortfahren Sie zurückbringt, sobald der Server sich erholt. Antwortet der Server vor Ablauf des Countdowns, zeigt die Meldung „Wieder online.“ und alles funktioniert wieder ohne Neuladen. Die Pause ist nur eine visuelle Hilfe: Der Server prüft weiterhin jede Anfrage selbst.",
+                answer: "Das ist Absicht. Solange die Meldung oben sagt, dass der Server neu startet oder nicht erreichbar ist, sind die Schaltflächen, Links und Felder auf der Seite pausiert: Sie wirken verblasst und ein Klick bewirkt nichts, damit Sie kein Formular ausfüllen, nur um dann beim Speichern zu scheitern. Lesen und Scrollen funktionieren weiterhin, und auch die Meldung oben, Hinweis-Pop-ups, die Hell/Dunkel-Schaltfläche und das ×, das ein offenes Fenster schließt, bleiben bedienbar. Neben der Meldung läuft ein Countdown („Weiterleitung in 57 s“) bis eine Minute nach Beginn des Problems; bei null gelangen Sie zum Bildschirm „Dienst nicht verfügbar“, der sich die Seite merkt, auf der Sie waren, sodass „Dort fortfahren, wo Sie aufgehört haben“ Sie zurückbringt, sobald der Server sich erholt. Antwortet der Server vor Ablauf des Countdowns, zeigt die Meldung „Wieder online.“ und alles funktioniert wieder ohne Neuladen. Die Pause ist nur eine visuelle Hilfe: Der Server prüft weiterhin jede Anfrage selbst.",
                 highlight: [
                     { phrase: "Das ist Absicht.", tone: "key" },
                     { phrase: "Lesen und Scrollen funktionieren weiterhin", tone: "good" },
                     { phrase: "eine Minute nach Beginn des Problems", tone: "key" },
-                    { phrase: "Fortfahren Sie zurückbringt, sobald der Server sich erholt", tone: "good" },
+                    { phrase: "„Dort fortfahren, wo Sie aufgehört haben“ Sie zurückbringt, sobald der Server sich erholt", tone: "good" },
                     { phrase: "alles funktioniert wieder ohne Neuladen", tone: "good" },
                 ],
                 tags: ["ausgegraut", "verblasst", "nicht klickbar", "pausiert", "gesperrt", "Ausfall", "Server nicht verfügbar", "Weiterleitung", "Countdown", "Dienst nicht verfügbar", "wieder online"],
@@ -391,9 +391,9 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "lazy-cursor",
                 question: "Wann wird eine Abfrage tatsächlich ausgeführt?",
-                answer: "Abfragen sind verzögert. Eine Abfrage zu beschreiben – welche Datensätze gesucht, wie sie sortiert und wie viele genommen werden – löst allein noch nichts aus. Die Datenbank wird erst angesprochen, wenn Sie das Ergebnis anfordern, im abschließenden Schritt, der tatsächlich abruft. So können Sie eine Abfrage schrittweise aufbauen, ohne für einen Datenbank-Roundtrip zu zahlen, bevor Sie die Daten wirklich brauchen.",
+                answer: "Abfragen werden verzögert ausgeführt. Eine Abfrage zu beschreiben – welche Datensätze gesucht, wie sie sortiert und wie viele genommen werden – löst allein noch nichts aus. Die Datenbank wird erst angesprochen, wenn Sie das Ergebnis anfordern, im abschließenden Schritt, der tatsächlich abruft. So können Sie eine Abfrage schrittweise aufbauen, ohne für einen Datenbank-Roundtrip zu zahlen, bevor Sie die Daten wirklich brauchen.",
                 highlight: [
-                    { phrase: "Abfragen sind verzögert", tone: "key" },
+                    { phrase: "Abfragen werden verzögert ausgeführt", tone: "key" },
                     { phrase: "erst angesprochen, wenn Sie das Ergebnis anfordern", tone: "good" },
                 ],
                 tags: ["Abfrage", "verzögert", "lazy", "Cursor", "ORM", "Mira", "Leistung"],
@@ -504,7 +504,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "error-catch-all",
                 question: "Was fängt eine Anfrage ab, die keine Route trifft oder einen Fehler wirft?",
-                answer: "Zwei Handler sitzen ganz am Ende der Kette. Alles, was keine Route trifft, fällt an einen Not-found-Handler; alles, was wirft oder scheitert, landet in einem globalen Fehler-Handler, der daraus die Standard-Fehlerantwort der App macht. Sie werden absichtlich zuletzt eingehängt, denn ein Fehler-Handler kann nur abfangen, was vor ihm registriert wurde.",
+                answer: "Zwei Handler sitzen ganz am Ende der Kette. Alles, was keine Route trifft, geht an einen Not-found-Handler; alles, was eine Ausnahme auslöst oder scheitert, landet in einem globalen Fehler-Handler, der daraus die Standard-Fehlerantwort der App macht. Sie werden absichtlich zuletzt eingehängt, denn ein Fehler-Handler kann nur abfangen, was vor ihm registriert wurde.",
                 highlight: [
                     { phrase: "einen Not-found-Handler", tone: "key" },
                     { phrase: "einem globalen Fehler-Handler", tone: "key" },
@@ -593,7 +593,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "browse-logs",
                 question: "Wo durchsuche ich Protokolle und Audit-Aufzeichnungen?",
-                answer: "Auf der Seite „Protokollierung und Observability“, die der höchsten Rolle vorbehalten ist. Ihr Bereich für Audit-Protokolle hat zwei Ansichten: Eine liest den datenbankgestützten Audit-Trail mit Statistiken, einer filterbaren Tabelle und einem Trace pro Anfrage; die andere liest die Protokolldateien auf der Festplatte nach Schweregrad und bietet einen Live-Tail, der neue Zeilen streamt, sobald sie geschrieben werden.",
+                answer: "Auf der Seite „Protokollierung und Observability“, die der höchsten Rolle vorbehalten ist. Der Bereich für Audit-Protokolle hat zwei Ansichten: Eine liest den datenbankgestützten Audit-Trail mit Statistiken, einer filterbaren Tabelle und einem Trace pro Anfrage; die andere liest die Protokolldateien auf der Festplatte nach Schweregrad und bietet einen Live-Tail, der neue Zeilen streamt, sobald sie geschrieben werden.",
                 highlight: [
                     { phrase: "der Seite „Protokollierung und Observability“", tone: "key" },
                     { phrase: "einen Live-Tail, der neue Zeilen streamt, sobald sie geschrieben werden", tone: "good" },
@@ -649,8 +649,8 @@ const corpus: HelpCorpusCopy = [
             },
             {
                 id: "alerts",
-                question: "Wie funktionieren Metrik-Alarme, und warum fluten sie nicht?",
-                answer: "Ein Satz von Regeln wird gegen die neuesten Messwerte ausgewertet, um zu entscheiden, ob etwas ungesund ist. Benachrichtigungen werden nur bei Übergängen gesendet – wenn ein Alarm erstmals auslöst, eskaliert oder sich erholt –, nicht bei jeder Prüfung. Ein anhaltendes Problem, das jede Minute abgefragt wird, würde sonst immer wieder denselben Alarm erzeugen; nur die Änderungen festzuhalten, hält die Benachrichtigungen aussagekräftig.",
+                question: "Wie funktionieren Metrik-Alarme, und warum lösen sie keine Benachrichtigungsflut aus?",
+                answer: "Ein Satz von Regeln wird gegen die neuesten Messwerte ausgewertet, um zu entscheiden, ob etwas nicht in Ordnung ist. Benachrichtigungen werden nur bei Übergängen gesendet – wenn ein Alarm erstmals auslöst, eskaliert oder sich erholt –, nicht bei jeder Prüfung. Ein anhaltendes Problem, das jede Minute abgefragt wird, würde sonst immer wieder denselben Alarm erzeugen; nur die Änderungen festzuhalten, hält die Benachrichtigungen aussagekräftig.",
                 highlight: [
                     { phrase: "nur bei Übergängen gesendet", tone: "good" },
                     { phrase: "nur die Änderungen festzuhalten, hält die Benachrichtigungen aussagekräftig", tone: "good" },

@@ -19,10 +19,10 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "lockout-policy",
                 question: "What happens if I enter the wrong password too many times?",
-                answer: "After several failed sign-in attempts your account is temporarily locked. The lockout is progressive — each subsequent cycle shortens the number of tries you are allowed and lengthens the wait before you can try again. If you exhaust every lockout cycle, the account stops accepting sign-ins entirely and stays that way until an administrator resets your password.",
+                answer: "After several failed sign-in attempts your account is temporarily locked. The lockout is progressive — each subsequent cycle reduces the number of tries you are allowed and lengthens the wait before you can try again. If you exhaust every lockout cycle, the account stops accepting sign-ins entirely and stays that way until an administrator resets your password.",
                 highlight: [
                     { phrase: "your account is temporarily locked", tone: "key" },
-                    { phrase: "each subsequent cycle shortens the number of tries you are allowed and lengthens the wait", tone: "key" },
+                    { phrase: "each subsequent cycle reduces the number of tries you are allowed and lengthens the wait", tone: "key" },
                     { phrase: "until an administrator resets your password", tone: "bad" },
                 ],
                 tags: ["password", "lockout", "login", "locked out", "failed attempts", "blocked", "reset"],
@@ -62,7 +62,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "wrong-password-message",
                 question: "Why does a wrong username show the same error as a wrong password?",
-                answer: "It is deliberate. An unknown username and a correct username with the wrong password return exactly the same message. If the app said 'no such user' for one and 'wrong password' for the other, someone could probe the sign-in form to discover which usernames exist. Returning one identical response for both keeps that information private.",
+                answer: "It is deliberate. An unknown username and a correct username with the wrong password return exactly the same message. If the app said “no such user” for one and “wrong password” for the other, someone could probe the sign-in form to discover which usernames exist. Returning one identical response for both keeps that information private.",
                 highlight: [{ phrase: "return exactly the same message", tone: "key" }],
                 tags: ["error", "invalid credentials", "username", "enumeration", "security", "login"],
             },
@@ -86,7 +86,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "landing-pages",
                 question: "Where do I land when I open the app or after I sign in?",
-                answer: "Opening the app takes you to the public Home page, which introduces the template and includes a live security demo. After you sign in you are sent to your Dashboard — a personalised landing that greets you by name and shows only the shortcuts your role is allowed to use. A role with no available shortcuts sees a clear empty state rather than blank placeholders.",
+                answer: "Opening the app takes you to the public Home page, which introduces the template and includes a live security demo. After you sign in you are sent to your Dashboard — a personalized landing that greets you by name and shows only the shortcuts your role is allowed to use. A role with no available shortcuts sees a clear empty state rather than blank placeholders.",
                 highlight: [
                     { phrase: "the public Home page", tone: "key" },
                     { phrase: "your Dashboard", tone: "key" },
@@ -114,7 +114,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "dark-mode",
                 question: "How do I switch between light and dark mode?",
-                answer: "Open the personalization panel and pick a colour-scheme mode: Light, Dark, or System. System follows your operating system's preference and updates live if you flip your OS between light and dark. Your choice is saved on this device, so it sticks the next time you visit.",
+                answer: "Open the personalization panel and pick a color-scheme mode: Light, Dark, or System. System follows your operating system's preference and updates live if you flip your OS between light and dark. Your choice is saved on this device, so it sticks the next time you visit.",
                 highlight: [
                     { phrase: "Light, Dark, or System", tone: "key" },
                     { phrase: "System follows your operating system's preference", tone: "good" },
@@ -123,10 +123,10 @@ const corpus: HelpCorpusCopy = [
             },
             {
                 id: "accent-palette",
-                question: "Can I change the app's accent colours?",
-                answer: "Yes. Choose one of the named palettes, or pick a single custom colour and the app derives a whole matching scheme from it. The moment you choose, every accent across the app repaints — buttons, links, highlights, charts — because they all reference the same colour variables. Text and icons stay readable on any palette because the app recalculates contrast automatically for both light and dark mode.",
+                question: "Can I change the app's accent colors?",
+                answer: "Yes. Choose one of the named palettes, or pick a single custom color and the app derives a whole matching scheme from it. The moment you choose, every accent across the app repaints — buttons, links, highlights, charts — because they all reference the same color variables. Text and icons stay readable on any palette because the app recalculates contrast automatically for both light and dark mode.",
                 highlight: [
-                    { phrase: "pick a single custom colour and the app derives a whole matching scheme", tone: "key" },
+                    { phrase: "pick a single custom color and the app derives a whole matching scheme", tone: "key" },
                     { phrase: "recalculates contrast automatically", tone: "good" },
                 ],
                 tags: ["palette", "accent", "color", "custom color", "appearance", "theme"],
@@ -254,7 +254,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "home-vs-dashboard",
                 question: "What is the difference between Home and the Dashboard?",
-                answer: "Home is the public front page — anyone can see it, and it introduces the template with a live security demonstration. The Dashboard is where every signed-in user lands after logging in. It greets you personally and shows the shortcuts your role can reach, so two different roles see two different dashboards.",
+                answer: "Home is the public front page — anyone can see it, and it introduces the template with a live security demonstration. The Dashboard is where every signed-in user lands after signing in. It greets you personally and shows the shortcuts your role can reach, so two different roles see two different dashboards.",
                 highlight: [
                     { phrase: "Home is the public front page", tone: "key" },
                     { phrase: "The Dashboard is where every signed-in user lands", tone: "key" },
@@ -302,29 +302,29 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "error-envelope",
                 question: "Why do error messages look consistent and never show raw technical detail?",
-                answer: "Every failure on the server passes through one classifier and comes back in a single, predictable shape: a status, a stable code, a title, and a friendly message. The raw database text, the query, and the stack trace stay in the server log where operators can find them — you only ever see the sanitised, safe version. That keeps sensitive internals out of the browser while still giving support a request id to trace the exact failure.",
+                answer: "Every failure on the server passes through one classifier and comes back in a single, predictable shape: a status, a stable code, a title, and a friendly message. The raw database text, the query, and the stack trace stay in the server log where operators can find them — you only ever see the sanitized, safe version. That keeps sensitive internals out of the browser while still giving support a request ID to trace the exact failure.",
                 highlight: [
                     { phrase: "one classifier", tone: "key" },
                     { phrase: "The raw database text, the query, and the stack trace stay in the server log", tone: "good" },
-                    { phrase: "a request id to trace the exact failure", tone: "key" },
+                    { phrase: "a request ID to trace the exact failure", tone: "key" },
                 ],
                 tags: ["error", "message", "envelope", "request id", "troubleshooting", "log"],
             },
             {
                 id: "what-to-do",
                 question: "I hit an error — what should I do?",
-                answer: "First, read the message: most are validation or permission notices that tell you exactly what to fix. If the app returned you to the sign-in screen, your session simply expired — sign in again and continue. If you see a service-unavailable screen, wait a moment and retry; it usually clears on its own. If it persists, note the request id shown on the error and give it to your administrator so they can find the matching server log line.",
+                answer: "First, read the message: most are validation or permission notices that tell you exactly what to fix. If the app returned you to the sign-in screen, your session simply expired — sign in again and continue. If you see a service-unavailable screen, wait a moment and retry; it usually clears on its own. If it persists, note the request ID shown on the error and give it to your administrator so they can find the matching server log line.",
                 highlight: [
                     { phrase: "read the message", tone: "key" },
                     { phrase: "sign in again and continue", tone: "good" },
-                    { phrase: "note the request id", tone: "key" },
+                    { phrase: "note the request ID", tone: "key" },
                 ],
                 tags: ["error", "troubleshooting", "what to do", "retry", "request id", "support"],
             },
             {
                 id: "server-outage-lock",
-                question: "Why does the page fade, show 'Redirecting in', and then move me while the server is unavailable?",
-                answer: "That is on purpose. While the message at the top says the server is restarting or can't be reached, the buttons, links and boxes on the page are paused: they look faded and clicking them does nothing, so you don't fill in a form only to see Save fail. You can still read and scroll, and the message at the top, pop-up notices, the light/dark button and the × that closes an open window keep working. Next to the message a countdown ('Redirecting in 57s') runs to one minute after the problem started; at zero you are taken to the 'Service Unavailable' screen, which remembers the page you were on so Continue brings you back once the server recovers. If the server answers before the countdown ends, the message says 'Back online.' and everything works again without a refresh. The pause is only a visual aid: the server still checks every request on its own.",
+                question: "Why does the page fade, show “Redirecting in”, and then move me while the server is unavailable?",
+                answer: "That is on purpose. While the message at the top says the server is restarting or can't be reached, the buttons, links and boxes on the page are paused: they look faded and clicking them does nothing, so you don't fill in a form only to see Save fail. You can still read and scroll, and the message at the top, pop-up notices, the light/dark button and the × that closes an open window keep working. Next to the message a countdown (“Redirecting in 57s”) runs to one minute after the problem started; at zero you are taken to the “Service Unavailable” screen, which remembers the page you were on so Continue brings you back once the server recovers. If the server answers before the countdown ends, the message says “Back online.” and everything works again without a refresh. The pause is only a visual aid: the server still checks every request on its own.",
                 highlight: [
                     { phrase: "That is on purpose.", tone: "key" },
                     { phrase: "You can still read and scroll", tone: "good" },
@@ -332,7 +332,7 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "Continue brings you back once the server recovers", tone: "good" },
                     { phrase: "everything works again without a refresh", tone: "good" },
                 ],
-                tags: ["greyed out", "faded", "can't click", "paused", "locked", "outage", "server unavailable", "redirecting", "countdown", "service unavailable", "back online"],
+                tags: ["grayed out", "faded", "can't click", "paused", "locked", "outage", "server unavailable", "redirecting", "countdown", "service unavailable", "back online"],
             },
         ],
     },
@@ -365,7 +365,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "demo-mode",
                 question: "Can the app run without a database at all?",
-                answer: "Yes. There is a demo mode that swaps the real database for an in-memory fixture store. The same sign-in, the same password checks, and the same behaviour all run unchanged — just against fixtures instead of Oracle. It is ideal for evaluating or demonstrating the app without provisioning a database.",
+                answer: "Yes. There is a demo mode that swaps the real database for an in-memory fixture store. The same sign-in, the same password checks, and the same behavior all run unchanged — just against fixtures instead of Oracle. It is ideal for evaluating or demonstrating the app without provisioning a database.",
                 highlight: [
                     { phrase: "swaps the real database for an in-memory fixture store", tone: "key" },
                     { phrase: "run unchanged", tone: "good" },
@@ -382,10 +382,10 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "what-is-mira",
                 question: "What is the document-style query layer?",
-                answer: "It is a data layer that lets code work with the database using familiar document-shaped commands — find one, update one, insert one — instead of writing SQL by hand. Behind the scenes it translates each of those commands into a proper, parameterised Oracle statement. Developers get an ergonomic, readable interface; the database still receives correct, safe SQL.",
+                answer: "It is a data layer that lets code work with the database using familiar document-shaped commands — find one, update one, insert one — instead of writing SQL by hand. Behind the scenes it translates each of those commands into a proper, parameterized Oracle statement. Developers get an ergonomic, readable interface; the database still receives correct, safe SQL.",
                 highlight: [
                     { phrase: "familiar document-shaped commands", tone: "key" },
-                    { phrase: "translates each of those commands into a proper, parameterised Oracle statement", tone: "good" },
+                    { phrase: "translates each of those commands into a proper, parameterized Oracle statement", tone: "good" },
                 ],
                 tags: ["orm", "mira", "query", "document", "mongodb-style", "database"],
             },
@@ -457,7 +457,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "what-is-cors",
                 question: "What is CORS and why does the app enforce it?",
-                answer: "CORS controls which websites are allowed to make requests to this API from a browser. By default a browser blocks a page on one site from calling an API on another; the app declares an explicit allow-list of trusted origins so only your own front end can talk to the API. A request from an unlisted origin is refused before it reaches any application logic.",
+                answer: "CORS controls which websites are allowed to make requests to this API from a browser. By default a browser blocks a page on one site from calling an API on another; the app declares an explicit allow-list of trusted origins so only your own frontend can talk to the API. A request from an unlisted origin is refused before it reaches any application logic.",
                 highlight: [
                     { phrase: "which websites are allowed to make requests", tone: "key" },
                     { phrase: "an explicit allow-list of trusted origins", tone: "good" },
@@ -468,7 +468,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "configure-cors",
                 question: "Where do I configure the allowed origins?",
-                answer: "The allowed origins are set in configuration, not in code, so adding a new front-end address is an environment change rather than a code change. If you deploy the front end to a new domain and requests start being blocked, adding that domain to the allowed-origins setting is almost always the fix.",
+                answer: "The allowed origins are set in configuration, not in code, so adding a new frontend address is an environment change rather than a code change. If you deploy the frontend to a new domain and requests start being blocked, adding that domain to the allowed-origins setting is almost always the fix.",
                 highlight: [
                     { phrase: "set in configuration, not in code", tone: "key" },
                     { phrase: "adding that domain to the allowed-origins setting is almost always the fix", tone: "good" },
@@ -485,7 +485,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "middleware-chain",
                 question: "What happens to a request between arriving and being handled?",
-                answer: "Every request runs through a fixed, ordered sequence of checks before any feature code sees it. In order, it passes security headers, a security filter, a request-id stamp, body parsing, response timing, compression, cross-origin checks, cookie parsing, cross-site-request protection, and rate limiting. Only a request that clears all of them reaches the route that actually does the work.",
+                answer: "Every request runs through a fixed, ordered sequence of checks before any feature code sees it. In order, it passes security headers, a security filter, a request-ID stamp, body parsing, response timing, compression, cross-origin checks, cookie parsing, cross-site-request protection, and rate limiting. Only a request that clears all of them reaches the route that actually does the work.",
                 highlight: [
                     { phrase: "a fixed, ordered sequence of checks", tone: "key" },
                     { phrase: "Only a request that clears all of them reaches the route", tone: "good" },
@@ -495,7 +495,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "order-matters",
                 question: "Why does the order of those checks matter?",
-                answer: "Because each step depends on the ones before it. Security headers go first so they apply to everything. The request id is stamped early so every later step and log line can be tied to that one request. Body parsing must happen before anything wants to read the request body. The order is deliberate and fixed — reordering it would break the guarantees each step relies on.",
+                answer: "Because each step depends on the ones before it. Security headers go first so they apply to everything. The request ID is stamped early so every later step and log line can be tied to that one request. Body parsing must happen before anything wants to read the request body. The order is deliberate and fixed — reordering it would break the guarantees each step relies on.",
                 highlight: [
                     { phrase: "each step depends on the ones before it", tone: "key" },
                     { phrase: "The order is deliberate and fixed", tone: "good" },
@@ -563,7 +563,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "two-records",
                 question: "What does the app record about each request?",
-                answer: "Every request produces two independent records. The first is a set of plain-text log lines on disk, grouped by severity, each stamped with a timestamp, the machine, the process, and the request's correlation id. The second is a single structured row in an audit table capturing the method, the endpoint, the status, how long it took, the client address, and who made it. The audit row is written after the response has already gone out, so logging never slows the user down.",
+                answer: "Every request produces two independent records. The first is a set of plain-text log lines on disk, grouped by severity, each stamped with a timestamp, the machine, the process, and the request's correlation ID. The second is a single structured row in an audit table capturing the method, the endpoint, the status, how long it took, the client address, and who made it. The audit row is written after the response has already gone out, so logging never slows the user down.",
                 highlight: [
                     { phrase: "two independent records", tone: "key" },
                     { phrase: "plain-text log lines on disk", tone: "key" },
@@ -574,10 +574,10 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "request-id-trace",
                 question: "How do I trace everything a single request did?",
-                answer: "By its request id. Each request is given a unique id the moment it arrives, which is added to the response, stamped into every log line it produces, and stored on its audit row. Given one audit row you can pull back every log line that request wrote — one id ties the whole story together, which is the entire point of the design.",
+                answer: "By its request ID. Each request is given a unique ID the moment it arrives, which is added to the response, stamped into every log line it produces, and stored on its audit row. Given one audit row you can pull back every log line that request wrote — one ID ties the whole story together, which is the entire point of the design.",
                 highlight: [
-                    { phrase: "By its request id", tone: "key" },
-                    { phrase: "one id ties the whole story together", tone: "good" },
+                    { phrase: "By its request ID", tone: "key" },
+                    { phrase: "one ID ties the whole story together", tone: "good" },
                 ],
                 tags: ["request id", "trace", "correlation", "logging", "audit", "debug"],
             },
@@ -612,7 +612,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "how-metrics-work",
                 question: "How does the app measure its own performance?",
-                answer: "It measures itself with no external monitoring tool. The app keeps a running record of how long each route takes, how many requests it serves, and how often they fail, plus background probes for system health. Recording a request stays cheap — the numbers are only sorted and summarised when you actually open the dashboard to look.",
+                answer: "It measures itself with no external monitoring tool. The app keeps a running record of how long each route takes, how many requests it serves, and how often they fail, plus background probes for system health. Recording a request stays cheap — the numbers are only sorted and summarized when you actually open the dashboard to look.",
                 highlight: [
                     { phrase: "no external monitoring tool", tone: "key" },
                     { phrase: "how long each route takes, how many requests it serves, and how often they fail", tone: "key" },
@@ -661,7 +661,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "frontend-telemetry",
                 question: "Does the app measure the browser experience too?",
-                answer: "Yes. The front end collects web-performance measurements — how quickly the page becomes usable and how stable it is — along with any uncaught errors, and sends them back to the app. That reporting is deliberately allowed even before you sign in, because the whole point is to measure the sign-in page itself, which every user sees first.",
+                answer: "Yes. The frontend collects web-performance measurements — how quickly the page becomes usable and how stable it is — along with any uncaught errors, and sends them back to the app. That reporting is deliberately allowed even before you sign in, because the whole point is to measure the sign-in page itself, which every user sees first.",
                 highlight: [
                     { phrase: "web-performance measurements", tone: "key" },
                     { phrase: "allowed even before you sign in", tone: "good" },

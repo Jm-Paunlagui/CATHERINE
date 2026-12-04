@@ -33,7 +33,7 @@ const text = {
         intro: "A JavaScript `Number` is an IEEE-754 double. It fails money in two distinct ways, both with real values:",
         cards: {
             fractions: {
-                title: "Fractions don't represent",
+                title: "Fractions can't be represented exactly",
                 body: '0.1 + 0.2 === 0.30000000000000004. Sum a column of these and the total drifts. Money.from("0.1").add(Money.from("0.2")).toStorage() === "0.3000" — exactly.',
             },
             scale: {
@@ -76,11 +76,11 @@ const text = {
     },
     signing: {
         title: "Signing a Money Row",
-        intro: "An HMAC only verifies when signer and verifier build a **byte-identical** field object. Money must be canonicalised first, or four spellings of one amount produce four digests.",
+        intro: "An HMAC only verifies when signer and verifier build a **byte-identical** field object. Money must be canonicalized first, or four spellings of one amount produce four digests.",
         spellingsTitle: "Four spellings, four digests — the failure to avoid",
-        projectionTitle: "One projection, money-canonicalised, shared by signer and verifier",
+        projectionTitle: "One projection, money-canonicalized, shared by signer and verifier",
         calloutTitle: "One builder, never four",
-        callout: "One earlier project's projection drifted into four copies — two used `parseFloat`, two used `Number()` — so a corrected row read TAMPERED forever. There must be exactly one projection function. Row hashes are defence in depth; **append-only** is the primary control.",
+        callout: "One earlier project's projection drifted into four copies — two used `parseFloat`, two used `Number()` — so a corrected row read TAMPERED forever. There must be exactly one projection function. Row hashes are defense in depth; **append-only** is the primary control.",
     },
     idempotency: {
         title: "Making a Money Route Idempotent",
@@ -133,7 +133,7 @@ const text = {
             },
             ledger: {
                 title: "Ledgers are append-only",
-                body: "A posted row is never UPDATEd. Correct with a reversing entry (equal-and-opposite) plus the right one, both visible. Row hashes are defence in depth.",
+                body: "A posted row is never UPDATEd. Correct with a reversing entry (equal-and-opposite) plus the right one, both visible. Row hashes are defense in depth.",
             },
             entry: {
                 title: "Single-entry is a stated limit",
@@ -161,7 +161,7 @@ const text = {
             },
         },
         calloutTitle: "Exact arithmetic is close to free",
-        callout: "BigInt is native, no dependency, and the money path is not hot — there is no tradeoff to weigh. The one decision that carries cost is the driver's `fetchTypeHandler`: selecting on `scale > 0` keeps its blast radius at zero until a money column exists.",
+        callout: "BigInt is native and needs no dependency, and the money path is not hot — there is no trade-off to weigh. The one decision that carries cost is the driver's `fetchTypeHandler`: selecting on `scale > 0` keeps its blast radius at zero until a money column exists.",
     },
     next: {
         title: "Where to Go Next",

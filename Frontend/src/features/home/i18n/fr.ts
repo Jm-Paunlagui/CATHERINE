@@ -56,7 +56,7 @@ const fr: HomeText = {
             link: ["NIST National Vulnerability Database", "Verizon 2026 Data Breach Investigations Report", "Verizon DBIR"],
             after: [
                 ", plus de 362 000 CVE ont été répertoriées à ce jour, dont plus de 40 000 nouvelles vulnérabilités publiées en 2024 seulement.",
-                ", 31 % des violations commencent désormais par l’exploitation de vulnérabilités logicielles — devant le vol d’identifiants, devenu le principal vecteur d’attaque initial — et 15 techniques d’attaque différentes sont désormais renforcées par l’IA générative.",
+                " indique que 31 % des violations commencent désormais par l’exploitation de vulnérabilités logicielles — devant le vol d’identifiants, devenu le principal vecteur d’attaque initial — et que 15 techniques d’attaque différentes sont désormais renforcées par l’IA générative.",
                 ", les défenseurs qui utilisent des outils reposant sur l’IA peuvent identifier et corriger les vulnérabilités avant que les attaquants ne les exploitent.",
             ],
         },
@@ -92,7 +92,7 @@ const fr: HomeText = {
             "Scanners automatisés qui recherchent wp-admin, .env, phpMyAdmin et d’autres cibles courantes. SecurityFilterMiddleware bloque immédiatement les chemins de scanners connus.",
             "Tentatives répétées de connexion par force brute et abus de l’API par envoi rapide de requêtes. RateLimiterMiddleware applique des limites par route (5 requêtes par fenêtre pour l’authentification, limites standard pour les autres routes).",
             "Tentatives d’extraction de traces de pile, de détails d’erreur et de chemins internes. En production, ErrorHandlerMiddleware renvoie des messages génériques ; aucun état interne n’est divulgué.",
-            "Sondes ciblant des chemins d’exploitation RCE connus — WebLogic, désérialisation Java, charges utiles .jar Log4Shell et téléversements de fichiers .class. SecurityFilterMiddleware bloque les motifs d’exploitation connus et les extensions de fichiers dangereuses.",
+            "Sondes ciblant des chemins d’exploitation RCE connus — WebLogic, désérialisation Java, charges utiles .jar Log4Shell et importations de fichiers .class. SecurityFilterMiddleware bloque les motifs d’exploitation connus et les extensions de fichiers dangereuses.",
             "Envoi de charges utiles dépassant la limite de corps de 10 Mo afin d’épuiser la mémoire du serveur. BodyParserMiddleware rejette les requêtes trop volumineuses avant leur mise en mémoire tampon, évitant ainsi un déni de service par épuisement des ressources.",
         ],
     },
@@ -140,7 +140,7 @@ const fr: HomeText = {
         resilience: {
             title: "Résilience de l’application",
             description: "Modèles de résilience intégrés pour préserver la stabilité de l’application en cas d’attaque ou de défaillance.",
-            items: ["catchAsync sur chaque contrôleur asynchrone", "ErrorHandlerMiddleware — erreurs génériques en production", "PoolHealthMonitor avec signalement après trois échecs", "Temporisation exponentielle (3 tentatives, plafonnée à 10 s)"],
+            items: ["catchAsync sur chaque contrôleur asynchrone", "ErrorHandlerMiddleware — erreurs génériques en production", "PoolHealthMonitor avec signalement après trois échecs", "Temporisation exponentielle (3 nouvelles tentatives, plafonnée à 10 s)"],
         },
     },
     techStack: {
@@ -150,7 +150,7 @@ const fr: HomeText = {
         intro: "Catherine s’appuie sur une pile moderne et éprouvée, choisie pour sa sécurité, ses performances et l’expérience de développement. La défense en profondeur a été le principal critère de chaque choix technologique.",
         stacks: {
             frontend: { title: "Frontend", items: ["React 19 avec Suspense", "Tailwind CSS v4 (Aumovio DS v3.1)", "Architecture en trois couches", "Authentification par cookie HTTP-only (CWE-287)", "Assainissement par DOMPurify (CWE-79)", "Requêtes via HttpClient uniquement (CWE-352)"] },
-            backend: { title: "Backend", items: ["Node.js + Express v5", "Architecture orientée objet fondée sur des classes", "Chaîne de middleware en 14 étapes", "catchAsync sur chaque contrôleur", "Erreurs normalisées via AppError", "Journal structuré (pas de console.log)"] },
+            backend: { title: "Backend", items: ["Node.js + Express v5", "Architecture orientée objet fondée sur des classes", "Chaîne de middleware en 14 étapes", "catchAsync sur chaque contrôleur", "Erreurs normalisées via AppError", "Journaliseur structuré (pas de console.log)"] },
             database: { title: "Base de données", items: ["Oracle DB avec oracle-mongo-wrapper", "Variables de liaison uniquement (CWE-89)", "Modèle à deux pools pour l’isolation", "Compteur par appel pour la concurrence", "Transactions avec points de sauvegarde", "PoolHealthMonitor (intervalle de 30 s)"] },
         },
     },
@@ -185,13 +185,13 @@ const fr: HomeText = {
         badge: "FAQ",
         title: "Questions fréquentes",
         items: {
-            titles: ["Qu’est-ce que Project Catherine ?", "Pourquoi ce nom, Catherine ?", "Contre quelles attaques Catherine se défend-elle ?", "Puis-je utiliser Catherine comme point de départ pour mon projet ?", "Comment Catherine traite-t-elle les menaces propres à l’IA ?", "Qu’est-ce que oracle-mongo-wrapper ?"],
+            titles: ["Qu’est-ce que Project Catherine ?", "Pourquoi ce nom, Catherine ?", "Contre quelles attaques Catherine se défend-elle ?", "Puis-je utiliser Catherine comme point de départ pour mon projet ?", "Comment Catherine traite-t-elle les menaces propres à l’IA ?", "Qu’est-ce que l’oracle-mongo-wrapper ?"],
             contents: [
                 "Project Catherine est un modèle complet d’application Web full-stack renforcé contre les cybermenaces. Il présente des bonnes pratiques de développement d’applications Web sécurisées à l’ère de l’IA : chaîne de sécurité de middleware en 14 étapes, backend orienté objet fondé sur des classes (Node.js + Express v5), frontend React 19 (Aumovio Design System v3.1) et intégration Oracle (oracle-mongo-wrapper).",
                 "Catherine symbolise la résilience et la protection. À l’image des fortifications historiques conçues avec plusieurs lignes de défense, Project Catherine met en œuvre une défense en profondeur dans chaque couche de la pile applicative, des en-têtes HTTP aux requêtes de base de données.",
                 "Catherine se défend contre les injections SQL (CWE-89), les XSS (CWE-79), les traversées de chemin (CWE-22), les CSRF (CWE-352), les contournements d’authentification (CWE-287), les divulgations d’informations (CWE-200/CWE-209), la force brute (CWE-307), la fixation de session (CWE-384) et d’autres attaques. Chaque défense est associée à des identifiants CWE précis et testée avec des entrées adversariales.",
                 "Absolument. Catherine est conçu comme un modèle prêt pour la production. Clonez le dépôt, configurez votre connexion à Oracle, générez vos secrets JWT et vous disposerez d’une application Web renforcée, prête à accueillir de nouvelles fonctionnalités. L’architecture impose des pratiques de sécurité afin que le nouveau code hérite automatiquement de la posture de sécurité.",
-                "SecurityFilterMiddleware de Catherine utilise une détection fondée sur des motifs qui repère les charges utiles d’attaque conçues par des humains comme celles générées par l’IA. La couche de base de données qui utilise exclusivement des variables de liaison rend structurellement impossibles les injections SQL, quelle que soit la sophistication de la charge utile. La limitation de débit empêche le balayage automatisé, et les réponses d’erreur structurées privent les attaquants de la boucle de rétroaction dont ils ont besoin.",
+                "Le composant SecurityFilterMiddleware de Catherine utilise une détection fondée sur des motifs qui repère les charges utiles d’attaque conçues par des humains comme celles générées par l’IA. La couche de base de données qui utilise exclusivement des variables de liaison rend structurellement impossibles les injections SQL, quelle que soit la sophistication de la charge utile. La limitation de débit empêche le balayage automatisé, et les réponses d’erreur structurées privent les attaquants de la boucle de rétroaction dont ils ont besoin.",
                 "oracle-mongo-wrapper est une API de requête de style MongoDB pour Oracle Database. Elle propose des méthodes familières comme find(), insertOne(), updateMany() et aggregate(), tout en générant en arrière-plan du SQL sécurisé utilisant exclusivement des variables de liaison. Des compteurs par appel garantissent que les requêtes concurrentes n’entrent jamais en collision sur les noms des variables de liaison. Ce projet open source est distribué sous licence Apache 2.0.",
             ],
         },

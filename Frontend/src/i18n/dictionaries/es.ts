@@ -86,7 +86,7 @@ const es: Dictionary = {
         qrCodeNamed: "Código QR — {title}",
         qrUnavailable: "Código QR no disponible",
         useColor: "Usar {color}",
-        saturationBrightnessValue: "Saturación {saturation}%, brillo {brightness}%",
+        saturationBrightnessValue: "Saturación {saturation} %, brillo {brightness} %",
         dropFilesOr: "Suelta los archivos aquí o",
         browse: "explorar",
         acceptedTypes: "Tipos aceptados: {types}",

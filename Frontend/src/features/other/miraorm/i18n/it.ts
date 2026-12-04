@@ -39,7 +39,7 @@ const text: MiraOrmText = {
             injection: { title: "Protezione dalle injection integrata", body: "Ogni valore passa da parseFilter / parseUpdate come bind variable. Non puoi dimenticare di parametrizzarlo: lo fa il wrapper per te (CWE-89)." },
             intent: { title: "Meno codice, intento più chiaro", body: "findOne({ USERNAME }) esprime chiaramente il requisito. Niente concatenazione di stringhe, gestione manuale dei bind o preparazione della forma dei risultati." },
             model: { title: "Un solo modello, fino alle query avanzate", body: "La stessa API concatenabile si estende dalle operazioni CRUD alle pipeline di aggregazione, ai join, alle funzioni finestra e alle CTE ricorsive." },
-            escape: { title: "Puoi sempre usare SQL diretto", body: "Ti serve una query ottimizzata a mano? Passa al SQL diretto sugli stessi pool di connessioni quando vuoi: Mira non ti vincola." },
+            escape: { title: "Puoi sempre usare SQL diretto", body: "Ti serve una query ottimizzata a mano? Passa all'SQL diretto sugli stessi pool di connessioni quando vuoi: Mira non ti vincola." },
         },
     },
     capabilities: {

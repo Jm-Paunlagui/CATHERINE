@@ -66,7 +66,7 @@ const de: CORSSetupText = {
             loopback: { name: "localhost · 127.0.0.1", value: "Loopback – in jeder Umgebung auf jedem Port immer erlaubt." },
             privateRanges: {
                 name: "192.168.x.x · 10.x.x.x · 172.16–31.x.x",
-                value: "Private (RFC-1918) Bereiche – in der Entwicklungsumgebung oder mit CORS_ALLOW_BROAD_PATTERNS=true erlaubt. Deshalb funktioniert Ihre LAN-IP in der Entwicklung automatisch.",
+                value: "Private Bereiche (RFC 1918) – in der Entwicklungsumgebung oder mit CORS_ALLOW_BROAD_PATTERNS=true erlaubt. Deshalb funktioniert Ihre LAN-IP in der Entwicklung automatisch.",
             },
             intranetTlds: {
                 name: "*.local · *.lan · *.corp · *.vpn · *.internal",

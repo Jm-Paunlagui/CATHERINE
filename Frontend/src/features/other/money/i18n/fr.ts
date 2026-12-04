@@ -82,7 +82,7 @@ const fr: MoneyText = {
         intro: "Une requête financière dupliquée ne peut pas être réparée après coup. Le client envoie une `Idempotency-Key` ; une répétition renvoie le résultat enregistré au lieu d’effectuer une deuxième comptabilisation.",
         codeTitle: "À monter après RateLimiter et avant le gestionnaire",
         definitions: {
-            methods: { name: "Méthodes protégées", value: "POST, PUT, PATCH. GET/DELETE ne sont pas modifiées." },
+            methods: { name: "Méthodes protégées", value: "POST, PUT, PATCH. GET/DELETE ne sont pas concernées." },
             bodyHash: { name: "Hachage du corps", value: "SHA-256 d’un JSON stable aux clés triées — un corps réordonné représente la MÊME requête, pas un conflit." },
             caller: { name: "Portée de l’appelant", value: "ID utilisateur → IP → 'anonymous'. La clé d’un appelant ne peut jamais renvoyer la réponse d’un autre (CWE-639)." },
             storage: { name: "Stockage", value: "Un magasin dédié du registre de cache, avec son propre TTL. Seuls les résultats 2xx sont stockés." },

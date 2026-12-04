@@ -33,7 +33,7 @@ const text: MoneyText = {
     },
     why: {
         title: "Perché non usare `Number`",
-        intro: "Un `Number` JavaScript è un numero in virgola mobile doppia precisione IEEE-754. Per gli importi monetari presenta due problemi distinti, entrambi dimostrabili con valori reali:",
+        intro: "Un `Number` JavaScript è un numero in virgola mobile a doppia precisione IEEE-754. Per gli importi monetari presenta due problemi distinti, entrambi dimostrabili con valori reali:",
         cards: {
             fractions: {
                 title: "Le frazioni non sono rappresentate esattamente",

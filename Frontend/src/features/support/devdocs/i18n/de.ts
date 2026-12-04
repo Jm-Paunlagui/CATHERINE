@@ -39,7 +39,7 @@ const text: DevDocsText = {
         documentMany: "{count} Dokumente",
         sectionOne: "{count} Abschnitt",
         sectionMany: "{count} Abschnitte",
-        tally: "{documents} in {sections}",
+        tally: "{documents} verteilt auf {sections}",
         searchPlaceholder: "Dokumentation durchsuchen",
         clearSearch: "Suche löschen",
         loading: "Dokumentationsindex wird geladen…",

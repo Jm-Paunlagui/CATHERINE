@@ -94,7 +94,7 @@ const es: GettingStartedText = {
         intro: "La plantilla incluye un esquema SQL autónomo: tres tablas, sin dependencias externas. Omite esta sección si usas el modo de demostración.",
         glance: "Resumen del esquema",
         tables: {
-            users: { table: "T_USERS_DEV", desc: "Cuentas de usuario finales con hashes de contraseñas Argon2id.", color: "blue" },
+            users: { table: "T_USERS_DEV", desc: "Cuentas de usuarios finales con hashes de contraseñas Argon2id.", color: "blue" },
             admins: { table: "T_ADMINS_DEV", desc: "Cuentas privilegiadas con RBAC (SUPER_ADMIN / ADMIN / USER) y SYSSIGNATURE a prueba de manipulaciones.", color: "purple" },
             audit: { table: "T_AUDIT_LOGS_DEV", desc: "Registro de auditoría por solicitud que alimenta el panel de Registros y observabilidad.", color: "orange" },
         },
@@ -125,9 +125,9 @@ const es: GettingStartedText = {
     running: {
         title: "Ejecutar la aplicación",
         intro: "Abre dos terminales:",
-        bodyBefore: "Ambos servidores escuchan en todas las interfaces, así que usa la **IP de red local** de tu equipo (que aparece en la línea `Network` de ",
-        network: "Red",
-        bodyAfter: ' `next dev`), no localhost; y añade ese host a `allowedDevOrigins` en `Frontend/next.config.ts` para que Next.js sirva sus recursos de desarrollo. Comprobación de estado: abre `http://192.168.0.193:2108/api/v1/health`; debería devolver `{ "status": "success" }`. Consulta la guía **Configuración de CORS** para más detalles.',
+        bodyBefore: "Ambos servidores escuchan en todas las interfaces, así que usa la **IP de red local** de tu equipo (que aparece en la línea ",
+        network: "Network",
+        bodyAfter: ' de `next dev`), no localhost; y añade ese host a `allowedDevOrigins` en `Frontend/next.config.ts` para que Next.js sirva sus recursos de desarrollo. Comprobación de estado: abre `http://192.168.0.193:2108/api/v1/health`; debería devolver `{ "status": "success" }`. Consulta la guía **Configuración de CORS** para más detalles.',
     },
     demoAccounts: {
         title: "Cuentas de demostración",
@@ -172,7 +172,7 @@ const es: GettingStartedText = {
     troubleshooting: {
         title: "Solución de problemas",
         items: {
-            oracle: { symptom: "DPI-1047 / No se encontró la biblioteca Oracle Client", fix: "Instala Oracle Instant Client y establece ORACLE_INSTANT_CLIENT en su carpeta dentro de Backend/.env." },
+            oracle: { symptom: "DPI-1047 / No se encontró la biblioteca Oracle Client", fix: "Instala Oracle Instant Client y asigna a ORACLE_INSTANT_CLIENT la ruta de su carpeta en Backend/.env." },
             pepper: { symptom: "[CryptoVault] ARGON2_PEPPER debe estar definido y tener al menos 32 caracteres", fix: "Genera uno con: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\" y configúralo en Backend/.env." },
             cors: { symptom: "El inicio de sesión funciona, pero la aplicación no puede llamar a la API (CORS)", fix: "Añade el origen del frontend (p. ej., http://192.168.0.193:5173) a CORS_ORIGINS en Backend/.env. Consulta la guía Configuración de CORS." },
             port: { symptom: "El frontend usa el puerto equivocado", fix: "Establece NEXT_PUBLIC_API_BASE_URL en Frontend/.env con el puerto de tu backend (y barra final), y luego reinicia bun run dev: el valor se inserta al iniciar." },

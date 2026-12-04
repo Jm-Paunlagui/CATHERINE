@@ -34,7 +34,7 @@ const es: MiraOrmText = {
     },
     why: {
         title: "Por qué uso Mira",
-        intro: "Una explicación breve, de desarrollador a desarrollador: por qué supera a escribir SQL a mano en la mayoría de la aplicación:",
+        intro: "Una explicación breve, de desarrollador a desarrollador: por qué supera a escribir SQL a mano en la mayor parte de la aplicación:",
         cards: {
             injection: { title: "Seguro frente a inyecciones de forma predeterminada", body: "Cada valor pasa por parseFilter / parseUpdate como variable de enlace. No puedes olvidar parametrizarlo: el wrapper lo hace por ti (CWE-89)." },
             intent: { title: "Menos código, más intención", body: "findOne({ USERNAME }) expresa el requisito con claridad. Sin construir cadenas, sin administrar variables de enlace manualmente ni preparar la forma del resultado." },
@@ -153,7 +153,7 @@ const es: MiraOrmText = {
     bestPractices: {
         title: "Prácticas recomendadas",
         items: {
-            bind: { title: "Deja que Mira enlace los valores; nunca los interpoles", body: "Los valores pasan por parseFilter / parseUpdate como variables de enlace. La única excepción documentada en SQL sin procesar es PIVOT IN, que sanea las comillas: nunca pases entradas de usuario." },
+            bind: { title: "Deja que Mira enlace los valores; nunca los interpoles", body: "Los valores pasan por parseFilter / parseUpdate como variables de enlace. La única excepción documentada en SQL sin procesar es PIVOT IN, que sanea las comillas: nunca le pases entradas de usuario." },
             lookup: { title: "Añade select a $lookup cuando se repitan columnas", body: "Si la tabla combinada comparte un nombre de columna, indica las columnas del lado derecho para evitar ORA-00918." },
             lazy: { title: "Respeta la ejecución diferida", body: "Construye con find() y luego llama exactamente a un método terminal. No encadenes métodos después de .toArray() / .next()." },
             project: { title: "Proyecta solo lo necesario", body: "Usa .project({...}) / $project para obtener solo las columnas que usas: conjuntos de resultados más pequeños y consultas más rápidas." },

@@ -120,7 +120,7 @@ const text: DatabaseConnectionText = {
     },
     roadmap: {
         title: "Altri motori di database",
-        intro: "Il livello dati è progettato per non dipendere dal motore: `config/index.ts` sceglie un adattatore in base a `DB_TYPE`. Al momento è collegato solo l'adattatore **Oracle**; un adattatore **MySQL è previsto per un aggiornamento futuro**.",
+        intro: "Il livello dati è progettato per non dipendere dal motore: `config/index.ts` sceglie un adattatore in base a `DB_TYPE`. Al momento è collegato solo l'adattatore **Oracle**; un **adattatore MySQL è previsto per un aggiornamento futuro**.",
         codeTitle: "src/config/index.ts",
         nextIntro: 'Quando sarà disponibile l\'adattatore MySQL: crea `src/config/adapters/mysql.ts` con la stessa API (`withConnection`, `withTransaction`, …), aggiungi `case "mysql"` e imposta `DB_TYPE=mysql`. Non serviranno modifiche al codice delle funzionalità.',
     },

@@ -86,7 +86,7 @@ const de: Dictionary = {
         qrCodeNamed: "QR-Code – {title}",
         qrUnavailable: "QR-Code nicht verfügbar",
         useColor: "{color} verwenden",
-        saturationBrightnessValue: "Sättigung {saturation}%, Helligkeit {brightness}%",
+        saturationBrightnessValue: "Sättigung {saturation} %, Helligkeit {brightness} %",
         dropFilesOr: "Dateien hier ablegen oder",
         browse: "durchsuchen",
         acceptedTypes: "Zulässig: {types}",
@@ -126,7 +126,7 @@ const de: Dictionary = {
             dev: "Entwicklervorschau",
             alpha: "Alpha",
             beta: "Beta",
-            rc: "Release-Kandidat",
+            rc: "Release Candidate",
             stable: "Stabil",
         },
         releaseStageShortLabels: {
@@ -261,7 +261,7 @@ const de: Dictionary = {
         darkPreviewLabels: {
             surface: "Dunkle Oberfläche: {color}",
             text: "Dunkler Text: {color}",
-            muted: "Dunkel gedämpft: {color}",
+            muted: "Gedämpft (dunkel): {color}",
         },
         paletteNames: {
             "aumovio-orange": "Aumovio-Orange",
@@ -295,7 +295,7 @@ const de: Dictionary = {
             broken: "Arktiseis",
             calm: "Ruhe",
             crackle: "Knistern",
-            always: "Rubinschlag",
+            always: "Rubinpunsch",
             "fighting-on": "Irisviolett",
             heartache: "Rosenblüte",
             eternity: "Ewigkeit",

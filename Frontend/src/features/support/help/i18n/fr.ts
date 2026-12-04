@@ -34,19 +34,19 @@ const articles: Record<string, ArticleCopy> = {
     ],
     "lockout-escalation": [
         "Combien de temps dure un verrouillage de connexion et s’aggrave-t-il à chaque fois ?",
-        "Oui, il s’intensifie volontairement. Le premier verrouillage est bref : un court délai de récupération, puis vous pouvez réessayer. Mais à chaque nouveau verrouillage, deux choses se resserrent : le nombre de tentatives autorisées avant le verrouillage suivant diminue et le délai avant de réessayer s’allonge. Ce mécanisme vise à ralentir les personnes qui devinent votre mot de passe tout en vous gênant peu si vous avez simplement fait une ou deux erreurs de saisie. Si vous échouez à toutes les étapes, le compte cesse complètement d’accepter les connexions ; seul un administrateur peut le réactiver en réinitialisant votre mot de passe. À ce stade, attendre ne sert plus à rien.",
+        "Oui, il s’intensifie volontairement. Le premier verrouillage est bref : un court délai de récupération, puis vous pouvez réessayer. Mais à chaque nouveau verrouillage, deux choses se resserrent : le nombre de tentatives autorisées avant le verrouillage suivant diminue et le délai avant de réessayer s’allonge. Ce mécanisme vise à ralentir les personnes qui essaient de deviner votre mot de passe tout en vous gênant peu si vous avez simplement fait une ou deux erreurs de saisie. Si vous échouez à toutes les étapes, le compte cesse complètement d’accepter les connexions ; seul un administrateur peut le réactiver en réinitialisant votre mot de passe. À ce stade, attendre ne sert plus à rien.",
         ["Le premier verrouillage est bref", "à chaque nouveau verrouillage, deux choses se resserrent", "le compte cesse complètement d’accepter les connexions"],
         ["verrouillage", "escalade", "progressif", "délai d’attente", "nouvelle tentative", "tentatives"],
     ],
     "session-timeout": [
         "Pourquoi ai-je été déconnecté après une période d’inactivité ?",
-        "Votre session utilise un justificatif d’accès de courte durée, qui expire au bout d’environ trente minutes. À son expiration, le serveur signale un délai d’expiration de session et l’application vous ramène à l’écran de connexion afin que personne ne puisse utiliser une session laissée sans surveillance. Lorsque vous êtes actif, un justificatif de plus longue durée renouvelle discrètement le justificatif court en arrière-plan ; une session de travail normale se poursuit donc sans vous demander de vous reconnecter.",
-        ["expire au bout d’environ trente minutes", "vous ramène à l’écran de connexion", "Lorsque vous êtes actif, un justificatif de plus longue durée renouvelle discrètement le justificatif court en arrière-plan"],
+        "Votre session utilise un jeton d’accès de courte durée, qui expire au bout d’environ trente minutes. À son expiration, le serveur signale l’expiration de la session et l’application vous ramène à l’écran de connexion afin que personne ne puisse utiliser une session laissée sans surveillance. Lorsque vous êtes actif, un jeton de plus longue durée renouvelle discrètement le jeton court en arrière-plan ; une session de travail normale se poursuit donc sans vous demander de vous reconnecter.",
+        ["expire au bout d’environ trente minutes", "vous ramène à l’écran de connexion", "Lorsque vous êtes actif, un jeton de plus longue durée renouvelle discrètement le jeton court en arrière-plan"],
         ["session", "délai d’expiration", "inactivité", "déconnecté", "expiration", "jeton"],
     ],
     "credentials-safe": [
         "Où mon mot de passe est-il stocké et la page peut-elle lire mon jeton de connexion ?",
-        "Votre mot de passe n’est jamais stocké en texte brut : seul son hachage cryptographique à sens unique est conservé, si bien qu’un administrateur ne peut pas non plus le retrouver. Après une connexion réussie, le serveur place votre session dans un cookie sécurisé géré par le navigateur, que le JavaScript de la page ne peut pas lire. Un script exécuté dans votre navigateur ne peut donc pas récupérer votre jeton de session ; le justificatif est automatiquement envoyé avec chaque requête sans que la page le détienne jamais.",
+        "Votre mot de passe n’est jamais stocké en texte brut : seul son hachage cryptographique à sens unique est conservé, si bien que même un administrateur ne peut pas le relire. Après une connexion réussie, le serveur place votre session dans un cookie sécurisé géré par le navigateur, que le JavaScript de la page ne peut pas lire. Un script exécuté dans votre navigateur ne peut donc pas récupérer votre jeton de session ; ce jeton est automatiquement envoyé avec chaque requête sans que la page le détienne jamais.",
         ["n’est jamais stocké en texte brut", "cookie sécurisé géré par le navigateur, que le JavaScript de la page ne peut pas lire"],
         ["mot de passe", "hachage", "cookie", "jeton", "sécurité", "identifiants", "httponly"],
     ],
@@ -166,8 +166,8 @@ const articles: Record<string, ArticleCopy> = {
     ],
     "server-outage-lock": [
         "Pourquoi la page s’estompe-t-elle, affiche-t-elle « Redirection dans », puis me redirige-t-elle lorsque le serveur est indisponible ?",
-        "C’est intentionnel. Tant que le message en haut indique que le serveur redémarre ou est inaccessible, les boutons, liens et champs de la page sont suspendus : ils paraissent estompés et un clic n’a aucun effet, pour éviter de remplir un formulaire dont l’enregistrement échouerait. Vous pouvez toujours lire et faire défiler la page ; le message en haut, les notifications, le bouton clair/sombre et le × de fermeture d’une fenêtre ouverte restent actifs. Un compte à rebours près du message (« Redirection dans 57 s ») mène à l’écran « Service indisponible » une minute après le début du problème. Cet écran mémorise la page consultée, afin que Continuer vous y ramène lorsque le serveur sera rétabli. Si le serveur répond avant la fin du compte à rebours, le message indique « De nouveau en ligne. » et tout fonctionne sans actualisation. La suspension n’est qu’une aide visuelle : le serveur continue de vérifier chaque requête indépendamment.",
-        ["C’est intentionnel.", "Vous pouvez toujours lire et faire défiler la page", "une minute après le début du problème", "Continuer vous y ramène lorsque le serveur sera rétabli", "tout fonctionne sans actualisation"],
+        "C’est intentionnel. Tant que le message en haut indique que le serveur redémarre ou est inaccessible, les boutons, liens et champs de la page sont suspendus : ils paraissent estompés et un clic n’a aucun effet, pour éviter de remplir un formulaire dont l’enregistrement échouerait. Vous pouvez toujours lire et faire défiler la page ; le message en haut, les notifications, le bouton clair/sombre et le × de fermeture d’une fenêtre ouverte restent actifs. Un compte à rebours près du message (« Redirection dans 57 s ») mène à l’écran « Service indisponible » une minute après le début du problème. Cet écran mémorise la page consultée, afin que « Reprendre là où vous en étiez » vous y ramène lorsque le serveur sera rétabli. Si le serveur répond avant la fin du compte à rebours, le message indique « De nouveau en ligne. » et tout fonctionne sans actualisation. La suspension n’est qu’une aide visuelle : le serveur continue de vérifier chaque requête indépendamment.",
+        ["C’est intentionnel.", "Vous pouvez toujours lire et faire défiler la page", "une minute après le début du problème", "« Reprendre là où vous en étiez » vous y ramène lorsque le serveur sera rétabli", "tout fonctionne sans actualisation"],
         ["grisé", "estompé", "clic impossible", "suspendu", "verrouillé", "panne", "serveur indisponible", "redirection", "compte à rebours", "service indisponible", "de nouveau en ligne"],
     ],
     "how-db-works": [
@@ -184,7 +184,7 @@ const articles: Record<string, ArticleCopy> = {
     ],
     "demo-mode": [
         "L’application peut-elle fonctionner entièrement sans base de données ?",
-        "Oui. Le mode démo remplace la base de données réelle par un magasin de données fictives en mémoire. La même connexion, les mêmes vérifications de mots de passe et le même comportement fonctionnent sans changement : seules les données fictives remplacent Oracle. Ce mode convient parfaitement à l’évaluation ou à la démonstration de l’application sans approvisionner de base de données.",
+        "Oui. Le mode démo remplace la base de données réelle par un magasin de données fictives en mémoire. La même connexion, les mêmes vérifications de mots de passe et le même comportement fonctionnent sans changement : seules les données fictives remplacent Oracle. Ce mode convient parfaitement à l’évaluation ou à la démonstration de l’application sans avoir à mettre en place une base de données.",
         ["remplace la base de données réelle par un magasin de données fictives en mémoire", "fonctionnent sans changement"],
         ["mode démo", "base de données", "données fictives", "sans base de données", "en mémoire", "hors ligne"],
     ],
@@ -222,7 +222,7 @@ const articles: Record<string, ArticleCopy> = {
         "Que se passe-t-il si de nombreuses requêtes ne trouvent rien dans le cache au même moment ?",
         "L’application regroupe ces requêtes. Si plusieurs demandent simultanément les mêmes données absentes du cache, une seule effectue réellement le travail coûteux ; les autres attendent et partagent ce résultat unique. Cela évite qu’une rafale de requêtes identiques ne se rue sur la base de données pour la même valeur au même moment.",
         ["une seule effectue réellement le travail coûteux", "les autres attendent et partagent ce résultat unique"],
-        ["cache", "ruée", "vol unique", "regroupement", "concurrence", "performance"],
+        ["cache", "ruée", "exécution unique", "regroupement", "concurrence", "performance"],
     ],
     "what-is-cors": [
         "Qu’est-ce que CORS et pourquoi l’application l’applique-t-elle ?",
@@ -304,7 +304,7 @@ const articles: Record<string, ArticleCopy> = {
     ],
     "golden-signals": [
         "Comment lire le tableau de bord des métriques ?",
-        "Les vignettes de l’onglet Vue d’ensemble montrent les quatre signaux clés d’un service en bonne santé. La latence correspond à la durée des requêtes ; les percentiles élevés sont utilisés pour ne pas masquer les valeurs lentes atypiques par la moyenne. Le trafic indique le nombre de requêtes traitées. Les erreurs indiquent la proportion de requêtes en échec. La saturation représente le niveau d’occupation du système : mémoire, retard de la boucle d’événements et utilisation du pool de base de données. Les ventilations par route ci-dessous permettent de trouver le point de terminaison précis qui est lent ou en erreur.",
+        "Les vignettes de l’onglet Vue d’ensemble montrent les quatre signaux clés d’un service en bonne santé. La latence correspond à la durée des requêtes ; les percentiles élevés sont utilisés pour ne pas masquer les valeurs lentes atypiques par la moyenne. Le trafic indique le nombre de requêtes traitées. Les erreurs indiquent la proportion de requêtes en échec. La saturation représente le niveau d’occupation du système : mémoire, latence de la boucle d’événements et utilisation du pool de base de données. Les ventilations par route ci-dessous permettent de trouver le point de terminaison précis qui est lent ou en erreur.",
         ["les quatre signaux clés", "La latence", "Le trafic", "Les erreurs", "La saturation"],
         ["métriques", "tableau de bord", "signaux clés", "latence", "trafic", "erreurs", "saturation"],
     ],
@@ -322,7 +322,7 @@ const articles: Record<string, ArticleCopy> = {
     ],
     roles: [
         "Quels rôles existent et que peut faire chacun ?",
-        "Les comptes privilégiés possèdent l’un des trois rôles suivants : rôle de base, administrateur ou superadministrateur. L’accès ne repose pas sur une table de permissions fixe : chaque action protégée définit sa propre règle en fonction du rôle. En règle générale, les administrateurs gèrent les fonctionnalités courantes, tandis que les superadministrateurs peuvent également accéder aux zones sensibles comme la journalisation, les métriques et la gestion des comptes.",
+        "Les comptes privilégiés possèdent l’un des trois rôles suivants : rôle de base, administrateur ou superadministrateur. L’accès ne repose pas sur une table d’autorisations fixe : chaque action protégée définit sa propre règle en fonction du rôle. En règle générale, les administrateurs gèrent les fonctionnalités courantes, tandis que les superadministrateurs peuvent également accéder aux zones sensibles comme la journalisation, les métriques et la gestion des comptes.",
         ["l’un des trois rôles suivants", "chaque action protégée définit sa propre règle en fonction du rôle"],
         ["rbac", "rôles", "administrateur", "superadministrateur", "contrôle d’accès", "autorisations"],
     ],
@@ -334,7 +334,7 @@ const articles: Record<string, ArticleCopy> = {
     ],
     "safety-guards": [
         "Qu’est-ce qui empêche un administrateur de verrouiller tout le monde ?",
-        "Deux protections sont prévues. Avant une suppression ou une désactivation, l’application compte les superadministrateurs actifs restants et refuse l’action si elle en laisserait zéro : le dernier superadministrateur ne peut jamais être supprimé. De plus, un nouveau mot de passe ne peut jamais être défini sur la valeur par défaut connue utilisée pour les réinitialisations ; cet espace réservé ne peut donc pas devenir discrètement un identifiant valide.",
+        "Deux protections sont prévues. Avant une suppression ou une désactivation, l’application compte les superadministrateurs actifs restants et refuse l’action si celle-ci devait n’en laisser aucun : le dernier superadministrateur ne peut jamais être supprimé. De plus, un nouveau mot de passe ne peut jamais être défini sur la valeur par défaut connue utilisée pour les réinitialisations ; cette valeur provisoire ne peut donc pas devenir discrètement un identifiant valide.",
         ["le dernier superadministrateur ne peut jamais être supprimé", "un nouveau mot de passe ne peut jamais être défini sur la valeur par défaut connue utilisée pour les réinitialisations"],
         ["protection", "dernier administrateur", "garde-fou", "mot de passe par défaut", "rbac", "verrouillage"],
     ],
@@ -407,7 +407,7 @@ const corpus: HelpCorpusCopy = enUS.corpus.map((category) => {
                                 { ...article.detail!.defList!.items[0]!, name: "Latence", desc: "Durée des requêtes, mesurée aux percentiles élevés pour faire ressortir les valeurs lentes atypiques." },
                                 { ...article.detail!.defList!.items[1]!, name: "Trafic", desc: "Nombre de requêtes que l’application traite actuellement." },
                                 { ...article.detail!.defList!.items[2]!, name: "Erreurs", desc: "Proportion de requêtes qui échouent avec une erreur serveur." },
-                                { ...article.detail!.defList!.items[3]!, name: "Saturation", desc: "Niveau d’occupation du système : mémoire, retard de la boucle d’événements et utilisation du pool de base de données." },
+                                { ...article.detail!.defList!.items[3]!, name: "Saturation", desc: "Niveau d’occupation du système : mémoire, latence de la boucle d’événements et utilisation du pool de base de données." },
                             ],
                         },
                         callout: {

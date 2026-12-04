@@ -58,7 +58,7 @@ const de: DatabaseConnectionText = {
         intro: "Zum Hinzufügen einer Verbindung müssen Sie `src/config/adapters/oracle.ts` nicht bearbeiten – der Adapter liest das Register und übernimmt alles automatisch:",
         items: {
             lazyPools: { name: "Pools bei Bedarf", value: "Ein Pool wird bei der ersten Verwendung eines Verbindungsnamens erstellt und danach wiederverwendet." },
-            thickThinMode: { name: "Thick- / Thin-Modus", value: "Wenn ORACLE_INSTANT_CLIENT auf einen gültigen Client (oci.dll, oraociei23.dll) verweist, wird der Thick-Modus ausgeführt (unterstützt alle Passwort-Verifier). Andernfalls gilt der Thin-Modus." },
+            thickThinMode: { name: "Thick- / Thin-Modus", value: "Wenn ORACLE_INSTANT_CLIENT auf einen gültigen Client (oci.dll, oraociei23.dll) verweist, läuft er im Thick-Modus (unterstützt alle Passwort-Verifier). Andernfalls gilt der Thin-Modus." },
             retryBackoff: { name: "Wiederholungen mit Backoff", value: "Die Pool-Erstellung wird bis zu dreimal mit exponentiellem Backoff wiederholt – min(1000 · 2ⁿ, 10000) ms." },
             healthMonitoring: { name: "Zustandsüberwachung", value: "Ein Hintergrundprozess prüft jeden Pool alle 30 Sekunden und markiert ihn nach drei aufeinanderfolgenden Fehlern als fehlerhaft (und protokolliert die Wiederherstellung). Die aktuelle Pool-Auslastung wird im Observability-Dashboard angezeigt." },
             releaseTimeouts: { name: "Automatische Freigabe und Timeouts", value: "Verbindungen werden nach jedem Vorgang freigegeben; langsame Vorgänge (> 5 s) werden protokolliert; der Bezug einer Verbindung bricht nach 15 s mit Timeout ab." },

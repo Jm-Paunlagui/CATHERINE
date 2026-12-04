@@ -8,7 +8,7 @@ const text: DevDocsText = {
     loadError: "Non è possibile caricare la documentazione",
     freshness: {
         current: "Aggiornato",
-        currentTip: "Aggiornato il {docDate}, nello stesso momento o dopo il codice descritto.",
+        currentTip: "Aggiornato il {docDate}, contemporaneamente al codice descritto o in seguito.",
         suspect: "Da verificare con il codice",
         suspectTip: "Ultimo aggiornamento: {docDate}; il codice descritto è stato modificato il {sourceDate}. Il documento potrebbe essere ancora corretto: verificalo prima di farci affidamento.",
         unknown: "Data sconosciuta",

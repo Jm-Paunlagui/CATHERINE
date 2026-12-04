@@ -45,10 +45,10 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "credentials-safe",
                 question: "¿Dónde se guarda mi contraseña y puede la página leer mi token de inicio de sesión?",
-                answer: "Tu contraseña nunca se guarda en texto sin cifrar: solo se conserva un hash criptográfico unidireccional, así que ni siquiera un administrador puede recuperarla. Cuando inicias sesión correctamente, el servidor establece tu sesión en una cookie segura administrada por el navegador que JavaScript de la página no puede leer. Por eso, un script que se ejecute en el navegador no puede extraer tu token de sesión, y la credencial se envía automáticamente con cada solicitud sin que la página la almacene.",
+                answer: "Tu contraseña nunca se guarda en texto sin cifrar: solo se conserva un hash criptográfico unidireccional, así que ni siquiera un administrador puede recuperarla. Cuando inicias sesión correctamente, el servidor establece tu sesión en una cookie segura administrada por el navegador que el JavaScript de la página no puede leer. Por eso, un script que se ejecute en el navegador no puede extraer tu token de sesión, y la credencial se envía automáticamente con cada solicitud sin que la página la almacene.",
                 highlight: [
                     { phrase: "nunca se guarda en texto sin cifrar", tone: "good" },
-                    { phrase: "cookie segura administrada por el navegador que JavaScript de la página no puede leer", tone: "good" },
+                    { phrase: "cookie segura administrada por el navegador que el JavaScript de la página no puede leer", tone: "good" },
                 ],
                 tags: ["contraseña", "hash", "cookie", "token", "seguridad", "credenciales", "httponly"],
             },
@@ -247,17 +247,17 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "home-vs-dashboard",
                 question: "¿Cuál es la diferencia entre Inicio y el Panel?",
-                answer: "Inicio es la página pública: cualquiera puede verla y presenta la plantilla mediante una demostración de seguridad en vivo. Panel es la página a la que llega cada usuario después de iniciar sesión. Te saluda personalmente y muestra los accesos directos disponibles para tu rol, así que dos roles distintos ven dos paneles distintos.",
+                answer: "Inicio es la página pública: cualquiera puede verla y presenta la plantilla mediante una demostración de seguridad en vivo. El Panel es la página a la que llega cada usuario después de iniciar sesión. Te saluda personalmente y muestra los accesos directos disponibles para tu rol, así que dos roles distintos ven dos paneles distintos.",
                 highlight: [
                     { phrase: "Inicio es la página pública", tone: "key" },
-                    { phrase: "Panel es la página a la que llega cada usuario después de iniciar sesión", tone: "key" },
+                    { phrase: "El Panel es la página a la que llega cada usuario después de iniciar sesión", tone: "key" },
                 ],
                 tags: ["inicio", "panel", "destino", "público", "accesos directos"],
             },
             {
                 id: "security-demo",
                 question: "¿Qué es la demostración de seguridad en vivo de la página Inicio?",
-                answer: "Es un panel que envía solicitudes maliciosas representativas al backend en ejecución y muestra si cada una se bloqueó. Es una demostración real, no una simulación: prueba que las capas de seguridad de la aplicación interceptan realmente los tipos de ataque que están diseñadas para detener.",
+                answer: "Es un panel que envía solicitudes maliciosas representativas al backend en ejecución y muestra si cada una se bloqueó. Es una demostración real, no una simulación: una prueba de que las capas de seguridad de la aplicación interceptan realmente los tipos de ataque que están diseñadas para detener.",
                 highlight: [
                     { phrase: "envía solicitudes maliciosas representativas al backend en ejecución", tone: "key" },
                     { phrase: "Es una demostración real, no una simulación", tone: "good" },
@@ -498,9 +498,9 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "error-catch-all",
                 question: "¿Qué captura una solicitud que no coincide con ninguna ruta o que produce un error?",
-                answer: "Al final de la cadena hay dos controladores. Lo que no coincide con ninguna ruta llega a un controlador de no encontrado; lo que lanza un error o falla llega a un único controlador global de errores, que lo convierte en la respuesta de error estándar de la aplicación. Se montan al final deliberadamente, porque un controlador de errores solo puede capturar lo que se registró antes que él.",
+                answer: "Al final de la cadena hay dos controladores. Lo que no coincide con ninguna ruta llega a un controlador de «no encontrado»; lo que lanza un error o falla llega a un único controlador global de errores, que lo convierte en la respuesta de error estándar de la aplicación. Se montan al final deliberadamente, porque un controlador de errores solo puede capturar lo que se registró antes que él.",
                 highlight: [
-                    { phrase: "un controlador de no encontrado", tone: "key" },
+                    { phrase: "un controlador de «no encontrado»", tone: "key" },
                     { phrase: "un único controlador global de errores", tone: "key" },
                     { phrase: "Se montan al final deliberadamente", tone: "good" },
                 ],
@@ -615,7 +615,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "golden-signals",
                 question: "¿Cómo interpreto el panel de métricas?",
-                answer: "Los indicadores de la vista general muestran las cuatro señales doradas de un servicio en buen estado. Latencia es cuánto tardan las solicitudes, medida en percentiles altos para que los casos atípicamente lentos no queden ocultos por el promedio. Tráfico es la cantidad de solicitudes atendidas. Errores es la proporción que falla. Saturación indica cuánto se ocupa el sistema: memoria, retraso del bucle de eventos y uso del grupo de conexiones de la base de datos. El desglose por ruta de abajo permite localizar exactamente qué punto de conexión va lento o genera errores.",
+                answer: "Los indicadores de la vista general muestran las cuatro señales doradas de un servicio en buen estado. Latencia es cuánto tardan las solicitudes, medida en percentiles altos para que los casos atípicamente lentos no queden ocultos por el promedio. Tráfico es la cantidad de solicitudes atendidas. Errores es la proporción que falla. Saturación indica el grado de ocupación del sistema: memoria, retraso del bucle de eventos y uso del grupo de conexiones de la base de datos. El desglose por ruta de abajo permite localizar exactamente qué punto de conexión va lento o genera errores.",
                 highlight: [
                     { phrase: "las cuatro señales doradas", tone: "key" },
                     { phrase: "Latencia", tone: "key" },
@@ -631,7 +631,7 @@ const corpus: HelpCorpusCopy = [
                             { name: "Latencia", desc: "Cuánto tardan las solicitudes, medida en percentiles altos para mostrar los casos atípicamente lentos.", color: "blue" },
                             { name: "Tráfico", desc: "Cuántas solicitudes está atendiendo actualmente la aplicación.", color: "purple" },
                             { name: "Errores", desc: "La proporción de solicitudes que fallan con un error del servidor.", color: "red" },
-                            { name: "Saturación", desc: "Cuánto se ocupa el sistema: memoria, retraso del bucle de eventos y uso del grupo de conexiones de la base de datos.", color: "orange" },
+                            { name: "Saturación", desc: "El grado de ocupación del sistema: memoria, retraso del bucle de eventos y uso del grupo de conexiones de la base de datos.", color: "orange" },
                         ],
                     },
                     callout: {
@@ -644,7 +644,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "alerts",
                 question: "¿Cómo funcionan las alertas de métricas y por qué no envían avisos en exceso?",
-                answer: "Se evalúa un conjunto de reglas frente a las mediciones más recientes para determinar si algo no está bien. Las notificaciones se envían solo cuando hay transiciones —cuando una alerta se activa, aumenta de nivel o se resuelve—, no en cada comprobación. Si un problema persistente se consulta cada minuto, de lo contrario se generaría repetidamente la misma alerta; registrar solo los cambios mantiene útiles las notificaciones.",
+                answer: "Se evalúa un conjunto de reglas frente a las mediciones más recientes para determinar si algo no está bien. Las notificaciones se envían solo cuando hay transiciones —cuando una alerta se activa, aumenta de nivel o se resuelve—, no en cada comprobación. De lo contrario, un problema persistente que se consulta cada minuto generaría la misma alerta una y otra vez; registrar solo los cambios mantiene útiles las notificaciones.",
                 highlight: [
                     { phrase: "Las notificaciones se envían solo cuando hay transiciones", tone: "good" },
                     { phrase: "registrar solo los cambios mantiene útiles las notificaciones", tone: "good" },

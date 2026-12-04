@@ -83,7 +83,7 @@ describe("Help corpus — English copy is the shipped corpus", () => {
             chunk: true,
             highlight: [
                 { phrase: "your account is temporarily locked", tone: "key" },
-                { phrase: "each subsequent cycle shortens the number of tries you are allowed and lengthens the wait", tone: "key" },
+                { phrase: "each subsequent cycle reduces the number of tries you are allowed and lengthens the wait", tone: "key" },
                 { phrase: "until an administrator resets your password", tone: "bad" },
             ],
         });

@@ -34,7 +34,7 @@ const text: HomeText = {
             after: ", un template completo per applicazioni web con sicurezza informatica rafforzata, che mostra come dovrebbero essere realizzate le applicazioni full-stack moderne per resistere al panorama delle minacce in continua evoluzione dell'era dell'IA.",
         },
         paragraphs: [
-            "Abbiamo creato Project Catherine partendo da una realtà difficile: i modelli di IA sono ormai capaci di individuare e sfruttare vulnerabilità software più rapidamente di quanto la maggior parte dei team di sicurezza umani riesca a correggerle. Le conseguenze per le aziende, la sicurezza pubblica e l'integrità dei dati potrebbero essere gravi. Catherine vuole mostrare con urgenza come si presenta un'applicazione web adeguatamente protetta.",
+            "Abbiamo creato Project Catherine partendo da una realtà difficile: i modelli di IA sono ormai capaci di individuare e sfruttare vulnerabilità software più rapidamente di quanto la maggior parte dei team di sicurezza umani riesca a correggerle. Le conseguenze per le aziende, la sicurezza pubblica e l'integrità dei dati potrebbero essere gravi. Catherine è un tentativo urgente di mostrare come si presenta un'applicazione web adeguatamente protetta.",
             "Nell'ambito di Project Catherine abbiamo implementato una catena di sicurezza middleware a 14 livelli, un'architettura backend OOP basata su classi con Express v5, un frontend React 19 con Aumovio Design System v3.1 e l'integrazione con database Oracle tramite oracle-mongo-wrapper: il tutto protetto dalle OWASP Top 10 e associato a identificatori CWE specifici.",
         ],
         quote: "Nessuno sviluppatore può risolvere da solo il problema della cybersecurity. Catherine è un punto di partenza: un template che mostra come rafforzare ogni livello di un'applicazione web moderna. Proteggere la nostra infrastruttura digitale richiede anni, mentre le capacità dell'IA avanzano in pochi mesi. Perché la difesa prevalga, dobbiamo progettare sistemi sicuri per impostazione predefinita.",
@@ -45,7 +45,7 @@ const text: HomeText = {
         title: "La cybersecurity nell'era dell'IA",
         paragraphs: {
             before: [
-                "Il software su cui tutti facciamo affidamento ogni giorno, che gestisce sistemi bancari, archivia cartelle cliniche, collega reti logistiche, mantiene operative le reti elettriche e molto altro, ha sempre contenuto bug. Molti sono minori, ma alcuni sono gravi falle di sicurezza che, se scoperte, potrebbero permettere agli aggressori informatici di dirottare sistemi, interrompere operazioni o sottrarre dati. Secondo la ",
+                "Il software su cui tutti facciamo affidamento ogni giorno, che gestisce sistemi bancari, archivia cartelle cliniche, collega reti logistiche, mantiene operative le reti elettriche e molto altro, ha sempre contenuto bug. Molti sono minori, ma alcuni sono gravi falle di sicurezza che, se scoperte, potrebbero permettere agli aggressori informatici di dirottare sistemi, interrompere operazioni o sottrarre dati. Secondo il ",
                 "Con i più recenti modelli di IA avanzati, sono diminuiti drasticamente costi, impegno e competenze necessari per individuare e sfruttare le vulnerabilità software. Il ",
                 "Sebbene i rischi degli attacchi informatici potenziati dall'IA siano seri, c'è motivo di essere ottimisti: le stesse capacità che rendono pericolosi i modelli di IA nelle mani sbagliate sono preziose per individuare e correggere falle nei software importanti e per creare nuovi software con molte meno vulnerabilità. Project Catherine dimostra questo vantaggio difensivo. Come osserva il ",
             ],
@@ -85,9 +85,9 @@ const text: HomeText = {
             "Token JWT contraffatti, scaduti, manomessi o strutturalmente non validi. AuthService verifica integrità, scadenza e firma prima che venga eseguita una route protetta.",
             "Tentativi di cross-site request forgery sugli endpoint che modificano dati (POST/PUT/PATCH/DELETE). CsrfService convalida i token in tutte le richieste che modificano lo stato.",
             "Scanner automatici di vulnerabilità che cercano wp-admin, .env, phpMyAdmin e altri bersagli comuni. SecurityFilterMiddleware blocca immediatamente i percorsi noti degli scanner.",
-            "Tentativi di accesso brute-force e abuso dell'API tramite raffiche di richieste. RateLimiterMiddleware applica limiti per route (5 richieste per finestra per l'autenticazione, limiti standard per le altre).",
+            "Tentativi di accesso brute-force e gli abusi dell'API tramite raffiche di richieste. RateLimiterMiddleware applica limiti per route (5 richieste per finestra per l'autenticazione, limiti standard per le altre).",
             "Tentativi di estrarre stack trace, dettagli degli errori e percorsi interni. In produzione ErrorHandlerMiddleware restituisce messaggi generici senza esporre lo stato interno.",
-            "Sondaggi di percorsi di exploit RCE noti: WebLogic, deserializzazione Java, payload .jar di Log4Shell e caricamento di file .class. SecurityFilterMiddleware blocca tutti gli schemi di exploit noti e le estensioni pericolose.",
+            "Tentativi di sondare percorsi di exploit RCE noti: WebLogic, deserializzazione Java, payload .jar di Log4Shell e caricamento di file .class. SecurityFilterMiddleware blocca tutti gli schemi di exploit noti e le estensioni pericolose.",
             "Invio di payload oltre il limite del body di 10 MB per esaurire la memoria del server. BodyParserMiddleware rifiuta le richieste troppo grandi prima che siano bufferizzate, evitando la negazione del servizio per esaurimento delle risorse.",
         ],
     },
@@ -183,7 +183,7 @@ const text: HomeText = {
         badge: "FAQ",
         title: "Domande frequenti",
         items: {
-            titles: ["Che cos'è Project Catherine?", "Perché si chiama Catherine?", "Da quali attacchi protegge Catherine?", "Posso usare Catherine come punto di partenza per il mio progetto?", "Come gestisce Catherine le minacce specifiche dell'IA?", "Che cos'è oracle-mongo-wrapper?"],
+            titles: ["Che cos'è Project Catherine?", "Perché si chiama Catherine?", "Da quali attacchi protegge Catherine?", "Posso usare Catherine come punto di partenza per il mio progetto?", "In che modo Catherine gestisce le minacce specifiche dell'IA?", "Che cos'è oracle-mongo-wrapper?"],
             contents: [
                 "Project Catherine è un template full-stack completo per applicazioni web protette dalle minacce informatiche. Mostra le best practice per creare applicazioni web sicure nell'era dell'IA con una catena di sicurezza middleware in 14 passaggi, backend OOP basato su classi (Node.js + Express v5), frontend React 19 (Aumovio Design System v3.1) e integrazione con database Oracle (oracle-mongo-wrapper).",
                 "Catherine è un simbolo di resilienza e protezione. Come le fortificazioni storiche, progettate con più livelli di difesa, Project Catherine applica la difesa in profondità a ogni livello dello stack applicativo, dalle intestazioni HTTP alle query del database.",
@@ -201,7 +201,7 @@ const text: HomeText = {
             titles: ["IBM Cost of a Data Breach Report 2024", "NIST National Vulnerability Database (NVD)", "Verizon 2026 Data Breach Investigations Report (DBIR)", "Report annuali dell'FBI Internet Crime Complaint Center (IC3)", "OWASP Top 10 Web Application Security Risks", "MITRE CWE (Common Weakness Enumeration)"],
             descriptions: [
                 "Costo medio globale di una violazione: 4,88 milioni di dollari, il valore più alto mai registrato. Pubblicato da IBM Security e Ponemon Institute.",
-                "Oltre 362.000 CVE catalogate. La NVD è gestita dal National Institute of Standards and Technology degli Stati Uniti.",
+                "Oltre 362.000 CVE catalogate. L'NVD è gestito dal National Institute of Standards and Technology degli Stati Uniti.",
                 "Il 31% delle violazioni inizia con vulnerabilità software; il 48% coinvolge ransomware; l'IA generativa potenzia 15 tecniche di attacco.",
                 "Tiene traccia delle perdite dovute a crimini informatici segnalati negli Stati Uniti. Il report 2024 ha documentato perdite record superiori a 16 miliardi di dollari.",
                 "Documento di riferimento del settore sui rischi per la sicurezza delle applicazioni web. Le difese di Catherine sono associate all'intera OWASP Top 10.",

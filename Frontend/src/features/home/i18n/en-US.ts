@@ -48,7 +48,7 @@ const text = {
             ],
             link: ["NIST National Vulnerability Database", "Verizon 2026 Data Breach Investigations Report", "Verizon DBIR"],
             after: [
-                ", over 362,000 CVEs have been catalogued to date, with over 40,000 new vulnerabilities published in 2024 alone.",
+                ", over 362,000 CVEs have been cataloged to date, with over 40,000 new vulnerabilities published in 2024 alone.",
                 " found that 31% of all breaches now start with software vulnerabilities — surpassing stolen credentials as the top initial attack vector — and that 15 different attack techniques are now being bolstered by generative AI.",
                 " notes, defenders who leverage AI-powered tools can identify and remediate vulnerabilities before attackers exploit them.",
             ],
@@ -76,7 +76,7 @@ const text = {
     attacks: {
         titles: ["SQL Injection", "Cross-Site Scripting (XSS)", "Path Traversal", "Authentication Bypass", "CSRF Attacks", "Scanner & Probe Detection", "Rate Limit Flooding", "Information Disclosure", "Remote Code Execution (RCE)", "Oversized Payload (DoS)"],
         descriptions: [
-            "Attempts to inject malicious SQL through query parameters, form fields, and JSON bodies. Catherine blocks at the SecurityFilterMiddleware (position 2) and enforces bind variables at the ORM layer.",
+            "Attempts to inject malicious SQL through query parameters, form fields, and JSON bodies. Catherine blocks them at the SecurityFilterMiddleware (position 2) and enforces bind variables at the ORM layer.",
             "Reflected, stored, and DOM-based XSS payloads in headers, query strings, and request bodies. Blocked by SecurityFilterMiddleware pattern matching and CSP headers from HelmetMiddleware.",
             "Directory traversal attempts using ../, encoded variants (%2e%2e), and null bytes. Detected and blocked before body parsing reaches the application.",
             "Forged, expired, tampered, and structurally invalid JWT tokens. AuthService validates token integrity, expiration, and signature before any protected route executes.",
@@ -85,7 +85,7 @@ const text = {
             "Brute-force login attempts and API abuse through rapid request flooding. RateLimiterMiddleware enforces per-route limits (5 req/window for auth, standard for others).",
             "Attempts to extract stack traces, error details, and internal paths. ErrorHandlerMiddleware returns generic messages in production; no internal state leaks.",
             "Probes for known RCE exploit paths — WebLogic, Java deserialization, Log4Shell .jar payloads, and .class file uploads. SecurityFilterMiddleware blocks all known exploit patterns and dangerous file extensions.",
-            "Sends payloads exceeding the 10MB body limit to exhaust server memory. BodyParserMiddleware rejects oversized requests before they're buffered, preventing denial-of-service via resource exhaustion.",
+            "Payloads exceeding the 10MB body limit, sent to exhaust server memory. BodyParserMiddleware rejects oversized requests before they're buffered, preventing denial-of-service via resource exhaustion.",
         ],
     },
     architecture: {
@@ -160,7 +160,7 @@ const text = {
                 "14-step middleware chain, class-based OOP backend, React 19 frontend with Aumovio DS v3.1, Oracle integration with oracle-mongo-wrapper, JWT auth with HTTP-only cookies.",
                 "AI-powered anomaly detection in request patterns, behavioral analysis for bot detection, real-time threat intelligence feed integration, and automated incident response workflows.",
                 "SOC 2 Type II compliance templates, automated audit trail generation, GDPR/CCPA data handling patterns, and comprehensive security reporting dashboards.",
-                "Plugin architecture for custom security modules, community-contributed attack signatures, integration with popular CI/CD pipelines, and security certification program.",
+                "Plugin architecture for custom security modules, community-contributed attack signatures, integration with popular CI/CD pipelines, and a security certification program.",
                 "LLM-powered code review for security vulnerabilities, automated patch generation for discovered CVEs, predictive threat modeling, and self-healing security configurations.",
             ],
         },
@@ -195,7 +195,7 @@ const text = {
             titles: ["IBM Cost of a Data Breach Report 2024", "NIST National Vulnerability Database (NVD)", "Verizon 2026 Data Breach Investigations Report (DBIR)", "FBI Internet Crime Complaint Center (IC3) Annual Reports", "OWASP Top 10 Web Application Security Risks", "MITRE CWE (Common Weakness Enumeration)"],
             descriptions: [
                 "Global average breach cost of $4.88M — the highest ever recorded. Published by IBM Security and the Ponemon Institute.",
-                "Over 362,000 total CVEs catalogued. The NVD is maintained by the U.S. National Institute of Standards and Technology.",
+                "Over 362,000 total CVEs cataloged. The NVD is maintained by the U.S. National Institute of Standards and Technology.",
                 "31% of breaches start with software vulnerabilities; 48% involve ransomware; 15 attack techniques bolstered by generative AI.",
                 "Tracks reported cybercrime losses in the United States. The 2024 report documented record losses exceeding $16 billion.",
                 "The industry-standard awareness document for web application security. Catherine's defenses are mapped to the full OWASP Top 10.",

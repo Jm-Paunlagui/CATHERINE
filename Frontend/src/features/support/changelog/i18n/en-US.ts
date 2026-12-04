@@ -57,8 +57,8 @@ const text = {
         older: "Older",
         newer: "Newer",
         empty: "No changelog entries yet.",
-        shippedOne: "{count} release shipped this day",
-        shippedMany: "{count} releases shipped this day",
+        shippedOne: "{count} release shipped on this day",
+        shippedMany: "{count} releases shipped on this day",
     },
     release: {
         heading: "Release Control",

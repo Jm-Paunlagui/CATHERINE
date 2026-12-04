@@ -42,7 +42,7 @@ const de: GettingStartedText = {
         steps: { clone: "Klonen und installieren", env: ".env-Dateien erstellen", demo: "Demo-Modus aktivieren", servers: "Beide Server starten", open: "Anwendung öffnen" },
         copyExamples: "Kopieren Sie die Beispieldateien und generieren Sie die erforderlichen Geheimnisse.",
         generateEachSecret: "Generieren Sie jedes Geheimnis (führen Sie diesen Befehl einmal pro Geheimnis aus):",
-        setThese: "Legen Sie diese Werte fest in",
+        setThese: "Setzen Sie diese Werte in",
         variable: "Variable",
         purpose: "Zweck",
         envRows: {
@@ -53,7 +53,7 @@ const de: GettingStartedText = {
             signing: "HMAC-Schlüssel für manipulationserkennende Admin-Zeilensignaturen.",
             changelog: "AES-256-GCM-Schlüssel für den verschlüsselten Changelog (64 Hex-Zeichen).",
         },
-        addLine: "Fügen Sie diese Zeile hinzu zu",
+        addLine: "Ergänzen Sie diese Zeile in",
         openMachine: "Öffnen Sie",
         openMachineRest:
             " – die LAN-IP Ihres Rechners. CATHERINE lauscht auf allen Schnittstellen; verwenden Sie daher die IP statt localhost. Wenn Sie den Next.js-Entwicklungsserver über die IP öffnen, muss dieser Host außerdem in `allowedDevOrigins` stehen (siehe **CORS-Einrichtung**). Melden Sie sich mit den untenstehenden Demo-Zugangsdaten an, um das vollständige Observability-Dashboard, die Administratorverwaltung und den Versionsverlauf ohne Datenbank zu sehen.",
@@ -65,7 +65,7 @@ const de: GettingStartedText = {
         title: "Backend einrichten",
         intro: "Für den Produktionseinsatz oder eine echte Datenbank führen Sie stattdessen diese Schritte aus.",
         steps: { install: "Abhängigkeiten installieren", env: "Eigene .env-Datei erstellen", database: "Datenbankverbindung konfigurieren" },
-        setThese: "Legen Sie diese Werte fest in",
+        setThese: "Setzen Sie diese Werte in",
     },
     secrets: {
         ...enUS.secrets,

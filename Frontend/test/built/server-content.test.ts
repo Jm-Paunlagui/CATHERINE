@@ -35,7 +35,7 @@ const PUBLIC_CONTENT_SENTINELS = [
         route: "about/mira-orm",
         output: "en/about/mira-orm/index.html",
         source: "features/other/miraorm/i18n/en-US.ts",
-        sentinel: "You write familiar JavaScript; Mira generates parameterised Oracle SQL.",
+        sentinel: "You write familiar JavaScript; Mira generates parameterized Oracle SQL.",
     },
     {
         route: "home",

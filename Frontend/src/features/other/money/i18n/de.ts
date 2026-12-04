@@ -120,7 +120,7 @@ const de: MoneyText = {
         intro: "Ein exportierter Betrag ohne angegebene Umrechnungsgrundlage ist nicht prüfbar. Jede Arbeitsmappe enthält Währung und Grundlage; jede Geldzelle nutzt das aus dem Register abgeleitete Format.",
         codeTitle: "Registerbasiertes Format und verpflichtende Kopfzeile zur Umrechnungsgrundlage",
         calloutTitle: "Zwei unbemerkte Fehler werden damit vermieden",
-        callout: 'Ein fest codiertes `"#,##0.00"` schneidet eine Währung mit drei Dezimalstellen ab; `moneyFmtFor` liest die Anzeigeskala aus dem Register. `toExcelDate` verschiebt außerdem um den Zeitzonenversatz des Werts und behebt so die UTC-/Lokalzeitabweichung, durch die `06:01 AM` als `10:01 PM` des Vortags gespeichert wurde.',
+        callout: 'Ein fest codiertes `"#,##0.00"` schneidet eine Währung mit drei Dezimalstellen ab; `moneyFmtFor` liest die Anzeigeskala aus dem Register. `toExcelDate` verschiebt den Wert außerdem vorab um dessen Zeitzonenversatz und behebt so die UTC-/Lokalzeitabweichung, durch die `06:01 AM` als `10:01 PM` des Vortags gespeichert wurde.',
     },
     accounting: {
         title: "Buchungsregeln",
@@ -135,7 +135,7 @@ const de: MoneyText = {
                 body: "Teilen Sie ₱100 in drei Teile, und Sie erhalten 33.3334 / 33.3333 / 33.3333 – niemals 33/33/33 und niemals eine Ablehnung. Ein Rundungsdifferenzkonto ist für eine Aufteilung das falsche Mittel.",
             },
             ledger: {
-                title: "In Ledger wird nur angefügt",
+                title: "In Ledgern wird nur angefügt",
                 body: "Eine gebuchte Zeile wird niemals aktualisiert. Korrigieren Sie sie mit einer Umkehrbuchung (gleicher Betrag mit umgekehrtem Vorzeichen) und der richtigen Buchung; beide bleiben sichtbar. Zeilen-Hashes sind zusätzliche Absicherung.",
             },
             entry: {

@@ -93,7 +93,7 @@ const text = {
         items: {
             disableBroadPatterns: {
                 title: "NODE_ENV=production disables broad patterns",
-                body: "Only CORS_ORIGINS (explicit) + loopback are honoured. Every real frontend origin must be listed.",
+                body: "Only CORS_ORIGINS (explicit) + loopback are honored. Every real frontend origin must be listed.",
             },
             exactOrigins: {
                 title: "List exact origins",

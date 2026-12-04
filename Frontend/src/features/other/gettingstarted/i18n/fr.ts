@@ -63,7 +63,7 @@ const fr: GettingStartedText = {
     backend: {
         ...enUS.backend,
         title: "Configuration du backend",
-        intro: "Pour la production ou l’utilisation d’une véritable base de données, suivez plutôt ces étapes au lieu d’utiliser le mode démo.",
+        intro: "Pour la production ou l’utilisation d’une véritable base de données, suivez ces étapes au lieu d’utiliser le mode démo.",
         steps: { install: "Installer les dépendances", env: "Créer votre fichier .env", database: "Configurer la connexion à la base de données" },
         setThese: "Définissez ces valeurs dans",
     },
@@ -166,9 +166,9 @@ const fr: GettingStartedText = {
         ...enUS.troubleshooting,
         title: "Dépannage",
         items: {
-            oracle: { symptom: "DPI-1047 / bibliothèque cliente Oracle introuvable", fix: "Installez Oracle Instant Client et définissez ORACLE_INSTANT_CLIENT sur son dossier dans Backend/.env." },
-            pepper: { symptom: "[CryptoVault] ARGON2_PEPPER doit être défini et comporter au moins 32 caractères", fix: "Générez une valeur avec : node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\" puis définissez-la dans Backend/.env." },
-            cors: { symptom: "La connexion fonctionne, mais l’application ne peut pas appeler l’API (CORS)", fix: "Ajoutez l’origine du frontend (p. ex. http://192.168.0.193:5173) à CORS_ORIGINS dans Backend/.env. Voir Configuration CORS." },
+            oracle: { symptom: "DPI-1047 / « Oracle Client library not found »", fix: "Installez Oracle Instant Client et définissez ORACLE_INSTANT_CLIENT sur son dossier dans Backend/.env." },
+            pepper: { symptom: "« [CryptoVault] ARGON2_PEPPER must be set and at least 32 characters »", fix: "Générez une valeur avec : node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\" puis définissez-la dans Backend/.env." },
+            cors: { symptom: "La connexion fonctionne, mais l’application ne peut pas appeler l’API (CORS)", fix: "Ajoutez l’origine du frontend (p. ex. http://192.168.0.193:5173) à CORS_ORIGINS dans Backend/.env. Voir le guide Configuration CORS." },
             port: { symptom: "Le frontend utilise le mauvais port", fix: "Définissez NEXT_PUBLIC_API_BASE_URL dans Frontend/.env avec le port du backend (et la barre oblique finale), puis redémarrez bun run dev : la valeur est intégrée au démarrage." },
             database: { symptom: "Le contrôle d’état réussit, mais les appels à la base échouent", fix: "Vérifiez le nom du service Oracle et les identifiants dans Backend/.env. Le pool réessaie à la première requête." },
             empty: { symptom: "Le tableau de bord d’observabilité est vide", fix: "Exécutez Backend/sql/02_seed_demo.sql ou utilisez le mode démo (DEMO_MODE=true), qui préremplit 200 lignes d’audit." },
