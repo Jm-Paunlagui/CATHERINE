@@ -38,20 +38,23 @@ jobs:
             - name: Install dependencies
               run: bun install --frozen-lockfile
 
+            # `next typegen` loads next.config.ts, which refuses to run without an
+            # API URL. localhost is exempt from its https-only guard.
             - name: Type-check
               run: bun run typecheck
+              env:
+                  NEXT_PUBLIC_API_BASE_URL: http://localhost:2108/api/v1/
 
             - name: Lint
               run: bun run lint
 
-            # No NEXT_PUBLIC_* here: the unit tests expect the defaults.
+            # No NEXT_PUBLIC_* on this step: the unit tests expect the defaults.
             - name: Test
               run: bun run test
 
             - name: Build static export
               run: bun run build
               env:
-                  # localhost is exempt from the build's https-only guard.
                   NEXT_PUBLIC_API_BASE_URL: http://localhost:2108/api/v1/
 
             - name: Test built output
