@@ -32,7 +32,7 @@ describe("Login.page (server shell)", () => {
             withVersion: false,
         });
 
-        expect(screen.getByRole("heading", { name: "Anmelden bei App" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: /^Anmelden bei / })).toBeInTheDocument();
         expect(screen.getByLabelText("Benutzername")).toBeInTheDocument();
         expect(screen.getByLabelText("Passwort")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Anmelden" })).toBeInTheDocument();

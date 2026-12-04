@@ -1,5 +1,5 @@
 # Frontend gate for pull requests and pushes to main: type-check, lint, the
-# Vitest suite, the static-export build, checks on the built output and browser
+# Vitest suite with coverage, the static-export build, checks on the built output and browser
 # tests against it. No backend is needed — the browser tests mock the API.
 name: Frontend CI
 
@@ -49,8 +49,10 @@ jobs:
               run: bun run lint
 
             # No NEXT_PUBLIC_* on this step: the unit tests expect the defaults.
-            - name: Test
-              run: bun run test
+            # The whole suite (every test category) with the coverage thresholds from
+            # the Vitest config; the job fails when coverage drops below them.
+            - name: Test with coverage
+              run: bun run test:coverage
 
             - name: Build static export
               run: bun run build
