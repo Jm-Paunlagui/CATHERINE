@@ -15,8 +15,7 @@ const text = {
     },
     hero: {
         kicker: "Getting Started",
-        titleLead: "CORS",
-        titleSuffix: "Setup",
+        title: "{product} Setup",
         summary: "CATHERINE binds to **all network interfaces** by default — so you reach it at your machine's **LAN IP**, not `localhost`. This page shows how to wire the frontend, the API base URL, and the backend's `CORS_ORIGINS` so the browser is allowed to talk to the API.",
         badges: ["HOST=0.0.0.0", "allowedDevOrigins", "Credentialed CORS", "CWE-942 guarded"],
     },

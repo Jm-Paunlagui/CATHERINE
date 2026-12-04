@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Spanish — needs native-speaker review before release. */
+/** Spanish copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-es.md); human native sign-off pending. */
 import type { HelpCorpusCopy } from "@/features/support/help/help.types";
 import type { HelpText } from "./en-US";
 
@@ -17,7 +18,7 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "en cada ciclo posterior se reduce la cantidad de intentos permitidos y aumenta la espera", tone: "key" },
                     { phrase: "hasta que un administrador restablezca tu contraseña", tone: "bad" },
                 ],
-                tags: ["contraseña", "bloqueo", "inicio de sesión", "cuenta bloqueada", "intentos fallidos", "impedido", "restablecer"],
+                tags: ["contraseña", "bloqueo", "inicio de sesión", "cuenta bloqueada", "intentos fallidos", "bloqueado", "restablecer"],
             },
             {
                 id: "lockout-escalation",
@@ -33,13 +34,13 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "session-timeout",
                 question: "¿Por qué se cerró mi sesión después de estar inactivo?",
-                answer: "Tu sesión usa una credencial de acceso de corta duración que vence después de unos treinta minutos. Cuando vence, el servidor responde con una señal de expiración de sesión y la aplicación te devuelve a la pantalla de inicio de sesión para que nadie pueda usar una sesión desatendida. Mientras estás activo, una credencial de mayor duración renueva discretamente la credencial corta en segundo plano, de modo que una sesión de trabajo normal continúa sin pedirte que vuelvas a iniciar sesión.",
+                answer: "Tu sesión usa una credencial de acceso de corta duración que caduca después de unos treinta minutos. Cuando caduca, el servidor responde con una señal de sesión caducada y la aplicación te devuelve a la pantalla de inicio de sesión para que nadie pueda usar una sesión desatendida. Mientras estás activo, una credencial de mayor duración renueva discretamente la credencial corta en segundo plano, de modo que una sesión de trabajo normal continúa sin pedirte que vuelvas a iniciar sesión.",
                 highlight: [
-                    { phrase: "vence después de unos treinta minutos", tone: "key" },
+                    { phrase: "caduca después de unos treinta minutos", tone: "key" },
                     { phrase: "te devuelve a la pantalla de inicio de sesión", tone: "key" },
                     { phrase: "renueva discretamente la credencial corta en segundo plano", tone: "good" },
                 ],
-                tags: ["sesión", "tiempo de espera", "inactividad", "sesión cerrada", "vencimiento", "token"],
+                tags: ["sesión", "tiempo de espera", "inactividad", "sesión cerrada", "caducidad", "token"],
             },
             {
                 id: "credentials-safe",
@@ -78,13 +79,13 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "landing-pages",
                 question: "¿Adónde llego al abrir la aplicación o después de iniciar sesión?",
-                answer: "Al abrir la aplicación, llegas a la página pública de inicio, que presenta la plantilla e incluye una demostración de seguridad en vivo. Después de iniciar sesión, vas al Dashboard: una página de inicio personalizada que te saluda por tu nombre y muestra solo los accesos directos que tu rol puede utilizar. Si tu rol no tiene accesos directos disponibles, verás un estado vacío claro en lugar de marcadores de posición en blanco.",
+                answer: "Al abrir la aplicación, llegas a la página pública de inicio, que presenta la plantilla e incluye una demostración de seguridad en vivo. Después de iniciar sesión, vas a tu Panel: una página de inicio personalizada que te saluda por tu nombre y muestra solo los accesos directos que tu rol puede utilizar. Si tu rol no tiene accesos directos disponibles, verás un estado vacío claro en lugar de marcadores de posición en blanco.",
                 highlight: [
                     { phrase: "la página pública de inicio", tone: "key" },
-                    { phrase: "al Dashboard", tone: "key" },
+                    { phrase: "tu Panel", tone: "key" },
                     { phrase: "muestra solo los accesos directos que tu rol puede utilizar", tone: "good" },
                 ],
-                tags: ["inicio", "dashboard", "página de destino", "primeros pasos", "navegación"],
+                tags: ["inicio", "panel", "página de destino", "primeros pasos", "navegación"],
             },
             {
                 id: "find-help",
@@ -163,9 +164,9 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "version-badge",
                 question: "¿Qué significa el distintivo de versión junto al nombre de la aplicación?",
-                answer: "Muestra la versión actual y su etapa de publicación. Una versión avanza por una secuencia: desarrollo, alfa, beta, candidata a versión y, finalmente, estable. El distintivo indica la etapa de la entrada publicada más reciente. Un distintivo anterior a estable indica que la compilación aún está madurando; uno estable significa que es una versión finalizada.",
+                answer: "Muestra la versión actual y su etapa de publicación. Una versión avanza por una secuencia: desarrollo, alfa, beta, versión candidata y, finalmente, estable. El distintivo indica la etapa de la entrada publicada más reciente. Un distintivo anterior a estable indica que la compilación aún está madurando; uno estable significa que es una versión finalizada.",
                 highlight: [
-                    { phrase: "desarrollo, alfa, beta, candidata a versión y, finalmente, estable", tone: "key" },
+                    { phrase: "desarrollo, alfa, beta, versión candidata y, finalmente, estable", tone: "key" },
                     { phrase: "uno estable significa que es una versión finalizada", tone: "good" },
                 ],
                 tags: ["versión", "distintivo", "etapa", "estable", "beta", "ciclo de publicación", "semver"],
@@ -174,13 +175,13 @@ const corpus: HelpCorpusCopy = [
     },
     {
         id: "money-currency",
-        label: "Dinero y moneda",
+        label: "Dinero y monedas",
         description: "Cómo se almacenan y presentan los importes y cómo mantener su exactitud",
         articles: [
             {
                 id: "money-exact",
                 question: "¿Por qué la aplicación trata el dinero con tanto cuidado?",
-                answer: "Los números habituales de una computadora no pueden almacenar con exactitud muchos valores decimales; el ejemplo clásico es que 0.1 más 0.2 no es exactamente 0.3. Eso no es aceptable para el dinero, así que la aplicación conserva cada importe como un valor decimal exacto que nunca se redondea durante los cálculos. Los importes solo reciben formato al mostrarse; el valor exacto siempre se conserva internamente.",
+                answer: "Los números que usan habitualmente los equipos informáticos no pueden almacenar con exactitud muchos valores decimales; el ejemplo clásico es que 0.1 más 0.2 no es exactamente 0.3. Eso no es aceptable para el dinero, así que la aplicación conserva cada importe como un valor decimal exacto que nunca se redondea durante los cálculos. Los importes solo reciben formato al mostrarse; el valor exacto siempre se conserva internamente.",
                 highlight: [
                     { phrase: "un valor decimal exacto que nunca se redondea durante los cálculos", tone: "good" },
                     { phrase: "el valor exacto siempre se conserva internamente", tone: "good" },
@@ -240,18 +241,18 @@ const corpus: HelpCorpusCopy = [
     },
     {
         id: "dashboard-home",
-        label: "Dashboard e inicio",
-        description: "La página pública de inicio y tu Dashboard después de iniciar sesión",
+        label: "Panel e inicio",
+        description: "La página pública de inicio y tu Panel después de iniciar sesión",
         articles: [
             {
                 id: "home-vs-dashboard",
-                question: "¿Cuál es la diferencia entre Inicio y Dashboard?",
-                answer: "Inicio es la página pública: cualquiera puede verla y presenta la plantilla mediante una demostración de seguridad en vivo. Dashboard es la página a la que llega cada usuario después de iniciar sesión. Te saluda personalmente y muestra los accesos directos disponibles para tu rol, así que dos roles distintos ven dos dashboards distintos.",
+                question: "¿Cuál es la diferencia entre Inicio y el Panel?",
+                answer: "Inicio es la página pública: cualquiera puede verla y presenta la plantilla mediante una demostración de seguridad en vivo. Panel es la página a la que llega cada usuario después de iniciar sesión. Te saluda personalmente y muestra los accesos directos disponibles para tu rol, así que dos roles distintos ven dos paneles distintos.",
                 highlight: [
                     { phrase: "Inicio es la página pública", tone: "key" },
-                    { phrase: "Dashboard es la página a la que llega cada usuario después de iniciar sesión", tone: "key" },
+                    { phrase: "Panel es la página a la que llega cada usuario después de iniciar sesión", tone: "key" },
                 ],
-                tags: ["inicio", "dashboard", "destino", "público", "accesos directos"],
+                tags: ["inicio", "panel", "destino", "público", "accesos directos"],
             },
             {
                 id: "security-demo",
@@ -265,13 +266,13 @@ const corpus: HelpCorpusCopy = [
             },
             {
                 id: "dashboard-shortcuts",
-                question: "¿Por qué veo accesos directos distintos a los de mis colegas en Dashboard?",
-                answer: "Cada acceso directo declara qué roles pueden usarlo, y Dashboard solo te muestra los que corresponden a tu rol. Un rol con más privilegios ve más accesos; uno básico ve menos. Este filtro es una comodidad además de las comprobaciones de acceso reales: el servidor sigue aplicando los permisos en cada solicitud, independientemente de lo que muestre Dashboard.",
+                question: "¿Por qué veo accesos directos distintos a los de mis colegas en el Panel?",
+                answer: "Cada acceso directo declara qué roles pueden usarlo, y el Panel solo te muestra los que corresponden a tu rol. Un rol con más privilegios ve más accesos; uno básico ve menos. Este filtro es una comodidad además de las comprobaciones de acceso reales: el servidor sigue aplicando los permisos en cada solicitud, independientemente de lo que muestre el Panel.",
                 highlight: [
                     { phrase: "solo te muestra los que corresponden a tu rol", tone: "key" },
                     { phrase: "el servidor sigue aplicando los permisos en cada solicitud", tone: "good" },
                 ],
-                tags: ["dashboard", "accesos directos", "rol", "permisos", "acceso"],
+                tags: ["panel", "accesos directos", "rol", "permisos", "acceso"],
             },
         ],
     },
@@ -305,7 +306,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "what-to-do",
                 question: "Me apareció un error, ¿qué hago?",
-                answer: "Primero, lee el mensaje: la mayoría son avisos de validación o permisos que te indican exactamente qué corregir. Si la aplicación te devolvió a la pantalla de inicio de sesión, simplemente venció tu sesión; vuelve a iniciar sesión y continúa. Si aparece una pantalla de servicio no disponible, espera un momento y vuelve a intentarlo; normalmente se resuelve sola. Si el problema persiste, anota el ID de solicitud que muestra el error y compártelo con tu administrador para que encuentre la línea correspondiente en el registro del servidor.",
+                answer: "Primero, lee el mensaje: la mayoría son avisos de validación o permisos que te indican exactamente qué corregir. Si la aplicación te devolvió a la pantalla de inicio de sesión, simplemente caducó tu sesión; vuelve a iniciar sesión y continúa. Si aparece una pantalla de servicio no disponible, espera un momento y vuelve a intentarlo; normalmente se resuelve sola. Si el problema persiste, anota el ID de solicitud que muestra el error y compártelo con tu administrador para que encuentre la línea correspondiente en el registro del servidor.",
                 highlight: [
                     { phrase: "lee el mensaje", tone: "key" },
                     { phrase: "vuelve a iniciar sesión y continúa", tone: "good" },
@@ -315,13 +316,13 @@ const corpus: HelpCorpusCopy = [
             },
             {
                 id: "server-outage-lock",
-                question: "¿Por qué la página se atenúa, muestra «Redirecting in» y luego me redirige cuando el servidor no está disponible?",
-                answer: "Es intencional. Mientras el mensaje superior indica que el servidor se está reiniciando o no se puede alcanzar, los botones, enlaces y campos de la página quedan en pausa: se ven atenuados y al hacer clic no ocurre nada, para que no rellenes un formulario que luego no se pueda guardar. Aún puedes leer y desplazarte; el mensaje superior, los avisos emergentes, el botón de modo claro/oscuro y la × para cerrar una ventana abierta siguen funcionando. Junto al mensaje, una cuenta regresiva («Redirecting in 57s») llega hasta un minuto después de que comenzó el problema; al llegar a cero, aparece la pantalla «Service Unavailable», que recuerda la página en la que estabas para que Continue te devuelva a ella cuando se recupere el servidor. Si el servidor responde antes de que termine la cuenta regresiva, el mensaje indica «Back online.» y todo vuelve a funcionar sin actualizar la página. La pausa es solo una ayuda visual: el servidor sigue comprobando cada solicitud por su cuenta.",
+                question: "¿Por qué la página se atenúa, muestra «Redirigiendo en» y luego me redirige cuando el servidor no está disponible?",
+                answer: "Es intencional. Mientras el mensaje superior indica que el servidor se está reiniciando o no se puede alcanzar, los botones, enlaces y campos de la página quedan en pausa: se ven atenuados y al hacer clic no ocurre nada, para que no rellenes un formulario que luego no se pueda guardar. Aún puedes leer y desplazarte; el mensaje superior, los avisos emergentes, el botón de modo claro/oscuro y la × para cerrar una ventana abierta siguen funcionando. Junto al mensaje, una cuenta regresiva («Redirigiendo en 57 s») llega hasta un minuto después de que comenzó el problema; al llegar a cero, aparece la pantalla «Servicio no disponible», que recuerda la página en la que estabas para que Continuar te devuelva a ella cuando se recupere el servidor. Si el servidor responde antes de que termine la cuenta regresiva, el mensaje indica «Conexión restablecida.» y todo vuelve a funcionar sin actualizar la página. La pausa es solo una ayuda visual: el servidor sigue comprobando cada solicitud por su cuenta.",
                 highlight: [
                     { phrase: "Es intencional.", tone: "key" },
                     { phrase: "Aún puedes leer y desplazarte", tone: "good" },
                     { phrase: "hasta un minuto después de que comenzó el problema", tone: "key" },
-                    { phrase: "Continue te devuelva a ella cuando se recupere el servidor", tone: "good" },
+                    { phrase: "Continuar te devuelva a ella cuando se recupere el servidor", tone: "good" },
                     { phrase: "todo vuelve a funcionar sin actualizar la página", tone: "good" },
                 ],
                 tags: ["atenuado", "desvanecido", "no se puede hacer clic", "en pausa", "bloqueado", "caída", "servidor no disponible", "redirección", "cuenta regresiva", "servicio no disponible", "en línea otra vez"],
@@ -331,18 +332,18 @@ const corpus: HelpCorpusCopy = [
     {
         id: "database-connection",
         label: "Base de datos y conexiones",
-        description: "Cómo se conecta la aplicación a Oracle y administra los pools de conexión",
+        description: "Cómo se conecta la aplicación a Oracle y administra los grupos de conexiones",
         articles: [
             {
                 id: "how-db-works",
                 question: "¿Cómo se conecta la aplicación a la base de datos?",
-                answer: "La aplicación se comunica con Oracle mediante conexiones agrupadas: un conjunto administrado de conexiones listas para usar que las solicitudes toman prestadas y devuelven, en lugar de abrir una nueva cada vez. Los pools se crean de forma diferida al usarse por primera vez y se reconstruyen automáticamente con retroceso si la base de datos no está disponible temporalmente. Un supervisor de estado vigila cada pool para detectar y recuperar fallos en vez de permitir que el servicio se degrade silenciosamente.",
+                answer: "La aplicación se comunica con Oracle mediante conexiones agrupadas: un conjunto administrado de conexiones listas para usar que las solicitudes toman prestadas y devuelven, en lugar de abrir una nueva cada vez. Los grupos de conexiones se crean de forma diferida al usarse por primera vez y se reconstruyen automáticamente con retroceso si la base de datos no está disponible temporalmente. Un supervisor de estado vigila cada grupo para detectar y recuperar fallos en vez de permitir que el servicio se degrade silenciosamente.",
                 highlight: [
                     { phrase: "conexiones agrupadas", tone: "key" },
                     { phrase: "se crean de forma diferida al usarse por primera vez", tone: "key" },
-                    { phrase: "Un supervisor de estado vigila cada pool", tone: "good" },
+                    { phrase: "Un supervisor de estado vigila cada grupo", tone: "good" },
                 ],
-                tags: ["base de datos", "oracle", "conexión", "pool", "estado", "retroceso"],
+                tags: ["base de datos", "oracle", "conexión", "grupo de conexiones", "estado", "retroceso"],
             },
             {
                 id: "no-raw-sql",
@@ -352,17 +353,17 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "cada valor que pasas se envía como parámetro enlazado", tone: "good" },
                     { phrase: "el ataque de inyección habitual no tiene una superficie que pueda aprovechar", tone: "good" },
                 ],
-                tags: ["sql", "inyección", "seguro", "variable bind", "consulta", "base de datos", "seguridad"],
+                tags: ["sql", "inyección", "seguro", "variable de enlace", "consulta", "base de datos", "seguridad"],
             },
             {
                 id: "demo-mode",
                 question: "¿La aplicación puede funcionar sin ninguna base de datos?",
-                answer: "Sí. Hay un modo de demostración que sustituye la base de datos real por un almacén de fixtures en memoria. El mismo inicio de sesión, las mismas comprobaciones de contraseña y el mismo comportamiento funcionan sin cambios; solo se usan fixtures en lugar de Oracle. Es ideal para evaluar o mostrar la aplicación sin aprovisionar una base de datos.",
+                answer: "Sí. Hay un modo de demostración que sustituye la base de datos real por un almacén de datos de prueba en memoria. El mismo inicio de sesión, las mismas comprobaciones de contraseña y el mismo comportamiento funcionan sin cambios; solo se usan datos de prueba en lugar de Oracle. Es ideal para evaluar o mostrar la aplicación sin aprovisionar una base de datos.",
                 highlight: [
-                    { phrase: "sustituye la base de datos real por un almacén de fixtures en memoria", tone: "key" },
+                    { phrase: "sustituye la base de datos real por un almacén de datos de prueba en memoria", tone: "key" },
                     { phrase: "funcionan sin cambios", tone: "good" },
                 ],
-                tags: ["modo de demostración", "base de datos", "fixture", "sin base de datos", "en memoria", "sin conexión"],
+                tags: ["modo de demostración", "base de datos", "datos de prueba", "sin base de datos", "en memoria", "sin conexión"],
             },
         ],
     },
@@ -394,12 +395,12 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "advanced-unused",
                 question: "¿La aplicación aprovecha todas las capacidades de esta capa de datos?",
-                answer: "Solo una parte. Las propias pantallas de la plantilla usan operaciones sencillas de lectura y escritura en un único pool de conexiones. Las capacidades más avanzadas —pipelines de agregación, uniones entre tablas, funciones de ventana y consultas jerárquicas— están incluidas y listas, aunque todavía no se usan; están disponibles cuando un proyecto las necesite.",
+                answer: "Solo una parte. Las propias pantallas de la plantilla usan operaciones sencillas de lectura y escritura en un único grupo de conexiones. Las capacidades más avanzadas —canalizaciones de agregación, combinaciones entre tablas, funciones de ventana y consultas jerárquicas— están incluidas y listas, aunque todavía no se usan; están disponibles cuando un proyecto las necesite.",
                 highlight: [
                     { phrase: "Solo una parte", tone: "key" },
                     { phrase: "están incluidas y listas, aunque todavía no se usan", tone: "good" },
                 ],
-                tags: ["orm", "mira", "agregación", "uniones", "avanzado", "sin usar", "capacidad"],
+                tags: ["orm", "mira", "agregación", "combinaciones", "avanzado", "sin usar", "capacidad"],
             },
         ],
     },
@@ -482,7 +483,7 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "una secuencia fija y ordenada de comprobaciones", tone: "key" },
                     { phrase: "Solo una solicitud que supera todas llega a la ruta", tone: "good" },
                 ],
-                tags: ["middleware", "solicitud", "ciclo de vida", "cadena", "orden", "pipeline"],
+                tags: ["middleware", "solicitud", "ciclo de vida", "cadena", "orden", "canalización"],
             },
             {
                 id: "order-matters",
@@ -550,12 +551,12 @@ const corpus: HelpCorpusCopy = [
         id: "logging-audit",
         label: "Registro y auditoría",
         description: "Los dos registros que genera cada solicitud y cómo consultarlos",
-        roleGroup: "System",
+        roleGroup: "Sistema",
         articles: [
             {
                 id: "two-records",
                 question: "¿Qué registra la aplicación sobre cada solicitud?",
-                answer: "Cada solicitud genera dos registros independientes. El primero es un conjunto de líneas de registro de texto sin formato en el disco, agrupadas por nivel de gravedad y marcadas con fecha y hora, equipo, proceso e ID de correlación de la solicitud. El segundo es una fila estructurada en una tabla de auditoría con el método, endpoint, estado, duración, dirección del cliente y quién la realizó. La fila de auditoría se escribe después de enviar la respuesta, así que el registro no ralentiza al usuario.",
+                answer: "Cada solicitud genera dos registros independientes. El primero es un conjunto de líneas de registro de texto sin formato en el disco, agrupadas por nivel de gravedad y marcadas con fecha y hora, equipo, proceso e ID de correlación de la solicitud. El segundo es una fila estructurada en una tabla de auditoría con el método, el punto de conexión, el estado, la duración, la dirección del cliente y quién la realizó. La fila de auditoría se escribe después de enviar la respuesta, así que el registro no ralentiza al usuario.",
                 highlight: [
                     { phrase: "dos registros independientes", tone: "key" },
                     { phrase: "líneas de registro de texto sin formato en el disco", tone: "key" },
@@ -576,19 +577,19 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "redaction",
                 question: "¿Se excluyen de los registros los valores sensibles?",
-                answer: "Sí: las credenciales y los datos personales se redactan antes de escribir cualquier cosa. Hay deliberadamente dos listas de redacción: las líneas de registro eliminan tanto las credenciales como los datos personales, mientras que el registro de auditoría usa una lista más acotada que solo elimina credenciales, porque esa columna de auditoría es evidencia forense y redactarla en exceso destruiría silenciosamente detalles necesarios para una investigación posterior.",
+                answer: "Sí: las credenciales y los datos personales se ocultan antes de escribir cualquier cosa. Hay deliberadamente dos listas de ocultación: las líneas de registro eliminan tanto las credenciales como los datos personales, mientras que el registro de auditoría usa una lista más acotada que solo elimina credenciales, porque esa columna de auditoría es una prueba forense y ocultar demasiado en ella destruiría silenciosamente detalles necesarios para una investigación posterior.",
                 highlight: [
-                    { phrase: "las credenciales y los datos personales se redactan antes de escribir cualquier cosa", tone: "good" },
-                    { phrase: "dos listas de redacción", tone: "key" },
+                    { phrase: "las credenciales y los datos personales se ocultan antes de escribir cualquier cosa", tone: "good" },
+                    { phrase: "dos listas de ocultación", tone: "key" },
                 ],
-                tags: ["redacción", "sensible", "credenciales", "privacidad", "registro", "auditoría"],
+                tags: ["ocultación", "sensible", "credenciales", "privacidad", "registro", "auditoría"],
             },
             {
                 id: "browse-logs",
                 question: "¿Dónde puedo consultar los registros y las entradas de auditoría?",
-                answer: "En la página Registro y observabilidad, cuyo acceso está restringido al rol más alto. Su sección Registros de auditoría tiene dos vistas: una consulta el historial de auditoría respaldado por la base de datos, con estadísticas, una tabla filtrable y una traza por solicitud; la otra consulta los archivos de registro del disco por nivel de gravedad y ofrece una vista en vivo que transmite nuevas líneas a medida que se escriben.",
+                answer: "En la página Registros y observabilidad, cuyo acceso está restringido al rol más alto. Su sección Registros de auditoría tiene dos vistas: una consulta el historial de auditoría respaldado por la base de datos, con estadísticas, una tabla filtrable y una traza por solicitud; la otra consulta los archivos de registro del disco por nivel de gravedad y ofrece una vista en vivo que transmite nuevas líneas a medida que se escriben.",
                 highlight: [
-                    { phrase: "la página Registro y observabilidad", tone: "key" },
+                    { phrase: "la página Registros y observabilidad", tone: "key" },
                     { phrase: "una vista en vivo que transmite nuevas líneas a medida que se escriben", tone: "good" },
                 ],
                 tags: ["registros", "consulta", "historial de auditoría", "vista en vivo", "observabilidad", "registro"],
@@ -598,8 +599,8 @@ const corpus: HelpCorpusCopy = [
     {
         id: "metrics-observability",
         label: "Métricas y observabilidad",
-        description: "Panel de métricas en vivo, señales principales y alertas",
-        roleGroup: "System",
+        description: "Panel de métricas en vivo, señales doradas y alertas",
+        roleGroup: "Sistema",
         articles: [
             {
                 id: "how-metrics-work",
@@ -614,35 +615,35 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "golden-signals",
                 question: "¿Cómo interpreto el panel de métricas?",
-                answer: "Los indicadores de la vista general muestran las cuatro señales principales de un servicio saludable. Latencia es cuánto tardan las solicitudes, medida en percentiles altos para que los casos atípicamente lentos no queden ocultos por el promedio. Tráfico es la cantidad de solicitudes atendidas. Errores es la proporción que falla. Saturación indica cuánto se ocupa el sistema: memoria, retraso del bucle de eventos y uso del pool de base de datos. El desglose por ruta de abajo permite localizar exactamente qué endpoint va lento o genera errores.",
+                answer: "Los indicadores de la vista general muestran las cuatro señales doradas de un servicio en buen estado. Latencia es cuánto tardan las solicitudes, medida en percentiles altos para que los casos atípicamente lentos no queden ocultos por el promedio. Tráfico es la cantidad de solicitudes atendidas. Errores es la proporción que falla. Saturación indica cuánto se ocupa el sistema: memoria, retraso del bucle de eventos y uso del grupo de conexiones de la base de datos. El desglose por ruta de abajo permite localizar exactamente qué punto de conexión va lento o genera errores.",
                 highlight: [
-                    { phrase: "las cuatro señales principales", tone: "key" },
+                    { phrase: "las cuatro señales doradas", tone: "key" },
                     { phrase: "Latencia", tone: "key" },
                     { phrase: "Tráfico", tone: "key" },
                     { phrase: "Errores", tone: "key" },
                     { phrase: "Saturación", tone: "key" },
                 ],
-                tags: ["métricas", "panel", "señales principales", "latencia", "tráfico", "errores", "saturación"],
+                tags: ["métricas", "panel", "señales doradas", "latencia", "tráfico", "errores", "saturación"],
                 detail: {
                     defList: {
-                        label: "Las cuatro señales principales",
+                        label: "Las cuatro señales doradas",
                         items: [
                             { name: "Latencia", desc: "Cuánto tardan las solicitudes, medida en percentiles altos para mostrar los casos atípicamente lentos.", color: "blue" },
                             { name: "Tráfico", desc: "Cuántas solicitudes está atendiendo actualmente la aplicación.", color: "purple" },
                             { name: "Errores", desc: "La proporción de solicitudes que fallan con un error del servidor.", color: "red" },
-                            { name: "Saturación", desc: "Cuánto se ocupa el sistema: memoria, retraso del bucle de eventos y uso del pool de base de datos.", color: "orange" },
+                            { name: "Saturación", desc: "Cuánto se ocupa el sistema: memoria, retraso del bucle de eventos y uso del grupo de conexiones de la base de datos.", color: "orange" },
                         ],
                     },
                     callout: {
                         variant: "info",
-                        text: "Empieza por los indicadores para obtener una visión general del estado y luego usa {mark} para localizar el endpoint específico detrás de una señal deficiente.",
+                        text: "Empieza por los indicadores para obtener una visión general del estado y luego usa {mark} para localizar el punto de conexión concreto detrás de una señal deficiente.",
                         mark: "el desglose por ruta",
                     },
                 },
             },
             {
                 id: "alerts",
-                question: "¿Cómo funcionan las alertas de métricas y por qué no generan spam?",
+                question: "¿Cómo funcionan las alertas de métricas y por qué no envían avisos en exceso?",
                 answer: "Se evalúa un conjunto de reglas frente a las mediciones más recientes para determinar si algo no está bien. Las notificaciones se envían solo cuando hay transiciones —cuando una alerta se activa, aumenta de nivel o se resuelve—, no en cada comprobación. Si un problema persistente se consulta cada minuto, de lo contrario se generaría repetidamente la misma alerta; registrar solo los cambios mantiene útiles las notificaciones.",
                 highlight: [
                     { phrase: "Las notificaciones se envían solo cuando hay transiciones", tone: "good" },
@@ -664,9 +665,9 @@ const corpus: HelpCorpusCopy = [
     },
     {
         id: "admin-management",
-        label: "Administración y RBAC",
+        label: "Gestión de administradores y RBAC",
         description: "Cuentas privilegiadas, roles y control de acceso",
-        roleGroup: "System",
+        roleGroup: "Sistema",
         articles: [
             {
                 id: "roles",
@@ -692,7 +693,7 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "safety-guards",
                 question: "¿Qué impide que un administrador deje a todos sin acceso?",
-                answer: "Hay dos protecciones. Antes de eliminar o desactivar una cuenta, la aplicación cuenta los superadministradores activos restantes y rechaza la acción si dejaría la cuenta en cero: nunca se puede eliminar al último superadministrador. Además, nunca se puede establecer una contraseña nueva como la contraseña predeterminada conocida de restablecimiento, así que el marcador de posición no puede convertirse silenciosamente en una credencial válida.",
+                answer: "Hay dos protecciones. Antes de eliminar o desactivar una cuenta, la aplicación cuenta los superadministradores activos restantes y rechaza la acción si con ella no quedaría ninguno: nunca se puede eliminar al último superadministrador. Además, nunca se puede establecer una contraseña nueva como la contraseña predeterminada conocida de restablecimiento, así que el marcador de posición no puede convertirse silenciosamente en una credencial válida.",
                 highlight: [
                     { phrase: "nunca se puede eliminar al último superadministrador", tone: "good" },
                     { phrase: "nunca se puede establecer una contraseña nueva como la contraseña predeterminada conocida de restablecimiento", tone: "good" },

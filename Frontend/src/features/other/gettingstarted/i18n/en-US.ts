@@ -18,8 +18,7 @@ const text = {
     },
     hero: {
         kicker: "Getting Started",
-        titleLead: "Set up the",
-        titleSuffix: "Template",
+        title: "Set up the {product} Template",
         summary: "A production-grade full-stack starter with **Next.js App Router + React 19 + TypeScript + Tailwind v4** on the frontend (static export served by IIS) and **Bun + Express 5 + TypeScript + OracleDB** on the backend — complete with JWT auth, RBAC, audit logging, an observability dashboard, admin management, and version history.",
         badges: ["Express 5", "React 19", "Next.js 16", "Argon2id", "OracleDB", "JWT + RBAC"],
     },
@@ -58,7 +57,7 @@ const text = {
         },
         addLine: "Add this line to",
         openMachine: "Open",
-        openMachineRest: "— your machine's LAN IP. CATHERINE listens on every interface, so use the IP, not localhost; opening the Next.js dev server via the IP also needs that host in `allowedDevOrigins` (see the **CORS Setup** guide). Log in with the demo credentials below to see the full observability dashboard, admin management, and changelog — all running without a database.",
+        openMachineRest: " — your machine's LAN IP. CATHERINE listens on every interface, so use the IP, not localhost; opening the Next.js dev server via the IP also needs that host in `allowedDevOrigins` (see the **CORS Setup** guide). Log in with the demo credentials below to see the full observability dashboard, admin management, and changelog — all running without a database.",
         terminals: "Two terminals",
         concurrently: "Concurrently",
     },

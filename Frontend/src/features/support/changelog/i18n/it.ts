@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Italian — needs native-speaker review before release. */
+/** Italian copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-it.md); human native sign-off pending. */
 import type { ChangelogText } from "./en-US";
 
 const text: ChangelogText = {
@@ -46,7 +47,7 @@ const text: ChangelogText = {
         dateMany: "{count} date",
         tally: "{releases} in {dates}",
         searchPlaceholder: "Cerca una data o una versione…",
-        noMatch: "Nessuna data corrisponde a “{query}”.",
+        noMatch: "Nessuna data corrisponde a «{query}».",
     },
     panel: {
         by: "Autori:",
@@ -56,7 +57,7 @@ const text: ChangelogText = {
         hideChanges: "Nascondi modifiche",
         changeOne: "{count} modifica",
         changeMany: "{count} modifiche",
-        older: "Più vecchie",
+        older: "Meno recenti",
         newer: "Più recenti",
         empty: "Non ci sono ancora voci nel changelog.",
         shippedOne: "{count} release pubblicata in questa data",
@@ -65,25 +66,25 @@ const text: ChangelogText = {
     release: {
         heading: "Gestione delle release",
         noRelease: "Nessuna release in corso",
-        ga: "Disponibile",
+        ga: "GA",
         promote: "Promuovi a {stage}",
         cut: "Rilascia {version} come stabile",
         openNext: "Apri il ciclo successivo:",
         patch: "Patch",
         minor: "Minore",
         major: "Maggiore",
-        hintNoCycle: "Nessun ciclo in corso — aprine uno per iniziare a registrare le modifiche. Ogni azione apre una voce da controllare prima che venga scritta.",
-        hintRc: "Release candidate — controllala e pubblicala come stabile quando è pronta. Per una nuova correzione, basta aggiungere una voce a rc.",
+        hintNoCycle: "Nessun ciclo in corso: aprine uno per iniziare a registrare le modifiche. Ogni azione apre una voce da controllare prima che venga scritta.",
+        hintRc: "Release candidate: controllala e portala a stabile quando è pronta. Una nuova correzione è semplicemente una nuova voce in rc.",
         hintDefault: "Promuovi la release quando questa fase è pronta. Ogni azione apre una voce precompilata da controllare prima di salvare.",
     },
     hook: {
-        loadFailed: "Impossibile caricare la cronologia delle versioni.",
+        loadFailed: "Non è possibile caricare la cronologia delle versioni.",
         createSuccess: "Voce creata.",
-        createFailed: "Impossibile creare la voce.",
+        createFailed: "Non è possibile creare la voce.",
         updateSuccess: "Voce aggiornata.",
-        updateFailed: "Impossibile aggiornare la voce.",
+        updateFailed: "Non è possibile aggiornare la voce.",
         deleteSuccess: "Voce eliminata.",
-        deleteFailed: "Impossibile eliminare la voce.",
+        deleteFailed: "Non è possibile eliminare la voce.",
     },
     typeLabels: {
         breaking: "Modifica incompatibile",

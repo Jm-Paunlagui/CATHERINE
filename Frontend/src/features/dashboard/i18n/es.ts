@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Spanish — needs native review before release. */
+/** Spanish copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-es.md); human native sign-off pending. */
 import type { DashboardText } from "./en-US";
 
 const text: DashboardText = {

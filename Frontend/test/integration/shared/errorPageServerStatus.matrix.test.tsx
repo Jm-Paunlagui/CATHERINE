@@ -20,7 +20,8 @@ import { http, HttpResponse } from "msw";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import httpClient from "@/lib/http/HttpClient";
-import { SERVER_STATUS_MESSAGES, serviceRecoveryNavigation } from "@/components/shared/serverStatus";
+import { getDictionary } from "@/i18n/dictionaries";
+import { serviceRecoveryNavigation } from "@/components/shared/serverStatus";
 import { _resetServerStatusForTests, getServerStatusSnapshot } from "@/utils/serverStatus";
 import { resetErrorPagePayloadCache } from "@/utils/storage";
 import { fail } from "@test/helpers/fixtures/contract";
@@ -29,6 +30,8 @@ import { apiUrl } from "@test/helpers/msw/api";
 import { server } from "@test/helpers/msw/server";
 import { present } from "@test/helpers/present";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
+
+const SERVER_STATUS_MESSAGES = getDictionary("en").serverStatus;
 
 const { default: App } = await import("@test/helpers/AppRouter");
 

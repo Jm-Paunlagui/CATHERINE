@@ -12,6 +12,7 @@
 
 import { useInRouterContext, Link } from "@/lib/navigation";
 import Alert from "@/components/ui/Alert";
+import { formatText } from "@/i18n/format";
 import type { PurgeRestoreReport } from "@/features/systemadmin/datapurge/datapurge.api";
 import { formatNumber } from "@/utils/formatters";
 import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
@@ -33,7 +34,7 @@ export function TamperedRestoreAlert({ report, text }: TamperedRestoreAlertProps
 
     return (
         <Alert variant="danger" title={text.title}>
-            <p className="text-sm mt-1">{text.body.replace("{count}", formatNumber(total))}</p>
+            <p className="text-sm mt-1">{formatText(total === 1 ? text.bodyOne : text.bodyMany, { count: formatNumber(total) })}</p>
             {tables.length > 0 && (
                 <ul aria-label={text.tableListAria} className="mt-2 space-y-1 text-xs">
                     {tables.map((t) => (

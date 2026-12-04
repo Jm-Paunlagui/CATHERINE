@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Italian — needs native-speaker review before release. */
+/** Italian copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-it.md); human native sign-off pending. */
 import type { MoneyText } from "./en-US";
 
 const text: MoneyText = {
@@ -16,8 +17,9 @@ const text: MoneyText = {
     },
     hero: {
         kicker: "Riferimento",
-        titleSuffix: " e valuta",
-        summary: "CATHERINE fornisce una **funzionalità** monetaria, non un prodotto finanziario. Include aritmetica decimale esatta, un registro delle valute, firma delle righe consapevole degli importi, route idempotenti, streaming in tempo reale ed esportazione sicura per gli importi — ma niente Wallet né gruppo Finance. Questa pagina è il riferimento per costruire correttamente il tuo dominio monetario fin dal primo giorno.",
+        titleHighlight: "Denaro",
+        title: "{highlight} e valute",
+        summary: "CATHERINE fornisce una **capacità** monetaria, non una funzionalità monetaria. Include aritmetica decimale esatta, un registro delle valute, firma delle righe consapevole degli importi, route idempotenti, streaming in tempo reale ed esportazione sicura per gli importi, ma nessun Wallet e nessun gruppo Finance. Questa pagina è il riferimento per costruire su questa base il tuo dominio monetario, correttamente, fin dal primo giorno.",
         badges: {
             decimals: "Decimali esatti (BigInt)",
             iso: "ISO 4217",
@@ -35,21 +37,21 @@ const text: MoneyText = {
         cards: {
             fractions: {
                 title: "Le frazioni non sono rappresentate esattamente",
-                body: '0.1 + 0.2 === 0.30000000000000004. Sommando una colonna di questi valori, il totale si discosta. Money.from("0.1").add(Money.from("0.2")).toStorage() === "0.3000" — esatto.',
+                body: '0.1 + 0.2 === 0.30000000000000004. Sommando una colonna di questi valori, il totale si discosta. Money.from("0.1").add(Money.from("0.2")).toStorage() === "0.3000", esattamente.',
             },
             scale: {
-                title: "Il superamento della scala è silenzioso",
+                title: "La scala va in overflow senza avvisi",
                 body: "Con numeri interi scalati, un importo oltre 9.0e11 alla scala 4 supera MAX_SAFE_INTEGER e viene arrotondato senza errori. Il coefficiente BigInt non ha un limite massimo: il valore rimane intatto.",
             },
         },
-        codeTitle: "Money — coefficiente BigInt più scala intera",
-        precisionTitle: "Nessun arrotondamento — la precisione eccessiva viene rifiutata, non troncata",
+        codeTitle: "Money: coefficiente BigInt più scala intera",
+        precisionTitle: "Nessun arrotondamento: la precisione eccessiva viene rifiutata, non troncata",
         precisionBody: "`toStorage()` genera un errore **400** per valori con più di quattro decimali non nulli, invece di troncarli silenziosamente in `NUMBER(19,4)`. Il troncamento silenzioso perde un centesimo; un errore esplicito è un bug individuabile nel punto di chiamata.",
     },
     currency: {
         title: "Modello valutario",
         intro: "La valuta di base è un **dato di sistema**, conservato nella configurazione (`MONEY_BASE_CURRENCY`), mai in una colonna della riga di transazione. Si persiste solo il codice ISO 4217 di tre lettere; i simboli sono elementi di presentazione risolti tramite il registro.",
-        codeTitle: "Il registro — codice, scala di visualizzazione, simbolo, lingua",
+        codeTitle: "Il registro: codice, scala di visualizzazione, simbolo, impostazioni locali",
         definitions: {
             storageScale: {
                 name: "Scala di archiviazione",
@@ -64,29 +66,29 @@ const text: MoneyText = {
                 value: "Solo il codice di tre lettere e solo quando serve davvero (ad es. in una riga di cambio). Mai un simbolo.",
             },
         },
-        invariantTitle: "L'invariante che non va violato",
+        invariantTitle: "L'invariante che chi copia il template non deve violare",
         invariant: "Un importo non espresso nella valuta di base non deve mai raggiungere direttamente una colonna monetaria. La conversione avviene al **confine di lettura**, usando il tasso valido alla data della riga: l'inserimento di un tasso più recente non modifica quindi un dato passato.",
     },
     table: {
         title: "Definire una tabella monetaria",
         intro: "Due classi di colonne, mai una sola. Un importo contabilizzato e un tasso sono tipi di valore diversi con scale diverse: non mescolarli.",
-        ddlTitle: "Contratto delle colonne (DDL di riferimento — il template non ne include uno)",
+        ddlTitle: "Contratto delle colonne (DDL di riferimento: il template non ne include alcuno)",
         bindTitle: "Associa la STRING a scala fissa, mai un double",
         calloutTitle: "Il DDL di riferimento completo è nel README dello schema",
-        callout: "`Backend/sql/README.md` contiene il DDL commentato per `T_FX_RATE_DEV`, la tabella delle epoche della valuta di base e un registro a voce singola. Copialo quando crei un dominio monetario, non prima.",
+        callout: "`Backend/sql/README.md` contiene il DDL commentato per `T_FX_RATE_DEV`, la tabella delle epoche della valuta di base e un registro a partita singola. Copiali quando crei un dominio monetario, non prima.",
     },
     signing: {
         title: "Firmare una riga monetaria",
         intro: "Un HMAC è verificabile solo se chi firma e chi verifica costruiscono un oggetto di campi **identico byte per byte**. Prima occorre canonizzare gli importi, altrimenti quattro rappresentazioni dello stesso importo producono quattro digest.",
-        spellingsTitle: "Quattro rappresentazioni, quattro digest — l'errore da evitare",
-        projectionTitle: "Un'unica proiezione canonizzata per chi firma e chi verifica",
+        spellingsTitle: "Quattro rappresentazioni, quattro digest: l'errore da evitare",
+        projectionTitle: "Un'unica proiezione, con importi canonizzati, condivisa da chi firma e da chi verifica",
         calloutTitle: "Un solo builder, mai quattro",
-        callout: "In un progetto precedente, la proiezione era stata copiata in quattro punti — due usavano `parseFloat`, due `Number()` — e una riga corretta risultava TAMPERED per sempre. Deve esistere una sola funzione di proiezione. Gli hash delle righe aggiungono difesa in profondità; **append-only** è il controllo principale.",
+        callout: "In un progetto precedente, la proiezione era stata copiata in quattro punti (due usavano `parseFloat`, due `Number()`) e una riga corretta risultava TAMPERED per sempre. Deve esistere una sola funzione di proiezione. Gli hash delle righe aggiungono difesa in profondità; **append-only** è il controllo principale.",
     },
     idempotency: {
         title: "Rendere idempotente una route monetaria",
         intro: "Una richiesta duplicata che sposta denaro non è recuperabile a posteriori. Il client invia un `Idempotency-Key`; una ripetizione restituisce l'esito memorizzato invece di contabilizzare due volte.",
-        codeTitle: "Montala dopo RateLimiter e prima dell'handler",
+        codeTitle: "Montalo dopo RateLimiter e prima dell'handler",
         definitions: {
             methods: {
                 name: "Metodi protetti",
@@ -117,12 +119,12 @@ const text: MoneyText = {
         title: "Esportare importi monetari",
         intro: "Un importo esportato senza una base di conversione dichiarata non è verificabile. Ogni cartella di lavoro riporta valuta e base; ogni cella monetaria usa il formato ricavato dal registro.",
         codeTitle: "Formato derivato dal registro + intestazione obbligatoria della base",
-        calloutTitle: "Si eliminano due difetti silenziosi",
+        calloutTitle: "I due difetti silenziosi che questo elimina",
         callout: 'Un formato fisso `"#,##0.00"` tronca una valuta con tre decimali; `moneyFmtFor` legge la scala di visualizzazione dal registro. Inoltre `toExcelDate` applica prima lo scarto del fuso orario del valore, correggendo la differenza UTC/ora locale che salvava `06:01 AM` come `10:01 PM` del giorno precedente.',
     },
     accounting: {
         title: "Regole contabili",
-        intro: "La rappresentazione stabilisce come archiviare il denaro; queste regole stabiliscono come può essere utilizzato. Ognuna comporta conseguenze di audit.",
+        intro: "La rappresentazione stabilisce come archiviare il denaro; queste regole stabiliscono come gli è consentito comportarsi. Ognuna comporta conseguenze di audit.",
         cards: {
             postedDerived: {
                 title: "Contabilizzato o derivato",
@@ -130,14 +132,14 @@ const text: MoneyText = {
             },
             allocation: {
                 title: "allocate() mantiene sempre il totale",
-                body: "Dividendo ₱100 in tre parti si ottiene 33.3334 / 33.3333 / 33.3333 — mai 33/33/33 e mai un rifiuto. Un conto per differenze di arrotondamento non è lo strumento giusto per ripartire un importo.",
+                body: "Dividendo ₱100 in tre parti si ottiene 33.3334 / 33.3333 / 33.3333, mai 33/33/33 e mai un rifiuto. Un conto per differenze di arrotondamento non è lo strumento giusto per ripartire un importo.",
             },
             ledger: {
                 title: "I registri sono append-only",
                 body: "Una riga contabilizzata non viene mai aggiornata. Correggila con una registrazione di storno (stesso importo e segno opposto) e poi con quella corretta: entrambe restano visibili. Gli hash delle righe aggiungono difesa in profondità.",
             },
             entry: {
-                title: "La contabilità a partita singola ha un limite dichiarato",
+                title: "La partita singola è un limite dichiarato",
                 body: "Il registro demo memorizza DIRECTION + AMOUNT: il saldo è corretto, ma non c'è un bilancio di verifica né il rilevamento di una contropartita mancante. La partita doppia aggiungerebbe registrazioni abbinate con somma zero.",
             },
             rates: {
@@ -154,7 +156,7 @@ const text: MoneyText = {
             },
             close: {
                 title: "Chiusura del periodo e cut-off",
-                body: "Dopo la chiusura di un periodo non vi si possono più registrare operazioni. Le registrazioni retroattive in un periodo chiuso sono un difetto monetario comune, invisibile fino alla riconciliazione.",
+                body: "Dopo la chiusura di un periodo non vi si possono più registrare operazioni. Le registrazioni retroattive in un periodo chiuso sono il difetto monetario più comune e restano invisibili fino alla riconciliazione.",
             },
             retention: {
                 title: "Conservazione",
@@ -185,7 +187,7 @@ const text: MoneyText = {
             },
         },
     },
-    footer: "Funzionalità Money · decimali esatti, ISO 4217 © 2026 John Moises Paunlagui (Apache 2.0)",
+    footer: "Capacità monetaria · decimali esatti, ISO 4217 © 2026 John Moises Paunlagui (Apache 2.0)",
 };
 
 export default text;

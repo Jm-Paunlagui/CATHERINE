@@ -285,14 +285,15 @@ describe("<HelpAssistant /> with the lazy corpus", () => {
         serveCorpus(() => HttpResponse.json({ status: "error" }, { status: 503 }));
         const de = getDictionary("de");
         renderAssistant("de");
-        fireEvent.click(await screen.findByRole("button", { name: FAB_LABEL }));
+        fireEvent.click(await screen.findByRole("button", { name: de.helpAssistant.launcherAriaLabel }));
         await typeQuery("Passwort");
         expect(await screen.findByText(de.helpAssistant.loadError)).toBeInTheDocument();
 
         const hits = serveCorpus();
         fireEvent.click(screen.getByRole("button", { name: de.common.retry }));
         await waitFor(() => expect(screen.queryByText(de.helpAssistant.loadError)).toBeNull());
-        expect(await screen.findByText(/\d+ Artikel gefunden/, {}, { timeout: 3000 })).toBeInTheDocument();
+        const found = [de.helpAssistant.resultOne, de.helpAssistant.resultMany].map((template) => template.replace("{count}", "\\d+")).join("|");
+        expect(await screen.findByText(new RegExp(found), {}, { timeout: 3000 })).toBeInTheDocument();
         expect(hits).toEqual(["/de/help-articles.json"]);
     });
 });

@@ -1,4 +1,5 @@
 /** Machine-drafted Spanish error copy; needs native-speaker review before release. */
+/** Spanish copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-es.md); human native sign-off pending. */
 const es = {
     tooManyRequests: {
         countdown: {
@@ -12,7 +13,7 @@ const es = {
             title: "Mientras esperas:",
             avoidRefreshing: "No actualices la página: cada intento alarga la espera",
             closeDuplicateTabs: "Cierra las pestañas duplicadas de la aplicación",
-            reportFrequency: "Si vuelve a ocurrir, informa al equipo de TI con qué frecuencia sucede",
+            reportFrequency: "Si se repite, indica al equipo de TI con qué frecuencia ocurre",
         },
     },
     serviceUnavailable: {
@@ -49,8 +50,8 @@ const es = {
             },
             databaseDanger: {
                 cardTitle: "La base de datos sigue sin responder",
-                cardBody: "Seguimos intentándolo. Si dura más de unos minutos, contacta con el administrador del sistema e indícale el ID de solicitud que aparece abajo.",
-                live: "La base de datos sigue sin estar disponible. Reintentando. Si continúa, contacta con el administrador del sistema.",
+                cardBody: "Seguimos intentándolo. Si dura más de unos minutos, ponte en contacto con el administrador del sistema e indícale el ID de solicitud que aparece abajo.",
+                live: "La base de datos sigue sin estar disponible. Reintentando. Si continúa, ponte en contacto con el administrador del sistema.",
             },
             restarting: {
                 cardTitle: "El servidor se está reiniciando",
@@ -59,8 +60,8 @@ const es = {
             },
             danger: {
                 cardTitle: "El servicio sigue sin estar disponible",
-                cardBody: "Seguimos intentándolo. Si dura más de unos minutos, contacta con el administrador del sistema e indícale el ID de solicitud que aparece abajo.",
-                live: "El servicio sigue sin estar disponible. Reintentando. Si continúa, contacta con el administrador del sistema.",
+                cardBody: "Seguimos intentándolo. Si dura más de unos minutos, ponte en contacto con el administrador del sistema e indícale el ID de solicitud que aparece abajo.",
+                live: "El servicio sigue sin estar disponible. Reintentando. Si continúa, ponte en contacto con el administrador del sistema.",
             },
             offline: {
                 cardTitle: "No tienes conexión",
@@ -75,18 +76,18 @@ const es = {
         },
         cadence: {
             waiting: "Esperando la primera comprobación…",
-            line: "Última comprobación {time} · Intento {attempt} · Siguiente comprobación en {seconds} s",
+            line: "Última comprobación: {time} · Intento {attempt} · Siguiente comprobación en {seconds} s",
             checkingNow: "Comprobando ahora…",
-            lineChecking: "Última comprobación {time} · Intento {attempt} · Comprobando ahora…",
+            lineChecking: "Última comprobación: {time} · Intento {attempt} · Comprobando ahora…",
             lessThanAMinute: "menos de un minuto",
             minutes: "{minutes} min",
         },
     },
     signatureMismatch: {
-        commonCausesTitle: "Causas comunes:",
+        commonCausesTitle: "Causas frecuentes:",
         payloadModified: "El contenido se modificó después de firmarlo",
         signingKeyMismatch: "La clave de firma no coincide o se ha rotado",
-        expiredOrReusedToken: "Repetición con un token caducado o reutilizado",
+        expiredOrReusedToken: "Reenvío con un token caducado o reutilizado",
         bodyFieldMismatch: "Faltan campos en el cuerpo o hay campos adicionales",
     },
 } as const;

@@ -1,10 +1,19 @@
 /**
  * Protected App Router routes stay static server boundaries around client islands.
- * These checks intentionally inspect source instead of importing route modules.
+ * Route modules are inspected as source, never imported. A page's only job is to pick the locale's
+ * text from its server-only registry and hand it to the client view as a serialisable prop.
  */
 import path from "node:path";
 
 import { describe, expect, it } from "vitest";
+
+import { getAuthText } from "@/features/auth/i18n";
+import { getDashboardText } from "@/features/dashboard/i18n";
+import { getArchitectureText } from "@/features/support/architecture/i18n";
+import { getDevDocsText } from "@/features/support/devdocs/i18n";
+import { getRuntimeText } from "@/features/support/runtime/i18n";
+import { getSystemAdminText } from "@/features/systemadmin/i18n";
+import { LOCALES, type Locale } from "@/i18n/config";
 
 const sourceFiles = import.meta.glob<string>("/src/**/*.{ts,tsx,js,jsx}", {
     query: "?raw",
@@ -18,47 +27,62 @@ const protectedPages = {
     "/src/app/[lang]/(authenticated)/dashboard/page.tsx": {
         viewImport: "@/features/dashboard/Dashboard.view",
         viewSource: "/src/features/dashboard/Dashboard.view.tsx",
+        textImport: "@/features/dashboard/i18n",
+        text: (locale: Locale) => getDashboardText(locale),
     },
     "/src/app/[lang]/(authenticated)/auth/change-password/page.tsx": {
         viewImport: "@/features/auth/ChangePassword.view",
         viewSource: "/src/features/auth/ChangePassword.view.tsx",
+        textImport: "@/features/auth/i18n",
+        text: (locale: Locale) => getAuthText(locale).changePassword,
     },
     "/src/app/[lang]/(admin)/support/dev-docs/page.tsx": {
         viewImport: "@/features/support/devdocs/DevDocs.view",
         viewSource: "/src/features/support/devdocs/DevDocs.view.tsx",
+        textImport: "@/features/support/devdocs/i18n",
+        text: (locale: Locale) => getDevDocsText(locale),
     },
     "/src/app/[lang]/(super-admin)/system/admin-management/page.tsx": {
         viewImport: "@/features/systemadmin/adminmanagement/AdminManagement.view",
         viewSource: "/src/features/systemadmin/adminmanagement/AdminManagement.view.tsx",
+        textImport: "@/features/systemadmin/i18n",
+        text: (locale: Locale) => getSystemAdminText(locale).adminManagement,
     },
     "/src/app/[lang]/(super-admin)/system/logging-and-observability/page.tsx": {
         viewImport: "@/features/systemadmin/logsmanagement/LogsManagement.view",
         viewSource: "/src/features/systemadmin/logsmanagement/LogsManagement.view.tsx",
+        textImport: "@/features/systemadmin/i18n",
+        text: (locale: Locale) => getSystemAdminText(locale).logsManagement,
     },
     "/src/app/[lang]/(super-admin)/system/data-integrity/page.tsx": {
         viewImport: "@/features/systemadmin/integrity/IntegrityCenter.view",
         viewSource: "/src/features/systemadmin/integrity/IntegrityCenter.view.tsx",
+        textImport: "@/features/systemadmin/i18n",
+        text: (locale: Locale) => getSystemAdminText(locale).integrity,
     },
     "/src/app/[lang]/(super-admin)/system/data-purge/page.tsx": {
         viewImport: "@/features/systemadmin/datapurge/DataPurge.view",
         viewSource: "/src/features/systemadmin/datapurge/DataPurge.view.tsx",
+        textImport: "@/features/systemadmin/i18n",
+        text: (locale: Locale) => getSystemAdminText(locale).dataPurge,
     },
     "/src/app/[lang]/(super-admin)/support/architecture/page.tsx": {
         viewImport: "@/features/support/architecture/Architecture.view",
         viewSource: "/src/features/support/architecture/Architecture.view.tsx",
+        textImport: "@/features/support/architecture/i18n",
+        text: (locale: Locale) => getArchitectureText(locale),
     },
     "/src/app/[lang]/(super-admin)/support/runtime/page.tsx": {
         viewImport: "@/features/support/runtime/Runtime.view",
         viewSource: "/src/features/support/runtime/Runtime.view.tsx",
+        textImport: "@/features/support/runtime/i18n",
+        text: (locale: Locale) => getRuntimeText(locale),
     },
 } as const;
 
 const protectedRouteSource = "/src/components/routing/ProtectedRoute.tsx";
 const protectedGroupPage = /^\/src\/app\/\[lang\]\/\((?:authenticated|admin|super-admin)\)\//;
 const clientDirective = /^\s*["']use client["'];?/m;
-const featureViewModule = /(?:^|\/)[^/]+\.view(?:\.[cm]?[jt]sx?)?$/;
-const pageModule = /(?:^|\/)[^/]+\.page(?:\.[^/]+)?$/;
-const featureI18nModule = /^(?:@\/features\/|\.{1,2}\/).+\/i18n(?:\/|$)/;
 
 function importSpecifiers(source: string): string[] {
     const specifiers: string[] = [];
@@ -117,24 +141,26 @@ describe("protected route source boundary", () => {
         expect(source, `${file} missing`).not.toBe("");
         expect(source, `${file} must not be a client module`).not.toMatch(clientDirective);
 
-        const imports = importSpecifiers(source);
-        expect(imports, `${file} must not import server locale helpers`).not.toContain("@/i18n/server");
-        expect(imports.some((specifier) => specifier === "@/i18n/dictionaries" || specifier.startsWith("@/i18n/dictionaries/"))).toBe(false);
-        expect(
-            imports.some((specifier) => pageModule.test(specifier)),
-            `${file} must not import a *.page module`,
-        ).toBe(false);
-        expect(
-            imports.some((specifier) => featureI18nModule.test(specifier)),
-            `${file} must not import a feature i18n loader`,
-        ).toBe(false);
+        // Exact allow-list: no dictionaries, no *.page module, no client component beyond the one view.
+        expect(importSpecifiers(source).sort(), `${file} imports`).toEqual([boundary.viewImport, boundary.textImport, "@/i18n/metadata", "@/i18n/server"].sort());
+        expect(source, `${file} must be an async server component`).toMatch(/export default async function Page\(\{ params \}: LangPageProps\)/);
+        expect(source, `${file} must render only the view, with its locale text`).toMatch(/\n {4}return <View text=\{[^\n<]+\} \/>;\n\}\s*$/);
+        expect(source, `${file} must resolve the locale from the route params`).toContain("await routeLocale(params)");
 
-        const viewImports = imports.filter((specifier) => featureViewModule.test(specifier));
-        expect(viewImports, `${file} must import exactly one feature *.view module`).toEqual([boundary.viewImport]);
+        const textSource = sourceFiles[`${boundary.textImport.replace("@/", "/src/")}/index.ts`] ?? "";
+        expect(textSource.trimStart(), `${boundary.textImport} must be server-only`).toMatch(/^import "server-only";/);
 
         const viewSource = sourceFiles[boundary.viewSource] ?? "";
         expect(viewSource, `${boundary.viewSource} missing`).not.toBe("");
         expect(viewSource.trimStart(), `${boundary.viewSource} must begin with "use client"`).toMatch(/^["']use client["'];/);
+    });
+
+    it.each(Object.entries(protectedPages))("%s passes only serialisable text across the client boundary", (_file, boundary) => {
+        for (const locale of LOCALES) {
+            const text: unknown = boundary.text(locale);
+            // Functions or React elements would fail the static export's server → client serialisation.
+            expect(structuredClone(text), locale).toEqual(text);
+        }
     });
 
     it("keeps all nine protected views imported only by their protected route page", () => {

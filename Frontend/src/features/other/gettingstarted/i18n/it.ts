@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Italian — needs native-speaker review before release. */
+/** Italian copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-it.md); human native sign-off pending. */
 import type { GettingStartedText } from "./en-US";
 import type { AppPath } from "@/lib/navigation/types";
 
@@ -19,9 +20,8 @@ const text: GettingStartedText = {
     },
     hero: {
         kicker: "Per iniziare",
-        titleLead: "Configura il",
-        titleSuffix: "template",
-        summary: "Una base full-stack pronta per la produzione, con **Next.js App Router + React 19 + TypeScript + Tailwind v4** nel frontend (esportazione statica distribuita da IIS) e **Bun + Express 5 + TypeScript + OracleDB** nel backend — completa di autenticazione JWT, RBAC, registrazione di audit, dashboard di observability, gestione degli amministratori e cronologia delle versioni.",
+        title: "Configura il template {product}",
+        summary: "Una base full-stack pronta per la produzione, con **Next.js App Router + React 19 + TypeScript + Tailwind v4** nel frontend (esportazione statica distribuita da IIS) e **Bun + Express 5 + TypeScript + OracleDB** nel backend, completa di autenticazione JWT, RBAC, log di audit, dashboard di osservabilità, gestione degli amministratori e cronologia delle versioni.",
         badges: ["Express 5", "React 19", "Next.js 16", "Argon2id", "OracleDB", "JWT + RBAC"],
     },
     prerequisites: {
@@ -35,7 +35,7 @@ const text: GettingStartedText = {
         },
     },
     quickStart: {
-        title: "Avvio rapido — modalità demo",
+        title: "Avvio rapido: modalità demo",
         intro: "Vuoi provare il template **senza configurare un database**? La modalità demo esegue l'intera app con fixture in memoria: stesso flusso di accesso, stessi log di audit e stessa interfaccia.",
         steps: {
             clone: "Clona e installa",
@@ -59,7 +59,7 @@ const text: GettingStartedText = {
         },
         addLine: "Aggiungi questa riga a",
         openMachine: "Apri",
-        openMachineRest: "— l'indirizzo IP LAN del tuo computer. CATHERINE ascolta su tutte le interfacce: usa l'IP, non localhost; per aprire il server di sviluppo Next.js tramite IP, aggiungi anche l'host a `allowedDevOrigins` (vedi la guida **Configurazione CORS**). Accedi con le credenziali demo qui sotto per esplorare il dashboard completo di observability, la gestione amministrativa e il changelog, tutto senza database.",
+        openMachineRest: ", ovvero l'indirizzo IP LAN del tuo computer. CATHERINE ascolta su tutte le interfacce: usa l'IP, non localhost; per aprire il server di sviluppo Next.js tramite IP, aggiungi anche l'host a `allowedDevOrigins` (vedi la guida **Configurazione CORS**). Accedi con le credenziali demo qui sotto per esplorare la dashboard completa di osservabilità, la gestione degli amministratori e il changelog, il tutto senza database.",
         terminals: "Due terminali",
         concurrently: "In parallelo",
     },
@@ -96,14 +96,14 @@ const text: GettingStartedText = {
         tables: {
             users: { table: "T_USERS_DEV", desc: "Account utente normali con password sottoposte ad hashing Argon2id.", color: "blue" },
             admins: { table: "T_ADMINS_DEV", desc: "Account con privilegi e RBAC (SUPER_ADMIN / ADMIN / USER), più SYSSIGNATURE antimanomissione.", color: "purple" },
-            audit: { table: "T_AUDIT_LOGS_DEV", desc: "Traccia di audit per richiesta che alimenta il dashboard Logging & Observability.", color: "orange" },
+            audit: { table: "T_AUDIT_LOGS_DEV", desc: "Traccia di audit per richiesta che alimenta la dashboard Log e osservabilità.", color: "orange" },
         },
         steps: {
             schema: "Esegui lo script dello schema",
             audit: "Inserisci dati di audit di esempio (facoltativo)",
             accounts: "Crea gli account demo (Argon2id)",
         },
-        seedAudit: "Popola T_AUDIT_LOGS_DEV con circa 200 righe sintetiche, così il dashboard di observability mostra subito i grafici.",
+        seedAudit: "Popola T_AUDIT_LOGS_DEV con circa 200 righe sintetiche, così la dashboard di osservabilità mostra subito i grafici.",
         seedAccounts: "Crea gli account `admin` e `user` con password sottoposte ad hashing Argon2id e righe amministrative firmate con HMAC. Va eseguito tramite l'app, non con SQL diretto.",
     },
     frontend: {
@@ -116,18 +116,18 @@ const text: GettingStartedText = {
         variable: "Variabile",
         setTo: "Valore",
         envRows: {
-            api: "URL base dell'API backend con barra finale — usa il tuo IP LAN, ad es. http://192.168.0.193:2108/api/v1/",
+            api: "URL base dell'API backend con barra finale: usa il tuo IP LAN, ad es. http://192.168.0.193:2108/api/v1/",
             name: "Nome visualizzato (predefinito: CATHERINE).",
             timeout: "Deve corrispondere a JWT_EXPIRES_IN del backend (ad es. 1800000 = 30 min).",
         },
-        tip: "💡 Il file di esempio usa `http://localhost:2108/api/v1/` (la porta predefinita del backend, con HTTP semplice). Per raggiungerlo da altri dispositivi, sostituiscilo con l'IP LAN del computer, ad es. `http://192.168.0.193:2108/api/v1/`. Aggiungi anche l'origine del frontend (ad es. `http://192.168.0.193:5173`) a `CORS_ORIGINS` nel backend — vedi la guida **Configurazione CORS**. I valori `NEXT_PUBLIC_*` vengono incorporati all'avvio di `bun run dev` o durante la build: riavvia quindi il server di sviluppo dopo le modifiche. Una build di produzione (`Frontend/.env.production`) non riesce se `NEXT_PUBLIC_API_BASE_URL` non è impostata o usa `http://` semplice, salvo che `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.",
+        tip: "💡 Il file di esempio usa `http://localhost:2108/api/v1/` (la porta predefinita del backend, con HTTP semplice). Per raggiungerlo da altri dispositivi, sostituiscilo con l'IP LAN del computer, ad es. `http://192.168.0.193:2108/api/v1/`. Aggiungi anche l'origine del frontend (ad es. `http://192.168.0.193:5173`) a `CORS_ORIGINS` nel backend (vedi la guida **Configurazione CORS**). I valori `NEXT_PUBLIC_*` vengono incorporati all'avvio di `bun run dev` o durante la build: riavvia quindi il server di sviluppo dopo le modifiche. Una build di produzione (`Frontend/.env.production`) non riesce se `NEXT_PUBLIC_API_BASE_URL` non è impostata o usa `http://` semplice, salvo che `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.",
     },
     running: {
         title: "Avvio dell'app",
         intro: "Apri due terminali:",
         bodyBefore: "Entrambi i server ascoltano su tutte le interfacce: usa quindi l'**IP LAN** del computer (mostrato nella riga `next dev` ",
         network: "Network",
-        bodyAfter: " line), non localhost, e aggiungi l'host a `allowedDevOrigins` in `Frontend/next.config.ts` affinché Next.js possa servirgli le risorse di sviluppo. Controllo dello stato: apri `http://192.168.0.193:2108/api/v1/health` — dovrebbe restituire `{ \"status\": \"success\" }`. Per i dettagli, consulta la guida **Configurazione CORS**.",
+        bodyAfter: "), non localhost, e aggiungi l'host a `allowedDevOrigins` in `Frontend/next.config.ts` affinché Next.js possa servirgli le risorse di sviluppo. Controllo dello stato: apri `http://192.168.0.193:2108/api/v1/health`, che dovrebbe restituire `{ \"status\": \"success\" }`. Per i dettagli, consulta la guida **Configurazione CORS**.",
     },
     demoAccounts: {
         title: "Account demo",
@@ -135,18 +135,18 @@ const text: GettingStartedText = {
         introEnd: "):",
         headers: { username: "Nome utente", password: "Password", role: "Ruolo", access: "Accesso" },
         rows: {
-            admin: "Tutto: observability, gestione amministrativa, changelog",
-            manager: "Gestione amministrativa, observability",
+            admin: "Tutto: osservabilità, gestione degli amministratori, changelog",
+            manager: "Gestione degli amministratori, osservabilità",
             user: "Viste standard per gli utenti",
         },
     },
     features: {
         title: "Funzionalità da esplorare",
         items: {
-            observability: { title: "Logging e observability", desc: "Grafici dei golden signal, browser dei log di audit, dettagli per richiesta, aggiornamenti SSE in tempo reale, dashboard delle metriche e controlli dello stato." },
-            admin: { title: "Gestione degli amministratori", desc: "CRUD utenti/amministratori con RBAC e SYSSIGNATURE antimanomissione, blocco progressivo dell'accesso e applicazione delle password predefinite." },
+            observability: { title: "Log e osservabilità", desc: "Grafici dei golden signal, visualizzatore dei log di audit, dettagli per richiesta, aggiornamenti SSE in tempo reale, dashboard delle metriche e controlli dello stato." },
+            admin: { title: "Gestione degli amministratori", desc: "CRUD utenti/amministratori con RBAC e SYSSIGNATURE antimanomissione, blocco progressivo dell'accesso e obbligo di cambiare la password predefinita." },
             history: { title: "Cronologia versioni", desc: "Changelog cifrato con gestione del ciclo di release (bozza → promuovi → pubblica), tag semver e interfaccia a timeline." },
-            security: { title: "Stack di sicurezza", desc: "14 livelli middleware: Helmet, CORS, CSRF double-submit, rate limiting, filtro IP, security filter, Argon2id e firma HMAC delle righe." },
+            security: { title: "Stack di sicurezza", desc: "14 livelli middleware: Helmet, CORS, CSRF double-submit, rate limiting, filtro IP, filtro di sicurezza, Argon2id e firma HMAC delle righe." },
         },
     },
     commands: {
@@ -176,15 +176,15 @@ const text: GettingStartedText = {
             pepper: { symptom: "[CryptoVault] ARGON2_PEPPER deve essere impostato e contenere almeno 32 caratteri", fix: "Generane uno con: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\" e impostalo in Backend/.env." },
             cors: { symptom: "L'accesso funziona ma l'app non riesce a chiamare l'API (CORS)", fix: "Aggiungi l'origine del frontend (ad es. http://192.168.0.193:5173) a CORS_ORIGINS in Backend/.env. Vedi la guida Configurazione CORS." },
             port: { symptom: "Il frontend raggiunge la porta sbagliata", fix: "Imposta NEXT_PUBLIC_API_BASE_URL in Frontend/.env sulla porta del backend (con barra finale), poi riavvia bun run dev: il valore viene incorporato all'avvio." },
-            database: { symptom: "Controllo dello stato riuscito ma le chiamate al database falliscono", fix: "Verifica il nome del servizio Oracle e le credenziali in Backend/.env. Il pool riprova pigramente alla prima richiesta." },
-            empty: { symptom: "Il dashboard di observability è vuoto", fix: "Esegui Backend/sql/02_seed_demo.sql oppure usa la modalità demo (DEMO_MODE=true), che precompila 200 righe di audit." },
+            database: { symptom: "Controllo dello stato riuscito ma le chiamate al database falliscono", fix: "Verifica il nome del servizio Oracle e le credenziali in Backend/.env. Il pool ritenta la connessione in modo differito, alla prima richiesta." },
+            empty: { symptom: "La dashboard di osservabilità è vuota", fix: "Esegui Backend/sql/02_seed_demo.sql oppure usa la modalità demo (DEMO_MODE=true), che precompila 200 righe di audit." },
         },
     },
     next: {
         title: "Prossimi passi",
         items: {
             database: { label: "Connessione al database", to: "/about/database-connection" as AppPath, desc: "Configura .env, il registro delle connessioni e l'ORM integrato." },
-            cors: { label: "Configurazione CORS", to: "/about/cors-setup" as AppPath, desc: "Accesso tramite IP LAN e lista consentita CORS_ORIGINS." },
+            cors: { label: "Configurazione CORS", to: "/about/cors-setup" as AppPath, desc: "Accesso tramite IP LAN e elenco delle origini consentite CORS_ORIGINS." },
             sql: { code: "Backend/sql/README.md", desc: "Dettagli sul database di esempio." },
             backend: { code: "Backend/CLAUDE.md", desc: "Architettura backend, convenzioni e guida ai test." },
             frontend: { code: "Frontend/CLAUDE.md", desc: "Libreria di componenti UI, token di design e flusso di sviluppo delle funzionalità." },

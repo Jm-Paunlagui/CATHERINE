@@ -1,4 +1,5 @@
 /** Machine-drafted French error copy; needs native-speaker review before release. */
+/** French copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-fr.md); human native sign-off pending. */
 const fr = {
     tooManyRequests: {
         countdown: {
@@ -12,11 +13,11 @@ const fr = {
             title: "En attendant :",
             avoidRefreshing: "Évitez d’actualiser la page : chaque tentative prolonge l’attente",
             closeDuplicateTabs: "Fermez les onglets en double de l’application",
-            reportFrequency: "Si cela se reproduit, indiquez au service informatique à quelle fréquence",
+            reportFrequency: "Si cela se reproduit, indiquez au service informatique à quelle fréquence cela arrive",
         },
     },
     serviceUnavailable: {
-        kicker: "Le serveur fait une pause.",
+        kicker: "Le serveur fait la sieste.",
         availableTitle: "Service disponible",
         availableLead: "Le serveur est de nouveau disponible. Vous n’avez rien d’autre à faire.",
         downLabel: "Erreur",
@@ -34,12 +35,12 @@ const fr = {
         status: {
             checking: {
                 cardTitle: "Vérification du serveur…",
-                cardBody: "Nous vérifions si le serveur est disponible. Inutile d’actualiser la page.",
+                cardBody: "Nous demandons au serveur s’il est réveillé. Inutile d’actualiser la page.",
                 live: "Vérification du rétablissement du service.",
             },
             unavailable: {
                 cardTitle: "Nouvelle tentative automatique",
-                cardBody: "Nous continuerons à vérifier toutes les quelques secondes.",
+                cardBody: "Nous continuerons à vérifier à quelques secondes d’intervalle.",
                 live: "Service indisponible. Nouvelle tentative automatique.",
             },
             database: {
@@ -49,8 +50,8 @@ const fr = {
             },
             databaseDanger: {
                 cardTitle: "La base de données ne répond toujours pas",
-                cardBody: "Les tentatives continuent. Si cela dure plus de quelques minutes, contactez l’administrateur système et indiquez l’identifiant de requête ci-dessous.",
-                live: "La base de données est toujours indisponible. Nouvelle tentative en cours. Si le problème persiste, contactez l’administrateur système.",
+                cardBody: "Les tentatives continuent. Si cela dure plus de quelques minutes, contactez votre administrateur système en lui indiquant l’ID de requête ci-dessous.",
+                live: "La base de données est toujours indisponible. Nouvelle tentative en cours. Si le problème persiste, contactez votre administrateur système.",
             },
             restarting: {
                 cardTitle: "Le serveur redémarre",
@@ -59,8 +60,8 @@ const fr = {
             },
             danger: {
                 cardTitle: "Service toujours indisponible",
-                cardBody: "Les tentatives continuent. Si cela dure plus de quelques minutes, contactez l’administrateur système et indiquez l’identifiant de requête ci-dessous.",
-                live: "Le service est toujours indisponible. Nouvelle tentative en cours. Si le problème persiste, contactez l’administrateur système.",
+                cardBody: "Les tentatives continuent. Si cela dure plus de quelques minutes, contactez votre administrateur système en lui indiquant l’ID de requête ci-dessous.",
+                live: "Le service est toujours indisponible. Nouvelle tentative en cours. Si le problème persiste, contactez votre administrateur système.",
             },
             offline: {
                 cardTitle: "Vous êtes hors ligne",
@@ -69,7 +70,7 @@ const fr = {
             },
             available: {
                 cardTitle: "De nouveau en ligne à {time}",
-                cardBody: "Interruption de {downFor}. Vous pouvez reprendre là où vous en étiez.",
+                cardBody: "Interruption de {downFor}. Reprenez là où vous en étiez.",
                 live: "Service disponible. Vous pouvez continuer.",
             },
         },

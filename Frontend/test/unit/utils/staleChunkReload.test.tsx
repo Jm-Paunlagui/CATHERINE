@@ -7,6 +7,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import LocaleError from "@/app/[lang]/error";
 import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { reloadOnceForStaleChunk } from "@/utils/staleChunkReload";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
@@ -74,19 +76,20 @@ describe("error boundaries reload once on a stale chunk", () => {
 
     it("ErrorBoundary", () => {
         const consoleError = vi.spyOn(console, "error").mockImplementation(() => {});
-        render(
-            <ErrorBoundary>
-                <Thrower error={chunkError()} />
-            </ErrorBoundary>,
-        );
+        // As in ClientProviderChain: the boundary sits under the [lang] layout's LocaleProvider.
+        const renderBoundary = (error: Error) =>
+            render(
+                <LocaleProvider locale="en" dict={getDictionary("en")}>
+                    <ErrorBoundary>
+                        <Thrower error={error} />
+                    </ErrorBoundary>
+                </LocaleProvider>,
+            );
+        renderBoundary(chunkError());
         expect(reloadSpy).toHaveBeenCalledTimes(1);
 
         reloadSpy.mockClear();
-        render(
-            <ErrorBoundary>
-                <Thrower error={new Error("boom")} />
-            </ErrorBoundary>,
-        );
+        renderBoundary(new Error("boom"));
         expect(reloadSpy).not.toHaveBeenCalled();
         consoleError.mockRestore();
     });

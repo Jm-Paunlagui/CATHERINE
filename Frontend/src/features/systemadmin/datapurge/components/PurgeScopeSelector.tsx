@@ -32,6 +32,7 @@ import Button from "@/components/ui/Button";
 import { Checkbox } from "@/components/forms/Checkbox";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { fillSlots } from "@/i18n/rich";
 import { formatCompactNumber, formatNumber } from "@/utils/formatters";
 import type { UseDataPurgeResult } from "@/features/systemadmin/datapurge/datapurge.hook";
 import type { PurgeScopeGroup } from "@/features/systemadmin/datapurge/datapurge.api";
@@ -98,7 +99,7 @@ export function PurgeScopeSelector({ hook, text }: { hook: UseDataPurgeResult; t
                         <span className="text-black/50 dark:text-white/50">{text.noGroupsSelected}</span>
                     ) : (
                         <span className="text-black/80 dark:text-white/80">
-                            <span className="font-aumovio-bold">{selectedGroups.length}</span> {selectedGroups.length === 1 ? text.selectedOne : text.selectedMany} {text.selectedSuffix}
+                            {fillSlots(selectedGroups.length === 1 ? text.selectedOne : text.selectedMany, { count: <span className="font-aumovio-bold">{selectedGroups.length}</span> })}
                             <Tooltip content={rowsLabel(selectedTotalRows, text.row, text.rows)} placement="top">
                                 <span className="font-aumovio-bold tabular-nums cursor-default">{formatCompactNumber(selectedTotalRows)}</span>
                             </Tooltip>{" "}
@@ -148,7 +149,7 @@ function GroupCard({ group, text, selected, autoIncluded, onToggle, staggerIndex
                 <div className="shrink-0">
                     <Tooltip content={`${rowsLabel(group.totalRows, text.row, text.rows)} ${text.across} ${group.tables.length} ${group.tables.length === 1 ? text.table : text.tables}`} placement="left">
                         <Badge variant={selected ? "red" : "grey"} size="sm" pill>
-                            <span className="whitespace-nowrap tabular-nums">{formatCompactNumber(group.totalRows)} {text.rows}</span>
+                            <span className="whitespace-nowrap tabular-nums">{formatCompactNumber(group.totalRows)} {group.totalRows === 1 ? text.row : text.rows}</span>
                         </Badge>
                     </Tooltip>
                 </div>

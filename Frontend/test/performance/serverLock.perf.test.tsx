@@ -8,6 +8,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ServerStatusBanner } from "@/components/shared/serverStatus";
 import { applyServerLock } from "@/components/shared/serverStatus/serverLockDom";
 import { _resetServerLockForTests } from "@/components/shared/serverStatus/useServerLock";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { SERVER_STATUS_KIND as K, _resetServerStatusForTests, reportServerStatus } from "@/utils/serverStatus";
 
 afterEach(() => {
@@ -36,9 +38,11 @@ describe("server lock performance", () => {
         it("commits at most once per second", () => {
             let commits = 0;
             render(
-                <Profiler id="banner" onRender={() => (commits += 1)}>
-                    <ServerStatusBanner />
-                </Profiler>,
+                <LocaleProvider locale="en" dict={getDictionary("en")}>
+                    <Profiler id="banner" onRender={() => (commits += 1)}>
+                        <ServerStatusBanner />
+                    </Profiler>
+                </LocaleProvider>,
             );
             act(() => reportServerStatus(K.SHUTDOWN));
             const before = commits;

@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted French — needs native-speaker review before release. */
+/** French copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-fr.md); human native sign-off pending. */
 import type { MoneyText } from "./en-US";
 import enUS from "./en-US";
 
@@ -19,7 +20,8 @@ const fr: MoneyText = {
     hero: {
         ...enUS.hero,
         kicker: "Référence",
-        titleSuffix: " et devises",
+        titleHighlight: "Montants",
+        title: "{highlight} et devises",
         summary: "CATHERINE fournit une **capacité monétaire**, et non une fonctionnalité financière complète. Elle comprend l’arithmétique décimale exacte, un registre des devises, la signature des lignes monétaires, des routes idempotentes, la diffusion en direct et l’export sécurisé des montants — mais ni portefeuille ni groupe Finance. Cette page explique comment bâtir correctement votre propre domaine monétaire à partir de ces éléments, dès le premier jour.",
         badges: { decimals: "Décimales exactes (BigInt)", iso: "ISO 4217", column: "Aucune colonne de devise", ledgers: "Registres en ajout uniquement", idempotent: "Idempotent", license: "Apache 2.0" },
         calloutTitle: "Ce sont des règles de comptabilisation, pas des préférences de style",
@@ -53,7 +55,7 @@ const fr: MoneyText = {
             displayScale: { name: "Échelle d’affichage", value: "De 0 à 3 selon la devise. Elle sert uniquement à la présentation : elle formate la valeur, sans jamais l’arrondir dans le stockage." },
             persisted: { name: "Valeur enregistrée", value: "Uniquement le code à trois lettres, et seulement lorsqu’il est réellement nécessaire (par exemple, dans une ligne de taux). Jamais un symbole." },
         },
-        invariantTitle: "L’invariant à ne pas enfreindre",
+        invariantTitle: "L’invariant qu’un projet dérivé ne doit pas enfreindre",
         invariant: "Un montant dans une devise autre que la devise de base n’est jamais écrit tel quel dans une colonne monétaire. La conversion a lieu à la **lecture**, au taux en vigueur à la date propre à la ligne : l’insertion d’un taux plus récent ne modifie donc jamais un montant historique.",
     },
     table: {
@@ -113,8 +115,8 @@ const fr: MoneyText = {
             entry: { title: "La comptabilité à partie simple a une limite explicite", body: "Le registre de démonstration consigne DIRECTION + AMOUNT : le solde est correct, mais il n’y a ni balance générale ni détection des contreparties manquantes. La partie double ajouterait des écritures appariées dont la somme est nulle." },
             rates: { title: "Les taux sont eux aussi en ajout uniquement", body: "Un taux n’est jamais modifié ; une correction clôt la période et en ouvre une nouvelle. La conversion d’une ligne historique reproduit toujours le même montant (règle 4)." },
             base: { title: "La devise de base est une époque", body: "Selon IAS 21, un changement de devise de base est prospectif — il ne donne jamais lieu à un retraitement. La devise de base est une époque datée ; une ligne utilise celle qui était en vigueur à son propre CREATED_AT. bootGuard refuse toute modification sur place." },
-            duties: { title: "Séparation des tâches", body: "Une route qui déplace des fonds prend en charge le principe maker/checker via requireAccess(predicate) : l’initiateur ne peut pas également être le vérificateur." },
-            close: { title: "Clôture de période et date limite", body: "Une fois une période clôturée, aucune écriture ne peut y être ajoutée. Les écritures antidatées dans une période close sont l’erreur financière la plus fréquente et restent invisibles jusqu’au rapprochement." },
+            duties: { title: "Séparation des tâches", body: "Une route qui déplace des fonds prend en charge le contrôle initiateur/vérificateur (maker/checker) via requireAccess(predicate) : l’initiateur ne peut pas être également le vérificateur." },
+            close: { title: "Clôture de période et date limite", body: "Une fois une période clôturée, aucune écriture ne peut y être passée. Les écritures rétroactives dans une période close sont l’erreur financière la plus fréquente et restent invisibles jusqu’au rapprochement." },
             retention: { title: "Conservation", body: "Documents financiers : BIR RR 17-2013 = 10 ans, SOX = 7 ans. Définissez délibérément la durée de conservation ; ne reprenez pas une valeur par défaut." },
         },
         calloutTitle: "L’arithmétique exacte ne coûte presque rien",
@@ -124,7 +126,7 @@ const fr: MoneyText = {
         ...enUS.next,
         title: "Pour aller plus loin",
         items: {
-            mira: { ...enUS.next.items.mira, label: "ORM Mira", desc: "Couche de requête — transactions, écritures avec variables de liaison et jointures $lookup pour un domaine monétaire." },
+            mira: { ...enUS.next.items.mira, label: "Mira ORM", desc: "Couche de requête — transactions, écritures avec variables de liaison et jointures $lookup pour un domaine monétaire." },
             database: { ...enUS.next.items.database, label: "Connexion à la base de données", desc: "Pools et registre de connexions utilisés par le parcours monétaire." },
             backend: { ...enUS.next.items.backend, desc: "Contrat backend imposé : type de valeur, classes de colonnes, discipline transactionnelle et règles comptables." },
             schema: { ...enUS.next.items.schema, desc: "DDL de référence commenté pour la table des taux, les époques de devise de base et un registre à partie simple." },

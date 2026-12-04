@@ -6,6 +6,7 @@ import HelpAssistantPanel from "@/components/shared/HelpAssistant/HelpAssistantP
 import type { UseHelpAssistantResult } from "@/components/shared/HelpAssistant/useHelpAssistant";
 import type { Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
+import { formatText } from "@/i18n/format";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
 
 function assistant(overrides: Partial<UseHelpAssistantResult> = {}): UseHelpAssistantResult {
@@ -79,15 +80,17 @@ describe("Help Assistant panel localization", () => {
     });
 
     it("renders German prompts and close labels, preserving prompt and Escape callbacks", () => {
+        const dict = getDictionary("de");
         const state = assistant();
         renderPanel("de", state);
-        const dialog = screen.getByRole("dialog", { name: "Hilfeassistent", description: "Stellen Sie eine Frage — der passende Artikel erscheint hier." });
-        expect(within(dialog).getByPlaceholderText("Hilfe durchsuchen — z. B. „Sitzung“, „Protokollierung“, „Dashboard“…")).toBeInTheDocument();
-        const prompts = ["Warum ist mein Konto gesperrt?", "Sitzung abgelaufen?", "Wie lese ich das Metrik-Dashboard?", "Wie funktionieren Audit und Protokollierung?"];
+        const dialog = screen.getByRole("dialog", { name: dict.helpAssistant.title, description: dict.helpAssistant.subtitle });
+        expect(within(dialog).getByPlaceholderText(dict.helpAssistant.searchPlaceholder)).toBeInTheDocument();
+        const { lockouts, session, metrics, audit } = dict.helpAssistant.starterPrompts;
+        const prompts = [lockouts, session, metrics, audit];
         expect(within(dialog).getAllByRole("button").map((button) => button.textContent).filter((text) => prompts.includes(text ?? ""))).toEqual(prompts);
         fireEvent.click(within(dialog).getByRole("button", { name: prompts[1] }));
         expect(state.setQuery).toHaveBeenCalledWith(prompts[1]);
-        expect(within(dialog).getByRole("button", { name: "Schließen" })).toBeInTheDocument();
+        expect(within(dialog).getByRole("button", { name: dict.common.close })).toBeInTheDocument();
         fireEvent.keyDown(document, { key: "Escape" });
         expect(state.closeAssistant).toHaveBeenCalledOnce();
     });
@@ -110,14 +113,14 @@ describe("Help Assistant panel localization", () => {
             </LocaleProvider>,
         );
         expect(screen.getByText(locale === "de" ? "9 Artikel gefunden" : "9 articles found")).toBeInTheDocument();
-        expect(screen.getByText(locale === "de" ? "Die ersten 1 von 9 werden angezeigt. Öffnen Sie das vollständige Hilfecenter, um alle zu sehen." : "Showing the top 1 of 9. Open the full Help Center to see them all.")).toBeInTheDocument();
+        expect(screen.getByText(locale === "de" ? formatText(getDictionary("de").helpAssistant.cappedResults, { shown: 1, total: 9 }) : "Showing the top 1 of 9. Open the full Help Center to see them all.")).toBeInTheDocument();
     });
 
     it.each(["en", "de"] as const)("renders query and interactive suggestion as text in %s", (locale) => {
         const query = " <img src=x onerror=alert(1)> ";
         const state = assistant({ query, hasQuery: true, suggestion: "password" });
         const view = renderPanel(locale, state);
-        const expected = locale === "de" ? "Leider konnte ich nichts für „<img src=x onerror=alert(1)>“ finden" : "Sorry, I couldn’t find anything for “<img src=x onerror=alert(1)>”";
+        const expected = locale === "de" ? formatText(getDictionary("de").helpAssistant.noResults, { query: "<img src=x onerror=alert(1)>" }) : "Sorry, I couldn’t find anything for “<img src=x onerror=alert(1)>”";
         expect(screen.getByText(expected)).toBeInTheDocument();
         expect(screen.getByRole("dialog").querySelector("img")).toBeNull();
         expect(screen.getByRole("button", { name: "password" }).parentElement).toHaveTextContent(locale === "de" ? "Meinten Sie password?" : "Did you mean password?");
@@ -132,7 +135,7 @@ describe("Help Assistant panel localization", () => {
                 <HelpAssistantPanel assistant={{ ...state, suggestion: null }} />
             </LocaleProvider>,
         );
-        expect(screen.getByText(locale === "de" ? "Versuchen Sie ein kürzeres Stichwort oder durchsuchen Sie das vollständige Hilfecenter." : "Try a shorter keyword, or browse everything in the full Help Center.")).toBeInTheDocument();
+        expect(screen.getByText(locale === "de" ? getDictionary("de").helpAssistant.noResultsHint : "Try a shorter keyword, or browse everything in the full Help Center.")).toBeInTheDocument();
         fireEvent.click(screen.getAllByRole("button", { name: locale === "de" ? "Suche löschen" : "Clear search" })[0]!);
         expect(state.setQuery).toHaveBeenCalledWith("");
     });

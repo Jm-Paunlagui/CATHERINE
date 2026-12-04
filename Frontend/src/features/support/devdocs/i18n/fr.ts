@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted French — needs native review before release. */
+/** French copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-fr.md); human native sign-off pending. */
 import type { DevDocsText } from "./en-US";
 
 const text: DevDocsText = {
@@ -25,8 +26,8 @@ const text: DevDocsText = {
         disablePan: "Désactiver le mode déplacement",
         panModeOnTitle: "Mode déplacement activé — faites glisser pour déplacer",
         panModeOffTitle: "Mode déplacement désactivé",
-        zoomOut: "Réduire le zoom",
-        zoomIn: "Agrandir le zoom",
+        zoomOut: "Zoom arrière",
+        zoomIn: "Zoom avant",
         resetView: "Réinitialiser le zoom et la position",
         resetTitle: "Réinitialiser",
         diagram: "Diagramme",

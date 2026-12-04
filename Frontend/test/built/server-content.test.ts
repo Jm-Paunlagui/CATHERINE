@@ -10,6 +10,10 @@ import { fileURLToPath } from "node:url";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import { getDictionary } from "@/i18n/dictionaries";
+
+import { loadingTitle, visibleText } from "./loadingScreen";
+
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../out");
 const SRC = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../src");
 const LOCALES = ["en", "it", "es", "fr", "de"] as const;
@@ -67,11 +71,11 @@ const DE_HEADING_PAGES = [
     { route: "de/unauthorized", output: "de/unauthorized/index.html", heading: "Zugriff verweigert." },
     { route: "de/page-not-found", output: "de/page-not-found/index.html", heading: "Im Nirgendwo verloren." },
     { route: "de/signature-mismatch", output: "de/signature-mismatch/index.html", heading: "Das Siegel wurde gebrochen." },
-    { route: "de/too-many-requests", output: "de/too-many-requests/index.html", heading: "Ganz ruhig — zu viele Anfragen." },
+    { route: "de/too-many-requests", output: "de/too-many-requests/index.html", heading: getDictionary("de").errors[429].title },
     { route: "de/login-timeout", output: "de/login-timeout/index.html", heading: "Die Zeit hat Ihre Sitzung gestohlen." },
     { route: "de/invalid-token", output: "de/invalid-token/index.html", heading: "Token beschädigt." },
     { route: "de/service-is-currently-unavailable", output: "de/service-is-currently-unavailable/index.html", heading: "Dienst nicht verfügbar" },
-    { route: "de/about/database-connection", output: "de/about/database-connection/index.html", heading: "Verbinden Sie CATHERINE mit Ihrer Datenbank" },
+    { route: "de/about/database-connection", output: "de/about/database-connection/index.html", heading: "CATHERINE mit Ihrer Datenbank verbinden" },
     { route: "de/about/mira-orm", output: "de/about/mira-orm/index.html", heading: "Warum ich Mira verwende" },
     { route: "de/home", output: "de/home/index.html", heading: "Cybersicherheit im Zeitalter der KI" },
 ] as const;
@@ -163,7 +167,7 @@ describe("B1 German page headings are prerendered", () => {
             expect(headings.some((text) => heading.test(text)), `${route} heading in built HTML`).toBe(true);
         }
         if (route === "de/about/help" || route === "de/about/changelog") {
-            expect(html, `${route} must render its real heading, not the loading screen`).not.toContain("Keeping");
+            expect(visibleText(html), `${route} must render its real heading, not the loading screen`).not.toContain(loadingTitle("de"));
         }
     });
 });

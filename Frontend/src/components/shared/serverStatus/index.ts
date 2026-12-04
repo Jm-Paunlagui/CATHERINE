@@ -4,7 +4,7 @@
  */
 
 export { serverStatusApi } from "@/components/shared/serverStatus/serverStatus.api";
-export { useServerStatus, SERVER_STATUS_MESSAGES, SERVER_LOCK_MESSAGES, SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS, SERVER_BANNER_EXIT_MS, checkNow, getProbeMeta, subscribeProbeMeta } from "@/components/shared/serverStatus/useServerStatus";
+export { useServerStatus, SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS, SERVER_BANNER_EXIT_MS, checkNow, getProbeMeta, subscribeProbeMeta } from "@/components/shared/serverStatus/useServerStatus";
 export { useServerLock } from "@/components/shared/serverStatus/useServerLock";
 export { ServerLockGuard } from "@/components/shared/serverStatus/ServerLockGuard";
 export { OUTAGE_ROUTE, isOutageRoute } from "@/components/shared/serverStatus/outageRoute";

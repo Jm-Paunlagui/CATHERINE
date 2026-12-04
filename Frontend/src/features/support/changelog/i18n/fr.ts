@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted French — needs native-speaker review before release. */
+/** French copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-fr.md); human native sign-off pending. */
 import type { ChangelogText } from "./en-US";
 
 const fr: ChangelogText = {
@@ -28,7 +29,7 @@ const fr: ChangelogText = {
         hintTail: " pour créer des sous-puces.",
         authors: "Auteurs (séparés par des virgules)",
         authorsPlaceholder: "p. ex. John Moises Paunlagui, Adrian Parco",
-        coAuthors: "Co-auteurs (séparés par des virgules)",
+        coAuthors: "Coauteurs (séparés par des virgules)",
         coAuthorsPlaceholder: "p. ex. Skyler Clyde, Mark Angelo",
     },
     nav: {
@@ -44,7 +45,7 @@ const fr: ChangelogText = {
     },
     panel: {
         by: "Par :",
-        coAuthors: "Co-auteurs :",
+        coAuthors: "Coauteurs :",
         editEntry: "Modifier l’entrée",
         deleteEntry: "Supprimer l’entrée",
         hideChanges: "Masquer les modifications",
@@ -59,7 +60,7 @@ const fr: ChangelogText = {
     release: {
         heading: "Gestion des versions",
         noRelease: "Aucune version en cours",
-        ga: "Disponibilité générale",
+        ga: "GA",
         promote: "Promouvoir vers {stage}",
         cut: "Publier {version} en version stable",
         openNext: "Ouvrir le cycle suivant :",

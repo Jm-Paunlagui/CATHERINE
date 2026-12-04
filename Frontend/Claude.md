@@ -218,7 +218,7 @@ These variables are computed per palette by `applyPaletteVars()` in `personalize
 
 Server Component, no directive, no hooks. Renders static markup and the shared server-safe components, reads feature text via `get<Feature>Text(lang)` (sync; `lang: Locale` arrives as a prop from the async route `page.tsx` that called `routeLocale(params)`), and mounts the client island(s) with serializable props only (strings, numbers, plain objects, ReactNode; never functions or icon components). From a `"use client"` module a server file imports components and types only, never calls its functions. A shell that wraps a `useSearchParams()` reader keeps a local `<Suspense>` around that client view (there is no `loading.tsx` and no Suspense in `AppShell`). Static data for a server page lives in `<feature>.content.ts` (a pure function, not a hook).
 
-**Feature text:** `src/features/<f>/i18n/{en-US,de,index}.ts` (`en-US` is the internal source and defines `<F>Text`; runtime `it`, `es`, and `fr` resolve to it; `de` starts with `/** ⚠ Machine-drafted German — needs native review before release. */`; `index.ts` is `import "server-only"` + `get<F>Text`).
+**Feature text:** `src/features/<f>/i18n/{en-US,it,es,fr,de,index}.ts` (`en-US` is the internal source and defines `<F>Text`; each of `it`, `es`, `fr`, `de` is its own translated module, whose line 1 is the `/** ⚠ Machine-drafted <Language> … */` marker (tests check it) and line 2 the review note; `index.ts` is `import "server-only"` + `get<F>Text`). Term decisions live in `docs/i18n/glossary-<locale>.md`; German and French address the user formally, Spanish and Italian informally.
 
 ### Step 1 — API layer (`feature.api.js`)
 
@@ -939,7 +939,7 @@ src/
 │       ├── <feature>.hook.js
 │       ├── <Feature>.page.tsx           ← server shell (no directive); renders text + islands
 │       ├── <feature>.content.ts         ← static data for a server page (pure fn, not a hook)
-│       ├── i18n/                        ← {en-US,de,index}.ts feature text (index is server-only; it/es/fr use English source)
+│       ├── i18n/                        ← {en-US,it,es,fr,de,index}.ts feature text (index is server-only)
 │       ├── <Feature>.view.tsx           ← client orchestrator ("use client"); calls hook, fans out props to tab components
 │       └── components/                  ← add when view exceeds ~400 lines
 │           ├── <TabName>Tab.jsx         ← one file per tab / major section

@@ -1,11 +1,12 @@
 /** ⚠ Machine-drafted Italian — needs native-speaker review before release. */
+/** Italian copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-it.md); human native sign-off pending. */
 import type { HelpArticleId, HelpCategoryId, HelpCorpusCopy } from "@/features/support/help/help.types";
 import enUS, { type HelpText as SourceHelpText } from "./en-US";
 
-const categoryCopy: Record<HelpCategoryId, { label: string; description: string }> = {
+const categoryCopy: Record<HelpCategoryId, { label: string; description: string; roleGroup?: string }> = {
     "account-login": { label: "Account e accesso", description: "Password, accesso, sessioni e sicurezza dell'account" },
     "getting-started": { label: "Per iniziare", description: "Una rapida panoramica dell'app e delle sue sezioni" },
-    appearance: { label: "Aspetto e personalizzazione", description: "Modalità chiara/scura, palette di accento, layout e trasparenza" },
+    appearance: { label: "Aspetto e personalizzazione", description: "Modalità chiara/scura, palette dei colori principali, layout e trasparenza" },
     "version-history": { label: "Cronologia versioni", description: "Note di rilascio, badge della versione e ciclo di release" },
     "money-currency": { label: "Denaro e valute", description: "Come vengono memorizzati e formattati gli importi mantenendone la precisione" },
     "dashboard-home": { label: "Dashboard e Home", description: "La pagina Home pubblica e la Dashboard dopo l'accesso" },
@@ -16,9 +17,9 @@ const categoryCopy: Record<HelpCategoryId, { label: string; description: string 
     "cors-setup": { label: "Configurazione CORS", description: "Quali origini possono chiamare l'API e perché" },
     "request-lifecycle": { label: "Ciclo di vita della richiesta", description: "I controlli ordinati che ogni richiesta attraversa" },
     "boot-config-build": { label: "Avvio, configurazione e build", description: "Come il server si avvia, convalida la configurazione e viene pacchettizzato" },
-    "logging-audit": { label: "Logging e audit", description: "I due record prodotti da ogni richiesta e come consultarli" },
-    "metrics-observability": { label: "Metriche e observability", description: "Dashboard delle metriche dal vivo, golden signal e avvisi" },
-    "admin-management": { label: "Gestione amministrativa e RBAC", description: "Account privilegiati, ruoli e controllo degli accessi" },
+    "logging-audit": { label: "Log e audit", description: "I due record prodotti da ogni richiesta e come consultarli", roleGroup: "Sistema" },
+    "metrics-observability": { label: "Metriche e osservabilità", description: "Dashboard delle metriche dal vivo, golden signal e avvisi", roleGroup: "Sistema" },
+    "admin-management": { label: "Gestione degli amministratori e RBAC", description: "Account privilegiati, ruoli e controllo degli accessi", roleGroup: "Sistema" },
 };
 
 const articleCopy: Record<HelpArticleId, { question: string; answer: string; highlights: string[]; tags: string[] }> = {
@@ -26,7 +27,7 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         question: "Cosa succede se inserisco troppe volte la password sbagliata?",
         answer: "Dopo diversi tentativi di accesso non riusciti, il tuo account viene bloccato temporaneamente. Il blocco è progressivo: a ogni ciclo successivo diminuisce il numero di tentativi consentiti e aumenta l'attesa prima di poter riprovare. Se esaurisci tutti i cicli di blocco, l'account smette del tutto di accettare accessi e rimane così finché un amministratore non reimposta la password.",
         highlights: ["il tuo account viene bloccato temporaneamente", "a ogni ciclo successivo diminuisce il numero di tentativi consentiti e aumenta l'attesa", "finché un amministratore non reimposta la password"],
-        tags: ["password", "blocco", "accesso", "account bloccato", "tentativi non riusciti", "impedito", "reimpostazione"],
+        tags: ["password", "blocco", "accesso", "account bloccato", "tentativi non riusciti", "bloccato", "reimpostazione"],
     },
     "lockout-escalation": {
         question: "Quanto dura il blocco dell'accesso e diventa più severo ogni volta?",
@@ -48,14 +49,14 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "wrong-password-message": {
         question: "Perché un nome utente errato mostra lo stesso errore di una password errata?",
-        answer: "È una scelta intenzionale. Un nome utente sconosciuto e un nome corretto con password errata restituiscono esattamente lo stesso messaggio. Se l'app dicesse 'utente inesistente' in un caso e 'password errata' nell'altro, qualcuno potrebbe sondare il modulo di accesso per scoprire quali nomi utente esistono. Restituire la stessa risposta in entrambi i casi mantiene riservata questa informazione.",
+        answer: "È una scelta intenzionale. Un nome utente sconosciuto e un nome corretto con password errata restituiscono esattamente lo stesso messaggio. Se l'app dicesse «utente inesistente» in un caso e «password errata» nell'altro, qualcuno potrebbe sondare il modulo di accesso per scoprire quali nomi utente esistono. Restituire la stessa risposta in entrambi i casi mantiene riservata questa informazione.",
         highlights: ["restituiscono esattamente lo stesso messaggio"],
         tags: ["errore", "credenziali non valide", "nome utente", "enumerazione", "sicurezza", "accesso"],
     },
     "what-is-this": {
         question: "Che cos'è questa applicazione?",
-        answer: "È un template di partenza: uno scheletro di applicazione web già funzionante su cui costruire un prodotto reale. Include le parti necessarie a ogni app seria, ma che nessuno vuole ricreare: accesso sicuro, autorizzazioni basate sui ruoli, un design system personalizzabile, logging delle richieste, metriche dal vivo, gestione degli errori e un livello database. Le schermate di esempio mostrano come funziona ogni componente.",
-        highlights: ["un template di partenza", "accesso sicuro, autorizzazioni basate sui ruoli, un design system personalizzabile, logging delle richieste, metriche dal vivo"],
+        answer: "È un template di partenza: uno scheletro di applicazione web già funzionante su cui costruire un prodotto reale. Include le parti necessarie a ogni app seria, ma che nessuno vuole ricreare: accesso sicuro, autorizzazioni basate sui ruoli, un design system personalizzabile, log delle richieste, metriche dal vivo, gestione degli errori e un livello database. Le schermate di esempio mostrano come funziona ogni componente.",
+        highlights: ["un template di partenza", "accesso sicuro, autorizzazioni basate sui ruoli, un design system personalizzabile, log delle richieste, metriche dal vivo"],
         tags: ["per iniziare", "template", "panoramica", "introduzione", "che cos'è"],
     },
     "landing-pages": {
@@ -66,7 +67,7 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "find-help": {
         question: "Come trovo risposte a domande come queste?",
-        answer: "Hai due possibilità. Questo Help Center è la raccolta completa: sfoglia le categorie a destra oppure cerca nella casella in alto per andare direttamente a una risposta. In ogni altra parte dell'app trovi un pulsante di assistenza mobile nell'angolo in basso a destra: fai clic (o premi Ctrl+K) per cercare le stesse risposte senza lasciare la pagina.",
+        answer: "Hai due possibilità. Questo Centro assistenza è la raccolta completa: sfoglia le categorie a destra oppure cerca nella casella in alto per andare direttamente a una risposta. In ogni altra parte dell'app trovi un pulsante di assistenza mobile nell'angolo in basso a destra: fai clic (o premi Ctrl+K) per cercare le stesse risposte senza lasciare la pagina.",
         highlights: ["cerca nella casella in alto", "un pulsante di assistenza mobile nell'angolo in basso a destra"],
         tags: ["assistenza", "ricerca", "assistente", "per iniziare", "supporto", "ctrl+k"],
     },
@@ -77,8 +78,8 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         tags: ["modalità scura", "modalità chiara", "tema", "aspetto", "sistema", "schema colori"],
     },
     "accent-palette": {
-        question: "Posso cambiare i colori di accento dell'app?",
-        answer: "Sì. Scegli una delle palette nominate oppure un singolo colore personalizzato, da cui l'app ricava uno schema coordinato completo. Appena scegli, cambiano tutti i colori di accento dell'app — pulsanti, link, evidenziazioni e grafici — perché fanno riferimento alle stesse variabili di colore. Testi e icone restano leggibili con qualsiasi palette, poiché l'app ricalcola automaticamente il contrasto sia per la modalità chiara sia per quella scura.",
+        question: "Posso cambiare i colori principali dell'app?",
+        answer: "Sì. Scegli una delle palette nominate oppure un singolo colore personalizzato, da cui l'app ricava uno schema coordinato completo. Appena scegli, cambiano tutti i colori principali dell'app (pulsanti, link, evidenziazioni e grafici), perché fanno riferimento alle stesse variabili di colore. Testi e icone restano leggibili con qualsiasi palette, poiché l'app ricalcola automaticamente il contrasto sia per la modalità chiara sia per quella scura.",
         highlights: ["un singolo colore personalizzato, da cui l'app ricava uno schema coordinato completo", "ricalcola automaticamente il contrasto"],
         tags: ["palette", "accento", "colore", "colore personalizzato", "aspetto", "tema"],
     },
@@ -102,13 +103,13 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "version-badge": {
         question: "Cosa indica il badge della versione accanto al nome dell'app?",
-        answer: "Mostra la versione attuale e la relativa fase di rilascio. Una release attraversa varie fasi — sviluppo, alpha, beta, release candidate e infine stabile — e il badge indica quella della voce pubblicata più recente. Un badge precedente alla fase stabile segnala che la build è ancora in maturazione; un badge stabile indica una release completa.",
+        answer: "Mostra la versione attuale e la relativa fase di rilascio. Una release attraversa varie fasi (sviluppo, alpha, beta, release candidate e infine stabile) e il badge indica quella della voce pubblicata più recente. Un badge precedente alla fase stabile segnala che la build è ancora in maturazione; un badge stabile indica una release completa.",
         highlights: ["sviluppo, alpha, beta, release candidate e infine stabile", "un badge stabile indica una release completa"],
         tags: ["versione", "badge", "fase", "stabile", "beta", "ciclo di release", "semver"],
     },
     "money-exact": {
         question: "Perché in questa app il denaro viene gestito con tanta attenzione?",
-        answer: "I normali numeri dei computer non possono rappresentare esattamente molti valori decimali: il classico esempio è che 0.1 più 0.2 non dà esattamente 0.3. Per gli importi monetari non è accettabile, quindi l'app conserva ogni importo come valore decimale esatto, che non viene mai arrotondato durante i calcoli. L'importo viene formattato solo per la visualizzazione; il valore esatto sottostante è sempre preservato.",
+        answer: "I normali numeri dei computer non possono rappresentare esattamente molti valori decimali: il classico esempio è che 0,1 più 0,2 non dà esattamente 0,3. Per gli importi monetari non è accettabile, quindi l'app conserva ogni importo come valore decimale esatto, che non viene mai arrotondato durante i calcoli. L'importo viene formattato solo per la visualizzazione; il valore esatto sottostante è sempre preservato.",
         highlights: ["valore decimale esatto, che non viene mai arrotondato durante i calcoli", "il valore esatto sottostante è sempre preservato"],
         tags: ["denaro", "valuta", "decimale", "arrotondamento", "esatto", "precisione"],
     },
@@ -120,13 +121,13 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "money-inert": {
         question: "Questa app addebita denaro o contiene un portafoglio?",
-        answer: "No. La funzionalità monetaria è un insieme di strumenti, non un prodotto. Non ci sono portafoglio, registro contabile o schermata di pagamento: solo le fondamenta decimali esatte su cui un progetto potrebbe costruire una funzionalità monetaria. Finché non viene configurata una valuta di base, il meccanismo monetario rimane completamente inattivo.",
+        answer: "No. La capacità monetaria è un insieme di strumenti, non un prodotto. Non ci sono portafoglio, registro contabile o schermata di pagamento: solo le fondamenta decimali esatte su cui un progetto potrebbe costruire una funzionalità monetaria. Finché non viene configurata una valuta di base, il meccanismo monetario rimane completamente inattivo.",
         highlights: ["un insieme di strumenti, non un prodotto", "il meccanismo monetario rimane completamente inattivo"],
         tags: ["denaro", "portafoglio", "pagamento", "funzionalità", "valuta", "strumenti"],
     },
     "home-vs-dashboard": {
         question: "Qual è la differenza tra Home e Dashboard?",
-        answer: "Home è la pagina pubblica iniziale: chiunque può vederla e presenta il template con una dimostrazione di sicurezza dal vivo. Dopo l'accesso, ogni utente arriva alla Dashboard. Ti dà il benvenuto e mostra le scorciatoie disponibili per il tuo ruolo, quindi ruoli diversi vedono dashboard diversi.",
+        answer: "Home è la pagina pubblica iniziale: chiunque può vederla e presenta il template con una dimostrazione di sicurezza dal vivo. Dopo l'accesso, ogni utente arriva alla Dashboard. Ti dà il benvenuto e mostra le scorciatoie disponibili per il tuo ruolo, quindi ruoli diversi vedono dashboard diverse.",
         highlights: ["Home è la pagina pubblica iniziale", "Dopo l'accesso, ogni utente arriva alla Dashboard"],
         tags: ["home", "dashboard", "pagina iniziale", "pubblica", "scorciatoie"],
     },
@@ -144,7 +145,7 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "full-page-vs-inline": {
         question: "Perché alcuni errori occupano tutto lo schermo e altri restano nel punto in cui si verificano?",
-        answer: "L'app distingue due tipi di problema. La schermata intera viene sostituita solo quando quella corrente non può davvero proseguire: la sessione è terminata, l'intera app è soggetta a rate limiting oppure il server non risponde. Tutto il resto — un messaggio di convalida, un rifiuto di autorizzazione o un conflitto tra record — rimane in linea nel punto in cui stai lavorando, così non perdi mai un modulo compilato a metà per vedere un semplice messaggio di convalida.",
+        answer: "L'app distingue due tipi di problema. La schermata intera viene sostituita solo quando quella corrente non può davvero proseguire: la sessione è terminata, l'intera app è soggetta a rate limiting oppure il server non risponde. Tutto il resto (un messaggio di convalida, un rifiuto di autorizzazione o un conflitto tra record) rimane in linea nel punto in cui stai lavorando, così non perdi mai un modulo compilato a metà per vedere un semplice messaggio di convalida.",
         highlights: ["La schermata intera viene sostituita solo quando quella corrente non può davvero proseguire", "rimane in linea nel punto in cui stai lavorando", "non perdi mai un modulo compilato a metà"],
         tags: ["errore", "pagina intera", "in linea", "sostituzione", "convalida", "risoluzione problemi"],
     },
@@ -161,9 +162,9 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         tags: ["errore", "risoluzione problemi", "cosa fare", "riprovare", "ID richiesta", "supporto"],
     },
     "server-outage-lock": {
-        question: "Perché la pagina si attenua, mostra 'Redirecting in' e poi mi reindirizza quando il server non è disponibile?",
-        answer: "È intenzionale. Finché il messaggio in alto indica che il server si sta riavviando o non è raggiungibile, pulsanti, link e campi della pagina vengono sospesi: appaiono attenuati e i clic non hanno effetto, così non compili un modulo per poi scoprire che il salvataggio non riesce. Puoi comunque leggere e scorrere; restano attivi anche il messaggio in alto, le notifiche popup, il pulsante chiaro/scuro e la × che chiude una finestra aperta. Accanto al messaggio, un conto alla rovescia ('Redirecting in 57s') arriva a un minuto dall'inizio del problema; allo zero viene mostrata la schermata 'Service Unavailable', che ricorda la pagina in cui ti trovavi, così Continue ti riporta lì quando il server si ripristina. Se il server risponde prima della fine del conto alla rovescia, il messaggio dice 'Back online.' e tutto riprende a funzionare senza aggiornare la pagina. La sospensione è solo un aiuto visivo: il server continua a controllare autonomamente ogni richiesta.",
-        highlights: ["È intenzionale.", "Puoi comunque leggere e scorrere", "arriva a un minuto dall'inizio del problema", "così Continue ti riporta lì quando il server si ripristina", "tutto riprende a funzionare senza aggiornare la pagina"],
+        question: "Perché la pagina si attenua, mostra «Reindirizzamento tra» e poi mi reindirizza quando il server non è disponibile?",
+        answer: "È intenzionale. Finché il messaggio in alto indica che il server si sta riavviando o non è raggiungibile, pulsanti, link e campi della pagina vengono sospesi: appaiono attenuati e i clic non hanno effetto, così non compili un modulo per poi scoprire che il salvataggio non riesce. Puoi comunque leggere e scorrere; restano attivi anche il messaggio in alto, le notifiche popup, il pulsante chiaro/scuro e la × che chiude una finestra aperta. Accanto al messaggio, un conto alla rovescia («Reindirizzamento tra 57 s») arriva a un minuto dall'inizio del problema; allo zero viene mostrata la schermata «Servizio non disponibile», che ricorda la pagina in cui ti trovavi, così il pulsante «Riprendi da dove avevi interrotto» ti riporta lì quando il server si ripristina. Se il server risponde prima della fine del conto alla rovescia, il messaggio dice «Di nuovo online.» e tutto riprende a funzionare senza aggiornare la pagina. La sospensione è solo un aiuto visivo: il server continua a controllare autonomamente ogni richiesta.",
+        highlights: ["È intenzionale.", "Puoi comunque leggere e scorrere", "arriva a un minuto dall'inizio del problema", "così il pulsante «Riprendi da dove avevi interrotto» ti riporta lì quando il server si ripristina", "tutto riprende a funzionare senza aggiornare la pagina"],
         tags: ["disattivato", "attenuato", "non cliccabile", "sospeso", "bloccato", "interruzione", "server non disponibile", "reindirizzamento", "conto alla rovescia", "servizio non disponibile", "di nuovo online"],
     },
     "how-db-works": {
@@ -186,19 +187,19 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "what-is-mira": {
         question: "Che cos'è il livello di query in stile documentale?",
-        answer: "È un livello dati che permette al codice di lavorare con il database usando comandi familiari e strutturati come documenti — trova un elemento, aggiornane uno, inseriscine uno — invece di scrivere SQL a mano. Dietro le quinte, traduce ogni comando in una corretta istruzione Oracle parametrizzata. Gli sviluppatori hanno un'interfaccia leggibile e pratica; il database riceve comunque SQL corretto e sicuro.",
+        answer: "È un livello dati che permette al codice di lavorare con il database usando comandi familiari e strutturati come documenti (trova un elemento, aggiornane uno, inseriscine uno) invece di scrivere SQL a mano. Dietro le quinte, traduce ogni comando in una corretta istruzione Oracle parametrizzata. Gli sviluppatori hanno un'interfaccia leggibile e pratica; il database riceve comunque SQL corretto e sicuro.",
         highlights: ["comandi familiari e strutturati come documenti", "traduce ogni comando in una corretta istruzione Oracle parametrizzata"],
         tags: ["ORM", "Mira", "query", "documento", "stile MongoDB", "database"],
     },
     "lazy-cursor": {
         question: "Quando viene eseguita davvero una query?",
-        answer: "Le query sono differite. Descrivere una query — quali record trovare, come ordinarli e quanti recuperare — non esegue nulla da solo. Il database viene contattato solo quando chiedi il risultato, nel passaggio terminale che lo recupera. Puoi così comporre una query in più fasi senza effettuare un round trip al database finché i dati non ti servono davvero.",
+        answer: "Le query sono differite. Descrivere una query (quali record trovare, come ordinarli e quanti recuperarne) non esegue nulla da solo. Il database viene contattato solo quando chiedi il risultato, nel passaggio terminale che lo recupera. Puoi così comporre una query in più fasi senza effettuare un round trip al database finché i dati non ti servono davvero.",
         highlights: ["Le query sono differite", "Il database viene contattato solo quando chiedi il risultato"],
         tags: ["query", "differita", "cursore", "ORM", "Mira", "prestazioni"],
     },
     "advanced-unused": {
         question: "L'app sfrutta tutte le potenzialità di questo livello dati?",
-        answer: "Solo in parte. Le schermate del template usano semplici letture e scritture tramite un unico pool di connessioni. Le funzionalità più avanzate — pipeline di aggregazione, join tra tabelle, funzioni finestra e query gerarchiche — sono già disponibili ma non utilizzate; un progetto può adottarle quando ne ha bisogno.",
+        answer: "Solo in parte. Le schermate del template usano semplici letture e scritture tramite un unico pool di connessioni. Le funzionalità più avanzate (pipeline di aggregazione, join tra tabelle, funzioni finestra e query gerarchiche) sono già disponibili ma non utilizzate; un progetto può adottarle quando ne ha bisogno.",
         highlights: ["Solo in parte", "sono già disponibili ma non utilizzate"],
         tags: ["ORM", "Mira", "aggregazione", "join", "avanzate", "non usate", "funzionalità"],
     },
@@ -222,9 +223,9 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "what-is-cors": {
         question: "Che cos'è CORS e perché l'app lo applica?",
-        answer: "CORS controlla quali siti web possono inviare richieste a questa API da un browser. Per impostazione predefinita, il browser impedisce a una pagina di un sito di chiamare un'API su un altro; l'app dichiara una lista esplicita di origini attendibili, così solo il tuo frontend può comunicare con l'API. Le richieste provenienti da un'origine non elencata vengono rifiutate prima di raggiungere qualsiasi logica applicativa.",
-        highlights: ["quali siti web possono inviare richieste a questa API", "una lista esplicita di origini attendibili", "vengono rifiutate prima di raggiungere qualsiasi logica applicativa"],
-        tags: ["CORS", "origine", "lista consentita", "cross-origin", "browser", "sicurezza"],
+        answer: "CORS controlla quali siti web possono inviare richieste a questa API da un browser. Per impostazione predefinita, il browser impedisce a una pagina di un sito di chiamare un'API su un altro; l'app dichiara un elenco esplicito di origini attendibili, così solo il tuo frontend può comunicare con l'API. Le richieste provenienti da un'origine non elencata vengono rifiutate prima di raggiungere qualsiasi logica applicativa.",
+        highlights: ["quali siti web possono inviare richieste a questa API", "un elenco esplicito di origini attendibili", "vengono rifiutate prima di raggiungere qualsiasi logica applicativa"],
+        tags: ["CORS", "origine", "elenco consentiti", "cross-origin", "browser", "sicurezza"],
     },
     "configure-cors": {
         question: "Dove si configurano le origini consentite?",
@@ -252,14 +253,14 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "boot-guard": {
         question: "Che cos'è il controllo boot guard eseguito all'avvio?",
-        answer: "All'avvio, il server convalida la configurazione prima di fare qualsiasi altra cosa. Il boot guard verifica che ogni segreto richiesto sia presente, sufficientemente lungo e non sia più un segnaposto del template. In produzione, se manca qualcosa o non è sicuro, il processo rifiuta di avviarsi invece di partire in uno stato non sicuro: un controllo fail-closed che trasforma una configurazione errata in un chiaro errore di avvio, non in una vulnerabilità silenziosa.",
+        answer: "All'avvio, il server convalida la configurazione prima di fare qualsiasi altra cosa. Il boot guard verifica che ogni segreto richiesto sia presente, sufficientemente lungo e non sia ancora il segnaposto del template. In produzione, se manca qualcosa o non è sicuro, il processo rifiuta di avviarsi invece di partire in uno stato non sicuro: un controllo fail-closed che trasforma una configurazione errata in un chiaro errore di avvio, non in una vulnerabilità silenziosa.",
         highlights: ["convalida la configurazione prima di fare qualsiasi altra cosa", "il processo rifiuta di avviarsi invece di partire in uno stato non sicuro", "fail-closed"],
         tags: ["avvio", "startup", "configurazione", "segreti", "convalida", "fail-closed"],
     },
     clustering: {
         question: "Il server viene eseguito in un solo processo o in più processi?",
-        answer: "Può essere eseguito come cluster di processi worker per usare più di un core CPU oppure come singolo worker. In un cluster, un worker viene eletto leader per i processi pianificati, così un'attività ricorrente non viene eseguita più volte. Se un worker si arresta in modo anomalo, viene sostituito; anche lo spegnimento è controllato: le richieste in corso possono terminare prima che il processo esca.",
-        highlights: ["come cluster di processi worker", "un worker viene eletto leader per i processi pianificati", "lo spegnimento è controllato"],
+        answer: "Può essere eseguito come cluster di processi worker per usare più di un core CPU oppure come singolo worker. In un cluster, un worker viene eletto leader per le attività pianificate, così un'attività ricorrente non viene eseguita più volte. Se un worker si arresta in modo anomalo, viene sostituito; anche lo spegnimento è controllato: le richieste in corso possono terminare prima che il processo esca.",
+        highlights: ["come cluster di processi worker", "un worker viene eletto leader per le attività pianificate", "lo spegnimento è controllato"],
         tags: ["cluster", "worker", "processo", "leader", "spegnimento", "avvio"],
     },
     "pkg-build": {
@@ -288,31 +289,31 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "browse-logs": {
         question: "Dove posso consultare i log e i record di audit?",
-        answer: "Nella pagina Logging & Observability, riservata al ruolo più elevato. L'area Audit Logs offre due viste: una legge la traccia di audit dal database con statistiche, tabella filtrabile e tracciamento per richiesta; l'altra legge i file di log su disco per gravità e offre un flusso dal vivo che trasmette le nuove righe man mano che vengono scritte.",
-        highlights: ["Nella pagina Logging & Observability", "un flusso dal vivo che trasmette le nuove righe man mano che vengono scritte"],
-        tags: ["log", "consultazione", "traccia di audit", "flusso dal vivo", "observability", "logging"],
+        answer: "Nella pagina Log e osservabilità, riservata al ruolo più elevato. L'area Log di audit offre due viste: una legge la traccia di audit dal database con statistiche, tabella filtrabile e tracciamento per richiesta; l'altra legge i file di log su disco per gravità e offre un flusso dal vivo che trasmette le nuove righe man mano che vengono scritte.",
+        highlights: ["Nella pagina Log e osservabilità", "un flusso dal vivo che trasmette le nuove righe man mano che vengono scritte"],
+        tags: ["log", "consultazione", "traccia di audit", "flusso dal vivo", "osservabilità", "logging"],
     },
     "how-metrics-work": {
         question: "Come misura l'app le proprie prestazioni?",
-        answer: "Si misura senza strumenti di monitoraggio esterni. L'app registra continuamente la durata di ogni route, il numero di richieste servite e la frequenza degli errori, oltre a controlli in background sullo stato del sistema. Registrare una richiesta costa poco: i valori vengono ordinati e riepilogati solo quando apri effettivamente il dashboard.",
+        answer: "Si misura senza strumenti di monitoraggio esterni. L'app registra continuamente la durata di ogni route, il numero di richieste servite e la frequenza degli errori, oltre a controlli in background sullo stato del sistema. Registrare una richiesta costa poco: i valori vengono ordinati e riepilogati solo quando apri effettivamente la dashboard.",
         highlights: ["senza strumenti di monitoraggio esterni", "la durata di ogni route, il numero di richieste servite e la frequenza degli errori"],
-        tags: ["metriche", "observability", "prestazioni", "monitoraggio", "dashboard", "telemetria"],
+        tags: ["metriche", "osservabilità", "prestazioni", "monitoraggio", "dashboard", "telemetria"],
     },
     "golden-signals": {
-        question: "Come si legge il dashboard delle metriche?",
-        answer: "Le schede Overview mostrano i quattro golden signal di un servizio sano. La latenza indica quanto durano le richieste, misurata usando percentili elevati affinché gli outlier lenti non vengano nascosti dalla media. Il traffico è il numero di richieste servite. Gli errori sono la quota di richieste non riuscite. La saturazione indica quanto è carico il sistema: memoria, ritardo dell'event loop e utilizzo del pool database. Le suddivisioni per route qui sotto aiutano a trovare l'endpoint lento o con errori.",
+        question: "Come si legge la dashboard delle metriche?",
+        answer: "I riquadri della scheda Panoramica mostrano i quattro golden signal di un servizio sano. La latenza indica quanto durano le richieste, misurata usando percentili elevati affinché gli outlier lenti non vengano nascosti dalla media. Il traffico è il numero di richieste servite. Gli errori sono la quota di richieste non riuscite. La saturazione indica quanto è carico il sistema: memoria, ritardo dell'event loop e utilizzo del pool database. Le suddivisioni per route qui sotto aiutano a trovare l'endpoint lento o con errori.",
         highlights: ["i quattro golden signal", "La latenza", "Il traffico", "Gli errori", "La saturazione"],
         tags: ["metriche", "dashboard", "golden signal", "latenza", "traffico", "errori", "saturazione"],
     },
     alerts: {
         question: "Come funzionano gli avvisi sulle metriche e perché non inviano spam?",
-        answer: "Un insieme di regole viene confrontato con le misurazioni più recenti per determinare se qualcosa non è sano. Le notifiche vengono inviate solo quando cambia lo stato: al primo avviso, quando si aggrava o quando si risolve, non a ogni controllo. Un problema costante, verificato ogni minuto, genererebbe altrimenti sempre lo stesso avviso; registrare solo i cambiamenti mantiene significative le notifiche.",
+        answer: "Un insieme di regole viene confrontato con le misurazioni più recenti per determinare se qualcosa non funziona correttamente. Le notifiche vengono inviate solo quando cambia lo stato: al primo avviso, quando si aggrava o quando si risolve, non a ogni controllo. Un problema costante, verificato ogni minuto, genererebbe altrimenti sempre lo stesso avviso; registrare solo i cambiamenti mantiene significative le notifiche.",
         highlights: ["Le notifiche vengono inviate solo quando cambia lo stato", "registrare solo i cambiamenti mantiene significative le notifiche"],
-        tags: ["avvisi", "metriche", "notifica", "transizione", "regole", "observability"],
+        tags: ["avvisi", "metriche", "notifica", "transizione", "regole", "osservabilità"],
     },
     "frontend-telemetry": {
         question: "L'app misura anche l'esperienza nel browser?",
-        answer: "Sì. Il frontend raccoglie misurazioni delle prestazioni web — quanto rapidamente la pagina diventa utilizzabile e quanto è stabile — insieme agli errori non intercettati, e le invia all'app. Queste segnalazioni sono consentite intenzionalmente anche prima dell'accesso, perché servono proprio a misurare la pagina di accesso, che ogni utente vede per prima.",
+        answer: "Sì. Il frontend raccoglie misurazioni delle prestazioni web (quanto rapidamente la pagina diventa utilizzabile e quanto è stabile) insieme agli errori non intercettati, e le invia all'app. Queste segnalazioni sono consentite intenzionalmente anche prima dell'accesso, perché servono proprio a misurare la pagina di accesso, che ogni utente vede per prima.",
         highlights: ["misurazioni delle prestazioni web", "sono consentite intenzionalmente anche prima dell'accesso"],
         tags: ["frontend", "telemetria", "web vitals", "prestazioni", "browser", "metriche"],
     },
@@ -359,7 +360,7 @@ const detailCopy = {
                 { label: "Valore memorizzato", value: "1500.5000" },
                 { label: "Scala di visualizzazione della valuta", value: "2 decimali" },
             ],
-            result: "Visualizzato come 1.500,50 — il valore esatto resta invariato",
+            result: "Visualizzato come 1.500,50: il valore esatto resta invariato",
             exampleLabel: "Esempio",
             resultLabel: "Risultato",
         },
@@ -381,7 +382,7 @@ const detailCopy = {
         },
         callout: {
             variant: "info" as const,
-            text: "Inizia dalle schede per una panoramica dello stato, poi usa la {mark} per individuare l'endpoint specifico all'origine di un segnale negativo.",
+            text: "Inizia dai riquadri per una panoramica dello stato, poi usa la {mark} per individuare l'endpoint specifico all'origine di un segnale negativo.",
             mark: "suddivisione per route",
         },
     },
@@ -423,9 +424,9 @@ const text = {
     },
     body: {
         nav: {
-            landmark: "Categorie dell'assistenza",
+            landmark: "Categorie della guida",
             heading: "Categorie",
-            searchPlaceholder: "Cerca nell'assistenza…",
+            searchPlaceholder: "Cerca nella guida…",
             allCategories: "Tutte le categorie",
             articleOne: "{count} articolo",
             articleMany: "{count} articoli",
@@ -437,11 +438,11 @@ const text = {
         },
         panel: {
             empty: "Nessun articolo disponibile.",
-            noResults: "Non abbiamo trovato risultati per “{query}”.",
+            noResults: "Non abbiamo trovato risultati per «{query}».",
             didYouMean: "Forse intendevi",
             clearFilters: "Cancella filtri",
-            resultOne: "{count} risultato per “{query}”",
-            resultMany: "{count} risultati per “{query}”",
+            resultOne: "{count} risultato per «{query}»",
+            resultMany: "{count} risultati per «{query}»",
         },
     },
     corpus,

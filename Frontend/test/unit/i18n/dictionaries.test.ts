@@ -36,6 +36,8 @@ describe("dictionaries", () => {
 
     it.each(LOCALES)("%s has no empty strings", (locale) => {
         for (const v of leafValues(getDictionary(locale))) {
+            // `null` is a deliberate "no label, fall through" sentinel (e.g. verifyStatus subtypeLabels.Conflict).
+            if (v === null) continue;
             expect(typeof v).toBe("string");
             expect((v as string).trim().length).toBeGreaterThan(0);
         }

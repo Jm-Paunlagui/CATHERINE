@@ -28,7 +28,7 @@ import { DocShell } from "@/components/shared/DocsPage/DocShell";
 import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Badge } from "@/components/ui/Badge";
 import { getMoneyText, type MoneyText } from "./i18n";
-import { rich } from "@/i18n/rich";
+import { rich, fillSlots } from "@/i18n/rich";
 import type { Locale } from "@/i18n/config";
 
 // ── Section registry — drives the "On this page" rail + scroll spy ────────────
@@ -69,8 +69,7 @@ export function MoneyPage({ lang }: { lang: Locale }) {
             <header id="overview" className={`mb-12 scroll-mt-24 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
                 <p className="text-xs font-bold uppercase tracking-widest text-(--accent-foreground) mb-2">{text.hero.kicker}</p>
                 <h1 className={`text-4xl sm:text-5xl font-extrabold tracking-tight ${TITLE_COLOR_TEXT}`}>
-                    <span className={GRADIENT_COLOR_TEXT}>Money</span>
-                    {text.hero.titleSuffix}
+                    {fillSlots(text.hero.title, { highlight: <span className={GRADIENT_COLOR_TEXT}>{text.hero.titleHighlight}</span> })}
                 </h1>
                 <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>{rich(text.hero.summary)}</p>
                 <div className="flex flex-wrap gap-2 mt-5 mb-5">

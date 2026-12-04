@@ -3,8 +3,8 @@
  *
  * Mounted once in AppShell above the navbar so it shows on every route
  * (including /auth). The live region is ALWAYS in the DOM so screen readers
- * announce text the moment it appears. Text comes only from fixed constants in
- * `useServerStatus` — never a server message, URL, stack or request id.
+ * announce text the moment it appears. Text comes only from the `serverStatus` shell
+ * dictionary entries — never a server message, URL, stack or request id.
  * Not dismissible: it clears itself on recovery. Colours come from `Banner`'s
  * variants, which already carry light and dark treatments; `tone="status"` adds the dark soft
  * treatment and the palette hairline. Restarting is the palette-aware "info" fill
@@ -41,10 +41,12 @@ import { ArrowPathIcon, CheckCircleIcon, SignalSlashIcon } from "@heroicons/reac
 import { ANIMATE_BOUNCE_IN, ANIMATE_FADE_IN, ANIMATE_FADE_OUT, ANIMATE_PULSE, ANIMATE_SPIN_SLOW, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import Banner from "@/components/ui/Banner";
 import type { IconComponent } from "@/components/ui/types";
-import { SERVER_BANNER_EXIT_MS, SERVER_LOCK_MESSAGES, SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS, useServerStatus } from "@/components/shared/serverStatus/useServerStatus";
+import { SERVER_BANNER_EXIT_MS, SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS, useServerStatus } from "@/components/shared/serverStatus/useServerStatus";
 import { isOutageRoute } from "@/components/shared/serverStatus/outageRoute";
 import type { ServerStatusPhase, ServerStatusSeverity } from "@/utils/serverStatus";
 import { useServerLock } from "@/components/shared/serverStatus/useServerLock";
+import { useDictionary } from "@/i18n/LocaleProvider";
+import { fillSlots } from "@/i18n/rich";
 
 /** What the banner is currently showing. */
 interface BannerPayload {
@@ -81,7 +83,9 @@ export function ServerStatusBanner() {
 
 /** @param {{ silent: boolean }} props `silent`: visible but not announced (the 523 page owns the live region). */
 function BannerBody({ silent }: { silent: boolean }) {
-    const { phase, severity, visible, message } = useServerStatus();
+    const { phase, severity, visible, messageKey } = useServerStatus();
+    const copy = useDictionary().serverStatus;
+    const message = messageKey ? copy[messageKey] : null;
     const current: BannerPayload = { phase, severity, message };
     // Last visible payload and the "latched" exit payload, adjusted during render (React's
     // supported pattern for state derived from a changing input; no refs written in render).
@@ -113,7 +117,7 @@ function BannerBody({ silent }: { silent: boolean }) {
     const [noticeFor, setNoticeFor] = useState<string | null>(null);
     const messageNow = shown ? shown.message : null;
     if (countdown && (notice === null || noticeFor !== messageNow)) {
-        setNotice(redirectInMs >= SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS ? SERVER_LOCK_MESSAGES.noticeMinute : SERVER_LOCK_MESSAGES.noticeShortly);
+        setNotice(redirectInMs >= SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS ? copy.noticeMinute : copy.noticeShortly);
         setNoticeFor(messageNow);
     }
     if (!countdown && notice !== null) {
@@ -139,13 +143,19 @@ function BannerBody({ silent }: { silent: boolean }) {
                                     <span aria-hidden="true" data-testid="server-status-countdown" data-seconds={secs} className={SERVER_COUNTDOWN_CLASS}>
                                         {" · "}
                                         {secs > 0 ? (
-                                            <>
-                                                <span className="font-aumovio">{SERVER_LOCK_MESSAGES.redirectingIn} </span>
-                                                <span className="font-aumovio-bold tabular-nums inline-block min-w-[2ch] text-right">{secs}</span>
-                                                <span className="font-aumovio-bold">{SERVER_LOCK_MESSAGES.secondsUnit}</span>
-                                            </>
+                                            // The locale orders the sentence; `{countdown}` marks where the number and unit go.
+                                            <span className="font-aumovio">
+                                                {fillSlots(copy.redirectingIn, {
+                                                    countdown: (
+                                                        <>
+                                                            <span className="font-aumovio-bold tabular-nums inline-block min-w-[2ch] text-right">{secs}</span>
+                                                            <span className="font-aumovio-bold">{copy.secondsUnit}</span>
+                                                        </>
+                                                    ),
+                                                })}
+                                            </span>
                                         ) : (
-                                            <span className="font-aumovio">{SERVER_LOCK_MESSAGES.redirectingNow}</span>
+                                            <span className="font-aumovio">{copy.redirectingNow}</span>
                                         )}
                                     </span>
                                 </>

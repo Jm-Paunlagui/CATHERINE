@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Spanish — needs native review before release. */
+/** Spanish copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-es.md); human native sign-off pending. */
 import type { DevDocsText } from "./en-US";
 
 const text: DevDocsText = {
@@ -23,7 +24,7 @@ const text: DevDocsText = {
         rendering: "Representando diagrama…",
         enablePan: "Activar modo de desplazamiento",
         disablePan: "Desactivar modo de desplazamiento",
-        panModeOnTitle: "Modo de desplazamiento activado — arrastra para mover",
+        panModeOnTitle: "Modo de desplazamiento activado: arrastra para mover",
         panModeOffTitle: "Modo de desplazamiento desactivado",
         zoomOut: "Alejar",
         zoomIn: "Acercar",

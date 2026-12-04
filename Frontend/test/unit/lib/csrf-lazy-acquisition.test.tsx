@@ -51,13 +51,19 @@ describe("CSRF acquisition is lazy", () => {
         const { PageNotFound } = await import("@/views/errors/ClientErrorResponses");
         const { MemoryNavigationProvider } = await import("@/lib/navigation");
         const { ThemeProvider } = await import("@/contexts/theme/ThemeContext");
-        render(
-            <MemoryNavigationProvider initialEntries={["/nope"]}>
-                <ThemeProvider>
-                    <PageNotFound />
-                </ThemeProvider>
-            </MemoryNavigationProvider>,
+        const { LocaleProvider } = await import("@/i18n/LocaleProvider");
+        const { getDictionary } = await import("@/i18n/dictionaries");
+        const dict = getDictionary("en");
+        const { getByText } = render(
+            <LocaleProvider locale="en" dict={dict}>
+                <MemoryNavigationProvider initialEntries={["/nope"]}>
+                    <ThemeProvider>
+                        <PageNotFound />
+                    </ThemeProvider>
+                </MemoryNavigationProvider>
+            </LocaleProvider>,
         );
+        expect(getByText(dict.errors[404].title)).toBeTruthy();
         await new Promise((r) => setTimeout(r, 50));
         expect(tokenRequests).toBe(0);
     });

@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Spanish — needs native-speaker review before release. */
+/** Spanish copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-es.md); human native sign-off pending. */
 import enUS, { type HomeText } from "./en-US";
 
 const es: HomeText = {
@@ -36,7 +37,7 @@ const es: HomeText = {
         },
         paragraphs: [
             "Creamos Project Catherine ante una realidad contundente: los modelos de IA ya pueden descubrir y aprovechar vulnerabilidades de software más rápido de lo que la mayoría de los equipos humanos de seguridad pueden corregirlas. Las consecuencias para las empresas, la seguridad pública y la integridad de los datos podrían ser graves. Catherine es un intento urgente de mostrar cómo es una aplicación web correctamente protegida.",
-            "Como parte de Project Catherine, implementamos una cadena de seguridad de middleware de 14 capas, una arquitectura de backend OOP basada en clases con Express v5, un frontend con React 19 y Aumovio Design System v3.1, e integración con Oracle mediante oracle-mongo-wrapper; todo reforzado frente al OWASP Top 10 y vinculado a identificadores CWE específicos.",
+            "Como parte de Project Catherine, implementamos una cadena de seguridad de middleware de 14 capas, una arquitectura de backend POO basada en clases con Express v5, un frontend con React 19 y Aumovio Design System v3.1, e integración con Oracle mediante oracle-mongo-wrapper; todo reforzado frente al OWASP Top 10 y vinculado a identificadores CWE específicos.",
         ],
         quote: "Ningún desarrollador puede resolver la ciberseguridad por sí solo. Catherine es un punto de partida: una plantilla que muestra cómo reforzar cada capa de una aplicación web moderna. Proteger nuestra infraestructura digital lleva años; las capacidades de la IA avanzan en meses. Para que la defensa prevalezca, debemos crear seguridad desde el inicio.",
         attribution: "John Moises Paunlagui — Creador de Project Catherine",
@@ -53,19 +54,19 @@ const es: HomeText = {
             link: ["NIST National Vulnerability Database", "Verizon 2026 Data Breach Investigations Report", "Verizon DBIR"],
             after: [
                 ", hasta la fecha se han catalogado más de 362 000 CVE y solo en 2024 se publicaron más de 40 000 vulnerabilidades nuevas.",
-                ", el 31 % de todas las brechas comienza ahora con vulnerabilidades de software —por encima del robo de credenciales como principal vector de ataque inicial— y 15 técnicas de ataque distintas están siendo potenciadas por la IA generativa.",
+                ", el 31 % de todas las filtraciones comienza ahora con vulnerabilidades de software —por encima del robo de credenciales como principal vector de ataque inicial— y 15 técnicas de ataque distintas están siendo potenciadas por la IA generativa.",
                 ", los defensores que usan herramientas basadas en IA pueden identificar y corregir vulnerabilidades antes de que los atacantes las aprovechen.",
             ],
         },
         calloutTitle: "La IA como multiplicador de amenazas",
         callout: {
-            before: "Las herramientas de ataque basadas en IA pueden generar payloads sofisticados de inyección SQL, crear vectores XSS polimórficos y automatizar el reconocimiento a una escala antes imposible. El ",
+            before: "Las herramientas de ataque basadas en IA pueden generar cargas útiles sofisticadas de inyección SQL, crear vectores XSS polimórficos y automatizar el reconocimiento a una escala antes imposible. El ",
             link: "IBM Cost of a Data Breach Report 2024",
             after: " determinó que el costo promedio mundial de una filtración de datos alcanzó los 4,88 millones de dólares, el valor más alto registrado. Las aplicaciones web sin defensa en profundidad son blancos fáciles.",
         },
     },
     threatStats: {
-        labels: ["Costo promedio de una filtración de datos (2024)", "CVE publicados en 2024", "Brechas por vulnerabilidades de software", "Brechas con ransomware"],
+        labels: ["Costo promedio de una filtración de datos (2024)", "CVE publicados en 2024", "Filtraciones por vulnerabilidades de software", "Filtraciones con ransomware"],
         sources: ["IBM Cost of a Data Breach Report 2024", "Panel de NIST NVD", "Verizon 2026 DBIR", "Verizon 2026 DBIR"],
     },
     securityDemo: {
@@ -73,23 +74,23 @@ const es: HomeText = {
         title: "Demostración de seguridad de Catherine",
         intro: "La arquitectura de seguridad de Catherine se ha probado frente a vectores de ataque reales. A continuación se muestran las categorías de ataques que la cadena de middleware de Catherine detecta, bloquea y registra, cada una vinculada a su identificador CWE y nivel de gravedad.",
         tryHeading: "Pruébalo — demostración de seguridad en vivo",
-        tryBody: "No tienes que confiar solo en nuestra palabra: envía payloads de ataque reales al backend de Catherine en ejecución y observa las respuestas del middleware. Elige un escenario, pulsa **Enviar solicitud** y mira cómo SecurityFilterMiddleware lo bloquea en tiempo real.",
+        tryBody: "No tienes que confiar solo en nuestra palabra: envía cargas útiles de ataque reales al backend de Catherine en ejecución y observa las respuestas del middleware. Elige un escenario, pulsa **Enviar solicitud** y mira cómo SecurityFilterMiddleware lo bloquea en tiempo real.",
         defenseTitle: "Defensa en profundidad",
-        defenseCallout: "Aunque un atacante eludiera SecurityFilterMiddleware, Catherine cuenta con varias capas adicionales: consultas Oracle solo con variables bind (sin interpolación de cadenas), pipelines parametrizados de oracle-mongo-wrapper, limitación de frecuencia, protección CSRF y validación integral de entradas. Todas trabajan juntas para evitar un único punto de fallo.",
+        defenseCallout: "Aunque un atacante eludiera SecurityFilterMiddleware, Catherine cuenta con varias capas adicionales: consultas Oracle solo con variables de enlace (sin interpolación de cadenas), canalizaciones parametrizadas de oracle-mongo-wrapper, limitación de frecuencia, protección CSRF y validación integral de entradas. Todas trabajan juntas para evitar un único punto de fallo.",
     },
     attacks: {
-        titles: ["Inyección SQL", "Cross-Site Scripting (XSS)", "Recorrido de rutas", "Elusión de autenticación", "Ataques CSRF", "Detección de escáneres y sondas", "Saturación del límite de solicitudes", "Divulgación de información", "Ejecución remota de código (RCE)", "Payload excesivo (DoS)"],
+        titles: ["Inyección SQL", "Cross-Site Scripting (XSS)", "Recorrido de rutas", "Elusión de autenticación", "Ataques CSRF", "Detección de escáneres y sondas", "Saturación del límite de solicitudes", "Divulgación de información", "Ejecución remota de código (RCE)", "Carga útil excesiva (DoS)"],
         descriptions: [
-            "Intentos de inyectar SQL malicioso mediante parámetros de consulta, campos de formulario y cuerpos JSON. Catherine los bloquea en SecurityFilterMiddleware (posición 2) y exige variables bind en la capa ORM.",
-            "Payloads XSS reflejados, almacenados y basados en DOM en encabezados, cadenas de consulta y cuerpos de solicitudes. SecurityFilterMiddleware los bloquea mediante patrones y HelmetMiddleware aporta encabezados CSP.",
+            "Intentos de inyectar SQL malicioso mediante parámetros de consulta, campos de formulario y cuerpos JSON. Catherine los bloquea en SecurityFilterMiddleware (posición 2) y exige variables de enlace en la capa ORM.",
+            "Cargas útiles XSS reflejadas, almacenadas y basadas en DOM en encabezados, cadenas de consulta y cuerpos de solicitudes. SecurityFilterMiddleware los bloquea mediante patrones y HelmetMiddleware aporta encabezados CSP.",
             "Intentos de recorrer directorios mediante ../, variantes codificadas (%2e%2e) y bytes nulos. Se detectan y bloquean antes de que el análisis del cuerpo llegue a la aplicación.",
             "Tokens JWT falsificados, vencidos, manipulados o estructuralmente inválidos. AuthService valida su integridad, vencimiento y firma antes de ejecutar una ruta protegida.",
-            "Intentos de falsificación de solicitudes entre sitios en endpoints que modifican datos (POST/PUT/PATCH/DELETE). CsrfService valida tokens en todas las solicitudes que cambian el estado.",
+            "Intentos de falsificación de solicitudes entre sitios en puntos de conexión que modifican datos (POST/PUT/PATCH/DELETE). CsrfService valida tokens en todas las solicitudes que cambian el estado.",
             "Escáneres automatizados que buscan wp-admin, .env, phpMyAdmin y otros destinos habituales. SecurityFilterMiddleware bloquea de inmediato las rutas de escáner conocidas.",
             "Intentos de inicio de sesión por fuerza bruta y abuso de la API mediante ráfagas de solicitudes. RateLimiterMiddleware aplica límites por ruta (5 solicitudes por ventana para autenticación y el límite estándar para las demás).",
             "Intentos de extraer trazas de pila, detalles de errores y rutas internas. En producción, ErrorHandlerMiddleware devuelve mensajes genéricos y no expone el estado interno.",
-            "Sondeos de rutas de explotación RCE conocidas: WebLogic, deserialización de Java, payloads .jar de Log4Shell y cargas de archivos .class. SecurityFilterMiddleware bloquea los patrones conocidos y las extensiones peligrosas.",
-            "Envío de payloads que superan el límite de cuerpo de 10 MB para agotar la memoria del servidor. BodyParserMiddleware rechaza las solicitudes demasiado grandes antes de almacenarlas en búfer y evita la denegación de servicio por agotamiento de recursos.",
+            "Sondeos de rutas de explotación RCE conocidas: WebLogic, deserialización de Java, cargas útiles .jar de Log4Shell y cargas de archivos .class. SecurityFilterMiddleware bloquea los patrones conocidos y las extensiones peligrosas.",
+            "Envío de cargas útiles que superan el límite de cuerpo de 10 MB para agotar la memoria del servidor. BodyParserMiddleware rechaza las solicitudes demasiado grandes antes de almacenarlas en búfer y evita la denegación de servicio por agotamiento de recursos.",
         ],
     },
     architecture: {
@@ -103,9 +104,9 @@ const es: HomeText = {
     middlewareDescriptions: [
         "Encabezados de seguridad (CSP, HSTS, X-Frame-Options)",
         "Bloquear escáneres y recorridos ANTES de analizar el cuerpo",
-        "Agregar X-Request-Id para correlacionar solicitudes",
+        "Añadir X-Request-Id para correlacionar solicitudes",
         "Analizar cuerpos JSON después del filtro de seguridad",
-        "Analizar datos de formularios URL-encoded",
+        "Analizar datos de formularios codificados como URL",
         "Registrar solicitudes entrantes y completadas",
         "Encabezado X-Response-Time",
         "Compresión de respuestas Gzip",
@@ -125,12 +126,12 @@ const es: HomeText = {
         authentication: {
             title: "Autenticación y autorización",
             description: "Verificación de identidad por capas con tokens JWT, control de acceso basado en roles y administración de sesiones.",
-            items: ["JWT en cookies HTTP-only (nunca en localStorage)", "AuthService.requireAccess(predicate) para RBAC", "Protección CSRF en todos los endpoints que modifican datos", "Rutas de autenticación con límite de frecuencia (5 solicitudes por ventana)"],
+            items: ["JWT en cookies HTTP-only (nunca en localStorage)", "AuthService.requireAccess(predicate) para RBAC", "Protección CSRF en todos los puntos de conexión que modifican datos", "Rutas de autenticación con límite de frecuencia (5 solicitudes por ventana)"],
         },
         data: {
             title: "Protección de la capa de datos",
-            description: "Acceso a Oracle reforzado con variables bind, agrupación de conexiones y aislamiento de transacciones.",
-            items: ["Solo variables bind: cero interpolación de cadenas", "Contador por llamada para solicitudes concurrentes seguras", "Patrón de doble pool para aislar recursos", "Transacciones con puntos de guardado con nombre para garantizar atomicidad"],
+            description: "Acceso a Oracle reforzado con variables de enlace, agrupación de conexiones y aislamiento de transacciones.",
+            items: ["Solo variables de enlace: cero interpolación de cadenas", "Contador por llamada para solicitudes concurrentes seguras", "Patrón de doble grupo de conexiones para aislar recursos", "Transacciones con puntos de guardado con nombre para garantizar atomicidad"],
         },
         resilience: {
             title: "Resiliencia de la aplicación",
@@ -144,15 +145,15 @@ const es: HomeText = {
         title: "Tecnologías",
         intro: "Catherine se basa en una pila moderna y probada, elegida por su seguridad, rendimiento y experiencia de desarrollo. La defensa en profundidad fue el criterio principal en cada elección tecnológica.",
         stacks: {
-            frontend: { title: "Frontend", items: ["React 19 con Suspense", "Tailwind CSS v4 (Aumovio DS v3.1)", "Arquitectura de tres capas", "Autenticación con cookies HTTP-only (CWE-287)", "Sanitización con DOMPurify (CWE-79)", "Solicitudes solo mediante HttpClient (CWE-352)"] },
-            backend: { title: "Backend", items: ["Node.js + Express v5", "Arquitectura OOP basada en clases", "Cadena de middleware de 14 pasos", "catchAsync en cada controlador", "Errores estandarizados con AppError", "Registrador estructurado (sin console.log)"] },
-            database: { title: "Base de datos", items: ["Oracle DB con oracle-mongo-wrapper", "Solo variables bind (CWE-89)", "Patrón de doble pool para aislamiento", "Contador por llamada para concurrencia", "Transacciones con puntos de guardado", "PoolHealthMonitor (intervalo de 30 s)"] },
+            frontend: { title: "Frontend", items: ["React 19 con Suspense", "Tailwind CSS v4 (Aumovio DS v3.1)", "Arquitectura de tres capas", "Autenticación con cookies HTTP-only (CWE-287)", "Saneamiento con DOMPurify (CWE-79)", "Solicitudes solo mediante HttpClient (CWE-352)"] },
+            backend: { title: "Backend", items: ["Node.js + Express v5", "Arquitectura POO basada en clases", "Cadena de middleware de 14 pasos", "catchAsync en cada controlador", "Errores estandarizados con AppError", "Registrador estructurado (sin console.log)"] },
+            database: { title: "Base de datos", items: ["Oracle DB con oracle-mongo-wrapper", "Solo variables de enlace (CWE-89)", "Patrón de doble grupo de conexiones para aislamiento", "Contador por llamada para concurrencia", "Transacciones con puntos de guardado", "PoolHealthMonitor (intervalo de 30 s)"] },
         },
     },
     benchmarks: {
-        badge: "Referencias",
+        badge: "Comparativas",
         title: "Cobertura de seguridad",
-        intro: "La postura de seguridad de Catherine se mide con marcos estándar del sector. Cada clase de middleware apunta a una cobertura de ramas superior al 90 % y toda la superficie de seguridad se prueba con entradas adversariales.",
+        intro: "El nivel de seguridad de Catherine se mide con marcos estándar del sector. Cada clase de middleware tiene como objetivo una cobertura de ramas superior al 90 % y toda la superficie de seguridad se prueba con entradas maliciosas.",
         labels: ["Cobertura de OWASP Top 10", "Cobertura CWE (frontend)", "Cobertura de ramas del middleware", "Cumplimiento de encabezados de seguridad"],
     },
     roadmap: {
@@ -162,10 +163,10 @@ const es: HomeText = {
         items: {
             titles: ["Fase 1 — Fundamentos (completa)", "Fase 2 — Detección avanzada de amenazas", "Fase 3 — Cumplimiento y auditoría", "Fase 4 — Comunidad y ecosistema", "Fase 5 — Defensa asistida por IA"],
             descriptions: [
-                "Cadena de middleware de 14 pasos, backend OOP basado en clases, frontend React 19 con Aumovio DS v3.1, integración Oracle con oracle-mongo-wrapper y autenticación JWT con cookies HTTP-only.",
+                "Cadena de middleware de 14 pasos, backend POO basado en clases, frontend React 19 con Aumovio DS v3.1, integración Oracle con oracle-mongo-wrapper y autenticación JWT con cookies HTTP-only.",
                 "Detección de anomalías en patrones de solicitudes con IA, análisis del comportamiento para detectar bots, integración de inteligencia de amenazas en tiempo real y flujos automatizados de respuesta a incidentes.",
                 "Plantillas de cumplimiento SOC 2 Type II, generación automatizada de registros de auditoría, patrones de gestión de datos GDPR/CCPA y paneles integrales de informes de seguridad.",
-                "Arquitectura de complementos para módulos de seguridad personalizados, firmas de ataque aportadas por la comunidad, integración con pipelines CI/CD populares y programa de certificación de seguridad.",
+                "Arquitectura de complementos para módulos de seguridad personalizados, firmas de ataque aportadas por la comunidad, integración con canalizaciones de CI/CD populares y programa de certificación de seguridad.",
                 "Revisión de código con LLM para detectar vulnerabilidades, generación automática de parches para CVE descubiertos, modelado predictivo de amenazas y configuraciones de seguridad autorreparables.",
             ],
         },
@@ -179,12 +180,12 @@ const es: HomeText = {
         items: {
             titles: ["¿Qué es Project Catherine?", "¿Por qué se llama Catherine?", "¿De qué ataques protege Catherine?", "¿Puedo usar Catherine como punto de partida para mi proyecto?", "¿Cómo aborda Catherine las amenazas específicas de la IA?", "¿Qué es oracle-mongo-wrapper?"],
             contents: [
-                "Project Catherine es una plantilla integral de aplicación web full-stack reforzada en ciberseguridad. Muestra prácticas recomendadas para crear aplicaciones web seguras en la era de la IA, con una cadena de seguridad de middleware de 14 pasos, backend OOP basado en clases (Node.js + Express v5), frontend React 19 (Aumovio Design System v3.1) e integración con Oracle (oracle-mongo-wrapper).",
+                "Project Catherine es una plantilla integral de aplicación web full-stack reforzada en ciberseguridad. Muestra prácticas recomendadas para crear aplicaciones web seguras en la era de la IA, con una cadena de seguridad de middleware de 14 pasos, backend POO basado en clases (Node.js + Express v5), frontend React 19 (Aumovio Design System v3.1) e integración con Oracle (oracle-mongo-wrapper).",
                 "Catherine representa la resiliencia y la protección. Así como las fortificaciones históricas tenían varias capas de defensa, Project Catherine aplica defensa en profundidad a cada capa de la pila, desde los encabezados HTTP hasta las consultas de la base de datos.",
-                "Catherine protege frente a inyección SQL (CWE-89), XSS (CWE-79), recorrido de rutas (CWE-22), CSRF (CWE-352), elusión de autenticación (CWE-287), divulgación de información (CWE-200/CWE-209), fuerza bruta (CWE-307), fijación de sesión (CWE-384) y otros ataques. Cada defensa se vincula a identificadores CWE específicos y se prueba con entradas adversariales.",
-                "Sí. Catherine está diseñada como plantilla lista para producción. Clona el repositorio, configura la conexión a Oracle, genera tus secretos JWT y tendrás una aplicación web reforzada lista para desarrollar funciones. La arquitectura aplica patrones de seguridad para que el código nuevo herede automáticamente esa postura.",
-                "SecurityFilterMiddleware de Catherine detecta patrones que abarcan payloads de ataque creados por personas y generados por IA. La capa de base de datos que solo usa variables bind hace que la inyección SQL sea estructuralmente imposible, independientemente de la sofisticación del payload. La limitación de frecuencia evita el escaneo automatizado y las respuestas de error estructuradas niegan a los atacantes el ciclo de información que necesitan.",
-                "oracle-mongo-wrapper es una API de consultas al estilo MongoDB para Oracle Database. Ofrece métodos conocidos como find(), insertOne(), updateMany() y aggregate(), y genera SQL seguro que solo usa variables bind. Los contadores por llamada evitan colisiones entre nombres de variables bind en solicitudes concurrentes. Es de código abierto con licencia Apache 2.0.",
+                "Catherine protege frente a inyección SQL (CWE-89), XSS (CWE-79), recorrido de rutas (CWE-22), CSRF (CWE-352), elusión de autenticación (CWE-287), divulgación de información (CWE-200/CWE-209), fuerza bruta (CWE-307), fijación de sesión (CWE-384) y otros ataques. Cada defensa se vincula a identificadores CWE específicos y se prueba con entradas maliciosas.",
+                "Sí. Catherine está diseñada como plantilla lista para producción. Clona el repositorio, configura la conexión a Oracle, genera tus secretos JWT y tendrás una aplicación web reforzada lista para desarrollar funciones. La arquitectura aplica patrones de seguridad para que el código nuevo herede automáticamente ese nivel de seguridad.",
+                "SecurityFilterMiddleware de Catherine detecta patrones que abarcan cargas útiles de ataque creados por personas y generados por IA. La capa de base de datos que solo usa variables de enlace hace que la inyección SQL sea estructuralmente imposible, independientemente de la sofisticación de la carga útil. La limitación de frecuencia evita el escaneo automatizado y las respuestas de error estructuradas niegan a los atacantes el ciclo de información que necesitan.",
+                "oracle-mongo-wrapper es una API de consultas al estilo MongoDB para Oracle Database. Ofrece métodos conocidos como find(), insertOne(), updateMany() y aggregate(), y genera SQL seguro que solo usa variables de enlace. Los contadores por llamada evitan colisiones entre nombres de variables de enlace en solicitudes concurrentes. Es de código abierto con licencia Apache 2.0.",
             ],
         },
     },
@@ -196,7 +197,7 @@ const es: HomeText = {
             descriptions: [
                 "El costo promedio mundial de una filtración fue de 4,88 millones de dólares, el valor más alto registrado. Publicado por IBM Security y Ponemon Institute.",
                 "Más de 362 000 CVE catalogados en total. NVD está a cargo del National Institute of Standards and Technology de Estados Unidos.",
-                "El 31 % de las brechas comienza con vulnerabilidades de software; el 48 % incluye ransomware y 15 técnicas de ataque están potenciadas por la IA generativa.",
+                "El 31 % de las filtraciones comienza con vulnerabilidades de software; el 48 % incluye ransomware y 15 técnicas de ataque están potenciadas por la IA generativa.",
                 "Registra las pérdidas por ciberdelitos denunciadas en Estados Unidos. El informe de 2024 documentó pérdidas récord superiores a 16 000 millones de dólares.",
                 "Documento de referencia del sector sobre riesgos de seguridad de aplicaciones web. Las defensas de Catherine se vinculan con todo OWASP Top 10.",
                 "Cada defensa de Catherine se vincula a identificadores CWE específicos: la lista comunitaria de tipos de debilidades de software y hardware.",
@@ -208,7 +209,7 @@ const es: HomeText = {
         labels: ["Primeros pasos", "Conexión a la base de datos", "Mira ORM", "Configuración de CORS", "Historial de versiones"],
         descriptions: [
             "Configura Catherine localmente: requisitos previos, secretos, base de datos y primera ejecución.",
-            "Configura Oracle DB con el patrón de doble pool y oracle-mongo-wrapper.",
+            "Configura Oracle DB con el patrón de doble grupo de conexiones y oracle-mongo-wrapper.",
             "Aprende la API de consultas al estilo MongoDB para Oracle: find, aggregate y transacciones.",
             "Configura el uso compartido de recursos entre orígenes para tu entorno de despliegue.",
             "Consulta todas las versiones, los parches de seguridad y las funciones añadidas.",

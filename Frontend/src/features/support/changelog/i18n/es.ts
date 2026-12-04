@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Spanish — needs native-speaker review before release. */
+/** Spanish copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-es.md); human native sign-off pending. */
 import type { ChangelogText } from "./en-US";
 
 const es: ChangelogText = {
@@ -29,9 +30,9 @@ const es: ChangelogText = {
         title: "Título",
         message: "Mensaje",
         whatChanged: "Cambios",
-        hintLead: "Un elemento por línea. Indenta los elementos anidados con ",
+        hintLead: "Un elemento por línea. Aplica una sangría de ",
         hintEmphasis: "2 espacios",
-        hintTail: " para crear subviñetas.",
+        hintTail: " a los elementos anidados para crear subviñetas.",
         authors: "Autores (separados por comas)",
         authorsPlaceholder: "p. ej., John Moises Paunlagui, Adrian Parco",
         coAuthors: "Coautores (separados por comas)",
@@ -46,7 +47,7 @@ const es: ChangelogText = {
         dateMany: "{count} fechas",
         tally: "{releases} en {dates}",
         searchPlaceholder: "Buscar fecha o versión…",
-        noMatch: "Ninguna fecha coincide con “{query}”.",
+        noMatch: "Ninguna fecha coincide con «{query}».",
     },
     panel: {
         by: "Por:",
@@ -56,14 +57,14 @@ const es: ChangelogText = {
         hideChanges: "Ocultar cambios",
         changeOne: "{count} cambio",
         changeMany: "{count} cambios",
-        older: "Anterior",
-        newer: "Siguiente",
+        older: "Más antigua",
+        newer: "Más reciente",
         empty: "Todavía no hay entradas en el registro de cambios.",
         shippedOne: "{count} versión publicada este día",
         shippedMany: "{count} versiones publicadas este día",
     },
     release: {
-        heading: "Control de versiones",
+        heading: "Control de publicación",
         noRelease: "No hay ninguna versión en curso",
         ga: "GA",
         promote: "Promover a {stage}",
@@ -87,7 +88,7 @@ const es: ChangelogText = {
     },
     typeLabels: {
         breaking: "Cambio incompatible",
-        feat: "Funcionalidad",
+        feat: "Función",
         fix: "Corrección de errores",
         patch: "Parche",
         perf: "Rendimiento",

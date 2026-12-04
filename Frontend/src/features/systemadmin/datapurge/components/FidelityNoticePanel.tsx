@@ -50,7 +50,7 @@ export function FidelityNoticePanel({ notes = [], tablesGettingNewPks = [], titl
                         <p className="text-sm flex items-start gap-2">
                             <KeyIcon className="w-4 h-4 mt-1 shrink-0" />
                             <span>
-                                {text.newPrimaryKeyBefore}<span className="font-aumovio-bold">{text.newPrimaryKey}</span>{text.newPrimaryKeyAfter}
+                                {tablesGettingNewPks.length === 1 ? text.newPrimaryKeyBeforeOne : text.newPrimaryKeyBeforeMany}<span className="font-aumovio-bold">{text.newPrimaryKey}</span>{text.newPrimaryKeyAfter}
                             </span>
                         </p>
                         <p className="mt-2 text-xs font-mono opacity-80">{tablesGettingNewPks.join(", ")}</p>

@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted German — needs native review before release. */
+/** German copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-de.md); human native sign-off pending. */
 import type { GettingStartedText } from "./en-US";
 import enUS from "./en-US";
 
@@ -21,9 +22,8 @@ const de: GettingStartedText = {
     hero: {
         ...enUS.hero,
         kicker: "Erste Schritte",
-        titleLead: "Richten Sie das",
-        titleSuffix: "Template ein",
-        summary: "Ein produktionsreifes Full-Stack-Grundgerüst mit **Next.js App Router + React 19 + TypeScript + Tailwind v4** im Frontend (statischer Export, ausgeliefert über IIS) und **Bun + Express 5 + TypeScript + OracleDB** im Backend — einschließlich JWT-Authentifizierung, RBAC, Audit-Protokollierung, Observability-Dashboard, Administrationsverwaltung und Versionsverlauf.",
+        title: "Die {product}-Vorlage einrichten",
+        summary: "Ein produktionsreifes Full-Stack-Grundgerüst mit **Next.js App Router + React 19 + TypeScript + Tailwind v4** im Frontend (statischer Export, ausgeliefert über IIS) und **Bun + Express 5 + TypeScript + OracleDB** im Backend – einschließlich JWT-Authentifizierung, RBAC, Audit-Protokollierung, Observability-Dashboard, Administratorverwaltung und Versionsverlauf.",
     },
     prerequisites: {
         title: "Voraussetzungen",
@@ -37,8 +37,8 @@ const de: GettingStartedText = {
     },
     quickStart: {
         ...enUS.quickStart,
-        title: "Schnellstart — Demo-Modus",
-        intro: "Möchten Sie das Template **ohne Datenbankeinrichtung** ausprobieren? Im Demo-Modus läuft die gesamte Anwendung mit In-Memory-Testdaten — mit demselben Authentifizierungsablauf, denselben Audit-Protokollen und derselben Benutzeroberfläche.",
+        title: "Schnellstart – Demo-Modus",
+        intro: "Möchten Sie die Vorlage **ohne Datenbankeinrichtung** ausprobieren? Im Demo-Modus läuft die gesamte Anwendung mit In-Memory-Testdaten – mit demselben Authentifizierungsablauf, denselben Audit-Protokollen und derselben Benutzeroberfläche.",
         steps: { clone: "Klonen und installieren", env: ".env-Dateien erstellen", demo: "Demo-Modus aktivieren", servers: "Beide Server starten", open: "Anwendung öffnen" },
         copyExamples: "Kopieren Sie die Beispieldateien und generieren Sie die erforderlichen Geheimnisse.",
         generateEachSecret: "Generieren Sie jedes Geheimnis (führen Sie diesen Befehl einmal pro Geheimnis aus):",
@@ -50,13 +50,13 @@ const de: GettingStartedText = {
             csrf: "Geheimnis für das Double-Submit-CSRF-Token.",
             cookie: "Signiert HTTP-only-Cookies (mindestens 32 Zeichen).",
             pepper: "Serverseitiger Pepper für Passwort-Hashes (mindestens 32 Zeichen).",
-            signing: "HMAC-Schlüssel für manipulationssichere Admin-Zeilensignaturen.",
-            changelog: "AES-256-GCM-Schlüssel für das verschlüsselte Änderungsprotokoll (64 Hex-Zeichen).",
+            signing: "HMAC-Schlüssel für manipulationserkennende Admin-Zeilensignaturen.",
+            changelog: "AES-256-GCM-Schlüssel für den verschlüsselten Changelog (64 Hex-Zeichen).",
         },
         addLine: "Fügen Sie diese Zeile hinzu zu",
         openMachine: "Öffnen Sie",
         openMachineRest:
-            "— die LAN-IP Ihres Rechners. CATHERINE lauscht auf allen Schnittstellen; verwenden Sie daher die IP statt localhost. Wenn Sie den Next.js-Entwicklungsserver über die IP öffnen, muss dieser Host außerdem in `allowedDevOrigins` stehen (siehe **CORS-Einrichtung**). Melden Sie sich mit den untenstehenden Demo-Zugangsdaten an, um das vollständige Observability-Dashboard, die Administrationsverwaltung und das Änderungsprotokoll ohne Datenbank zu sehen.",
+            " – die LAN-IP Ihres Rechners. CATHERINE lauscht auf allen Schnittstellen; verwenden Sie daher die IP statt localhost. Wenn Sie den Next.js-Entwicklungsserver über die IP öffnen, muss dieser Host außerdem in `allowedDevOrigins` stehen (siehe **CORS-Einrichtung**). Melden Sie sich mit den untenstehenden Demo-Zugangsdaten an, um das vollständige Observability-Dashboard, die Administratorverwaltung und den Versionsverlauf ohne Datenbank zu sehen.",
         terminals: "Zwei Terminals",
         concurrently: "Gleichzeitig",
     },
@@ -78,8 +78,8 @@ const de: GettingStartedText = {
             csrf: "Geheimnis für das Double-Submit-CSRF-Token.",
             cookie: "Signiert HTTP-only-Cookies (mindestens 32 Zeichen).",
             pepper: "Serverseitiger Pepper in jedem Passwort-Hash (mindestens 32 Zeichen). Eine Rotation macht alle Hashes ungültig.",
-            signing: "HMAC-Schlüssel für manipulationssichere SYSSIGNATURE in Admin-Zeilen. Eine Rotation macht alle Signaturen ungültig.",
-            changelog: "AES-256-GCM-Schlüssel für die verschlüsselte Änderungsprotokolldatei (64 Hex-Zeichen).",
+            signing: "HMAC-Schlüssel für manipulationserkennende SYSSIGNATURE in Admin-Zeilen. Eine Rotation macht alle Signaturen ungültig.",
+            changelog: "AES-256-GCM-Schlüssel für die verschlüsselte Changelog-Datei (64 Hex-Zeichen).",
         },
         important: "⚠ Wichtig",
         warning: "Durch Rotation von `ARGON2_PEPPER` werden alle Passwort-Hashes ungültig. Durch Rotation von `DATA_SIGNING_SECRET` werden alle Admin-Zeilensignaturen ungültig. Behandeln Sie diese Werte wie Verschlüsselungsschlüssel.",
@@ -87,11 +87,11 @@ const de: GettingStartedText = {
     database: {
         ...enUS.database,
         title: "Datenbank einrichten",
-        intro: "Das Template enthält ein eigenständiges SQL-Schema mit drei Tabellen und ohne externe Abhängigkeiten. Überspringen Sie diesen Abschnitt im Demo-Modus.",
+        intro: "Die Vorlage enthält ein eigenständiges SQL-Schema mit drei Tabellen und ohne externe Abhängigkeiten. Überspringen Sie diesen Abschnitt im Demo-Modus.",
         glance: "Schema auf einen Blick",
         tables: {
             users: { table: "T_USERS_DEV", desc: "Reguläre Benutzerkonten mit Argon2id-Passwort-Hashes.", color: "blue" },
-            admins: { table: "T_ADMINS_DEV", desc: "Konten mit erweiterten Rechten, RBAC (SUPER_ADMIN / ADMIN / USER) und manipulationssicherer SYSSIGNATURE.", color: "purple" },
+            admins: { table: "T_ADMINS_DEV", desc: "Privilegierte Konten mit RBAC (SUPER_ADMIN / ADMIN / USER) und manipulationserkennender SYSSIGNATURE.", color: "purple" },
             audit: { table: "T_AUDIT_LOGS_DEV", desc: "Anfragebezogener Audit-Trail für das Protokollierungs- und Observability-Dashboard.", color: "orange" },
         },
         steps: { schema: "Schema-Skript ausführen", audit: "Beispiel-Auditdaten einspielen (optional)", accounts: "Demo-Konten einspielen (Argon2id)" },
@@ -106,18 +106,18 @@ const de: GettingStartedText = {
         variable: "Variable",
         setTo: "Wert",
         envRows: {
-            api: "Backend-API-Basis mit abschließendem Schrägstrich — verwenden Sie Ihre LAN-IP, z. B. http://192.168.0.193:2108/api/v1/",
+            api: "Backend-API-Basis mit abschließendem Schrägstrich – verwenden Sie Ihre LAN-IP, z. B. http://192.168.0.193:2108/api/v1/",
             name: "Anzeigename (Standard: CATHERINE).",
             timeout: "Muss JWT_EXPIRES_IN des Backends entsprechen (z. B. 1800000 = 30 Min.).",
         },
-        tip: "💡 Die Beispieldatei enthält `http://localhost:2108/api/v1/` (den Standardport des Backends mit einfachem HTTP). Für andere Geräte ersetzen Sie dies durch die LAN-IP Ihres Rechners, z. B. `http://192.168.0.193:2108/api/v1/`. Fügen Sie außerdem den Frontend-Ursprung (z. B. `http://192.168.0.193:5173`) zu `CORS_ORIGINS` im Backend hinzu — siehe **CORS-Einrichtung**. `NEXT_PUBLIC_*`-Werte werden beim Start von `bun run dev` bzw. beim Build eingebettet; starten Sie den Entwicklungsserver nach Änderungen daher neu. Ein Produktions-Build (`Frontend/.env.production`) bricht ab, wenn `NEXT_PUBLIC_API_BASE_URL` fehlt oder einfaches `http://` verwendet — außer bei `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.",
+        tip: "💡 Die Beispieldatei enthält `http://localhost:2108/api/v1/` (den Standardport des Backends mit einfachem HTTP). Für andere Geräte ersetzen Sie dies durch die LAN-IP Ihres Rechners, z. B. `http://192.168.0.193:2108/api/v1/`. Fügen Sie außerdem den Frontend-Ursprung (z. B. `http://192.168.0.193:5173`) zu `CORS_ORIGINS` im Backend hinzu – siehe **CORS-Einrichtung**. `NEXT_PUBLIC_*`-Werte werden beim Start von `bun run dev` bzw. beim Build eingebettet; starten Sie den Entwicklungsserver nach Änderungen daher neu. Ein Produktions-Build (`Frontend/.env.production`) bricht ab, wenn `NEXT_PUBLIC_API_BASE_URL` fehlt oder einfaches `http://` verwendet – außer bei `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.",
     },
     running: {
         title: "Anwendung starten",
         intro: "Öffnen Sie zwei Terminals:",
-        bodyBefore: "Beide Server lauschen auf allen Schnittstellen. Verwenden Sie daher die **LAN-IP** Ihres Rechners (in der `next dev`-Zeile *",
+        bodyBefore: "Beide Server lauschen auf allen Schnittstellen. Verwenden Sie daher die **LAN-IP** Ihres Rechners (angezeigt in der `next dev`-Zeile ",
         network: "Network",
-        bodyAfter: '* angezeigt), nicht localhost — und tragen Sie diesen Host in `allowedDevOrigins` in `Frontend/next.config.ts` ein, damit Next.js ihm seine Entwicklungsressourcen ausliefert. Gesundheitsprüfung: Öffnen Sie `http://192.168.0.193:2108/api/v1/health` — die Antwort sollte `{ "status": "success" }` sein. Weitere Informationen finden Sie in der **CORS-Einrichtung**.',
+        bodyAfter: '), nicht localhost – und tragen Sie diesen Host in `allowedDevOrigins` in `Frontend/next.config.ts` ein, damit Next.js ihm seine Entwicklungsressourcen ausliefert. Zustandsprüfung: Öffnen Sie `http://192.168.0.193:2108/api/v1/health` – die Antwort sollte `{ "status": "success" }` sein. Weitere Informationen finden Sie in der **CORS-Einrichtung**.',
     },
     demoAccounts: {
         ...enUS.demoAccounts,
@@ -125,15 +125,15 @@ const de: GettingStartedText = {
         intro: "Verfügbar im Demo-Modus (oder nach Ausführung von",
         introEnd: "):",
         headers: { username: "Benutzername", password: "Passwort", role: "Rolle", access: "Zugriff" },
-        rows: { admin: "Alles: Observability, Admin-Verwaltung, Änderungsprotokoll", manager: "Administrationsverwaltung, Observability", user: "Standard-Benutzeransichten" },
+        rows: { admin: "Alles: Observability, Administratorverwaltung, Versionsverlauf", manager: "Administratorverwaltung, Observability", user: "Standard-Benutzeransichten" },
     },
     features: {
         title: "Funktionen entdecken",
         items: {
-            observability: { title: "Protokollierung und Observability", desc: "Diagramme der Golden Signals, Audit-Protokollbrowser, Details pro Anfrage, Echtzeit-SSE-Aktualisierungen, Metrik-Dashboard und Gesundheitsprüfungen." },
-            admin: { title: "Administrationsverwaltung", desc: "RBAC-CRUD für Benutzer und Administratoren mit manipulationssicherer SYSSIGNATURE, schrittweiser Anmeldesperre und Durchsetzung von Standardpasswörtern." },
-            history: { title: "Versionsverlauf", desc: "Verschlüsseltes Änderungsprotokoll mit Release-Steuerung (Entwurf → Freigabe → Veröffentlichung), Semver-Tags und Zeitachsenansicht." },
-            security: { title: "Sicherheits-Stack", desc: "14 Middleware-Schichten: Helmet, CORS, CSRF-Double-Submit, Rate-Limiting, IP-Filterung, Sicherheitsfilter, Argon2id und HMAC-Zeilensignaturen." },
+            observability: { title: "Protokollierung und Observability", desc: "Diagramme der Golden Signals, Audit-Protokollbrowser, Details pro Anfrage, Echtzeit-SSE-Aktualisierungen, Metrik-Dashboard und Zustandsprüfungen." },
+            admin: { title: "Administratorverwaltung", desc: "RBAC-CRUD für Benutzer und Administratoren mit manipulationserkennender SYSSIGNATURE, stufenweiser Anmeldesperre und erzwungener Änderung von Standardpasswörtern." },
+            history: { title: "Versionsverlauf", desc: "Verschlüsselter Changelog mit Release-Steuerung (Entwurf → Hochstufen → Freigabe), Semver-Tags und Zeitachsenansicht." },
+            security: { title: "Sicherheits-Stack", desc: "14 Middleware-Schichten: Helmet, CORS, CSRF-Double-Submit, Ratenbegrenzung, IP-Filterung, Sicherheitsfilter, Argon2id und HMAC-Zeilensignaturen." },
         },
     },
     commands: {
@@ -152,7 +152,7 @@ const de: GettingStartedText = {
         frontend: {
             title: "Frontend",
             dev: "Next.js-Entwicklungsserver (Turbopack) auf Port 5173.",
-            build: "next build als statischer Export nach out/, danach build/verify-export.ts (CSP-Hashes in out/Web.config) — out/ wird von IIS ausgeliefert.",
+            build: "next build als statischer Export nach out/, danach build/verify-export.ts (CSP-Hashes in out/Web.config) – out/ wird von IIS ausgeliefert.",
             lint: "ESLint für das gesamte Frontend.",
             preview: "Den erstellten Ordner out/ lokal auf Port 5173 ausliefern (bunx serve).",
         },
@@ -161,10 +161,10 @@ const de: GettingStartedText = {
         title: "Fehlerbehebung",
         items: {
             oracle: { symptom: "DPI-1047 / Oracle-Client-Bibliothek nicht gefunden", fix: "Installieren Sie Oracle Instant Client und setzen Sie ORACLE_INSTANT_CLIENT auf den Ordner in Backend/.env." },
-            pepper: { symptom: "[CryptoVault] ARGON2_PEPPER muss mindestens 32 Zeichen haben", fix: "Generieren Sie einen Wert mit: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\" und legen Sie ihn in Backend/.env fest." },
+            pepper: { symptom: "[CryptoVault] ARGON2_PEPPER must be set and at least 32 characters", fix: "Generieren Sie einen Wert mit: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\" und legen Sie ihn in Backend/.env fest." },
             cors: { symptom: "Anmeldung funktioniert, aber die Anwendung erreicht die API nicht (CORS)", fix: "Fügen Sie den Frontend-Ursprung (z. B. http://192.168.0.193:5173) zu CORS_ORIGINS in Backend/.env hinzu. Siehe CORS-Einrichtung." },
-            port: { symptom: "Frontend verwendet den falschen Port", fix: "Setzen Sie NEXT_PUBLIC_API_BASE_URL in Frontend/.env auf den Backend-Port (mit abschließendem Schrägstrich) und starten Sie bun run dev neu — der Wert wird beim Start eingebettet." },
-            database: { symptom: "Gesundheitsprüfung erfolgreich, aber Datenbankaufrufe schlagen fehl", fix: "Prüfen Sie Dienstname und Zugangsdaten von Oracle in Backend/.env. Der Pool wiederholt den Verbindungsaufbau beim ersten Aufruf." },
+            port: { symptom: "Frontend verwendet den falschen Port", fix: "Setzen Sie NEXT_PUBLIC_API_BASE_URL in Frontend/.env auf den Backend-Port (mit abschließendem Schrägstrich) und starten Sie bun run dev neu – der Wert wird beim Start eingebettet." },
+            database: { symptom: "Zustandsprüfung erfolgreich, aber Datenbankaufrufe schlagen fehl", fix: "Prüfen Sie Dienstname und Zugangsdaten von Oracle in Backend/.env. Der Pool versucht den Verbindungsaufbau beim ersten Aufruf erneut." },
             empty: { symptom: "Observability-Dashboard ist leer", fix: "Führen Sie Backend/sql/02_seed_demo.sql aus oder verwenden Sie den Demo-Modus (DEMO_MODE=true), der 200 Audit-Zeilen vorab einfügt." },
         },
     },
@@ -180,7 +180,7 @@ const de: GettingStartedText = {
             orm: { ...enUS.next.items.orm, desc: "Einstiegspunkt der Oracle-API im MongoDB-Stil (@paunlagui/mira)." },
         },
     },
-    footer: "CATHERINE Template · Erstellt mit Express 5 + Next.js + React 19 + Tailwind v4",
+    footer: "CATHERINE-Vorlage · Erstellt mit Express 5 + Next.js + React 19 + Tailwind v4",
 };
 
 export default de;

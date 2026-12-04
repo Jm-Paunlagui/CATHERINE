@@ -22,6 +22,7 @@ import { Table } from "@/components/ui/Table";
 import type { TableColumn } from "@/components/ui/Table";
 import type { PurgeReport } from "@/features/systemadmin/datapurge/datapurge.api";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { formatText } from "@/i18n/format";
 import { formatCompactNumber, formatNumber } from "@/utils/formatters";
 import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
@@ -103,7 +104,7 @@ export function PurgeReportPanel({ mode, report, text }: PurgeReportPanelProps) 
 
             {isRestore && (report.totalResigned ?? 0) > 0 && (
                 <p className="text-xs text-black/50 dark:text-white/50 text-center">
-                    {text.resignedSummary.replace("{count}", formatNumber(report.totalResigned))}
+                    {formatText(report.totalResigned === 1 ? text.resignedSummaryOne : text.resignedSummaryMany, { count: formatNumber(report.totalResigned) })}
                 </p>
             )}
 

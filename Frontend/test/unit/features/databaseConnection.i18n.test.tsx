@@ -3,6 +3,8 @@ import { describe, expect, it } from "vitest";
 
 import DatabaseConnectionPage from "@/features/other/databaseconnection/DatabaseConnection.page";
 import { getDatabaseConnectionText } from "@/features/other/databaseconnection/i18n";
+import { getDictionary } from "@/i18n/dictionaries";
+import { formatText } from "@/i18n/format";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 describe("Database Connection page locales", () => {
@@ -47,11 +49,13 @@ ORACLE_INSTANT_CLIENT=C:\\oracle\\instantclient_23_8
     });
 
     it("renders translated German headings, rail labels and visible copy", () => {
+        const text = getDatabaseConnectionText("de");
+        const dict = getDictionary("de");
         renderWithProviders(<DatabaseConnectionPage lang="de" />, { locale: "de", withVersion: false });
 
-        expect(screen.getByRole("heading", { level: 1, name: "Verbinden Sie CATHERINE mit Ihrer Datenbank" })).toBeInTheDocument();
-        expect(screen.getByRole("heading", { level: 2, name: "Verbindungen in database.ts registrieren" })).toBeInTheDocument();
-        expect(screen.getByRole("navigation", { name: "Auf dieser Seite" })).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: /Erste Schritte/ })).toHaveAttribute("href", "/de/about/getting-started/");
+        expect(screen.getByRole("heading", { level: 1, name: formatText(text.hero.title, { product: "CATHERINE" }) })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 2, name: text.registry.title })).toBeInTheDocument();
+        expect(screen.getByRole("navigation", { name: dict.docs.onThisPage })).toBeInTheDocument();
+        expect(screen.getByRole("link", { name: new RegExp(text.next.items.gettingStarted.label) })).toHaveAttribute("href", "/de/about/getting-started/");
     });
 });

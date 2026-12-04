@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted German dashboard copy; native-speaker review required. */
+/** German copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-de.md); human native sign-off pending. */
 import type { DashboardText } from "./en-US";
 
 const text: DashboardText = {
@@ -16,7 +17,7 @@ const text: DashboardText = {
     greetingFallback: "Willkommen zurück",
     productLine: "CATHERINE-Vorlage",
     quickAccess: "Schnellzugriff",
-    noFeatures: "Ihrem Konto sind noch keine Funktionen zugewiesen.",
+    noFeatures: "Ihrer Rolle sind noch keine Funktionen zugewiesen.",
 };
 
 export default text;

@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted French — needs native-speaker review before release. */
+/** French copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-fr.md); human native sign-off pending. */
 import type { HomeText } from "./en-US";
 import enUS from "./en-US";
 
@@ -11,12 +12,12 @@ const fr: HomeText = {
         architecture: "Architecture et couches de défense",
         techStack: "Pile technologique",
         benchmarks: "Couverture de sécurité",
-        plans: "Projets pour Project Catherine",
+        plans: "Perspectives de Project Catherine",
         faq: "FAQ",
         sources: "Sources et références",
         next: "Pour aller plus loin",
     },
-    banner: "Project Catherine — Un modèle d’application Web open source renforcé contre les cybermenaces à l’ère de l’IA.",
+    banner: "Project Catherine — un modèle d’application Web open source renforcé contre les cybermenaces, pensé pour l’ère de l’IA.",
     bannerDismiss: "Masquer la bannière",
     announcement: "Cybersécurité · Défense contre l’IA · Open source",
     hero: {
@@ -81,7 +82,7 @@ const fr: HomeText = {
         defenseCallout: "Même si un attaquant contourne SecurityFilterMiddleware, Catherine dispose de plusieurs couches supplémentaires : requêtes Oracle utilisant exclusivement des variables de liaison (sans interpolation de chaînes), pipelines oracle-mongo-wrapper paramétrés, limitation de débit, protection CSRF et validation complète des entrées. Elles agissent ensemble afin qu’aucun point de défaillance unique ne compromette tout le système.",
     },
     attacks: {
-        titles: ["Injection SQL", "Script intersites (XSS)", "Traversée de chemin", "Contournement de l’authentification", "Attaques CSRF", "Détection des scanners et sondes", "Saturation par limitation de débit", "Divulgation d’informations", "Exécution de code à distance (RCE)", "Charge utile excessive (DoS)"],
+        titles: ["Injection SQL", "Script intersites (XSS)", "Traversée de chemin", "Contournement de l’authentification", "Attaques CSRF", "Détection des scanners et sondes", "Inondation de requêtes (limitation de débit)", "Divulgation d’informations", "Exécution de code à distance (RCE)", "Charge utile excessive (DoS)"],
         descriptions: [
             "Tentatives d’injection de SQL via des paramètres de requête, des champs de formulaire et des corps JSON. Catherine bloque ces tentatives dans SecurityFilterMiddleware (position 2) et impose l’utilisation de variables de liaison dans la couche ORM.",
             "Charges utiles XSS réfléchies, stockées ou fondées sur le DOM dans les en-têtes, chaînes de requête et corps des requêtes. Le filtrage de motifs de SecurityFilterMiddleware et les en-têtes CSP de HelmetMiddleware les bloquent.",
@@ -163,7 +164,7 @@ const fr: HomeText = {
     roadmap: {
         ...enUS.roadmap,
         badge: "Feuille de route",
-        title: "Projets pour Project Catherine",
+        title: "Perspectives de Project Catherine",
         paragraphs: ["La version d’aujourd’hui marque le début d’un effort à long terme. Sa réussite nécessitera la contribution de la communauté de la sécurité et une adaptation continue aux menaces émergentes.", "Project Catherine continuera d’évoluer avec de nouvelles fonctionnalités de sécurité, une couverture de tests élargie et l’intégration d’outils de défense émergents fondés sur l’IA. Voici notre feuille de route :"],
         items: {
             titles: ["Phase 1 — Fondations (terminée)", "Phase 2 — Détection avancée des menaces", "Phase 3 — Conformité et audit", "Phase 4 — Communauté et écosystème", "Phase 5 — Défense assistée par l’IA"],
@@ -190,7 +191,7 @@ const fr: HomeText = {
                 "Catherine symbolise la résilience et la protection. À l’image des fortifications historiques conçues avec plusieurs lignes de défense, Project Catherine met en œuvre une défense en profondeur dans chaque couche de la pile applicative, des en-têtes HTTP aux requêtes de base de données.",
                 "Catherine se défend contre les injections SQL (CWE-89), les XSS (CWE-79), les traversées de chemin (CWE-22), les CSRF (CWE-352), les contournements d’authentification (CWE-287), les divulgations d’informations (CWE-200/CWE-209), la force brute (CWE-307), la fixation de session (CWE-384) et d’autres attaques. Chaque défense est associée à des identifiants CWE précis et testée avec des entrées adversariales.",
                 "Absolument. Catherine est conçu comme un modèle prêt pour la production. Clonez le dépôt, configurez votre connexion à Oracle, générez vos secrets JWT et vous disposerez d’une application Web renforcée, prête à accueillir de nouvelles fonctionnalités. L’architecture impose des pratiques de sécurité afin que le nouveau code hérite automatiquement de la posture de sécurité.",
-                "SecurityFilterMiddleware de Catherine utilise une détection fondée sur des motifs qui repère les charges utiles d’attaque conçues par des humains comme celles générées par l’IA. La couche de base de données qui utilise exclusivement des variables de liaison rend structurellement impossibles les injections SQL, quelle que soit la sophistication de la charge utile. La limitation de débit empêche l’analyse automatisée et les réponses d’erreur structurées privent les attaquants des retours d’information dont ils ont besoin.",
+                "SecurityFilterMiddleware de Catherine utilise une détection fondée sur des motifs qui repère les charges utiles d’attaque conçues par des humains comme celles générées par l’IA. La couche de base de données qui utilise exclusivement des variables de liaison rend structurellement impossibles les injections SQL, quelle que soit la sophistication de la charge utile. La limitation de débit empêche le balayage automatisé, et les réponses d’erreur structurées privent les attaquants de la boucle de rétroaction dont ils ont besoin.",
                 "oracle-mongo-wrapper est une API de requête de style MongoDB pour Oracle Database. Elle propose des méthodes familières comme find(), insertOne(), updateMany() et aggregate(), tout en générant en arrière-plan du SQL sécurisé utilisant exclusivement des variables de liaison. Des compteurs par appel garantissent que les requêtes concurrentes n’entrent jamais en collision sur les noms des variables de liaison. Ce projet open source est distribué sous licence Apache 2.0.",
             ],
         },
@@ -214,7 +215,7 @@ const fr: HomeText = {
     next: {
         ...enUS.next,
         title: "Pour aller plus loin",
-        labels: ["Premiers pas", "Connexion à la base de données", "Mira ORM", "Configuration de CORS", "Historique des versions"],
+        labels: ["Bien démarrer", "Connexion à la base de données", "Mira ORM", "Configuration CORS", "Historique des versions"],
         descriptions: [
             "Configurer Catherine en local : prérequis, secrets, base de données et premier lancement.",
             "Configurer Oracle DB avec le modèle à deux pools et oracle-mongo-wrapper.",

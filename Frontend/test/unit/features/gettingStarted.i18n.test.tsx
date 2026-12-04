@@ -7,6 +7,8 @@ import { describe, expect, it } from "vitest";
 
 import GettingStartedPage from "@/features/other/gettingstarted/GettingStarted.page";
 import { getGettingStartedText } from "@/features/other/gettingstarted/i18n";
+import { getDictionary } from "@/i18n/dictionaries";
+import { formatText } from "@/i18n/format";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -53,21 +55,34 @@ HOST=0.0.0.0`,
         expect([...container.querySelectorAll("#overview, #prerequisites, #quick-start, #backend-setup, #secrets, #database, #frontend-setup, #running, #demo-accounts, #features, #troubleshooting")].map((element) => element.id)).toEqual(["overview", "prerequisites", "quick-start", "backend-setup", "secrets", "database", "frontend-setup", "running", "demo-accounts", "features", "troubleshooting"]);
     });
 
-    it("serves English feature copy for new locales and renders German copy", () => {
+    it.each(["it", "es", "fr", "de"] as const)("renders translated %s copy with the English structure, identifiers and code samples intact", (locale) => {
         const english = getGettingStartedText("en");
-        const de = getGettingStartedText("de");
-        for (const locale of ["it", "es", "fr"] as const) {
-            const text = getGettingStartedText(locale);
-            expect(keyShape(text)).toEqual(keyShape(english));
-            expect(text).toEqual(english);
-        }
-        expect(keyShape(de)).toEqual(keyShape(english));
+        const text = getGettingStartedText(locale);
+        expect(keyShape(text)).toEqual(keyShape(english));
+        expect(text.hero.summary).not.toBe(english.hero.summary);
+        expect(text.sections).not.toEqual(english.sections);
 
-        renderWithProviders(<GettingStartedPage lang="de" />, { locale: "de", withVersion: false });
-        expect(screen.getByRole("heading", { level: 1, name: "Richten Sie das CATHERINE Template ein" })).toBeInTheDocument();
-        expect(screen.getByRole("heading", { level: 2, name: "Schnellstart — Demo-Modus" })).toBeInTheDocument();
-        expect(screen.getByRole("navigation", { name: "Auf dieser Seite" })).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: /Datenbankverbindung/ })).toHaveAttribute("href", "/de/about/database-connection/");
+        const structure = (lang: "en" | typeof locale) => {
+            const { container, unmount } = renderWithProviders(<GettingStartedPage lang={lang} />, { locale: lang, withVersion: false });
+            const result = {
+                code: [...container.querySelectorAll("pre code")].map((block) => block.textContent),
+                sectionIds: [...container.querySelectorAll("section[id]")].map((section) => section.id),
+                links: [...container.querySelectorAll("a[href]")].map((link) => link.getAttribute("href")!.replace(new RegExp(`^/${lang}/`), "/")),
+            };
+            unmount();
+            return result;
+        };
+        const source = structure("en");
+        expect(source.code.length).toBeGreaterThan(0);
+        expect(source.sectionIds.length).toBeGreaterThan(0);
+        expect(structure(locale)).toEqual(source);
+
+        const dict = getDictionary(locale);
+        renderWithProviders(<GettingStartedPage lang={locale} />, { locale, withVersion: false });
+        expect(screen.getByRole("heading", { level: 1, name: formatText(text.hero.title, { product: "CATHERINE" }) })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 2, name: text.quickStart.title })).toBeInTheDocument();
+        expect(screen.getByRole("navigation", { name: dict.docs.onThisPage })).toBeInTheDocument();
+        expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toContain(`/${locale}/about/database-connection/`);
     });
 
     it("keeps the locale registry server-only and warns that German copy needs review", () => {

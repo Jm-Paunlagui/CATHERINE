@@ -17,7 +17,7 @@ import HelpPage from "@/features/support/help/Help.page";
 import ProtectedRoute from "@/components/routing/ProtectedRoute";
 import DashboardView from "@/features/dashboard/Dashboard.view";
 import dashboardText from "@/features/dashboard/i18n/en-US";
-import { getAllDictionaries } from "@/i18n/dictionaries";
+import { getAllDictionaries, getDictionary } from "@/i18n/dictionaries";
 import { MemoryNavigationProvider } from "@/lib/navigation";
 import { useLayout } from "@/contexts/layout/LayoutContext";
 import { ALL_ROLES } from "@/types/auth";
@@ -131,7 +131,11 @@ describe("public prerender → hydration (no mismatch)", () => {
             { locale: "de", url: "/de/dashboard/" },
         );
         const html = renderServerHtml(element);
-        expect(html).toContain("Keeping");
+        // First loading phrase is deterministic (identity order) and localised.
+        const phrase = getDictionary("de").sharedControls.loadingScreen.titles[0]!;
+        expect(html).toContain(phrase.prefix);
+        expect(html).toContain(`>${phrase.highlight}</span>`);
+        expect(html).not.toContain(dashboardText.quickAccess);
         active = await hydrateInJsdom(html, element, { url: "/de/dashboard/", seed: { local: SEED_LOCAL } });
         expectClean(active);
     });

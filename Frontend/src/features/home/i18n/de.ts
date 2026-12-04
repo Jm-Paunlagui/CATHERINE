@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted German translation; review before publication. */
+/** German copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-de.md); human native sign-off pending. */
 import enUS, { type HomeText } from "./en-US";
 
 const text: HomeText = {
@@ -7,15 +8,15 @@ const text: HomeText = {
         introduction: "Einführung",
         cybersecurity: "Cybersicherheit im Zeitalter der KI",
         securityDemo: "Catherines Sicherheitsdemo",
-        architecture: "Architektur & Verteidigungsebenen",
+        architecture: "Architektur und Verteidigungsebenen",
         techStack: "Technologie-Stack",
         benchmarks: "Sicherheitsabdeckung",
         plans: "Pläne für Project Catherine",
         faq: "FAQ",
-        sources: "Quellen & Referenzen",
+        sources: "Quellen und Referenzen",
         next: "Wie geht es weiter?",
     },
-    banner: "Project Catherine — Eine Open-Source-Vorlage für cybersicherheitsgehärtete Webanwendungen im KI-Zeitalter.",
+    banner: "Project Catherine – Eine Open-Source-Vorlage für cybersicherheitsgehärtete Webanwendungen im KI-Zeitalter.",
     bannerDismiss: "Mitteilung schließen",
     announcement: "Cybersicherheit · KI-Verteidigung · Open Source",
     hero: {
@@ -35,25 +36,25 @@ const text: HomeText = {
             after: " an: eine umfassend cybersicherheitsgehärtete Webanwendungsvorlage, die zeigt, wie moderne Full-Stack-Anwendungen entwickelt werden sollten, um der sich wandelnden Bedrohungslage im KI-Zeitalter standzuhalten.",
         },
         paragraphs: [
-            "Wir haben Project Catherine angesichts einer ernüchternden Realität entwickelt: KI-Modelle können inzwischen Software-Schwachstellen schneller entdecken und ausnutzen, als die meisten menschlichen Sicherheitsteams sie beheben können. Die Folgen für Unternehmen, die öffentliche Sicherheit und die Datenintegrität könnten schwerwiegend sein. Catherine soll dringend zeigen, wie eine angemessen geschützte Webanwendung aussieht.",
-            "Im Rahmen von Project Catherine haben wir eine 14-stufige Middleware-Sicherheitskette, eine klassenbasierte OOP-Backend-Architektur mit Express v5, ein React-19-Frontend mit dem Aumovio Design System v3.1 und eine Oracle-Datenbankintegration über den oracle-mongo-wrapper implementiert — gehärtet gegen die OWASP Top 10 und bestimmten CWE-Kennungen zugeordnet.",
+            "Wir haben Project Catherine angesichts einer ernüchternden Realität entwickelt: KI-Modelle können inzwischen Software-Schwachstellen schneller entdecken und ausnutzen, als die meisten menschlichen Sicherheitsteams sie beheben können. Die Folgen für Unternehmen, die öffentliche Sicherheit und die Datenintegrität könnten schwerwiegend sein. Catherine ist ein dringender Versuch, zu zeigen, wie eine angemessen geschützte Webanwendung aussieht.",
+            "Im Rahmen von Project Catherine haben wir eine 14-stufige Middleware-Sicherheitskette, eine klassenbasierte OOP-Backend-Architektur mit Express v5, ein React-19-Frontend mit dem Aumovio Design System v3.1 und eine Oracle-Datenbankintegration über den oracle-mongo-wrapper implementiert – gehärtet gegen die OWASP Top 10 und bestimmten CWE-Kennungen zugeordnet.",
         ],
-        quote: "Kein einzelner Entwickler kann Cybersicherheit allein lösen. Catherine ist ein Anfang — eine Vorlage, die zeigt, wie jede Ebene einer modernen Webanwendung gestärkt werden kann. Der Schutz unserer digitalen Infrastruktur dauert Jahre; die Fähigkeiten von KI entwickeln sich in Monaten. Damit Verteidiger die Oberhand behalten, müssen wir Sicherheit standardmäßig einbauen.",
-        attribution: "John Moises Paunlagui — Schöpfer von Project Catherine",
+        quote: "Kein einzelner Entwickler kann Cybersicherheit allein lösen. Catherine ist ein Anfang – eine Vorlage, die zeigt, wie jede Ebene einer modernen Webanwendung gestärkt werden kann. Der Schutz unserer digitalen Infrastruktur dauert Jahre; die Fähigkeiten von KI entwickeln sich in Monaten. Damit Verteidiger die Oberhand behalten, müssen wir Sicherheit standardmäßig einbauen.",
+        attribution: "John Moises Paunlagui – Urheber von Project Catherine",
     },
     cybersecurity: {
         badge: "Bedrohungslage",
         title: "Cybersicherheit im Zeitalter der KI",
         paragraphs: {
             before: [
-                "Die Software, auf die wir uns täglich verlassen — für Bankensysteme, medizinische Daten, Logistiknetzwerke, Stromnetze und vieles mehr — enthielt schon immer Fehler. Viele sind geringfügig, doch manche sind schwerwiegende Sicherheitslücken, über die Angreifer Systeme übernehmen, Abläufe stören oder Daten stehlen könnten. Laut der ",
+                "Die Software, auf die wir uns täglich verlassen – für Bankensysteme, medizinische Daten, Logistiknetzwerke, Stromnetze und vieles mehr – enthielt schon immer Fehler. Viele sind geringfügig, doch manche sind schwerwiegende Sicherheitslücken, über die Angreifer Systeme übernehmen, Abläufe stören oder Daten stehlen könnten. Laut der ",
                 "Durch die neuesten fortschrittlichen KI-Modelle sind Kosten, Aufwand und erforderliche Fachkenntnisse zur Suche und Ausnutzung von Software-Schwachstellen drastisch gesunken. Der ",
                 "Die Risiken KI-gestützter Cyberangriffe sind ernst, doch es gibt Grund zur Hoffnung: Dieselben Fähigkeiten, die KI-Modelle in falschen Händen gefährlich machen, sind wertvoll, um Fehler in wichtiger Software zu finden und zu beheben sowie neue Software mit deutlich weniger Sicherheitslücken zu erstellen. Project Catherine zeigt diesen defensiven Vorteil. Laut ",
             ],
             link: ["NIST National Vulnerability Database", "Verizon Data Breach Investigations Report 2026", "Verizon DBIR"],
             after: [
                 " wurden bisher über 362.000 CVEs katalogisiert; allein 2024 kamen mehr als 40.000 neue Schwachstellen hinzu.",
-                " stellte fest, dass 31 % aller Sicherheitsverletzungen inzwischen mit Software-Schwachstellen beginnen — noch vor gestohlenen Zugangsdaten als häufigstem ersten Angriffsvektor — und dass generative KI inzwischen 15 verschiedene Angriffstechniken verstärkt.",
+                " stellte fest, dass 31 % aller Sicherheitsverletzungen inzwischen mit Software-Schwachstellen beginnen – noch vor gestohlenen Zugangsdaten als häufigstem ersten Angriffsvektor – und dass generative KI inzwischen 15 verschiedene Angriffstechniken verstärkt.",
                 " können Verteidiger mit KI-gestützten Werkzeugen Schwachstellen erkennen und beheben, bevor Angreifer sie ausnutzen.",
             ],
         },
@@ -61,7 +62,7 @@ const text: HomeText = {
         callout: {
             before: "KI-gestützte Angriffswerkzeuge können inzwischen komplexe SQL-Injection-Payloads erzeugen, polymorphe XSS-Vektoren erstellen und Aufklärung in einem zuvor unmöglichen Umfang automatisieren. Der ",
             link: "IBM Cost of a Data Breach Report 2024",
-            after: " bezifferte die weltweiten durchschnittlichen Kosten einer Datenschutzverletzung auf 4,88 Millionen US-Dollar — ein Rekordwert. Webanwendungen ohne mehrschichtige Verteidigung sind leichte Ziele.",
+            after: " bezifferte die weltweiten durchschnittlichen Kosten einer Datenschutzverletzung auf 4,88 Millionen US-Dollar – ein Rekordwert. Webanwendungen ohne mehrschichtige Verteidigung sind leichte Ziele.",
         },
     },
     threatStats: {
@@ -71,14 +72,14 @@ const text: HomeText = {
     securityDemo: {
         badge: "Aktive Verteidigung",
         title: "Catherines Sicherheitsdemo",
-        intro: "Catherines Sicherheitsarchitektur wurde mit realen Angriffsvektoren getestet. Die folgenden Angriffskategorien erkennt, blockiert und protokolliert Catherines Middleware-Kette — jeweils mit zugehöriger CWE-Kennung und Schweregrad.",
-        tryHeading: "Jetzt ausprobieren — Live-Sicherheitsdemo",
-        tryBody: "Verlassen Sie sich nicht nur auf unsere Aussage — senden Sie echte Angriffspayloads an das laufende Catherine-Backend und sehen Sie die tatsächlichen Middleware-Antworten. Wählen Sie ein Szenario, klicken Sie auf **Anfrage senden** und beobachten Sie, wie die SecurityFilterMiddleware den Angriff in Echtzeit blockiert.",
+        intro: "Catherines Sicherheitsarchitektur wurde mit realen Angriffsvektoren getestet. Die folgenden Angriffskategorien erkennt, blockiert und protokolliert Catherines Middleware-Kette – jeweils mit zugehöriger CWE-Kennung und Schweregrad.",
+        tryHeading: "Jetzt ausprobieren – Live-Sicherheitsdemo",
+        tryBody: "Verlassen Sie sich nicht nur auf unsere Aussage – senden Sie echte Angriffspayloads an das laufende Catherine-Backend und sehen Sie die tatsächlichen Middleware-Antworten. Wählen Sie ein Szenario, klicken Sie auf **Anfrage senden** und beobachten Sie, wie die SecurityFilterMiddleware den Angriff in Echtzeit blockiert.",
         defenseTitle: "Mehrschichtige Verteidigung",
         defenseCallout: "Selbst wenn ein Angreifer die SecurityFilterMiddleware umgeht, verfügt Catherine über weitere Schutzebenen: Oracle-Abfragen ausschließlich mit Bind-Variablen, parametrisierte oracle-mongo-wrapper-Pipelines, Ratenbegrenzung, CSRF-Schutz und umfassende Eingabevalidierung. Zusammen verhindern sie einen einzelnen Ausfallpunkt.",
     },
     attacks: {
-        titles: ["SQL-Injection", "Cross-Site-Scripting (XSS)", "Verzeichnistraversierung", "Umgehung der Authentifizierung", "CSRF-Angriffe", "Erkennung von Scannern und Sonden", "Überlastung der Ratenbegrenzung", "Offenlegung von Informationen", "Remote Code Execution (RCE)", "Übergroße Payload (DoS)"],
+        titles: ["SQL-Injection", "Cross-Site-Scripting (XSS)", "Verzeichnistraversierung", "Umgehung der Authentifizierung", "CSRF-Angriffe", "Erkennung von Scannern und Sonden", "Anfrageflut gegen die Ratenbegrenzung", "Offenlegung von Informationen", "Remotecodeausführung (RCE)", "Übergroße Payload (DoS)"],
         descriptions: [
             "Versuche, über Abfrageparameter, Formularfelder und JSON-Bodies schädliches SQL einzuschleusen. Catherine blockiert dies in der SecurityFilterMiddleware (Position 2) und erzwingt Bind-Variablen auf ORM-Ebene.",
             "Reflektierte, gespeicherte und DOM-basierte XSS-Payloads in Headern, Abfragezeichenfolgen und Request-Bodies. Die Mustererkennung der SecurityFilterMiddleware und CSP-Header der HelmetMiddleware blockieren sie.",
@@ -88,16 +89,16 @@ const text: HomeText = {
             "Automatisierte Schwachstellenscanner suchen nach wp-admin, .env, phpMyAdmin und anderen üblichen Zielen. Die SecurityFilterMiddleware blockiert bekannte Scanner-Pfade sofort.",
             "Brute-Force-Anmeldeversuche und API-Missbrauch durch schnelle Anfragen. Die RateLimiterMiddleware setzt Routenlimits durch (5 Anfragen pro Zeitfenster für Authentifizierung, Standardlimits für andere Routen).",
             "Versuche, Stacktraces, Fehlerdetails und interne Pfade auszulesen. Die ErrorHandlerMiddleware gibt in der Produktion allgemeine Meldungen zurück und legt keinen internen Zustand offen.",
-            "Sondierungen bekannter RCE-Angriffswege — WebLogic, Java-Deserialisierung, Log4Shell-.jar-Payloads und .class-Uploads. Die SecurityFilterMiddleware blockiert bekannte Exploit-Muster und gefährliche Dateiendungen.",
+            "Sondierungen bekannter RCE-Angriffswege – WebLogic, Java-Deserialisierung, Log4Shell-.jar-Payloads und .class-Uploads. Die SecurityFilterMiddleware blockiert bekannte Exploit-Muster und gefährliche Dateiendungen.",
             "Payloads über dem Body-Limit von 10 MB sollen den Serverspeicher erschöpfen. Die BodyParserMiddleware weist übergroße Anfragen zurück, bevor sie gepuffert werden, und verhindert so Ressourcenerschöpfung.",
         ],
     },
     architecture: {
         badge: "Architektur",
-        title: "Architektur & Verteidigungsebenen",
+        title: "Architektur und Verteidigungsebenen",
         intro: "Catherines Sicherheit ist kein einzelnes Feature, sondern eine Architektur. Jede Ebene des Stacks wurde mit konkreten, messbaren und CWE-Kennungen zugeordneten Schutzmaßnahmen gehärtet. Die 14-stufige Middleware-Kette ist unveränderlich und für maximale Sicherheit genau geordnet.",
         middlewareTitle: "Die 14-stufige Middleware-Kette",
-        middlewareIntro: "Die Reihenfolge der Middleware ist nicht willkürlich — jede Position hat einen konkreten Sicherheitsgrund. Sicherheitsheader kommen zuerst, Scanner werden vor dem Parsen des Bodys blockiert und die Ratenbegrenzung bildet die letzte Schranke vor den Routen-Handlern.",
+        middlewareIntro: "Die Reihenfolge der Middleware ist nicht willkürlich – jede Position hat einen konkreten Sicherheitsgrund. Sicherheitsheader kommen zuerst, Scanner werden vor dem Parsen des Bodys blockiert und die Ratenbegrenzung bildet die letzte Schranke vor den Routen-Handlern.",
         defenseTitle: "Vier Säulen der Verteidigung",
     },
     middlewareDescriptions: [
@@ -119,23 +120,23 @@ const text: HomeText = {
     defenseLayers: {
         perimeter: {
             title: "Perimeterschutz",
-            description: "Die erste Verteidigungslinie — Sicherheitsheader, Scanner-Blockierung und Anfrageverfolgung, bevor Anwendungscode ausgeführt wird.",
-            items: ["HelmetMiddleware — CSP, HSTS, X-Frame-Options, nosniff", "SecurityFilterMiddleware — blockiert Scanner, SQLi, XSS und Traversierung", "TraceabilityMiddleware — X-Request-Id für jede Anfrage", "IpFilterMiddleware — Durchsetzung von IP-Zulassungs-/Sperrlisten"],
+            description: "Die erste Verteidigungslinie – Sicherheitsheader, Scanner-Blockierung und Anfrageverfolgung, bevor Anwendungscode ausgeführt wird.",
+            items: ["HelmetMiddleware – CSP, HSTS, X-Frame-Options, nosniff", "SecurityFilterMiddleware – blockiert Scanner, SQLi, XSS und Traversierung", "TraceabilityMiddleware – X-Request-Id für jede Anfrage", "IpFilterMiddleware – Durchsetzung von IP-Zulassungs-/Sperrlisten"],
         },
         authentication: {
-            title: "Authentifizierung & Autorisierung",
+            title: "Authentifizierung und Autorisierung",
             description: "Mehrschichtige Identitätsprüfung mit JWT-Tokens, rollenbasierter Zugriffskontrolle und Sitzungsverwaltung.",
             items: ["JWT in HTTP-only-Cookies (niemals localStorage)", "AuthService.requireAccess(predicate) für RBAC", "CSRF-Schutz für alle zustandsändernden Endpunkte", "Ratenbegrenzte Auth-Routen (5 Anfragen pro Zeitfenster)"],
         },
         data: {
             title: "Schutz der Datenebene",
             description: "Oracle-Datenbankzugriff mit Bind-Variablen, Verbindungspooling und Transaktionsisolation gehärtet.",
-            items: ["Ausschließlich Bind-Variablen — keine String-Interpolation", "Aufrufbezogener Zähler für parallele Anfragen", "Dual-Pool-Muster zur Ressourcentrennung", "Transaktionen mit benannten Savepoints für Atomarität"],
+            items: ["Ausschließlich Bind-Variablen – keine String-Interpolation", "Aufrufbezogener Zähler für parallele Anfragen", "Dual-Pool-Muster zur Ressourcentrennung", "Transaktionen mit benannten Savepoints für Atomarität"],
         },
         resilience: {
             title: "Anwendungsresilienz",
             description: "Integrierte Resilienzmuster halten die Anwendung bei Angriffen und Ausfällen stabil.",
-            items: ["catchAsync für jeden asynchronen Controller", "ErrorHandlerMiddleware — allgemeine Fehler in der Produktion", "PoolHealthMonitor mit Markierung nach drei Fehlern", "Exponentielles Backoff (3 Wiederholungen, maximal 10 s)"],
+            items: ["catchAsync für jeden asynchronen Controller", "ErrorHandlerMiddleware – allgemeine Fehler in der Produktion", "PoolHealthMonitor mit Markierung nach drei Fehlern", "Exponentielles Backoff (3 Wiederholungen, maximal 10 s)"],
         },
     },
     techStack: {
@@ -162,18 +163,18 @@ const text: HomeText = {
             "Project Catherine wird mit neuen Sicherheitsfunktionen, einer erweiterten Testabdeckung und der Integration neuer KI-gestützter Verteidigungswerkzeuge weiterentwickelt. Hier ist unsere Roadmap:",
         ],
         items: {
-            titles: ["Phase 1 — Grundlage (abgeschlossen)", "Phase 2 — Erweiterte Bedrohungserkennung", "Phase 3 — Compliance & Audit", "Phase 4 — Community & Ökosystem", "Phase 5 — KI-gestützte Verteidigung"],
+            titles: ["Phase 1 – Grundlage (abgeschlossen)", "Phase 2 – Erweiterte Bedrohungserkennung", "Phase 3 – Compliance und Audit", "Phase 4 – Community und Ökosystem", "Phase 5 – KI-gestützte Verteidigung"],
             descriptions: [
                 "14-stufige Middleware-Kette, klassenbasiertes OOP-Backend, React-19-Frontend mit Aumovio DS v3.1, Oracle-Integration mit oracle-mongo-wrapper und JWT-Authentifizierung mit HTTP-only-Cookies.",
                 "KI-gestützte Anomalieerkennung in Anfragemustern, Verhaltensanalyse zur Bot-Erkennung, Integration aktueller Bedrohungsdaten und automatisierte Abläufe zur Reaktion auf Vorfälle.",
-                "Vorlagen für SOC-2-Type-II-Compliance, automatische Audit-Trail-Erstellung, Muster für den Umgang mit GDPR-/CCPA-Daten und umfassende Sicherheitsberichte.",
+                "Vorlagen für SOC-2-Type-II-Compliance, automatische Audit-Trail-Erstellung, Muster für den Datenumgang gemäß DSGVO/CCPA und umfassende Sicherheitsberichte.",
                 "Plugin-Architektur für eigene Sicherheitsmodule, von der Community beigesteuerte Angriffssignaturen, Integration in verbreitete CI/CD-Pipelines und ein Sicherheitszertifizierungsprogramm.",
                 "LLM-gestützte Codeprüfungen auf Sicherheitslücken, automatische Patch-Erstellung für entdeckte CVEs, vorausschauende Bedrohungsmodellierung und selbstheilende Sicherheitskonfigurationen.",
             ],
         },
-        calloutTitle: "Open Source & Community",
+        calloutTitle: "Open Source und Community",
         callout:
-            "Project Catherine soll der Community dienen. Wir laden Sicherheitsforscher, Entwickler und Organisationen ein, die Vorlage zu erweitern, zu prüfen und Beiträge zu leisten. Jeder Beitrag macht das gesamte Ökosystem sicherer. Der Schutz der Webinfrastruktur dauert Jahre; KI-Fähigkeiten entwickeln sich in Monaten. Damit Verteidiger die Oberhand gewinnen, müssen wir gemeinsam handeln.",
+            "Project Catherine ist als Ressource für die Community gedacht. Wir laden Sicherheitsforschende, Entwicklerinnen und Entwickler sowie Organisationen ein, die Vorlage zu erweitern, zu prüfen und Beiträge zu leisten. Jeder Beitrag macht das gesamte Ökosystem sicherer. Der Schutz der Webinfrastruktur dauert Jahre; KI-Fähigkeiten entwickeln sich in Monaten. Damit Verteidiger die Oberhand gewinnen, müssen wir gemeinsam handeln.",
     },
     badgeStatus: {
         complete: "Abgeschlossen",
@@ -188,39 +189,39 @@ const text: HomeText = {
             titles: ["Was ist Project Catherine?", "Warum heißt das Projekt Catherine?", "Vor welchen Angriffen schützt Catherine?", "Kann ich Catherine als Ausgangspunkt für mein Projekt verwenden?", "Wie geht Catherine mit KI-spezifischen Bedrohungen um?", "Was ist der oracle-mongo-wrapper?"],
             contents: [
                 "Project Catherine ist eine umfassende, cybersicherheitsgehärtete Full-Stack-Webanwendungsvorlage. Sie zeigt bewährte Methoden für sichere Webanwendungen im KI-Zeitalter mit einer 14-stufigen Middleware-Sicherheitskette, einem klassenbasierten OOP-Backend (Node.js + Express v5), einem React-19-Frontend (Aumovio Design System v3.1) und Oracle-Datenbankintegration (oracle-mongo-wrapper).",
-                "Catherine steht als Symbol für Widerstandsfähigkeit und Schutz. Wie historische Festungen mit mehreren Verteidigungsebenen ausgestattet waren, setzt Project Catherine auf mehrschichtige Verteidigung in jeder Anwendungsebene — von HTTP-Headern bis zu Datenbankabfragen.",
+                "Catherine steht als Symbol für Widerstandsfähigkeit und Schutz. Wie historische Festungen mit mehreren Verteidigungsebenen ausgestattet waren, setzt Project Catherine auf mehrschichtige Verteidigung in jeder Anwendungsebene – von HTTP-Headern bis zu Datenbankabfragen.",
                 "Catherine schützt unter anderem vor SQL-Injection (CWE-89), XSS (CWE-79), Verzeichnistraversierung (CWE-22), CSRF (CWE-352), Authentifizierungsumgehung (CWE-287), Informationslecks (CWE-200/CWE-209), Brute-Force-Angriffen (CWE-307) und Session-Fixation (CWE-384). Jede Schutzmaßnahme ist konkreten CWE-Kennungen zugeordnet und wird mit adversarialen Eingaben getestet.",
-                "Ja. Catherine ist als produktionsreife Vorlage konzipiert. Klonen Sie das Repository, konfigurieren Sie Ihre Oracle-Datenbankverbindung und erzeugen Sie Ihre JWT-Geheimnisse — dann steht eine gehärtete Webanwendung für die weitere Entwicklung bereit. Die Architektur sorgt dafür, dass neue Funktionen automatisch die Sicherheitsmuster übernehmen.",
+                "Ja. Catherine ist als produktionsreife Vorlage konzipiert. Klonen Sie das Repository, konfigurieren Sie Ihre Oracle-Datenbankverbindung und erzeugen Sie Ihre JWT-Geheimnisse – dann steht eine gehärtete Webanwendung für die weitere Entwicklung bereit. Die Architektur sorgt dafür, dass neue Funktionen automatisch die Sicherheitsmuster übernehmen.",
                 "Die SecurityFilterMiddleware von Catherine nutzt Mustererkennung, die sowohl von Menschen erstellte als auch KI-generierte Angriffspayloads erkennt. Die Datenbankebene mit ausschließlich Bind-Variablen verhindert SQL-Injection strukturell, unabhängig von der Komplexität der Payload. Ratenbegrenzung verhindert automatisierte Scans und strukturierte Fehlerantworten verwehren Angreifern die nötigen Rückmeldungen.",
                 "Der oracle-mongo-wrapper ist eine MongoDB-ähnliche Abfrage-API für Oracle Database. Er bietet vertraute Methoden wie find(), insertOne(), updateMany() und aggregate() und erzeugt im Hintergrund sicheres SQL, das ausschließlich Bind-Variablen verwendet. Aufrufbezogene Zähler verhindern Kollisionen von Bind-Variablennamen bei parallelen Anfragen. Die Software ist unter der Apache-2.0-Lizenz Open Source.",
             ],
         },
     },
     sources: {
-        title: "Quellen & Referenzen",
+        title: "Quellen und Referenzen",
         intro: "Alle Statistiken und Aussagen auf dieser Seite stammen aus maßgeblichen, öffentlich verfügbaren Cybersicherheitsberichten. Wir empfehlen, diese Angaben direkt zu überprüfen.",
         items: {
             titles: ["IBM Cost of a Data Breach Report 2024", "NIST National Vulnerability Database (NVD)", "Verizon Data Breach Investigations Report (DBIR) 2026", "Jahresberichte des FBI Internet Crime Complaint Center (IC3)", "OWASP Top 10: Web Application Security Risks", "MITRE CWE (Common Weakness Enumeration)"],
             descriptions: [
-                "Weltweite durchschnittliche Kosten einer Datenschutzverletzung von 4,88 Mio. US-Dollar — ein Rekordwert. Veröffentlicht von IBM Security und dem Ponemon Institute.",
+                "Weltweite durchschnittliche Kosten einer Datenschutzverletzung von 4,88 Mio. US-Dollar – ein Rekordwert. Veröffentlicht von IBM Security und dem Ponemon Institute.",
                 "Über 362.000 katalogisierte CVEs. Die NVD wird vom National Institute of Standards and Technology der USA geführt.",
                 "31 % der Sicherheitsverletzungen beginnen mit Software-Schwachstellen; 48 % umfassen Ransomware; 15 Angriffstechniken werden durch generative KI verstärkt.",
                 "Erfasst gemeldete Cyberkriminalitätsverluste in den USA. Der Bericht für 2024 dokumentierte Rekordverluste von mehr als 16 Milliarden US-Dollar.",
                 "Das branchenübliche Informationsdokument zu Sicherheitsrisiken von Webanwendungen. Catherines Schutzmaßnahmen decken die vollständigen OWASP Top 10 ab.",
-                "Jede Catherine-Schutzmaßnahme ist konkreten CWE-Kennungen zugeordnet — der gemeinschaftlich entwickelten Liste von Software- und Hardware-Schwachstellen.",
+                "Jede Catherine-Schutzmaßnahme ist konkreten CWE-Kennungen zugeordnet – der gemeinschaftlich entwickelten Liste von Software- und Hardware-Schwachstellen.",
             ],
         },
     },
     next: {
         title: "Wie geht es weiter?",
-        labels: ["Erste Schritte", "Datenbankverbindung", "Mira ORM", "CORS-Konfiguration", "Versionsverlauf"],
+        labels: ["Erste Schritte", "Datenbankverbindung", "Mira ORM", "CORS-Einrichtung", "Versionsverlauf"],
         descriptions: [
-            "Catherine lokal einrichten — Voraussetzungen, Geheimnisse, Datenbank und erster Start.",
+            "Catherine lokal einrichten – Voraussetzungen, Geheimnisse, Datenbank und erster Start.",
             "Oracle DB mit Dual-Pool-Muster und oracle-mongo-wrapper konfigurieren.",
-            "Die MongoDB-ähnliche Oracle-Abfrage-API kennenlernen — find, aggregate und Transaktionen.",
+            "Die MongoDB-ähnliche Oracle-Abfrage-API kennenlernen – find, aggregate und Transaktionen.",
             "Cross-Origin Resource Sharing für Ihre Bereitstellungsumgebung konfigurieren.",
             "Alle Versionen, Sicherheitskorrekturen und Funktionserweiterungen ansehen.",
-            "Quellcode der SecurityFilterMiddleware — Mustererkennung in Aktion.",
+            "Quellcode der SecurityFilterMiddleware – Mustererkennung in Aktion.",
         ],
     },
     statSourcePrefix: "Quelle:",
@@ -234,7 +235,7 @@ const text: HomeText = {
         responseBlocked: "🛡️ Anfrage durch Middleware blockiert",
         responsePassed: "✅ Anfrage zugelassen",
         expected: "Dies ist das erwartete Verhalten.",
-        unexpected: "⚠️ Unerwartetes Ergebnis — Backend-Konfiguration prüfen.",
+        unexpected: "⚠️ Unerwartetes Ergebnis – Backend-Konfiguration prüfen.",
         responseHeaders: "Antwort-Header",
         responseBody: "Antwortinhalt",
         blocked: "BLOCKIERT",

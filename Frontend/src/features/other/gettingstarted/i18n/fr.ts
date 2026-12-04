@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted French — needs native-speaker review before release. */
+/** French copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-fr.md); human native sign-off pending. */
 import type { GettingStartedText } from "./en-US";
 import enUS from "./en-US";
 
@@ -20,10 +21,9 @@ const fr: GettingStartedText = {
     },
     hero: {
         ...enUS.hero,
-        kicker: "Premiers pas",
-        titleLead: "Configurer le",
-        titleSuffix: "modèle",
-        summary: "Un modèle full-stack prêt pour la production : **Next.js App Router + React 19 + TypeScript + Tailwind v4** côté frontend (export statique servi par IIS) et **Bun + Express 5 + TypeScript + OracleDB** côté backend — avec authentification JWT, RBAC, journalisation d’audit, tableau de bord Observability, gestion des administrateurs et historique des versions.",
+        kicker: "Bien démarrer",
+        title: "Configurer le modèle {product}",
+        summary: "Un modèle full-stack prêt pour la production : **Next.js App Router + React 19 + TypeScript + Tailwind v4** côté frontend (export statique servi par IIS) et **Bun + Express 5 + TypeScript + OracleDB** côté backend — avec authentification JWT, RBAC, journalisation d’audit, tableau de bord d’observabilité, gestion des administrateurs et historique des versions.",
     },
     prerequisites: {
         ...enUS.prerequisites,
@@ -32,8 +32,8 @@ const fr: GettingStartedText = {
             bun: { ...enUS.prerequisites.items.bun, note: "Environnement d’exécution, gestionnaire de paquets et lanceur de tests pour le frontend et le backend." },
             oracle: { ...enUS.prerequisites.items.oracle, note: "Oracle XE 21c convient parfaitement au développement local. Inutile en mode démo." },
             instantClient: { ...enUS.prerequisites.items.instantClient, note: "Nécessaire au mode Thick de node-oracledb. Inutile en mode démo." },
-            git: { ...enUS.prerequisites.items.git, version: "Au choix", note: "Pour cloner le dépôt." },
-            sqlClient: { ...enUS.prerequisites.items.sqlClient, version: "Au choix", name: "Client SQL", note: "SQL Developer ou SQLcl pour exécuter les scripts de schéma." },
+            git: { ...enUS.prerequisites.items.git, version: "Toute version", note: "Pour cloner le dépôt." },
+            sqlClient: { ...enUS.prerequisites.items.sqlClient, version: "Toute version", name: "Client SQL", note: "SQL Developer ou SQLcl pour exécuter les scripts de schéma." },
         },
     },
     quickStart: {
@@ -51,12 +51,12 @@ const fr: GettingStartedText = {
             csrf: "Secret du jeton CSRF à double envoi.",
             cookie: "Signe les cookies HTTP-only (au moins 32 caractères).",
             pepper: "Secret complémentaire côté serveur pour les hachages de mots de passe (au moins 32 caractères).",
-            signing: "Clé HMAC pour les signatures inviolables des lignes d’administration.",
+            signing: "Clé HMAC pour les signatures anti-altération des lignes d’administration.",
             changelog: "Clé AES-256-GCM pour le journal des modifications chiffré (64 caractères hexadécimaux).",
         },
         addLine: "Ajoutez cette ligne à",
         openMachine: "Ouvrez",
-        openMachineRest: "— l’adresse IP LAN de votre machine. CATHERINE écoute sur toutes les interfaces : utilisez l’IP, pas localhost. Pour accéder au serveur Next.js de développement via cette IP, ajoutez également cet hôte à `allowedDevOrigins` (voir le guide **Configuration de CORS**). Connectez-vous avec les identifiants de démonstration ci-dessous pour découvrir le tableau de bord Observability complet, la gestion des administrateurs et le journal des modifications — le tout sans base de données.",
+        openMachineRest: " — l’adresse IP LAN de votre machine. CATHERINE écoute sur toutes les interfaces : utilisez l’IP, pas localhost. Pour accéder au serveur Next.js de développement via cette IP, ajoutez également cet hôte à `allowedDevOrigins` (voir le guide **Configuration CORS**). Connectez-vous avec les identifiants de démonstration ci-dessous pour découvrir le tableau de bord d’observabilité complet, la gestion des administrateurs et le journal des modifications — le tout sans base de données.",
         terminals: "Deux terminaux",
         concurrently: "En parallèle",
     },
@@ -78,7 +78,7 @@ const fr: GettingStartedText = {
             csrf: "Secret du jeton CSRF à double envoi.",
             cookie: "Signe les cookies HTTP-only (au moins 32 caractères).",
             pepper: "Secret complémentaire côté serveur ajouté à chaque hachage de mot de passe (au moins 32 caractères). Sa rotation invalide tous les hachages.",
-            signing: "Clé HMAC pour la SYSSIGNATURE inviolable des lignes d’administration. Sa rotation invalide toutes les signatures.",
+            signing: "Clé HMAC pour la SYSSIGNATURE anti-altération des lignes d’administration. Sa rotation invalide toutes les signatures.",
             changelog: "Clé AES-256-GCM pour le fichier de journal des modifications chiffré (64 caractères hexadécimaux).",
         },
         important: "⚠ Important",
@@ -91,11 +91,11 @@ const fr: GettingStartedText = {
         glance: "Aperçu du schéma",
         tables: {
             users: { ...enUS.database.tables.users, desc: "Comptes utilisateur ordinaires avec mots de passe hachés via Argon2id." },
-            admins: { ...enUS.database.tables.admins, desc: "Comptes privilégiés avec RBAC (SUPER_ADMIN / ADMIN / USER) et SYSSIGNATURE inviolable." },
-            audit: { ...enUS.database.tables.audit, desc: "Journal d’audit par requête utilisé par le tableau de bord Logging & Observability." },
+            admins: { ...enUS.database.tables.admins, desc: "Comptes privilégiés avec RBAC (SUPER_ADMIN / ADMIN / USER) et SYSSIGNATURE anti-altération." },
+            audit: { ...enUS.database.tables.audit, desc: "Journal d’audit par requête utilisé par le tableau de bord Journalisation et observabilité." },
         },
         steps: { schema: "Exécuter le script de schéma", audit: "Insérer des données d’audit d’exemple (facultatif)", accounts: "Créer les comptes de démonstration (Argon2id)" },
-        seedAudit: "Remplit T_AUDIT_LOGS_DEV avec environ 200 lignes synthétiques afin que le tableau de bord Observability affiche immédiatement ses graphiques.",
+        seedAudit: "Remplit T_AUDIT_LOGS_DEV avec environ 200 lignes synthétiques afin que le tableau de bord d’observabilité affiche immédiatement ses graphiques.",
         seedAccounts: "Crée les comptes `admin` et `user` avec des mots de passe hachés par Argon2id et des lignes d’administration signées par HMAC. À exécuter via l’application (et non en SQL brut).",
     },
     frontend: {
@@ -110,7 +110,7 @@ const fr: GettingStartedText = {
             name: "Nom affiché (par défaut : CATHERINE).",
             timeout: "Doit correspondre à JWT_EXPIRES_IN dans le backend (p. ex. 1800000 = 30 min).",
         },
-        tip: "💡 Le fichier d’exemple contient `http://localhost:2108/api/v1/` (port backend par défaut, en HTTP non chiffré). Pour y accéder depuis d’autres appareils, remplacez-le par l’IP LAN de votre machine, p. ex. `http://192.168.0.193:2108/api/v1/`. Ajoutez également l’origine de votre frontend (p. ex. `http://192.168.0.193:5173`) à `CORS_ORIGINS` dans le backend — voir le guide **Configuration de CORS**. Les valeurs `NEXT_PUBLIC_*` sont intégrées au démarrage de `bun run dev` ou lors de la compilation : redémarrez le serveur de développement après toute modification. Une compilation de production (`Frontend/.env.production`) échoue si `NEXT_PUBLIC_API_BASE_URL` n’est pas défini ou utilise `http://` sans chiffrement, sauf si `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.",
+        tip: "💡 Le fichier d’exemple contient `http://localhost:2108/api/v1/` (port backend par défaut, en HTTP non chiffré). Pour y accéder depuis d’autres appareils, remplacez-le par l’IP LAN de votre machine, p. ex. `http://192.168.0.193:2108/api/v1/`. Ajoutez également l’origine de votre frontend (p. ex. `http://192.168.0.193:5173`) à `CORS_ORIGINS` dans le backend — voir le guide **Configuration CORS**. Les valeurs `NEXT_PUBLIC_*` sont intégrées au démarrage de `bun run dev` ou lors de la compilation : redémarrez le serveur de développement après toute modification. Une compilation de production (`Frontend/.env.production`) échoue si `NEXT_PUBLIC_API_BASE_URL` n’est pas défini ou utilise `http://` sans chiffrement, sauf si `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.",
     },
     running: {
         ...enUS.running,
@@ -118,7 +118,7 @@ const fr: GettingStartedText = {
         intro: "Ouvrez deux terminaux :",
         bodyBefore: "Les deux serveurs écoutent sur toutes les interfaces. Utilisez donc l’**IP LAN** de votre machine (indiquée sur la ligne `next dev` ",
         network: "Network",
-        bodyAfter: '), et non localhost — puis ajoutez cet hôte à `allowedDevOrigins` dans `Frontend/next.config.ts` pour que Next.js lui serve ses ressources de développement. Vérification de l’état : ouvrez `http://192.168.0.193:2108/api/v1/health` — la réponse devrait être `{ "status": "success" }`. Consultez le guide **Configuration de CORS** pour plus de détails.',
+        bodyAfter: '), et non localhost — puis ajoutez cet hôte à `allowedDevOrigins` dans `Frontend/next.config.ts` pour que Next.js lui serve ses ressources de développement. Vérification de l’état : ouvrez `http://192.168.0.193:2108/api/v1/health` — la réponse devrait être `{ "status": "success" }`. Consultez le guide **Configuration CORS** pour plus de détails.',
     },
     demoAccounts: {
         ...enUS.demoAccounts,
@@ -126,8 +126,8 @@ const fr: GettingStartedText = {
         intro: "Disponibles en mode démo (ou après avoir exécuté",
         headers: { username: "Nom d’utilisateur", password: "Mot de passe", role: "Rôle", access: "Accès" },
         rows: {
-            admin: "Tout : Observability, gestion des administrateurs, journal des modifications",
-            manager: "Gestion des administrateurs, Observability",
+            admin: "Tout : observabilité, gestion des administrateurs, journal des modifications",
+            manager: "Gestion des administrateurs, observabilité",
             user: "Vues utilisateur standard",
         },
     },
@@ -135,8 +135,8 @@ const fr: GettingStartedText = {
         ...enUS.features,
         title: "Fonctionnalités à découvrir",
         items: {
-            observability: { title: "Journalisation et Observability", desc: "Graphiques des indicateurs clés, consultation du journal d’audit, détails par requête, mises à jour SSE en temps réel, tableau de bord des métriques et contrôles d’état." },
-            admin: { title: "Gestion des administrateurs", desc: "Opérations CRUD RBAC sur les utilisateurs et administrateurs, avec SYSSIGNATURE inviolable, verrouillage progressif de connexion et obligation de changer le mot de passe par défaut." },
+            observability: { title: "Journalisation et observabilité", desc: "Graphiques des signaux clés, consultation du journal d’audit, détails par requête, mises à jour SSE en temps réel, tableau de bord des métriques et contrôles d’état." },
+            admin: { title: "Gestion des administrateurs", desc: "Opérations CRUD RBAC sur les utilisateurs et administrateurs, avec SYSSIGNATURE anti-altération, verrouillage progressif de connexion et obligation de changer le mot de passe par défaut." },
             history: { title: "Historique des versions", desc: "Journal des modifications chiffré avec gestion des étapes de publication (brouillon → promotion → publication), étiquetage semver et interface chronologique." },
             security: { title: "Pile de sécurité", desc: "Chaîne de 14 couches de middleware : Helmet, CORS, double envoi CSRF, limitation de débit, filtrage IP, filtre de sécurité, Argon2id et signature HMAC des lignes." },
         },
@@ -157,7 +157,7 @@ const fr: GettingStartedText = {
         frontend: {
             title: "Frontend",
             dev: "Serveur Next.js de développement (Turbopack) sur le port 5173.",
-            build: "Exporter statiquement next build vers out/, puis exécuter build/verify-export.ts (hachages CSP dans out/Web.config) — IIS sert le dossier out/.",
+            build: "next build effectue l’export statique vers out/, puis build/verify-export.ts inscrit les hachages CSP dans out/Web.config — IIS sert le dossier out/.",
             lint: "ESLint sur l’ensemble du frontend.",
             preview: "Servir localement le dossier out/ compilé sur le port 5173 (bunx serve).",
         },
@@ -168,10 +168,10 @@ const fr: GettingStartedText = {
         items: {
             oracle: { symptom: "DPI-1047 / bibliothèque cliente Oracle introuvable", fix: "Installez Oracle Instant Client et définissez ORACLE_INSTANT_CLIENT sur son dossier dans Backend/.env." },
             pepper: { symptom: "[CryptoVault] ARGON2_PEPPER doit être défini et comporter au moins 32 caractères", fix: "Générez une valeur avec : node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\" puis définissez-la dans Backend/.env." },
-            cors: { symptom: "La connexion fonctionne, mais l’application ne peut pas appeler l’API (CORS)", fix: "Ajoutez l’origine du frontend (p. ex. http://192.168.0.193:5173) à CORS_ORIGINS dans Backend/.env. Voir Configuration de CORS." },
+            cors: { symptom: "La connexion fonctionne, mais l’application ne peut pas appeler l’API (CORS)", fix: "Ajoutez l’origine du frontend (p. ex. http://192.168.0.193:5173) à CORS_ORIGINS dans Backend/.env. Voir Configuration CORS." },
             port: { symptom: "Le frontend utilise le mauvais port", fix: "Définissez NEXT_PUBLIC_API_BASE_URL dans Frontend/.env avec le port du backend (et la barre oblique finale), puis redémarrez bun run dev : la valeur est intégrée au démarrage." },
             database: { symptom: "Le contrôle d’état réussit, mais les appels à la base échouent", fix: "Vérifiez le nom du service Oracle et les identifiants dans Backend/.env. Le pool réessaie à la première requête." },
-            empty: { symptom: "Le tableau de bord Observability est vide", fix: "Exécutez Backend/sql/02_seed_demo.sql ou utilisez le mode démo (DEMO_MODE=true), qui préremplit 200 lignes d’audit." },
+            empty: { symptom: "Le tableau de bord d’observabilité est vide", fix: "Exécutez Backend/sql/02_seed_demo.sql ou utilisez le mode démo (DEMO_MODE=true), qui préremplit 200 lignes d’audit." },
         },
     },
     next: {
@@ -179,14 +179,14 @@ const fr: GettingStartedText = {
         title: "Pour aller plus loin",
         items: {
             database: { ...enUS.next.items.database, label: "Connexion à la base de données", desc: "Configurer .env, le registre des connexions et l’ORM intégré." },
-            cors: { ...enUS.next.items.cors, label: "Configuration de CORS", desc: "Accès via l’IP LAN et liste d’autorisation CORS_ORIGINS." },
+            cors: { ...enUS.next.items.cors, label: "Configuration CORS", desc: "Accès via l’IP LAN et liste d’autorisation CORS_ORIGINS." },
             sql: { ...enUS.next.items.sql, desc: "Présentation détaillée de la base de données d’exemple." },
             backend: { ...enUS.next.items.backend, desc: "Architecture backend, conventions et guide de test." },
             frontend: { ...enUS.next.items.frontend, desc: "Bibliothèque de composants UI, jetons de conception et processus des fonctionnalités." },
             orm: { ...enUS.next.items.orm, desc: "Point d’entrée de l’API Oracle de style MongoDB (@paunlagui/mira)." },
         },
     },
-    footer: "CATHERINE Template · Construit avec Express 5 + Next.js + React 19 + Tailwind v4",
+    footer: "Modèle CATHERINE · Conçu avec Express 5 + Next.js + React 19 + Tailwind v4",
 };
 
 export default fr;

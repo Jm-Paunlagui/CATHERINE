@@ -1,9 +1,10 @@
 /** ⚠ Machine-drafted French — needs native review before release. */
+/** French copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-fr.md); human native sign-off pending. */
 import type { RuntimeText } from "./en-US";
 
 const text: RuntimeText = {
     title: "Exécution",
-    subtitle: "Comment le serveur planifie les tâches, effectue des sauvegardes, se protège et s’arrête — représenté par la simulation du serveur. Réservé aux superadministrateurs.",
+    subtitle: "Comment le serveur planifie les tâches, effectue des sauvegardes, se protège et s’arrête — comme le reproduit la simulation du serveur. Réservé aux superadministrateurs.",
     noun: "carte d’exécution",
     hook: {
         forbidden: "La carte d’exécution est réservée aux superadministrateurs.",
@@ -29,26 +30,26 @@ const text: RuntimeText = {
         },
         canvas: {
             searchPlaceholder: "Rechercher des nœuds, fichiers, points de terminaison…",
-            zoomOut: "Réduire le zoom",
-            zoomIn: "Agrandir le zoom",
+            zoomOut: "Zoom arrière",
+            zoomIn: "Zoom avant",
             fitAll: "Ajuster",
-            fitAllTitle: "Ajuster tous les nœuds au diagramme",
+            fitAllTitle: "Ajuster le diagramme à l’ensemble des nœuds",
             clear: "Effacer",
-            clearTitle: "Effacer la sélection (Esc)",
+            clearTitle: "Effacer la sélection (Échap)",
             layers: "Couches",
         },
         flow: {
             chooseFlow: "Choisissez un flux pour mettre son parcours en évidence dans le diagramme, puis parcourez ses étapes.",
             stepsCount: "{count} étapes",
             allFlows: "Tous les flux",
-            refTitle: "Où ce flux est testé",
+            refTitle: "Où ce flux est sollicité",
             previousStep: "Étape précédente",
             previousStepTitle: "Étape précédente (←)",
             nextStep: "Étape suivante",
             nextStepTitle: "Étape suivante (→)",
             play: "Lire",
             pause: "Mettre en pause",
-            playPauseTitle: "Lire / mettre en pause (Space)",
+            playPauseTitle: "Lire / mettre en pause (Espace)",
             stepPosition: "Étape {current} / {total}",
             showPath: "Afficher le parcours",
             stepsAria: "{flow} — étapes",

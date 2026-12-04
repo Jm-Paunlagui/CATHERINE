@@ -33,7 +33,7 @@ describe("CORS Setup page locales", () => {
     it("renders translated German headings, rail labels and visible copy", () => {
         renderWithProviders(<CORSSetupPage lang="de" />, { locale: "de", withVersion: false });
 
-        expect(screen.getByRole("heading", { level: 1, name: "CORS Einrichtung" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1, name: "CORS-Einrichtung" })).toBeInTheDocument();
         expect(screen.getByRole("heading", { level: 2, name: "Verwenden Sie Ihre LAN-IP statt localhost" })).toBeInTheDocument();
         expect(screen.getByRole("navigation", { name: "Auf dieser Seite" })).toBeInTheDocument();
         expect(screen.getByRole("link", { name: /Erste Schritte/ })).toHaveAttribute("href", "/de/about/getting-started/");

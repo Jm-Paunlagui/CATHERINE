@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Spanish — needs native-speaker review before release. */
+/** Spanish copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-es.md); human native sign-off pending. */
 import type { MoneyText } from "./en-US";
 
 const es: MoneyText = {
@@ -16,13 +17,14 @@ const es: MoneyText = {
     },
     hero: {
         kicker: "Referencia",
-        titleSuffix: " y moneda",
+        titleHighlight: "Dinero",
+        title: "{highlight} y monedas",
         summary: "CATHERINE incluye una **capacidad** monetaria, no una función de gestión de dinero. Ofrece aritmética decimal exacta, un registro de monedas, firma de filas con tratamiento monetario, rutas idempotentes, transmisión en vivo y exportación segura de importes; pero no incluye una billetera ni un grupo de Finanzas. Esta página explica cómo crear correctamente tu propio dominio monetario desde el primer día.",
         badges: {
             decimals: "Decimales exactos (BigInt)",
             iso: "ISO 4217",
             column: "Sin columna de moneda",
-            ledgers: "Libros mayores de solo anexado",
+            ledgers: "Libros mayores de solo anexión",
             idempotent: "Idempotente",
             license: "Apache 2.0",
         },
@@ -81,7 +83,7 @@ const es: MoneyText = {
         spellingsTitle: "Cuatro representaciones, cuatro resúmenes: el fallo que debes evitar",
         projectionTitle: "Una sola proyección con valores monetarios normalizados, compartida por quien firma y quien verifica",
         calloutTitle: "Un solo constructor, nunca cuatro",
-        callout: "En un proyecto anterior, una proyección se desvió en cuatro copias; dos usaban `parseFloat` y dos `Number()`. Como resultado, una fila corregida se leyó como TAMPERED para siempre. Debe existir exactamente una función de proyección. Los hashes de fila son defensa en profundidad; el control principal es que los datos sean **de solo anexado**.",
+        callout: "En un proyecto anterior, una proyección se desvió en cuatro copias; dos usaban `parseFloat` y dos `Number()`. Como resultado, una fila corregida se leyó como TAMPERED para siempre. Debe existir exactamente una función de proyección. Los hashes de fila son defensa en profundidad; el control principal es que los datos sean **de solo anexión**.",
     },
     idempotency: {
         title: "Hacer idempotente una ruta monetaria",
@@ -126,14 +128,14 @@ const es: MoneyText = {
         cards: {
             postedDerived: {
                 title: "Contabilizado frente a derivado",
-                body: "allocate() es una operación contabilizada: las partes suman EXACTAMENTE el total, con el método del mayor resto y desempate determinista mediante un ID estable. divide() es una operación derivada: exige precisión y devuelve el resto como evidencia.",
+                body: "allocate() es una operación contabilizada: las partes suman EXACTAMENTE el total, con el método del mayor resto y desempate determinista mediante un ID estable. divide() es una operación derivada: exige precisión y devuelve el resto como prueba.",
             },
             allocation: {
                 title: "allocate() siempre cuadra",
                 body: "Divide ₱100 en tres partes y obtendrás 33.3334 / 33.3333 / 33.3333: nunca 33/33/33 ni un rechazo. Una cuenta para diferencias de redondeo no es el instrumento adecuado para repartir importes.",
             },
             ledger: {
-                title: "Los libros mayores son de solo anexado",
+                title: "Los libros mayores son de solo anexión",
                 body: "Una fila contabilizada nunca se actualiza con UPDATE. Corrígela con un asiento de reversión (igual y opuesto) y el asiento correcto; ambos deben quedar visibles. Los hashes de fila son defensa en profundidad.",
             },
             entry: {
@@ -141,16 +143,16 @@ const es: MoneyText = {
                 body: "El libro de demostración registra DIRECCIÓN + IMPORTE: el saldo es correcto, pero no hay balance de comprobación ni detección de contrapartidas faltantes. La partida doble añadiría asientos emparejados cuya suma es cero.",
             },
             rates: {
-                title: "Los tipos de cambio también son de solo anexado",
+                title: "Los tipos de cambio también son de solo anexión",
                 body: "Un tipo de cambio nunca se edita: una corrección cierra el período y abre uno nuevo. Convertir una fila histórica vuelve a producir siempre la misma cifra (regla 4).",
             },
             base: {
                 title: "La moneda base es una época",
-                body: "Según IAS 21, un cambio de moneda base se aplica prospectivamente y nunca reexpresa los datos anteriores. La moneda base es una época indexada en el tiempo; cada fila usa la que estaba vigente en su propio CREATED_AT. bootGuard rechaza un cambio in situ.",
+                body: "Según la NIC 21 (IAS 21), un cambio de moneda base se aplica prospectivamente y nunca reexpresa los datos anteriores. La moneda base es una época indexada en el tiempo; cada fila usa la que estaba vigente en su propio CREATED_AT. bootGuard rechaza un cambio in situ.",
             },
             duties: {
                 title: "Separación de funciones",
-                body: "Una ruta que mueve dinero admite maker/checker mediante requireAccess(predicate): quien inicia la operación no puede verificarla también.",
+                body: "Una ruta que mueve dinero admite el doble control (maker/checker) mediante requireAccess(predicate): quien inicia la operación no puede verificarla también.",
             },
             close: {
                 title: "Cierre del período y fecha límite",
@@ -162,18 +164,18 @@ const es: MoneyText = {
             },
         },
         calloutTitle: "La aritmética exacta cuesta prácticamente nada",
-        callout: "BigInt es nativo, no requiere dependencias y la ruta monetaria no es de alto rendimiento: no hay compensación que sopesar. La única decisión con costo es el `fetchTypeHandler` del controlador: seleccionar según `scale > 0` mantiene el impacto en cero hasta que exista una columna monetaria.",
+        callout: "BigInt es nativo, no requiere dependencias y la ruta monetaria no es crítica para el rendimiento: no hay ninguna contrapartida que sopesar. La única decisión con costo es el `fetchTypeHandler` del controlador: seleccionar según `scale > 0` mantiene el impacto en cero hasta que exista una columna monetaria.",
     },
     next: {
         title: "Siguientes pasos",
         items: {
             mira: {
                 label: "Mira ORM",
-                desc: "La capa de consultas: transacciones, escrituras seguras con variables bind y uniones $lookup para un dominio monetario.",
+                desc: "La capa de consultas: transacciones, escrituras seguras con variables de enlace y combinaciones $lookup para un dominio monetario.",
             },
             database: {
                 label: "Conexión a la base de datos",
-                desc: "Pools y registro de conexiones que usa la ruta monetaria.",
+                desc: "Grupos de conexiones y registro de conexiones que usa la ruta monetaria.",
             },
             backend: {
                 code: "Backend/CLAUDE.md → Money",

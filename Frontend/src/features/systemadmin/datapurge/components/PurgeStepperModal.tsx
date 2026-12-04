@@ -39,6 +39,8 @@ import Skeleton from "@/components/ui/Skeleton";
 import Spinner from "@/components/ui/Spinner";
 import Stepper from "@/components/ui/Stepper";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { formatText } from "@/i18n/format";
+import { fillSlots } from "@/i18n/rich";
 import { formatCompactNumber, formatDateTime, formatNumber } from "@/utils/formatters";
 import type { UseDataPurgeResult } from "@/features/systemadmin/datapurge/datapurge.hook";
 import type { PurgePreviewTable } from "@/features/systemadmin/datapurge/datapurge.api";
@@ -116,7 +118,10 @@ function StepScopeReview({ hook, text }: { hook: UseDataPurgeResult; text: Syste
         <div className={`space-y-4 ${ANIMATE_SCALE_IN}`}>
             <Alert variant="danger" title={text.purgeStepper.irreversibleTitle}>
                 <p className="text-sm mt-1">
-                    {text.purgeStepper.irreversibleBefore}<span className="font-aumovio-bold">{formatNumber(totalRows)}</span>{text.purgeStepper.irreversibleMiddle}<span className="font-aumovio-bold">{tables.length}</span>{text.purgeStepper.irreversibleAfter}
+                    {fillSlots(totalRows === 1 ? text.purgeStepper.irreversibleOne : text.purgeStepper.irreversibleMany, {
+                        rows: fillSlots(totalRows === 1 ? text.purgeStepper.rowsOne : text.purgeStepper.rowsMany, { count: <span className="font-aumovio-bold">{formatNumber(totalRows)}</span> }),
+                        tables: fillSlots(tables.length === 1 ? text.purgeStepper.tablesOne : text.purgeStepper.tablesMany, { count: <span className="font-aumovio-bold">{tables.length}</span> }),
+                    })}
                 </p>
             </Alert>
 
@@ -150,7 +155,7 @@ function StepScopeReview({ hook, text }: { hook: UseDataPurgeResult; text: Syste
                                         the modal; the exact figure is on hover. The headline total above
                                         stays exact — that is the number being authorised. */}
                                     <Tooltip content={`${formatNumber(t.rowCount)} ${t.rowCount === 1 ? text.purgeScopeSelector.row : text.purgeScopeSelector.rows}`} placement="left">
-                                        <span className="shrink-0 tabular-nums text-black/40 dark:text-white/40 cursor-default">{formatCompactNumber(t.rowCount)} {text.purgeScopeSelector.rows}</span>
+                                        <span className="shrink-0 tabular-nums text-black/40 dark:text-white/40 cursor-default">{formatCompactNumber(t.rowCount)} {t.rowCount === 1 ? text.purgeScopeSelector.row : text.purgeScopeSelector.rows}</span>
                                     </Tooltip>
                                 </div>
                             ))}
@@ -301,7 +306,7 @@ function StepProcessing({ hook, text }: { hook: UseDataPurgeResult; text: System
         return (
             <div className={`flex flex-col items-center justify-center gap-4 py-8 ${ANIMATE_SCALE_IN}`}>
                 <Spinner size="lg" />
-                <p className="text-sm text-black/60 dark:text-white/60">{text.purgeStepper.purging.replace("{count}", String(hook.previewData?.tables?.length ?? 0))}</p>
+                <p className="text-sm text-black/60 dark:text-white/60">{formatText(hook.previewData?.tables?.length === 1 ? text.purgeStepper.purgingOne : text.purgeStepper.purgingMany, { count: hook.previewData?.tables?.length ?? 0 })}</p>
                 <p className="text-xs text-black/40 dark:text-white/40">{text.purgeStepper.doNotClose}</p>
             </div>
         );

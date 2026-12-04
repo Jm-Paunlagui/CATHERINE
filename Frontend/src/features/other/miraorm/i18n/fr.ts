@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted French — needs native-speaker review before release. */
+/** French copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-fr.md); human native sign-off pending. */
 import type { MiraOrmText } from "./en-US";
 import enUS from "./en-US";
 
@@ -22,20 +23,20 @@ const fr: MiraOrmText = {
     },
     hero: {
         ...enUS.hero,
-        kicker: "Premiers pas",
+        kicker: "Bien démarrer",
         summary: "Mira est l’**ORM Oracle de style MongoDB** intégré à CATHERINE : `oracle-mongo-wrapper`. Vous écrivez du JavaScript familier ; Mira génère du SQL Oracle paramétré. Le même modèle de requête couvre aussi bien un `findOne` d’une ligne que les CTE récursives et les fonctions de fenêtrage.",
-        badges: { mongo: "Style MongoDB", bind: "Variables de liaison par défaut", cursors: "Curseurs différés", pipeline: "Pipeline d’agrégation", transactions: "Transactions", license: "Apache 2.0" },
+        badges: { mongo: "Style MongoDB", bind: "Liaison sécurisée par défaut", cursors: "Curseurs différés", pipeline: "Pipeline d’agrégation", transactions: "Transactions", license: "Apache 2.0" },
         codeTitle: "Le principe en quatre lignes",
     },
     why: {
         ...enUS.why,
-        title: "Pourquoi choisir Mira",
+        title: "Pourquoi je choisis Mira",
         intro: "En bref, entre développeurs : pourquoi cette solution est préférable à l’écriture manuelle de SQL pour la plupart de l’application :",
         cards: {
             injection: { title: "Sécurisé contre les injections par défaut", body: "Chaque valeur passe par parseFilter / parseUpdate comme variable de liaison. Impossible d’oublier le paramétrage : le wrapper s’en charge (CWE-89)." },
             intent: { title: "Moins de code, plus d’intention", body: "findOne({ USERNAME }) exprime directement le besoin. Pas de construction de chaînes, pas de gestion manuelle des variables de liaison, pas de mise en forme des résultats." },
             model: { title: "Un seul modèle, des requêtes simples aux complexes", body: "La même API chaînable s’étend du CRUD aux pipelines d’agrégation, aux jointures, aux fonctions de fenêtrage et aux CTE récursives." },
-            escape: { title: "Une solution de repli toujours disponible", body: "Besoin d’une requête optimisée manuellement ? Utilisez du SQL brut à tout moment via les mêmes pools de connexions : Mira ne vous enferme pas." },
+            escape: { title: "Une solution de repli toujours disponible", body: "Besoin d’une requête optimisée manuellement ? Passez au SQL brut à tout moment via les mêmes pools de connexions : Mira ne vous enferme jamais." },
         },
     },
     capabilities: {
@@ -110,7 +111,7 @@ const fr: MiraOrmText = {
         intro: "Les deux sont pleinement pris en charge dans CATHERINE et utilisent les mêmes pools. Comparaison objective :",
         groups: {
             miraPro: {
-                title: "ORM Mira — avantages",
+                title: "Mira ORM — avantages",
                 points: {
                     bind: "Variables de liaison automatiques — protection contre les injections sans effort",
                     boilerplate: "Beaucoup moins de code répétitif pour le CRUD et les agrégations",
@@ -120,7 +121,7 @@ const fr: MiraOrmText = {
                 },
             },
             miraCon: {
-                title: "ORM Mira — compromis",
+                title: "Mira ORM — compromis",
                 points: {
                     vocabulary: "Un vocabulaire d’opérateurs à apprendre",
                     vendorSql: "Le SQL inhabituel ou propre à un fournisseur peut être difficile à exprimer",
@@ -187,8 +188,8 @@ const fr: MiraOrmText = {
         ...enUS.next,
         title: "Pour aller plus loin",
         items: {
-            database: { ...enUS.next.items.database, label: "Connexion à la base de données", desc: "Pools, registre des connexions et comparaison ORM/SQL direct." },
-            gettingStarted: { ...enUS.next.items.gettingStarted, label: "Premiers pas", desc: "Prérequis, secrets et démarrage de l’application." },
+            database: { ...enUS.next.items.database, label: "Connexion à la base de données", desc: "Pools, registre des connexions et comparaison ORM / SQL brut." },
+            gettingStarted: { ...enUS.next.items.gettingStarted, label: "Bien démarrer", desc: "Prérequis, secrets et démarrage de l’application." },
             readme: { ...enUS.next.items.readme, desc: "Référence complète des opérateurs — toutes les étapes, tous les constructeurs et utilitaires." },
             tests: { ...enUS.next.items.tests, desc: "La suite Vitest + Supertest comme modèle pour vos tests." },
         },

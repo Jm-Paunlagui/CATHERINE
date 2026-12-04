@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Italian — needs native-speaker review before release. */
+/** Italian copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-it.md); human native sign-off pending. */
 import type { CORSSetupText } from "./en-US";
 import type { AppPath } from "@/lib/navigation/types";
 
@@ -16,21 +17,20 @@ const text: CORSSetupText = {
     },
     hero: {
         kicker: "Per iniziare",
-        titleLead: "CORS",
-        titleSuffix: "Configurazione",
-        summary: "Per impostazione predefinita CATHERINE si associa a **tutte le interfacce di rete**: puoi quindi raggiungerla tramite l'**IP LAN** del tuo computer, non tramite `localhost`. Questa pagina spiega come collegare il frontend, l'URL di base dell'API e `CORS_ORIGINS` del backend, per consentire al browser di comunicare con l'API.",
-        badges: ["HOST=0.0.0.0", "allowedDevOrigins", "CORS con credenziali", "Protetto da CWE-942"],
+        title: "Configurazione {product}",
+        summary: "Per impostazione predefinita CATHERINE è in ascolto su **tutte le interfacce di rete**: puoi quindi raggiungerla tramite l'**IP LAN** del tuo computer, non tramite `localhost`. Questa pagina spiega come collegare il frontend, l'URL di base dell'API e `CORS_ORIGINS` del backend, per consentire al browser di comunicare con l'API.",
+        badges: ["HOST=0.0.0.0", "allowedDevOrigins", "CORS con credenziali", "Protezione CWE-942"],
     },
     lanIp: {
         title: "Usa il tuo IP LAN, non localhost",
         intro: "Entrambi i server ascoltano su tutte le interfacce (backend `HOST=0.0.0.0`; `next dev` viene eseguito senza `-H`), quindi i dispositivi della rete possono raggiungere l'app usando l'IP del computer, ad esempio frontend `http://192.168.0.193:5173`, API `http://192.168.0.193:2108`. `localhost` funziona solo sul computer host.",
         cards: {
             backend: {
-                title: "Backend — HOST=0.0.0.0",
+                title: "Backend: HOST=0.0.0.0",
                 body: "Express ascolta su tutte le interfacce (Backend/.env). È raggiungibile all'indirizzo http://<your-lan-ip>:2108.",
             },
             frontend: {
-                title: "Frontend — next dev sulla porta 5173",
+                title: "Frontend: next dev sulla porta 5173",
                 body: "Il server di sviluppo Next.js ascolta su tutte le interfacce e mostra un URL di rete. La pagina si apre all'indirizzo http://<your-lan-ip>:5173, ma le risorse di sviluppo richiedono allowedDevOrigins (vedi sotto).",
             },
         },
@@ -40,8 +40,8 @@ const text: CORSSetupText = {
     },
     findIp: {
         title: "Trova l'indirizzo IP del computer",
-        intro: "Il modo più semplice: avvia il frontend — `next dev` mostra l'URL di **Network**. In alternativa, puoi cercarlo direttamente.",
-        devOutputTitle: "bun run dev — output di Next.js",
+        intro: "Il modo più semplice: avvia il frontend, perché `next dev` mostra l'URL **Network**. In alternativa, puoi cercarlo direttamente.",
+        devOutputTitle: "bun run dev: output di Next.js",
         lookupTitle: "Cerca direttamente",
         calloutTitle: "L'indirizzo IP può cambiare",
         callout: "L'IP LAN assegnato tramite DHCP può cambiare quando ti riconnetti. Per un indirizzo stabile, imposta un IP statico o una prenotazione DHCP sul router, poi usa quell'indirizzo in tutti i passaggi seguenti.",
@@ -49,10 +49,10 @@ const text: CORSSetupText = {
     configure: {
         title: "Configura CORS per il tuo IP",
         intro: "Due impostazioni devono puntare al tuo IP LAN. Sostituisci `192.168.0.193` con il **tuo** IP trovato nel passaggio precedente.",
-        frontendStep: "1 — Indirizza il frontend all'IP dell'API",
+        frontendStep: "1 - Indirizza il frontend all'IP dell'API",
         frontendEnvTitle: "Frontend/.env",
-        backendStep: "2 — Consenti l'origine del frontend nel backend",
-        origins: "`CORS_ORIGINS` è una lista di **origini del browser** separate da virgole (schema + host + porta, senza percorso). Aggiungi l'origine IP da cui apri effettivamente l'app.",
+        backendStep: "2 - Consenti l'origine del frontend nel backend",
+        origins: "`CORS_ORIGINS` è un elenco di **origini del browser** consentite, separate da virgole (schema + host + porta, senza percorso). Aggiungi l'origine IP da cui apri effettivamente l'app.",
         backendEnvTitle: "Backend/.env",
         restartTitle: "Riavvia dopo aver modificato .env",
         restart: "Il backend legge `Backend/.env` all'avvio: riavvialo dopo aver apportato modifiche. I valori `NEXT_PUBLIC_*` vengono incorporati nel bundle quando si avvia `next dev` (e con `next build`), quindi dopo aver modificato `Frontend/.env` riavvia `bun run dev` oppure ricrea la build.",
@@ -63,14 +63,14 @@ const text: CORSSetupText = {
         decisions: ["Nessuna intestazione `Origin` (richieste same-origin, curl, da server a server) → **consentita**.", "L'origine è elencata in `CORS_ORIGINS` → **consentita**.", "L'origine corrisponde a uno schema dinamico (sotto) → **consentita**.", "Altrimenti → **bloccata** e registrata (`CORS: origin blocked — …`)."],
         patternsTitle: "Schemi dinamici",
         patterns: {
-            loopback: { name: "localhost · 127.0.0.1", value: "Loopback — sempre consentito su qualsiasi porta e in ogni ambiente." },
+            loopback: { name: "localhost · 127.0.0.1", value: "Loopback: sempre consentito su qualsiasi porta e in ogni ambiente." },
             privateRanges: {
                 name: "192.168.x.x · 10.x.x.x · 172.16–31.x.x",
                 value: "Intervalli privati (RFC-1918): consentiti in sviluppo o quando CORS_ALLOW_BROAD_PATTERNS=true. Ecco perché in sviluppo il tuo IP LAN funziona automaticamente.",
             },
             intranetTlds: {
                 name: "*.local · *.lan · *.corp · *.vpn · *.internal",
-                value: "Domini intranet: stessa regola, solo in sviluppo o con consenso esplicito.",
+                value: "Domini di primo livello (TLD) intranet: stessa regola, solo in sviluppo o con attivazione esplicita.",
             },
         },
         developmentTitle: "In sviluppo, il tuo IP LAN funziona subito",
@@ -80,12 +80,12 @@ const text: CORSSetupText = {
         title: "Metodi e intestazioni consentiti",
         intro: "Valori predefiniti inclusi in `CorsMiddleware` (sovrascrivibili per istanza tramite le opzioni del costruttore):",
         rows: {
-            credentials: { name: "credentials", value: "true — sono consentiti i cookie e l'intestazione Authorization (necessari per il cookie JWT HTTP-only)." },
+            credentials: { name: "credentials", value: "true: sono consentiti i cookie e l'intestazione Authorization (necessari per il cookie JWT HTTP-only)." },
             methods: { name: "methods", value: "GET, POST, PUT, DELETE, PATCH, OPTIONS, HEAD" },
             allowedHeaders: { name: "allowedHeaders", value: "Content-Type, Authorization, X-CSRF-Token, X-Request-ID, X-Requested-With, X-Client-Username, X-Client-Id, Accept, Accept-Encoding, Accept-Language, Cache-Control" },
             exposedHeaders: { name: "exposedHeaders", value: "X-Request-ID, X-Response-Time, X-CSRF-Token, Content-Disposition, RateLimit-Limit, RateLimit-Remaining, RateLimit-Reset" },
-            maxAge: { name: "maxAge", value: "86400s — i browser memorizzano il risultato del preflight (OPTIONS) per 24 ore." },
-            optionsSuccessStatus: { name: "optionsSuccessStatus", value: "200 — le risposte preflight restituiscono 200." },
+            maxAge: { name: "maxAge", value: "86400 s: i browser memorizzano il risultato del preflight (OPTIONS) per 24 ore." },
+            optionsSuccessStatus: { name: "optionsSuccessStatus", value: "200: le risposte preflight restituiscono 200." },
         },
     },
     production: {
@@ -102,12 +102,12 @@ const text: CORSSetupText = {
             },
             optInPatterns: {
                 title: "CORS_ALLOW_BROAD_PATTERNS=true riattiva gli schemi ampi",
-                body: "Opzione esplicita solo per intranet attendibili — mai per distribuzioni esposte a Internet.",
+                body: "Via d'uscita da attivare esplicitamente, solo per intranet attendibili: mai per distribuzioni esposte a Internet.",
             },
         },
         envTitle: "Backend/.env (produzione)",
         wildcardTitle: "Non usare mai un carattere jolly con le credenziali",
-        wildcard: "Poiché `credentials: true`, l'API restituisce l'origine specifica consentita, che non deve mai essere `*`. In produzione, consenti sempre le origini esatte tramite una lista.",
+        wildcard: "Poiché `credentials: true`, l'API restituisce l'origine specifica consentita, che non deve mai essere `*`. In produzione inserisci sempre le origini esatte nell'elenco di quelle consentite.",
     },
     troubleshooting: {
         title: "Risoluzione dei problemi",
@@ -134,7 +134,7 @@ const text: CORSSetupText = {
             },
             missingSession: {
                 symptom: "Accesso riuscito ma sessione/cookie mancante",
-                fix: "CORS con credenziali richiede un'origine esatta (non *). CATHERINE imposta credentials: true e restituisce l'origine corrispondente: verifica che sia inclusa nella lista consentita e che in produzione non venga ammessa solo tramite uno schema.",
+                fix: "CORS con credenziali richiede un'origine esatta (non *). CATHERINE imposta credentials: true e restituisce l'origine corrispondente: verifica che sia inclusa nell'elenco delle origini consentite e che in produzione non venga ammessa solo tramite uno schema.",
             },
         },
     },
@@ -143,11 +143,11 @@ const text: CORSSetupText = {
         items: {
             gettingStarted: { label: "Per iniziare", to: "/about/getting-started" as AppPath, desc: "Configurazione completa: prerequisiti, segreti e avvio dell'app." },
             databaseConnection: { label: "Connessione al database", to: "/about/database-connection" as AppPath, desc: "Registro delle connessioni, pool e ORM integrato." },
-            envReference: { code: "Backend/.env.example", desc: "Sezione CORS — CORS_ORIGINS e CORS_ALLOW_BROAD_PATTERNS." },
-            middlewareReference: { code: "Backend/src/middleware/security/CorsMiddleware.ts", desc: "Implementazione CORS basata sulla rete." },
+            envReference: { code: "Backend/.env.example", desc: "Sezione CORS: CORS_ORIGINS e CORS_ALLOW_BROAD_PATTERNS." },
+            middlewareReference: { code: "Backend/src/middleware/security/CorsMiddleware.ts", desc: "Implementazione CORS consapevole della rete." },
         },
     },
-    footer: "Template CATHERINE · CORS consapevole della rete · protetto da CWE-942",
+    footer: "Template CATHERINE · CORS consapevole della rete · protezione contro CWE-942",
 };
 
 export default text;

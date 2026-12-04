@@ -28,18 +28,21 @@ describe("home page localization", () => {
         expect(screen.getByRole("button", { name: "Mitteilung schließen" })).toBeTruthy();
     });
 
-    it("keeps English source copy and uses it for the new locales", () => {
+    it.each(["it", "es", "fr", "de"] as const)("renders translated %s copy with the English structure intact", (locale) => {
         const english = getHomeText("en");
         const source = getHomeContent(english);
+        const text = getHomeText(locale);
+        const content = getHomeContent(text);
         expect(english.banner).toBe("Project Catherine — An open-source cybersecurity-hardened web application template for the AI era.");
+        expect(text.banner).not.toBe(english.banner);
+        expect(text.sections).not.toEqual(english.sections);
+        expect(content.sections.map(({ id }) => id)).toEqual(source.sections.map(({ id }) => id));
+        expect(content.sections.map(({ label }) => label)).not.toEqual(source.sections.map(({ label }) => label));
+        expect(content.roadmapItems.map(({ id, date, badgeStatus }) => ({ id, date, badgeStatus }))).toEqual(source.roadmapItems.map(({ id, date, badgeStatus }) => ({ id, date, badgeStatus })));
+        expect(content.nextLinks.map(({ to, code }) => ({ to, code }))).toEqual(source.nextLinks.map(({ to, code }) => ({ to, code })));
 
-        for (const locale of ["it", "es", "fr"] as const) {
-            const text = getHomeText(locale);
-            const content = getHomeContent(text);
-            expect(text).toEqual(english);
-            expect(content.sections).toEqual(source.sections);
-            expect(content.roadmapItems.map(({ id, date, badgeStatus }) => ({ id, date, badgeStatus }))).toEqual(source.roadmapItems.map(({ id, date, badgeStatus }) => ({ id, date, badgeStatus })));
-            expect(content.nextLinks.map(({ to, code }) => ({ to, code }))).toEqual(source.nextLinks.map(({ to, code }) => ({ to, code })));
-        }
+        const { container } = renderWithProviders(<HomePage lang={locale} />, { locale });
+        expect(screen.getByText(text.banner)).toBeTruthy();
+        expect(container.querySelectorAll("section[id]")).toHaveLength(source.sections.length);
     });
 });

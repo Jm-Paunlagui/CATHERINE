@@ -15,8 +15,7 @@ const text = {
     },
     hero: {
         kicker: "Database Connection",
-        titleLead: "Connect",
-        titleSuffix: "to your database",
+        title: "Connect {product} to your database",
         summary: "The backend has a small, pluggable data layer: a **connection registry**, a lazy **pool-managing adapter**, and an optional **MongoDB-style ORM** (the Oracle-Mongo-Wrapper). The example ships **one** connection — but you can register as many as you need.",
         badges: ["OracleDB", "node-oracledb (Thick)", "Connection Pooling", "Bind-variable safe", "Optional ORM"],
     },

@@ -6,7 +6,7 @@ import type { ReactElement } from "react";
 import { MemoryNavigationProvider } from "@/lib/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ServerStatusBanner, SERVER_STATUS_MESSAGES, SERVER_BANNER_EXIT_MS } from "@/components/shared/serverStatus";
+import { ServerStatusBanner, SERVER_BANNER_EXIT_MS } from "@/components/shared/serverStatus";
 import { _resetServerLockForTests } from "@/components/shared/serverStatus/useServerLock";
 import { getDictionary } from "@/i18n/dictionaries";
 import { LocaleProvider } from "@/i18n/LocaleProvider";
@@ -16,6 +16,8 @@ import { present } from "@test/helpers/present";
 import { server } from "@test/helpers/msw/server";
 import { http, HttpResponse } from "msw";
 import { apiUrl } from "@test/helpers/msw/api";
+
+const SERVER_STATUS_MESSAGES = getDictionary("en").serverStatus;
 
 beforeEach(() => {
     _resetServerStatusForTests();
@@ -93,6 +95,11 @@ describe("<ServerStatusBanner>", () => {
 
     it("copy is exactly the specified strings", () => {
         expect(SERVER_STATUS_MESSAGES).toEqual({
+            redirectingIn: "Redirecting in {countdown}",
+            secondsUnit: "s",
+            redirectingNow: "Redirecting…",
+            noticeMinute: "You will be redirected in about a minute.",
+            noticeShortly: "You will be redirected shortly.",
             restarting: "The server is restarting. We'll reconnect automatically. Please wait before saving.",
             unavailable: "Can't reach the server. Retrying…",
             // Shown while an OUTAGE episode (the 523 page) is unavailable.

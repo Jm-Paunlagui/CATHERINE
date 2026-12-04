@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Italian — needs native-speaker review before release. */
+/** Italian copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-it.md); human native sign-off pending. */
 import type { HomeText } from "./en-US";
 
 const text: HomeText = {
@@ -14,7 +15,7 @@ const text: HomeText = {
         sources: "Fonti e riferimenti",
         next: "Prossimi passi",
     },
-    banner: "Project Catherine — Un template open source per applicazioni web protette dalle minacce informatiche nell'era dell'IA.",
+    banner: "Project Catherine: un template open source per applicazioni web con sicurezza informatica rafforzata, pensato per l'era dell'IA.",
     bannerDismiss: "Chiudi il banner",
     announcement: "Cybersecurity · Difesa IA · Open source",
     hero: {
@@ -30,28 +31,28 @@ const text: HomeText = {
         lead: {
             before: "Oggi annunciamo ",
             highlight: "Project Catherine",
-            after: ", un template completo per applicazioni web protette dalle minacce informatiche, che mostra come realizzare applicazioni full-stack moderne in grado di resistere al panorama delle minacce in evoluzione nell'era dell'IA.",
+            after: ", un template completo per applicazioni web con sicurezza informatica rafforzata, che mostra come dovrebbero essere realizzate le applicazioni full-stack moderne per resistere al panorama delle minacce in continua evoluzione dell'era dell'IA.",
         },
         paragraphs: [
             "Abbiamo creato Project Catherine partendo da una realtà difficile: i modelli di IA sono ormai capaci di individuare e sfruttare vulnerabilità software più rapidamente di quanto la maggior parte dei team di sicurezza umani riesca a correggerle. Le conseguenze per le aziende, la sicurezza pubblica e l'integrità dei dati potrebbero essere gravi. Catherine vuole mostrare con urgenza come si presenta un'applicazione web adeguatamente protetta.",
             "Nell'ambito di Project Catherine abbiamo implementato una catena di sicurezza middleware a 14 livelli, un'architettura backend OOP basata su classi con Express v5, un frontend React 19 con Aumovio Design System v3.1 e l'integrazione con database Oracle tramite oracle-mongo-wrapper: il tutto protetto dalle OWASP Top 10 e associato a identificatori CWE specifici.",
         ],
         quote: "Nessuno sviluppatore può risolvere da solo il problema della cybersecurity. Catherine è un punto di partenza: un template che mostra come rafforzare ogni livello di un'applicazione web moderna. Proteggere la nostra infrastruttura digitale richiede anni, mentre le capacità dell'IA avanzano in pochi mesi. Perché la difesa prevalga, dobbiamo progettare sistemi sicuri per impostazione predefinita.",
-        attribution: "John Moises Paunlagui — Creatore di Project Catherine",
+        attribution: "John Moises Paunlagui, creatore di Project Catherine",
     },
     cybersecurity: {
         badge: "Panorama delle minacce",
         title: "La cybersecurity nell'era dell'IA",
         paragraphs: {
             before: [
-                "Il software su cui facciamo affidamento ogni giorno — per gestire sistemi bancari, archiviare cartelle cliniche, collegare reti logistiche, mantenere operative le reti elettriche e molto altro — ha sempre contenuto bug. Molti sono minori, ma alcuni sono gravi falle di sicurezza che, se scoperte, potrebbero permettere agli aggressori informatici di dirottare sistemi, interrompere operazioni o sottrarre dati. Secondo la ",
+                "Il software su cui tutti facciamo affidamento ogni giorno, che gestisce sistemi bancari, archivia cartelle cliniche, collega reti logistiche, mantiene operative le reti elettriche e molto altro, ha sempre contenuto bug. Molti sono minori, ma alcuni sono gravi falle di sicurezza che, se scoperte, potrebbero permettere agli aggressori informatici di dirottare sistemi, interrompere operazioni o sottrarre dati. Secondo la ",
                 "Con i più recenti modelli di IA avanzati, sono diminuiti drasticamente costi, impegno e competenze necessari per individuare e sfruttare le vulnerabilità software. Il ",
                 "Sebbene i rischi degli attacchi informatici potenziati dall'IA siano seri, c'è motivo di essere ottimisti: le stesse capacità che rendono pericolosi i modelli di IA nelle mani sbagliate sono preziose per individuare e correggere falle nei software importanti e per creare nuovi software con molte meno vulnerabilità. Project Catherine dimostra questo vantaggio difensivo. Come osserva il ",
             ],
             link: ["NIST National Vulnerability Database", "Verizon 2026 Data Breach Investigations Report", "Verizon DBIR"],
             after: [
                 ", finora sono state catalogate oltre 362.000 CVE e nel solo 2024 sono state pubblicate più di 40.000 nuove vulnerabilità.",
-                " ha rilevato che il 31% delle violazioni inizia con vulnerabilità software — superando le credenziali sottratte come principale vettore iniziale di attacco — e che l'IA generativa potenzia ormai 15 diverse tecniche di attacco.",
+                " ha rilevato che il 31% delle violazioni inizia ormai da vulnerabilità software (superando le credenziali rubate come principale vettore iniziale di attacco) e che l'IA generativa potenzia ormai 15 diverse tecniche di attacco.",
                 ", i difensori che adottano strumenti basati sull'IA possono identificare e correggere le vulnerabilità prima che gli aggressori le sfruttino.",
             ],
         },
@@ -70,7 +71,7 @@ const text: HomeText = {
         badge: "Difesa attiva",
         title: "Demo di sicurezza Catherine",
         intro: "L'architettura di sicurezza di Catherine è stata verificata con vettori di attacco reali. Di seguito sono elencate le categorie di attacchi che la catena middleware di Catherine rileva, blocca e registra, ciascuna associata al relativo identificatore CWE e livello di gravità.",
-        tryHeading: "Provala — Demo di sicurezza dal vivo",
+        tryHeading: "Mettila alla prova: demo di sicurezza dal vivo",
         tryBody: "Non fidarti solo delle nostre parole: invia payload di attacco reali al backend Catherine in esecuzione e osserva le risposte effettive del middleware. Seleziona uno scenario, premi **Invia richiesta** e guarda SecurityFilterMiddleware bloccarlo in tempo reale.",
         defenseTitle: "Difesa in profondità",
         defenseCallout: "Anche se un aggressore aggira SecurityFilterMiddleware, Catherine dispone di più livelli aggiuntivi: query Oracle con sole bind variable (senza interpolazione di stringhe), pipeline oracle-mongo-wrapper parametrizzate, rate limiting, protezione CSRF e convalida completa degli input. Insieme, impediscono che un singolo punto di guasto comprometta tutto.",
@@ -86,7 +87,7 @@ const text: HomeText = {
             "Scanner automatici di vulnerabilità che cercano wp-admin, .env, phpMyAdmin e altri bersagli comuni. SecurityFilterMiddleware blocca immediatamente i percorsi noti degli scanner.",
             "Tentativi di accesso brute-force e abuso dell'API tramite raffiche di richieste. RateLimiterMiddleware applica limiti per route (5 richieste per finestra per l'autenticazione, limiti standard per le altre).",
             "Tentativi di estrarre stack trace, dettagli degli errori e percorsi interni. In produzione ErrorHandlerMiddleware restituisce messaggi generici senza esporre lo stato interno.",
-            "Sonde per percorsi di exploit RCE noti — WebLogic, deserializzazione Java, payload .jar di Log4Shell e caricamento di file .class. SecurityFilterMiddleware blocca tutti gli schemi di exploit noti e le estensioni pericolose.",
+            "Sondaggi di percorsi di exploit RCE noti: WebLogic, deserializzazione Java, payload .jar di Log4Shell e caricamento di file .class. SecurityFilterMiddleware blocca tutti gli schemi di exploit noti e le estensioni pericolose.",
             "Invio di payload oltre il limite del body di 10 MB per esaurire la memoria del server. BodyParserMiddleware rifiuta le richieste troppo grandi prima che siano bufferizzate, evitando la negazione del servizio per esaurimento delle risorse.",
         ],
     },
@@ -118,7 +119,7 @@ const text: HomeText = {
         perimeter: {
             title: "Difesa perimetrale",
             description: "La prima linea di difesa: intestazioni di sicurezza, blocco degli scanner e tracciamento delle richieste prima dell'esecuzione di qualsiasi codice applicativo.",
-            items: ["HelmetMiddleware — CSP, HSTS, X-Frame-Options, nosniff", "SecurityFilterMiddleware — blocca scanner, SQLi, XSS e traversal", "TraceabilityMiddleware — X-Request-Id per ogni richiesta", "IpFilterMiddleware — applica allowlist e denylist"],
+            items: ["HelmetMiddleware: CSP, HSTS, X-Frame-Options, nosniff", "SecurityFilterMiddleware: blocca scanner, SQLi, XSS e traversal", "TraceabilityMiddleware: X-Request-Id per ogni richiesta", "IpFilterMiddleware: applica allowlist e denylist"],
         },
         authentication: {
             title: "Autenticazione e autorizzazione",
@@ -128,12 +129,12 @@ const text: HomeText = {
         data: {
             title: "Protezione del livello dati",
             description: "Accesso al database Oracle protetto con bind variable, pooling delle connessioni e isolamento delle transazioni.",
-            items: ["Solo bind variable — nessuna interpolazione di stringhe", "Contatore per chiamata per la sicurezza delle richieste concorrenti", "Schema dual-pool per isolare le risorse", "Transazioni con savepoint nominati per garantire l'atomicità"],
+            items: ["Solo bind variable, nessuna interpolazione di stringhe", "Contatore per chiamata per la sicurezza delle richieste concorrenti", "Schema dual-pool per isolare le risorse", "Transazioni con savepoint nominati per garantire l'atomicità"],
         },
         resilience: {
             title: "Resilienza dell'applicazione",
             description: "Schemi di resilienza integrati mantengono stabile l'applicazione durante attacchi e guasti.",
-            items: ["catchAsync su ogni controller asincrono", "ErrorHandlerMiddleware — errori generici in produzione", "PoolHealthMonitor con segnalazione dopo 3 errori", "Backoff esponenziale (3 tentativi, massimo 10 s)"],
+            items: ["catchAsync su ogni controller asincrono", "ErrorHandlerMiddleware: errori generici in produzione", "PoolHealthMonitor con segnalazione dopo 3 errori", "Backoff esponenziale (3 tentativi, massimo 10 s)"],
         },
     },
     techStack: {
@@ -160,11 +161,11 @@ const text: HomeText = {
             "Project Catherine continuerà a evolversi con nuove funzionalità di sicurezza, una copertura di test più ampia e l'integrazione di strumenti di difesa basati sull'IA. Ecco la roadmap:",
         ],
         items: {
-            titles: ["Fase 1 — Fondamenta (completata)", "Fase 2 — Rilevamento avanzato delle minacce", "Fase 3 — Conformità e audit", "Fase 4 — Comunità ed ecosistema", "Fase 5 — Difesa assistita dall'IA"],
+            titles: ["Fase 1 - Fondamenta (completata)", "Fase 2 - Rilevamento avanzato delle minacce", "Fase 3 - Conformità e audit", "Fase 4 - Comunità ed ecosistema", "Fase 5 - Difesa assistita dall'IA"],
             descriptions: [
                 "Catena middleware in 14 passaggi, backend OOP basato su classi, frontend React 19 con Aumovio DS v3.1, integrazione Oracle con oracle-mongo-wrapper, autenticazione JWT con cookie HTTP-only.",
                 "Rilevamento delle anomalie nei pattern delle richieste basato sull'IA, analisi comportamentale per individuare bot, integrazione di feed di intelligence sulle minacce in tempo reale e flussi di risposta automatica agli incidenti.",
-                "Template di conformità SOC 2 Type II, generazione automatica delle tracce di audit, schemi per la gestione dei dati GDPR/CCPA e dashboard completi per i report di sicurezza.",
+                "Template di conformità SOC 2 Type II, generazione automatica delle tracce di audit, schemi per la gestione dei dati GDPR/CCPA e dashboard complete per i report di sicurezza.",
                 "Architettura plugin per moduli di sicurezza personalizzati, firme di attacco fornite dalla comunità, integrazione con pipeline CI/CD diffuse e programma di certificazione della sicurezza.",
                 "Revisione del codice assistita da LLM per individuare vulnerabilità, generazione automatica di patch per CVE rilevate, modellazione predittiva delle minacce e configurazioni di sicurezza autoriparanti.",
             ],
@@ -231,7 +232,7 @@ const text: HomeText = {
         responseBlocked: "🛡️ Richiesta bloccata dal middleware",
         responsePassed: "✅ Richiesta inoltrata",
         expected: "Questo è il comportamento previsto.",
-        unexpected: "⚠️ Risultato imprevisto — controlla la configurazione del backend.",
+        unexpected: "⚠️ Risultato imprevisto: controlla la configurazione del backend.",
         responseHeaders: "Intestazioni della risposta",
         responseBody: "Corpo della risposta",
         blocked: "BLOCCATA",

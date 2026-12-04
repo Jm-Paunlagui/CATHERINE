@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Spanish — needs native-speaker review before release. */
+/** Spanish copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-es.md); human native sign-off pending. */
 import type { AppPath } from "@/lib/navigation/types";
 import type { CORSSetupText } from "./en-US";
 
@@ -16,8 +17,7 @@ const es: CORSSetupText = {
     },
     hero: {
         kicker: "Primeros pasos",
-        titleLead: "Configuración",
-        titleSuffix: "de CORS",
+        title: "Configuración de {product}",
         summary: "CATHERINE se vincula de forma predeterminada a **todas las interfaces de red**, así que puedes acceder mediante la **IP de red local** de tu equipo, no mediante `localhost`. Esta página muestra cómo conectar el frontend, la URL base de la API y `CORS_ORIGINS` del backend para que el navegador pueda comunicarse con la API.",
         badges: ["HOST=0.0.0.0", "allowedDevOrigins", "CORS con credenciales", "Protección CWE-942"],
     },
@@ -31,11 +31,11 @@ const es: CORSSetupText = {
             },
             frontend: {
                 title: "Frontend — next dev en el puerto 5173",
-                body: "El servidor de desarrollo de Next.js escucha en todas las interfaces e imprime una URL de red. La página se carga en http://<your-lan-ip>:5173, pero los recursos de desarrollo necesitan allowedDevOrigins (más abajo).",
+                body: "El servidor de desarrollo de Next.js escucha en todas las interfaces y muestra una URL de red. La página se carga en http://<your-lan-ip>:5173, pero los recursos de desarrollo necesitan allowedDevOrigins (más abajo).",
             },
         },
         backendEnvTitle: "Backend/.env",
-        devOriginsIntro: "Next.js 16 bloquea el acceso entre orígenes a sus recursos de desarrollo (`/_next/*`, el WebSocket de recarga en caliente) desde cualquier host que no sea `localhost`: responden `403` y la terminal muestra la advertencia `Blocked cross-origin request to Next.js dev resource`. Si abres el servidor de desarrollo mediante la IP de tu red local, agrega ese host a `allowedDevOrigins` en `Frontend/next.config.ts` (solo nombres de host: sin esquema ni puerto; `*` coincide con un segmento) y reinicia `bun run dev`. Solo afecta a `next dev`; no afecta a la exportación estática.",
+        devOriginsIntro: "Next.js 16 bloquea el acceso entre orígenes a sus recursos de desarrollo (`/_next/*`, el WebSocket de recarga en caliente) desde cualquier host que no sea `localhost`: responden `403` y la terminal muestra la advertencia `Blocked cross-origin request to Next.js dev resource`. Si abres el servidor de desarrollo mediante la IP de tu red local, añade ese host a `allowedDevOrigins` en `Frontend/next.config.ts` (solo nombres de host: sin esquema ni puerto; `*` coincide con un segmento) y reinicia `bun run dev`. Solo afecta a `next dev`; no afecta a la exportación estática.",
         nextConfigTitle: "Frontend/next.config.ts",
     },
     findIp: {
@@ -55,7 +55,7 @@ const es: CORSSetupText = {
         origins: "`CORS_ORIGINS` es una lista de **orígenes del navegador** separados por comas (esquema + host + puerto, sin ruta). Añade el origen IP desde el que realmente cargas la aplicación.",
         backendEnvTitle: "Backend/.env",
         restartTitle: "Reinicia después de editar .env",
-        restart: "El backend lee `Backend/.env` al iniciarse: reinícialo después de editarlo. Los valores `NEXT_PUBLIC_*` se insertan en el bundle al iniciar `next dev` (y durante `next build`), así que reinicia `bun run dev` o vuelve a compilar después de editar `Frontend/.env`.",
+        restart: "El backend lee `Backend/.env` al iniciarse: reinícialo después de editarlo. Los valores `NEXT_PUBLIC_*` se insertan en el paquete al iniciar `next dev` (y durante `next build`), así que reinicia `bun run dev` o vuelve a compilar después de editar `Frontend/.env`.",
     },
     resolve: {
         title: "Cómo se resuelve un origen",
@@ -113,7 +113,7 @@ const es: CORSSetupText = {
         title: "Solución de problemas",
         items: {
             blockedOrigin: {
-                symptom: 'Consola del navegador: "Origin … not allowed by CORS"',
+                symptom: "Consola del navegador: «Origin … not allowed by CORS»",
                 fix: "El origen exacto (esquema + host + puerto) no está permitido. Añádelo a CORS_ORIGINS o confirma que usas una IP de red privada en desarrollo.",
             },
             failedApiCalls: {
@@ -125,11 +125,11 @@ const es: CORSSetupText = {
                 fix: "Abriste la interfaz con la IP de red local, pero CORS_ORIGINS solo incluye localhost. Añade el origen http://<your-lan-ip>:5173.",
             },
             devOriginBlocked: {
-                symptom: 'Terminal: "Blocked cross-origin request to Next.js dev resource" (no hay recarga en caliente mediante la IP local)',
+                symptom: "Terminal: «Blocked cross-origin request to Next.js dev resource» (no hay recarga en caliente mediante la IP local)",
                 fix: "El host desde el que abriste el servidor de desarrollo no figura en allowedDevOrigins. Añade el nombre de host (p. ej., 192.168.0.193, sin esquema ni puerto) a allowedDevOrigins en Frontend/next.config.ts y reinicia bun run dev.",
             },
             envNotUpdated: {
-                symptom: "Modifiqué .env, pero no cambió nada",
+                symptom: "Se modificó .env, pero no cambió nada",
                 fix: "Reinicia el backend después de editar Backend/.env. Los valores NEXT_PUBLIC_* se insertan al iniciar next dev o durante la compilación; reinicia bun run dev (o vuelve a compilar) después de editar Frontend/.env.",
             },
             missingSession: {
@@ -142,7 +142,7 @@ const es: CORSSetupText = {
         title: "Siguientes pasos",
         items: {
             gettingStarted: { label: "Primeros pasos", to: "/about/getting-started" as AppPath, desc: "Configuración completa: requisitos previos, secretos y ejecución de la aplicación." },
-            databaseConnection: { label: "Conexión a la base de datos", to: "/about/database-connection" as AppPath, desc: "Registro de conexiones, pools y ORM integrado." },
+            databaseConnection: { label: "Conexión a la base de datos", to: "/about/database-connection" as AppPath, desc: "Registro de conexiones, grupos de conexiones y ORM integrado." },
             envReference: { code: "Backend/.env.example", desc: "Sección de CORS: CORS_ORIGINS y CORS_ALLOW_BROAD_PATTERNS." },
             middlewareReference: { code: "Backend/src/middleware/security/CorsMiddleware.ts", desc: "Implementación de CORS que tiene en cuenta la red." },
         },

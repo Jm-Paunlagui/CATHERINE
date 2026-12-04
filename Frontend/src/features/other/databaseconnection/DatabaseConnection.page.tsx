@@ -26,7 +26,7 @@ import { WhereToGoNext } from "@/components/shared/DocsPage/WhereToGoNext";
 import { Badge } from "@/components/ui/Badge";
 import { Tabs } from "@/components/ui/Tabs";
 import { getDatabaseConnectionText } from "@/features/other/databaseconnection/i18n";
-import { rich } from "@/i18n/rich";
+import { rich, fillSlots } from "@/i18n/rich";
 import type { Locale } from "@/i18n/config";
 
 // ── Architecture piece card ───────────────────────────────────────────────────
@@ -65,7 +65,7 @@ export function DatabaseConnectionPage({ lang }: { lang: Locale }) {
             <header id="overview" className={`mb-12 scroll-mt-24 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
                 <p className="text-xs font-bold uppercase tracking-widest text-(--accent-foreground) mb-2">{t.hero.kicker}</p>
                 <h1 className={`text-4xl sm:text-5xl font-extrabold tracking-tight ${TITLE_COLOR_TEXT}`}>
-                    {t.hero.titleLead} <span className={GRADIENT_COLOR_TEXT}>CATHERINE</span> {t.hero.titleSuffix}
+                    {fillSlots(t.hero.title, { product: <span className={GRADIENT_COLOR_TEXT}>CATHERINE</span> })}
                 </h1>
                 <p className={`mt-4 text-lg leading-relaxed ${BASE_COLOR_TEXT} opacity-80 max-w-2xl`}>{rich(t.hero.summary, { codeClassName: "font-mono text-base" })}</p>
                 <div className="flex flex-wrap gap-2 mt-5">

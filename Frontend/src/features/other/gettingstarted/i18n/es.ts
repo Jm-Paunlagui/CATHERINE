@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted Spanish — needs native-speaker review before release. */
+/** Spanish copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-es.md); human native sign-off pending. */
 import type { AppPath } from "@/lib/navigation/types";
 import type { GettingStartedText } from "./en-US";
 
@@ -19,9 +20,8 @@ const es: GettingStartedText = {
     },
     hero: {
         kicker: "Primeros pasos",
-        titleLead: "Configura la",
-        titleSuffix: "plantilla",
-        summary: "Una base full-stack lista para producción: **Next.js App Router + React 19 + TypeScript + Tailwind v4** en el frontend (exportación estática servida por IIS) y **Bun + Express 5 + TypeScript + OracleDB** en el backend. Incluye autenticación JWT, RBAC, registro de auditoría, panel de observabilidad, administración y registro de versiones.",
+        title: "Configura la plantilla {product}",
+        summary: "Una base full-stack lista para producción: **Next.js App Router + React 19 + TypeScript + Tailwind v4** en el frontend (exportación estática servida por IIS) y **Bun + Express 5 + TypeScript + OracleDB** en el backend. Incluye autenticación JWT, RBAC, registro de auditoría, panel de observabilidad, gestión de administradores e historial de versiones.",
         badges: ["Express 5", "React 19", "Next.js 16", "Argon2id", "OracleDB", "JWT + RBAC"],
     },
     prerequisites: {
@@ -36,7 +36,7 @@ const es: GettingStartedText = {
     },
     quickStart: {
         title: "Inicio rápido — modo de demostración",
-        intro: "¿Quieres probar la plantilla **sin configurar una base de datos**? El modo de demostración ejecuta toda la aplicación con fixtures en memoria y mantiene el mismo flujo de autenticación, los mismos registros de auditoría y la misma interfaz.",
+        intro: "¿Quieres probar la plantilla **sin configurar una base de datos**? El modo de demostración ejecuta toda la aplicación con datos de prueba en memoria y mantiene el mismo flujo de autenticación, los mismos registros de auditoría y la misma interfaz.",
         steps: {
             clone: "Clonar e instalar",
             env: "Crear archivos .env",
@@ -59,7 +59,7 @@ const es: GettingStartedText = {
         },
         addLine: "Añade esta línea a",
         openMachine: "Abre",
-        openMachineRest: "— la IP de red local de tu equipo. CATHERINE escucha en todas las interfaces, así que usa la IP y no localhost; para abrir el servidor de desarrollo de Next.js mediante la IP, también debes añadir ese host a `allowedDevOrigins` (consulta la guía **Configuración de CORS**). Inicia sesión con las credenciales de demostración de abajo para ver el panel completo de observabilidad, la administración y el registro de cambios, todo sin base de datos.",
+        openMachineRest: " — la IP de red local de tu equipo. CATHERINE escucha en todas las interfaces, así que usa la IP y no localhost; para abrir el servidor de desarrollo de Next.js mediante la IP, también debes añadir ese host a `allowedDevOrigins` (consulta la guía **Configuración de CORS**). Inicia sesión con las credenciales de demostración de abajo para ver el panel completo de observabilidad, la gestión de administradores y el registro de cambios, todo sin base de datos.",
         terminals: "Dos terminales",
         concurrently: "Al mismo tiempo",
     },
@@ -96,7 +96,7 @@ const es: GettingStartedText = {
         tables: {
             users: { table: "T_USERS_DEV", desc: "Cuentas de usuario finales con hashes de contraseñas Argon2id.", color: "blue" },
             admins: { table: "T_ADMINS_DEV", desc: "Cuentas privilegiadas con RBAC (SUPER_ADMIN / ADMIN / USER) y SYSSIGNATURE a prueba de manipulaciones.", color: "purple" },
-            audit: { table: "T_AUDIT_LOGS_DEV", desc: "Registro de auditoría por solicitud que alimenta el panel de registro y observabilidad.", color: "orange" },
+            audit: { table: "T_AUDIT_LOGS_DEV", desc: "Registro de auditoría por solicitud que alimenta el panel de Registros y observabilidad.", color: "orange" },
         },
         steps: {
             schema: "Ejecutar el script del esquema",
@@ -104,7 +104,7 @@ const es: GettingStartedText = {
             accounts: "Cargar cuentas de demostración (Argon2id)",
         },
         seedAudit: "Rellena T_AUDIT_LOGS_DEV con unas 200 filas sintéticas para que el panel de observabilidad muestre gráficos de inmediato.",
-        seedAccounts: "Crea las cuentas `admin` y `user` con contraseñas cifradas con Argon2id y filas de administración firmadas con HMAC. Debe ejecutarse desde la aplicación (no mediante SQL sin procesar).",
+        seedAccounts: "Crea las cuentas `admin` y `user` con contraseñas con hash Argon2id y filas de administración firmadas con HMAC. Debe ejecutarse desde la aplicación (no mediante SQL sin procesar).",
     },
     frontend: {
         title: "Configurar frontend",
@@ -135,16 +135,16 @@ const es: GettingStartedText = {
         introEnd: "):",
         headers: { username: "Nombre de usuario", password: "Contraseña", role: "Rol", access: "Acceso" },
         rows: {
-            admin: "Todo: observabilidad, administración y registro de cambios",
-            manager: "Administración y observabilidad",
+            admin: "Todo: observabilidad, gestión de administradores y registro de cambios",
+            manager: "Gestión de administradores y observabilidad",
             user: "Vistas de usuario estándar",
         },
     },
     features: {
         title: "Explorar funciones",
         items: {
-            observability: { title: "Registro y observabilidad", desc: "Gráficos de señales principales, navegador de registros de auditoría, detalles por solicitud, actualizaciones SSE en tiempo real, panel de métricas y comprobaciones de estado." },
-            admin: { title: "Administración", desc: "Operaciones CRUD de usuarios y administradores con RBAC, SYSSIGNATURE a prueba de manipulaciones, bloqueo progresivo del inicio de sesión y cumplimiento de contraseña predeterminada." },
+            observability: { title: "Registros y observabilidad", desc: "Gráficos de señales doradas, explorador de registros de auditoría, detalles por solicitud, actualizaciones SSE en tiempo real, panel de métricas y comprobaciones de estado." },
+            admin: { title: "Gestión de administradores", desc: "Operaciones CRUD de usuarios y administradores con RBAC, SYSSIGNATURE a prueba de manipulaciones, bloqueo progresivo del inicio de sesión y cambio obligatorio de la contraseña predeterminada." },
             history: { title: "Historial de versiones", desc: "Registro de cambios cifrado con controles del ciclo de versión (borrador → promoción → publicación), etiquetas semver e interfaz de cronología." },
             security: { title: "Pila de seguridad", desc: "Middleware de 14 capas: Helmet, CORS, CSRF de doble envío, limitación de frecuencia, filtrado de IP, filtro de seguridad, Argon2id y firma HMAC de filas." },
         },
@@ -176,7 +176,7 @@ const es: GettingStartedText = {
             pepper: { symptom: "[CryptoVault] ARGON2_PEPPER debe estar definido y tener al menos 32 caracteres", fix: "Genera uno con: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\" y configúralo en Backend/.env." },
             cors: { symptom: "El inicio de sesión funciona, pero la aplicación no puede llamar a la API (CORS)", fix: "Añade el origen del frontend (p. ej., http://192.168.0.193:5173) a CORS_ORIGINS en Backend/.env. Consulta la guía Configuración de CORS." },
             port: { symptom: "El frontend usa el puerto equivocado", fix: "Establece NEXT_PUBLIC_API_BASE_URL en Frontend/.env con el puerto de tu backend (y barra final), y luego reinicia bun run dev: el valor se inserta al iniciar." },
-            database: { symptom: "La comprobación de estado funciona, pero fallan las llamadas a la base de datos", fix: "Comprueba el nombre del servicio Oracle y las credenciales en Backend/.env. El pool reintenta de forma diferida en la primera solicitud." },
+            database: { symptom: "La comprobación de estado funciona, pero fallan las llamadas a la base de datos", fix: "Comprueba el nombre del servicio Oracle y las credenciales en Backend/.env. El grupo de conexiones reintenta de forma diferida en la primera solicitud." },
             empty: { symptom: "El panel de observabilidad está vacío", fix: "Ejecuta Backend/sql/02_seed_demo.sql o usa el modo de demostración (DEMO_MODE=true), que carga previamente 200 filas de auditoría." },
         },
     },

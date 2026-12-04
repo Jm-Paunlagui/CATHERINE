@@ -14,7 +14,8 @@ const text = {
     },
     hero: {
         kicker: "Reference",
-        titleSuffix: " and Currency",
+        titleHighlight: "Money",
+        title: "{highlight} and Currency",
         summary: "CATHERINE ships a money **capability**, not a money feature. You get exact-decimal arithmetic, a currency registry, money-aware row signing, idempotent routes, live streaming, and money-safe export — but no Wallet and no Finance group. This page is the reference for building your own money domain on top, correctly, on day one.",
         badges: {
             decimals: "Exact decimals (BigInt)",

@@ -16,6 +16,8 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
 
+import { loadingTitle, visibleText } from "./loadingScreen";
+
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../out");
 const LOCALES = ["en", "it", "es", "fr", "de"] as const;
 
@@ -130,12 +132,14 @@ describe("protected routes ship no protected or per-user content (B2 / §2b)", (
 
         const leaks: string[] = [];
         for (const dir of dirs) {
+            const locale = LOCALES.find((candidate) => rel(dir).startsWith(`${candidate}/`));
+            if (!locale) throw new Error(`No locale in ${rel(dir)}`);
             const files = readdirSync(dir).filter((f) => f === "index.html" || f.endsWith(".txt"));
             for (const f of files) {
                 const text = read(path.join(dir, f));
                 for (const s of PROTECTED_SENTINELS) if (text.includes(s)) leaks.push(`${rel(path.join(dir, f))}: ${s}`);
             }
-            expect(read(path.join(dir, "index.html"))).toContain("Keeping");
+            expect(visibleText(read(path.join(dir, "index.html"))), rel(dir)).toContain(loadingTitle(locale));
         }
         expect(leaks).toEqual([]);
     });
@@ -202,7 +206,7 @@ describe("German help page prerenders real markup", () => {
     });
 
     it("is not the loading screen", () => {
-        expect(html()).not.toContain("Keeping");
+        expect(visibleText(html())).not.toContain(loadingTitle("de"));
     });
 
     it("is inline markup: no Suspense fallback, no streamed hidden segment (C1)", () => {

@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted French — needs native review before release. */
+/** French copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-fr.md); human native sign-off pending. */
 import type { DashboardText } from "./en-US";
 
 const text: DashboardText = {
