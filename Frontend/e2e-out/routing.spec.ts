@@ -31,7 +31,7 @@ test.describe("public routes render real content", () => {
         { url: "/de/home/", heading: "Cybersicherheit im Zeitalter der KI" },
         { url: "/de/about/help/", heading: "Hilfecenter" },
         { url: "/en/about/getting-started/", heading: "Set up the CATHERINE Template" },
-        { url: "/de/about/getting-started/", heading: "Richten Sie das CATHERINE Template ein" },
+        { url: "/de/about/getting-started/", heading: "Die CATHERINE-Vorlage einrichten" },
         { url: "/en/about/money/", text: "Serialises as a STRING everywhere, never a number." },
     ] as const;
 
@@ -54,11 +54,11 @@ test("a missing path answers 404 and the 404 screen follows the URL locale", asy
     await expect(page).toHaveTitle("Seite nicht gefunden · CATHERINE");
 });
 
-test("the Italian route localizes shell metadata while feature copy remains English", async ({ page }) => {
+test("the Italian route localizes shell metadata and feature copy", async ({ page }) => {
     await page.goto("/it/home/");
     await expect(page.locator("html")).toHaveAttribute("lang", "it");
     await expect(page).toHaveTitle("Home · CATHERINE");
-    await expect(page.getByRole("heading", { name: "Cybersecurity in the Age of AI" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "La cybersecurity nell'era dell'IA" })).toBeVisible();
 });
 
 test("the locale picker switches locale and keeps path + query", async ({ page }) => {
@@ -70,7 +70,7 @@ test("the locale picker switches locale and keeps path + query", async ({ page }
 
     await expect(page).toHaveURL(/\/de\/about\/getting-started\/\?from=e2e$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
-    await expect(page.getByRole("heading", { name: "Richten Sie das CATHERINE Template ein" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Die CATHERINE-Vorlage einrichten" })).toBeVisible();
 });
 
 test("mobile navigation disclosure closes on Escape and restores trigger focus", async ({ page }) => {
@@ -190,7 +190,7 @@ test.describe("lazy chunks load on first open, not on first paint", () => {
         });
         await page.goto("/de/home/");
         await page.waitForLoadState("networkidle");
-        const fab = page.getByRole("button", { name: /Ctrl\+K/ });
+        const fab = page.getByRole("button", { name: /(Ctrl|Strg)\+K/ });
         await expect(fab).toBeVisible();
         await settled(scripts);
         expect(scripts.bodies.some((s) => s.includes("help-assistant-subtitle"))).toBe(false);
@@ -202,6 +202,9 @@ test.describe("lazy chunks load on first open, not on first paint", () => {
         await expect.poll(() => corpus).toEqual(["/de/help-articles.json"]);
     });
 
+    // A layout class only PersonalizeModal uses. UI copy is no marker: it reaches the page as props, not in the lazy chunk.
+    const PERSONALIZE_CHUNK_MARKER = "-mx-6 -mb-5 flex overflow-hidden";
+
     test("Personalize modal", async ({ page }) => {
         const scripts = recordScripts(page);
         await page.goto("/en/home/");
@@ -209,10 +212,10 @@ test.describe("lazy chunks load on first open, not on first paint", () => {
         const button = page.getByRole("button", { name: "Personalize" }).first();
         await expect(button).toBeVisible();
         await settled(scripts);
-        expect(scripts.bodies.some((s) => s.includes("Dark surface: "))).toBe(false);
+        expect(scripts.bodies.some((s) => s.includes(PERSONALIZE_CHUNK_MARKER))).toBe(false);
 
         await button.click();
         await expect(page.getByRole("dialog")).toBeVisible();
-        await expect.poll(() => scripts.bodies.some((s) => s.includes("Dark surface: "))).toBe(true);
+        await expect.poll(() => scripts.bodies.some((s) => s.includes(PERSONALIZE_CHUNK_MARKER))).toBe(true);
     });
 });

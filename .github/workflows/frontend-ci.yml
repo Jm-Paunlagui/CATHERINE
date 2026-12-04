@@ -1,0 +1,64 @@
+# Frontend gate for pull requests and pushes to main: type-check, lint, the
+# Vitest suite, the static-export build, checks on the built output and browser
+# tests against it. No backend is needed — the browser tests mock the API.
+name: Frontend CI
+
+on:
+    pull_request:
+        paths:
+            - "Frontend/**"
+            - ".github/workflows/frontend-ci.yml"
+    push:
+        branches: [main]
+        paths:
+            - "Frontend/**"
+            - ".github/workflows/frontend-ci.yml"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: frontend-ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        defaults:
+            run:
+                working-directory: Frontend
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version-file: Frontend/package.json
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            - name: Type-check
+              run: bun run typecheck
+
+            - name: Lint
+              run: bun run lint
+
+            # No NEXT_PUBLIC_* here: the unit tests expect the defaults.
+            - name: Test
+              run: bun run test
+
+            - name: Build static export
+              run: bun run build
+              env:
+                  # localhost is exempt from the build's https-only guard.
+                  NEXT_PUBLIC_API_BASE_URL: http://localhost:2108/api/v1/
+
+            - name: Test built output
+              run: bun run test:built
+
+            - name: Install Chromium
+              run: bunx playwright install --with-deps chromium
+
+            - name: Browser tests
+              run: bun run test:e2e:out

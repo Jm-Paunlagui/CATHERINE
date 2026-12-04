@@ -66,7 +66,7 @@ bun run test:e2e       # Playwright checks against the dev server (contrast, nav
 bun run test:e2e:out   # Playwright checks against out/ (build first)
 ```
 
-Category runs: `test:unit`, `test:integration`, `test:security`, `test:performance`, `test:reliability`, `test:chaos`. The repository's CI workflows do not run the frontend suite, so run it locally.
+Category runs: `test:unit`, `test:integration`, `test:security`, `test:performance`, `test:reliability`, `test:chaos`. CI (`.github/workflows/frontend-ci.yml`) runs type-check, lint, the suite, the build, `test:built` and `test:e2e:out` on pull requests that touch `Frontend/` and on pushes to `main`.
 
 ## Project layout
 
