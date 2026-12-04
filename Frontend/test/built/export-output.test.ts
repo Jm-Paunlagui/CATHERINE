@@ -3,7 +3,8 @@
  *
  *   - the theme boot script is present once per page and its sha256 is in every CSP location
  *   - every inline script of every page is covered by that page's CSP
- *   - protected routes ship no protected content and no per-user data in html / RSC .txt
+ *   - protected routes ship no secrets or per-user data; their static UI copy is public by design (this
+ *     static export has no server-side gate), but each page's copy stays under its own route directory
  *   - the English-only dictionary text never reaches client chunks or non-English pages (A2)
  *   - German help page: lang, title, real h1, no loading-screen-only body
  */
@@ -15,14 +16,20 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
+import type { AuthText } from "@/features/auth/i18n/en-US";
+import type { DashboardText } from "@/features/dashboard/i18n/en-US";
+import type { ArchitectureText } from "@/features/support/architecture/i18n/en-US";
+import type { DevDocsText } from "@/features/support/devdocs/i18n/en-US";
+import type { RuntimeText } from "@/features/support/runtime/i18n/en-US";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 import { loadingTitle, visibleText } from "./loadingScreen";
+import { containment, findSecrets, SECRET_KINDS, sentinelForms } from "./protectedGuards";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../out");
+const SRC = path.resolve(OUT, "../src");
 const LOCALES = ["en", "it", "es", "fr", "de"] as const;
 
-/** Strings that exist only in protected views (confirmed by grep of src/). */
-const PROTECTED_SENTINELS = ["Data Purge, Backup", "Access Control"];
 /** Text that exists ONLY in the English source dictionary (the meta description). */
 const ENGLISH_ONLY = "Next.js + Express + Oracle application template";
 const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
@@ -104,71 +111,125 @@ describe("theme boot script (D4 / S3)", () => {
     });
 });
 
-describe("protected routes ship no protected or per-user content (B2 / §2b)", () => {
-    const PROTECTED_ROUTE_PATHS = ["dashboard", "auth/change-password", "system/admin-management", "system/logging-and-observability", "system/data-integrity", "system/data-purge", "support/dev-docs", "support/architecture", "support/runtime"] as const;
+/* Locale modules are read directly: the i18n index modules are server-only registries. */
+const dashboardLocales = import.meta.glob<DashboardText>("/src/features/dashboard/i18n/*.ts", { eager: true, import: "default" });
+const authLocales = import.meta.glob<AuthText>("/src/features/auth/i18n/*.ts", { eager: true, import: "default" });
+const systemAdminLocales = import.meta.glob<SystemAdminText>("/src/features/systemadmin/i18n/*.ts", { eager: true, import: "default" });
+const devDocsLocales = import.meta.glob<DevDocsText>("/src/features/support/devdocs/i18n/*.ts", { eager: true, import: "default" });
+const architectureLocales = import.meta.glob<ArchitectureText>("/src/features/support/architecture/i18n/*.ts", { eager: true, import: "default" });
+const runtimeLocales = import.meta.glob<RuntimeText>("/src/features/support/runtime/i18n/*.ts", { eager: true, import: "default" });
 
-    const PROTECTED_ROUTE_SENTINELS: Readonly<Record<string, string>> = {
-        "src/features/dashboard": "No features are assigned to your role yet.",
-        "src/features/auth": "Please create a new password. It must meet all the requirements shown below.",
-        "src/features/systemadmin/adminmanagement": "Manage who has Super Admin, Admin, and User access to this system.",
-        "src/features/systemadmin/logsmanagement": "Observe the Four Golden Signals, investigate individual traces, and manage log retention.",
-        "src/features/systemadmin/integrity": "Per-table HMAC tamper monitoring for every registered table.",
-        "src/features/systemadmin/datapurge": "Manage scheduled database backups, permanently delete platform data with a mandatory backup, or restore from a previously downloaded archive.",
-        "src/features/support/devdocs": "Internal architecture reference. Administrators only.",
-        "src/features/support/architecture": "Interactive system map and request flows. Super Admins only.",
-        "src/features/support/runtime": "server simulation. Super Admins only.",
+type Locale = (typeof LOCALES)[number];
+
+function localeText<T>(modules: Record<string, T>, locale: Locale): T {
+    const name = locale === "en" ? "en-US" : locale;
+    const found = Object.entries(modules).find(([file]) => file.endsWith(`/${name}.ts`))?.[1];
+    if (!found) throw new Error(`No ${name} locale module among ${Object.keys(modules).join(", ")}`);
+    return found;
+}
+
+describe("protected routes ship no secrets or per-user data; static UI copy is public by design", () => {
+    const PROTECTED_ROUTE_PATHS = ["dashboard", "auth/change-password", "system/admin-management", "system/logging-and-observability", "system/data-integrity", "system/data-purge", "support/dev-docs", "support/architecture", "support/runtime"] as const;
+    const PROTECTED_GROUPS = ["(authenticated)", "(super-admin)", "(admin)"] as const;
+    const I18N_MODULES = ["dashboard", "auth", "systemadmin", "support/devdocs", "support/architecture", "support/runtime"] as const;
+
+    /** One string per route that identifies that route's own copy. */
+    const ROUTE_SENTINELS: Readonly<Record<(typeof PROTECTED_ROUTE_PATHS)[number], (locale: Locale) => string>> = {
+        dashboard: (l) => localeText(dashboardLocales, l).noFeatures,
+        "auth/change-password": (l) => localeText(authLocales, l).changePassword.standardSubtitle,
+        "system/admin-management": (l) => localeText(systemAdminLocales, l).adminManagement.description,
+        "system/logging-and-observability": (l) => localeText(systemAdminLocales, l).logsManagement.description,
+        "system/data-integrity": (l) => localeText(systemAdminLocales, l).integrity.description,
+        "system/data-purge": (l) => localeText(systemAdminLocales, l).dataPurge.description,
+        "support/dev-docs": (l) => localeText(devDocsLocales, l).subtitle,
+        "support/architecture": (l) => localeText(architectureLocales, l).subtitle,
+        "support/runtime": (l) => localeText(runtimeLocales, l).subtitle,
     };
 
     function protectedPageDirs(): string[] {
         return LOCALES.flatMap((locale) => PROTECTED_ROUTE_PATHS.map((route) => path.join(OUT, locale, route)));
     }
 
-    it("requires all 45 protected route output directories; pages stay sentinel-free loading screens", () => {
+    function protectedPageSources(): { route: string; file: string }[] {
+        return PROTECTED_GROUPS.flatMap((group) => {
+            const root = path.join(SRC, "app/[lang]", group);
+            return walk(root)
+                .filter((file) => path.basename(file) === "page.tsx")
+                .map((file) => ({ route: path.relative(root, path.dirname(file)).split(path.sep).join("/"), file }));
+        });
+    }
+
+    function secretOffenders(files: string[]): string[] {
+        return files.flatMap((file) => findSecrets(read(file)).map((hit) => `${path.relative(path.dirname(OUT), file)}: ${hit}`));
+    }
+
+    it("lists exactly the page.tsx routes of the three protected groups", () => {
+        expect(
+            protectedPageSources()
+                .map((p) => p.route)
+                .sort(),
+        ).toEqual([...PROTECTED_ROUTE_PATHS].sort());
+    });
+
+    it("requires all 45 protected route output directories, each a noindex loading screen", () => {
         const dirs = protectedPageDirs();
         expect(dirs).toHaveLength(45);
         expect(new Set(dirs).size).toBe(45);
         const missing = dirs.filter((dir) => !existsSync(dir));
         expect(missing.map(rel), `Missing protected route output directories: ${missing.map(rel).join(", ")}`).toEqual([]);
 
-        const leaks: string[] = [];
         for (const dir of dirs) {
             const locale = LOCALES.find((candidate) => rel(dir).startsWith(`${candidate}/`));
             if (!locale) throw new Error(`No locale in ${rel(dir)}`);
-            const files = readdirSync(dir).filter((f) => f === "index.html" || f.endsWith(".txt"));
-            for (const f of files) {
-                const text = read(path.join(dir, f));
-                for (const s of PROTECTED_SENTINELS) if (text.includes(s)) leaks.push(`${rel(path.join(dir, f))}: ${s}`);
-            }
-            expect(visibleText(read(path.join(dir, "index.html"))), rel(dir)).toContain(loadingTitle(locale));
+            const html = read(path.join(dir, "index.html"));
+            expect(visibleText(html), rel(dir)).toContain(loadingTitle(locale));
+            expect(html, rel(dir)).toMatch(/<meta name="robots" content="[^"]*noindex[^"]*"/);
         }
-        expect(leaks).toEqual([]);
     });
 
-    it("ships every protected-view sentinel in a client chunk, never in any HTML or RSC text", () => {
-        const clientChunks = allFiles.filter((file) => rel(file).startsWith("_next/static/") && file.endsWith(".js"));
-        expect(clientChunks.length).toBeGreaterThan(0);
-
-        const sentinels = Object.entries(PROTECTED_ROUTE_SENTINELS);
-        const foundInChunks = new Set<string>();
-        for (const file of clientChunks) {
-            const text = read(file);
-            for (const [featureFolder, sentinel] of sentinels) {
-                if (text.includes(sentinel)) foundInChunks.add(featureFolder);
+    it("keeps each route's copy under its own <locale>/<route>/ directory", () => {
+        const files = new Map(allFiles.filter((f) => /\.(html|txt)$/.test(f)).map((f) => [rel(f), read(f)]));
+        const vacuous: string[] = [];
+        const misplaced: string[] = [];
+        for (const locale of LOCALES) {
+            for (const route of PROTECTED_ROUTE_PATHS) {
+                const sentinel = ROUTE_SENTINELS[route](locale);
+                expect(sentinel.length, `${locale}/${route} sentinel too short to identify a route`).toBeGreaterThan(20);
+                const result = containment(files, sentinel, `${locale}/${route}`);
+                if (result.hits.length === 0) vacuous.push(`${locale}/${route}`);
+                misplaced.push(...result.misplaced.map((file) => `${file}: copy of ${locale}/${route}`));
             }
         }
-        for (const [featureFolder, sentinel] of sentinels) {
-            expect(foundInChunks.has(featureFolder), `No client chunk contains ${featureFolder} sentinel: ${sentinel}`).toBe(true);
-        }
+        expect(vacuous, "sentinel found nowhere, so containment proves nothing").toEqual([]);
+        expect(misplaced).toEqual([]);
+    });
 
-        const htmlOrTextFiles = allFiles.filter((file) => /\.(html|txt)$/.test(file));
-        const leaks: string[] = [];
-        for (const file of htmlOrTextFiles) {
-            const text = read(file);
-            for (const [featureFolder, sentinel] of sentinels) {
-                if (text.includes(sentinel)) leaks.push(`${rel(file)}: ${featureFolder} sentinel`);
-            }
+    it("no file of the 45 protected directories carries a secret shape", () => {
+        const files = protectedPageDirs().flatMap(walk);
+        expect(files.length).toBeGreaterThanOrEqual(45);
+        expect(secretOffenders(files)).toEqual([]);
+    });
+
+    it("no locale source of a protected module carries a secret shape", () => {
+        const files = I18N_MODULES.flatMap((module) => walk(path.join(SRC, "features", module, "i18n"))).filter((f) => f.endsWith(".ts"));
+        for (const feature of I18N_MODULES) {
+            for (const name of ["en-US", "it", "es", "fr", "de"]) expect(files).toContain(path.join(SRC, "features", feature, "i18n", `${name}.ts`));
         }
-        expect(leaks).toEqual([]);
+        expect(secretOffenders(files)).toEqual([]);
+    });
+
+    /*
+     * test/unit/app/protectedBoundary.test.ts already pins the exact import list (so no fs), the single
+     * `<View text={...} />` return and the server-only registry. Only what it leaves open is checked here.
+     */
+    it("feeds each view from get*Text only; no page reads process or calls fetch", () => {
+        const pages = protectedPageSources();
+        expect(pages).toHaveLength(9);
+        for (const { route, file } of pages) {
+            const source = read(file);
+            expect(source, route).toMatch(/return <View text=\{get[A-Za-z]+Text\((?:lang|await routeLocale\(params\))\)(?:\.[A-Za-z]+)?\} \/>;/);
+            expect(source, route).not.toMatch(/\bprocess\b|\bfetch\b/);
+        }
     });
 
     it("no html / txt carries user data shapes or session storage keys", () => {
@@ -179,6 +240,48 @@ describe("protected routes ship no protected or per-user content (B2 / §2b)", (
             for (const re of patterns) if (re.test(text)) offenders.push(`${rel(file)}: ${re}`);
         }
         expect(offenders).toEqual([]);
+    });
+});
+
+describe("protected-route matchers bite on planted input", () => {
+    const PLANTED: Readonly<Record<string, readonly string[]>> = {
+        jwt: ["eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiJwbGFudGVkIn0"],
+        privateKey: ["-----BEGIN RSA PRIVATE KEY-----", "-----BEGIN PRIVATE KEY-----"],
+        argon2Hash: ["$argon2id$v=19$m=65536"],
+        demoPassword: ["Demo@123"],
+        seedCommand: ["bun run db:seed"],
+        privateIpv4: ["10.1.2.3", "192.168.0.10", "172.31.255.1", "host 10.0.0.1."],
+        loopbackHost: ["localhost:3000", "127.0.0.1"],
+        filesystemPath: ["/Users/someone/app", "/home/deploy/app", "C:\\\\inetpub"],
+        connectionString: ["mongodb://db", "ldap://dir"],
+        secretName: ["JWT_SECRET", "SMTP_PASSWORD=x"],
+        bearerToken: ["Bearer abcdef123456"],
+        email: ["someone@corp.internal", "a@example.com.evil.net"],
+    };
+
+    it("has a planted sample for every secret kind", () => {
+        expect(Object.keys(PLANTED).sort()).toEqual([...SECRET_KINDS].sort());
+    });
+
+    it.each(Object.entries(PLANTED))("detects %s", (kind, samples) => {
+        for (const sample of samples) expect(findSecrets(`<p>${sample}</p>`).join("\n"), sample).toContain(`${kind}: `);
+    });
+
+    it("ignores placeholder emails, public addresses and version-like numbers", () => {
+        expect(findSecrets(String.raw`user@example.com utente@esempio.com 8.8.8.8 172.32.0.1 110.1.2.3 1.10.2.3.4 Gesamtgröße:\" dateTime:\n`)).toEqual([]);
+    });
+
+    it("flags a sentinel outside its owning directory, in escaped forms too", () => {
+        const sentinel = `L'accès "réservé" aux administrateurs`;
+        for (const form of sentinelForms(sentinel)) {
+            const files = new Map([
+                ["fr/dashboard/index.html", form],
+                ["fr/home/index.txt", form],
+                ["de/dashboard/index.html", form],
+            ]);
+            expect(containment(files, sentinel, "fr/dashboard").misplaced, form).toEqual(["fr/home/index.txt", "de/dashboard/index.html"]);
+        }
+        expect(containment(new Map([["fr/dashboard/index.html", "nothing"]]), sentinel, "fr/dashboard").hits).toEqual([]);
     });
 });
 
