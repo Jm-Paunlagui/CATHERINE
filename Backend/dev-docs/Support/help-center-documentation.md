@@ -5,7 +5,7 @@
 >
 > **Rendering note:** ` ```mermaid ` blocks render in GitHub, GitLab, Obsidian, and VS Code preview. For PDF via Chrome print, pre-render with `mermaid-cli` first.
 >
-> **Verified 2026-10-29.** Re-read against `Frontend/src/features/support/help/help.data.tsx`, `help.hook.ts`, `helpSearch.ts`, `helpTelemetry.ts`, `components/shared/HelpAssistant/useHelpAssistant.ts`, `Frontend/src/app/[lang]/about/help/page.tsx` (route `about/help`, public) and `Backend/src/routes/client.route.ts` / `ClientService.logHelpMiss`. The corpus holds **52 articles in 16 categories** (counted by `question:` key and category `label:` on 2026-10-29). All earlier dated update notes, which described a different application's articles and tests, were removed. Test files cited below exist in `Frontend/test/`; they were **not run** for this revision.
+> **Verified 2026-10-29.** Re-read against `Frontend/src/features/support/help/help.data.tsx`, `help.hook.ts`, `helpSearch.ts`, `helpTelemetry.ts`, `components/shared/HelpAssistant/useHelpAssistant.ts`, `Frontend/src/app/[lang]/about/help/page.tsx` (route `about/help`, public) and `Backend/src/routes/client.route.ts` / `ClientService.logHelpMiss`. The corpus holds **53 articles in 16 categories** (counted by `question:` key and category `articleIds` on 2026-12-04). All earlier dated update notes, which described a different application's articles and tests, were removed. Test files cited below exist in `Frontend/test/`; they were **not run** for this revision.
 >
 > **Telemetry caveat.** `helpTelemetry.ts`'s header still says the backend `client/help-miss` route "is intentionally not shipped with this template". That comment is stale: `Backend/src/routes/client.route.ts` mounts `POST /help-miss`. Flagged for the frontend owner; not changed here.
 
@@ -15,7 +15,7 @@
 
 The Help Center is a self-service FAQ: help articles grouped into categories, searchable by question/answer/tag, and filtered so each role sees only the articles relevant to it (a USER never sees the database, caching or logging internals written for administrators). Category and search state sync to the URL so a help link is shareable.
 
-The one-line story: `Help.view.tsx`'s `useHelp()` hook reads the current user (via `AuthService.isAuth()`), filters the role-scoped categories, applies the search query and category filter, and renders. There is **no API call** for content: the article text is localised in `i18n/{en-US,en-PH,de}.ts`, merged with the per-category metadata in `help.data.tsx`, and seeded server-side into the Help Center route at build time (the global Help Assistant lazily fetches the same corpus as the static `/<lang>/help-articles.json`). The route `about/help` is public (no `ProtectedRoute`), so a signed-out visitor sees the tier-0 categories.
+The one-line story: `Help.view.tsx`'s `useHelp()` hook reads the current user (via `AuthService.isAuth()`), filters the role-scoped categories, applies the search query and category filter, and renders. There is **no API call** for content: the article text is localised in `i18n/{en-US,it,es,fr,de}.ts`, merged with the per-category metadata in `help.data.tsx`, and seeded server-side into the Help Center route at build time (the global Help Assistant lazily fetches the same corpus as the static `/<lang>/help-articles.json`). The route `about/help` is public (no `ProtectedRoute`), so a signed-out visitor sees the tier-0 categories.
 
 ---
 
@@ -53,7 +53,7 @@ Visibility uses **two models in priority order**: an exact `roles` allow-list wi
 | --- | --- |
 | `src/features/support/help/Help.view.tsx` | Presentation — category rail + article panel + search |
 | `src/features/support/help/help.hook.ts` | `useHelp()` — auth resolve, role filter, search filter, category filter, URL sync, match counts |
-| `src/features/support/help/help.data.tsx` | `ROLE_TIERS`, per-category metadata (icon, colour, visibility rule, article order) and `mergeHelpCategories`; the article text (question/answer/tags) is localised in `i18n/{en-US,en-PH,de}.ts` |
+| `src/features/support/help/help.data.tsx` | `ROLE_TIERS`, per-category metadata (icon, colour, visibility rule, article order) and `mergeHelpCategories`; the article text (question/answer/tags) is localised in `i18n/{en-US,it,es,fr,de}.ts` |
 | `src/features/support/help/components/HelpCategoryNav.tsx` | Right-rail category navigation with per-category match counts |
 | `src/features/support/help/components/HelpArticlePanel.tsx` / `HelpArticleCard.tsx` | Article list + expandable card |
 | `src/features/support/help/components/HelpFormula.tsx` | `Callout`, `DefList`, `Formula`, `Mark`, `WorkedExample` — rich `detail` blocks and highlight chips |
@@ -61,7 +61,7 @@ Visibility uses **two models in priority order**: an exact `roles` allow-list wi
 | `src/features/support/help/helpTelemetry.ts` | `reportHelpMiss(query, surface)` — fire-and-forget, deduped per page load, query bounded to 120 chars |
 | `src/components/shared/HelpAssistant/` | Global launcher over the same corpus |
 
-**Search:** both surfaces use the shared engine in `helpSearch.ts` — `tokenize` (stop words dropped, tokens under 3 chars ignored), `expandSynonyms` (curated `SYNONYMS` table + `stem`), `articleMatches` / `scoreArticle` (substring match on tokens of 3+ chars, bounded-Levenshtein typo tolerance on words of 4+ chars, field weighting), and `findSuggestion` over `buildVocabulary` for the "Did you mean …?" empty state. The Help Center filters with `articleMatches`; the launcher ranks with `scoreArticle`. A linear pass over **52 articles in 16 categories** needs no index.
+**Search:** both surfaces use the shared engine in `helpSearch.ts` — `tokenize` (stop words dropped, tokens under 3 chars ignored), `expandSynonyms` (curated `SYNONYMS` table + `stem`), `articleMatches` / `scoreArticle` (substring match on tokens of 3+ chars, bounded-Levenshtein typo tolerance on words of 4+ chars, field weighting), and `findSuggestion` over `buildVocabulary` for the "Did you mean …?" empty state. The Help Center filters with `articleMatches`; the launcher ranks with `scoreArticle`. A linear pass over **53 articles in 16 categories** needs no index.
 
 ### Corpus (as shipped in `help.data.tsx` + `i18n/`)
 
@@ -82,14 +82,14 @@ Every article is plain reader language: the corpus-wide plain-language guard in 
 
 `HelpFormula.tsx`'s `Mark` JSDoc sets the house style ("HIGHLIGHT THE ANSWER SKELETON, NOT JUST ONE PHRASE"): highlight *every* phrase that directly answers the article's question, so that reading only the highlighted chips yields the complete answer. Filler prose stays unhighlighted. Tones: `key` for neutral answer points, `good` for reassurances, `bad` for loss/warning outcomes, `plain` only inside colour-matched `Callout`s.
 
-All 52 articles carry an `answerRender` block (`chunk`, `highlight: [{ phrase, tone }]`); two (`display-vs-stored`, `golden-signals`) also carry a rich `detail` panel. **No test checks that a highlight phrase is a verbatim substring of its answer** — a phrase that does not match simply renders no chip, so check new highlights by hand.
+All 53 articles carry a `highlight: [{ phrase, tone }]` list (paragraph layout lives in `ANSWER_LAYOUT` in `i18n/index.ts`); two (`display-vs-stored`, `golden-signals`) also carry a rich `detail` panel. **No test checks that a highlight phrase is a verbatim substring of its answer** — a phrase that does not match simply renders no chip, so check new highlights by hand.
 
 ### Changelog
 
 ```
 docs(help): re-verify help-center doc against CATHERINE source
 
-- docs(help): corpus is 52 articles / 16 categories; tier table added
+- docs(help): corpus is 53 articles / 16 categories; tier table added
 - docs(help): document the shared helpSearch engine and HelpAssistant launcher
 - docs(help): drop history notes and article sets that are not in help.data.jsx
 - docs(help): Q&A evidence limited to test files that exist in Frontend/test

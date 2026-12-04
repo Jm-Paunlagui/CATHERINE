@@ -1,17 +1,17 @@
 # The Express Middleware Chain & Request Lifecycle — Technical Documentation
 
 > **Scope:** the ordered stack of Express middleware every HTTP request passes through in the CATHERINE template — what each numbered step does, why it sits where it sits, and what it adds to the request or the response — from the first security header to the global error handler.
-> **Source:** `Backend/` (Node.js + Express v5 API). The authoritative file is `Backend/src/app.ts`; the step implementations live under `Backend/src/middleware/` (`security/`, `traceability/`, `performance/`, `metrics/`, `parsing/`, `cache/`, `errorHandling/`, plus `authentication/` which mounts per-route, not in this chain).
-> **Generated:** 2026-09-04. **Authority:** the code. Where `Backend/CLAUDE.md` disagrees with `app.js`, the code wins and the disagreement is recorded in [§8.1](#81-known-documentation-drift).
+> **Source:** `Backend/` (Bun + Express v5, TypeScript). The authoritative file is `Backend/src/app.ts`; the step implementations live under `Backend/src/middleware/` (`security/`, `traceability/`, `performance/`, `metrics/`, `parsing/`, `cache/`, `errorHandling/`, plus `authentication/`, which mounts per route, not in this chain).
+> **Generated:** 2026-09-04; chain re-checked against `app.ts` 2026-12-04. **Authority:** the code. Where `Backend/CLAUDE.md` disagrees with `app.ts`, the code wins and the disagreement is recorded in [§8.1](#81-known-documentation-drift).
 > **Rendering:** the ```mermaid fences below render in GitHub, GitLab, Obsidian and VS Code preview. A plain Markdown→PDF path (Chrome "print to PDF") prints them as code — pre-render with `bunx @mermaid-js/mermaid-cli` if you need a PDF.
 
 ---
 
 ## 1. Overview
 
-`Backend/src/app.ts` builds one Express `app` and mounts a fixed, order-sensitive stack of middleware onto it before any route is reached. The file itself carries the ordering rule in a banner comment: **`MIDDLEWARE STACK (order matters — do not reorder)`**. Each `app.use` call is numbered in the source. Read from the file, the chain is **thirteen numbered steps** — `1` through `13` — plus **three sub-steps** — `3a`, `4a` and `5a` — for a total of **sixteen** `app.use` registrations in the pre-route chain, followed by the route mount and the two trailing error handlers.
+`Backend/src/app.ts` builds one Express `app` and mounts a fixed, order-sensitive stack of middleware onto it before any route is reached. The file itself carries the ordering rule in a banner comment: **`MIDDLEWARE STACK (order matters — do not reorder)`**. Each `app.use` call is numbered in the source. Read from the file, the chain is **thirteen numbered steps** — `1` through `13` — plus **four sub-steps** (`3a`, `3b`, `4a` and `5a`). Step `4` mounts three handlers, giving **nineteen** `app.use` registrations in the pre-route chain, followed by the route mount and the two trailing error handlers.
 
-A sub-step exists wherever a later addition had to land *inside* an existing step's ordering constraint rather than simply after it. Step `3a` (audit-log persistence) must run inside the traceability context opened at step `3`. Step `4a` (the incoming-request log line) must run *after* the body parsers of step `4` so the parsed body is available to log. Step `5a` (metrics collection) must run after the response-time middleware of step `5` so both measure from the same request-start origin.
+A sub-step exists wherever a later addition had to land *inside* an existing step's ordering constraint rather than simply after it. Step `3a` (audit-log persistence) must run inside the traceability context opened at step `3`. Step `3b` (the shutdown gate) refuses new work while the server drains, after the request id and audit wrapper exist and before any body is parsed. Step `4a` (the incoming-request log line) must run *after* the body parsers of step `4` so the parsed body is available to log. Step `5a` (metrics collection) must run after the response-time middleware of step `5` so both measure from the same request-start origin.
 
 Every request enters at step `1` and, if it survives the security gates, is handed to the router at `app.use("/api/v1", routes)`. Anything the router does not match falls to the 404 catch-all; anything that throws or rejects funnels to the single global error handler. Those two trailing handlers are mounted **last** on purpose — an Express error handler only catches what is registered before it.
 
@@ -31,7 +31,8 @@ sequenceDiagram
     participant S2 as "2 SecurityFilter"
     participant T3 as "3 Traceability.handle (req.id + ALS)"
     participant A3 as "3a AuditLog.handle (wrap res.end)"
-    participant B4 as "4 BodyParser (json + urlencoded)"
+    participant G3 as "3b ShutdownGate"
+    participant B4 as "4 BodyParser (json + urlencoded + default)"
     participant L4 as "4a Traceability.logIncoming"
     participant R5 as "5 ResponseTime (X-Response-Time)"
     participant M5 as "5a Metrics"
@@ -52,7 +53,8 @@ sequenceDiagram
     T3->>T3: req.id = snowflake.nextId(); res X-Request-ID; wrap res.json
     T3->>A3: next() inside requestContext.run()
     A3->>A3: wrap res.end (audit fires later)
-    A3->>B4: next()
+    A3->>G3: next()
+    G3->>B4: next() (503 while draining)
     B4->>L4: req.body parsed
     L4->>L4: log "[Incoming Request]" with parsed body
     L4->>R5: next()
@@ -80,9 +82,11 @@ flowchart TD
         n1["1 defaultHelmet.handle"] --> n2["2 defaultSecurityFilter.handle"]
         n2 --> n3["3 defaultTraceability.handle"]
         n3 --> n3a["3a defaultAuditLog.handle"]
-        n3a --> n4["4 defaultBodyParser.jsonHandler"]
+        n3a --> n3b["3b defaultShutdownGate.handle"]
+        n3b --> n4["4 defaultBodyParser.jsonHandler"]
         n4 --> n4b["4 defaultBodyParser.urlencodedHandler"]
-        n4b --> n4a["4a defaultTraceability.logIncoming"]
+        n4b --> n4c["4 defaultBodyParser.defaultBodyHandler"]
+        n4c --> n4a["4a defaultTraceability.logIncoming"]
         n4a --> n5["5 defaultResponseTime.handle"]
         n5 --> n5a["5a defaultMetrics.handle"]
         n5a --> n6["6 defaultCompression.handle"]
@@ -100,13 +104,13 @@ flowchart TD
     nf --> ge["defaultErrorHandler.handle (global error handler)"]
 ```
 
-There is one registration that precedes step `1` and is not itself a chain step: the **trust-proxy hint** (`app.set("trust proxy", …)`), guarded by the `TRUST_PROXY` env var. It is not middleware; it changes how Express derives `req.ip` from `X-Forwarded-For` so that every downstream step which reasons about the client address — rate limiting, IP filtering, security-filter blocking, audit logging — sees the real client rather than the proxy. It is documented here because it is a precondition for the correctness of steps `2`, `11` and `12`. In `app.js` its comment tags it **H1** ("trust proxy (H1)").
+There is one registration that precedes step `1` and is not itself a chain step: the **trust-proxy hint** (`app.set("trust proxy", …)`), guarded by the `TRUST_PROXY` env var. It is not middleware; it changes how Express derives `req.ip` from `X-Forwarded-For` so that every downstream step which reasons about the client address — rate limiting, IP filtering, security-filter blocking, audit logging — sees the real client rather than the proxy. It is documented here because it is a precondition for the correctness of steps `2`, `11` and `12`. In `app.ts` its comment tags it **H1** ("trust proxy (H1)").
 
 ---
 
 ## 3. The numbered steps, in order
 
-Each heading is the step number and name exactly as `app.js` comments it. The wiring line is copied from the file so the mount form (`.bind`, factory wrapper, path scope) is visible.
+Each heading is the step number and name exactly as `app.ts` comments it. The wiring line is copied from the file so the mount form (`.bind`, factory wrapper, path scope) is visible.
 
 ### 3.1 Step 1 — Security headers — `defaultHelmet.handle`
 
@@ -150,14 +154,23 @@ app.use(defaultAuditLog.handle);
 
 **Adds to the request/response:** an `res.end` wrapper; no synchronous change to the client-visible response.
 
-### 3.5 Step 4 — Body parsing — `defaultBodyParser.jsonHandler` + `urlencodedHandler`
+### Step 3b — Shutdown gate — `defaultShutdownGate.handle`
+
+```ts
+app.use(defaultShutdownGate.handle);
+```
+
+`ShutdownGateMiddleware` refuses new work with a `503` while the server is draining; health probes stay reachable so an orchestrator can see the state change.
+
+### 3.5 Step 4 — Body parsing — `jsonHandler`, `urlencodedHandler`, `defaultBodyHandler`
 
 ```js
 app.use(defaultBodyParser.jsonHandler);
 app.use(defaultBodyParser.urlencodedHandler);
+app.use(defaultBodyParser.defaultBodyHandler);
 ```
 
-`BodyParserMiddleware` mounts the JSON and URL-encoded parsers as two consecutive `app.use` calls (both part of numbered step `4`). They must run **before the route handlers** so that `req.body` is populated by the time a controller reads it. They sit after traceability (step `3`) so that a parser error — the classic malformed-JSON `400` — is still raised inside the request-id context and is still audited.
+`BodyParserMiddleware` mounts the JSON and URL-encoded parsers and then a default handler, three consecutive `app.use` calls that are all part of numbered step `4`. The default handler sets `req.body = {}` when neither parser ran, because Express 5 otherwise leaves it `undefined`. They must run **before the route handlers** so that `req.body` is populated by the time a controller reads it. They sit after traceability (step `3`) so that a parser error — the classic malformed-JSON `400` — is still raised inside the request-id context and is still audited.
 
 **Adds to the request:** `req.body`.
 
@@ -300,27 +313,28 @@ Every step is a class instance exported from a file under `Backend/src/middlewar
 
 | Step | Class | File |
 | ---- | ----- | ---- |
-| 1 | `HelmetMiddleware` | `security/HelmetMiddleware.js` |
-| 2 | `SecurityFilterMiddleware` | `security/SecurityFilterMiddleware.js` |
-| 3 | `TraceabilityMiddleware.handle` | `traceability/TraceabilityMiddleware.js` |
-| 3a | `AuditLogMiddleware.handle` | `traceability/AuditLogMiddleware.js` |
-| 4 | `BodyParserMiddleware` (`jsonHandler`, `urlencodedHandler`) | `parsing/BodyParserMiddleware.js` |
-| 4a | `TraceabilityMiddleware.logIncoming` | `traceability/TraceabilityMiddleware.js` |
-| 5 | `ResponseTimeMiddleware` | `performance/ResponseTimeMiddleware.js` |
+| 1 | `HelmetMiddleware` | `security/HelmetMiddleware.ts` |
+| 2 | `SecurityFilterMiddleware` | `security/SecurityFilterMiddleware.ts` |
+| 3 | `TraceabilityMiddleware.handle` | `traceability/TraceabilityMiddleware.ts` |
+| 3a | `AuditLogMiddleware.handle` | `traceability/AuditLogMiddleware.ts` |
+| 3b | `ShutdownGateMiddleware` | `security/ShutdownGateMiddleware.ts` |
+| 4 | `BodyParserMiddleware` (`jsonHandler`, `urlencodedHandler`, `defaultBodyHandler`) | `parsing/BodyParserMiddleware.ts` |
+| 4a | `TraceabilityMiddleware.logIncoming` | `traceability/TraceabilityMiddleware.ts` |
+| 5 | `ResponseTimeMiddleware` | `performance/ResponseTimeMiddleware.ts` |
 | 5a | `MetricsMiddleware` | `metrics/` (index) |
-| 6 | `CompressionMiddleware` | `performance/CompressionMiddleware.js` |
-| 7 | `CorsMiddleware` | `security/CorsMiddleware.js` |
-| 8 | `CookieParserMiddleware` | `parsing/CookieParserMiddleware.js` |
-| 9 | `CsrfMiddleware` (inline gate) | `security/CsrfMiddleware.js` |
-| 10 | `ErrorHandlerMiddleware.captureResponseBody` | `errorHandling/ErrorHandlerMiddleware.js` |
-| 11 | `IpFilterMiddleware` | `security/IpFilterMiddleware.js` |
-| 12 | `RateLimiterMiddleware` | `security/RateLimiterMiddleware.js` |
-| 13 | `PreventRedirectsMiddleware` | `security/PreventRedirectsMiddleware.js` |
-| — (404) | `ErrorHandlerMiddleware.notFoundHandler` | `errorHandling/ErrorHandlerMiddleware.js` |
-| — (error) | `ErrorHandlerMiddleware.handle` | `errorHandling/ErrorHandlerMiddleware.js` |
-| per-route | `AuthMiddleware` (`authenticate`, `requireAccess`) | `authentication/AuthMiddleware.js` |
+| 6 | `CompressionMiddleware` | `performance/CompressionMiddleware.ts` |
+| 7 | `CorsMiddleware` | `security/CorsMiddleware.ts` |
+| 8 | `CookieParserMiddleware` | `parsing/CookieParserMiddleware.ts` |
+| 9 | `CsrfMiddleware` (inline gate) | `security/CsrfMiddleware.ts` |
+| 10 | `ErrorHandlerMiddleware.captureResponseBody` | `errorHandling/ErrorHandlerMiddleware.ts` |
+| 11 | `IpFilterMiddleware` | `security/IpFilterMiddleware.ts` |
+| 12 | `RateLimiterMiddleware` | `security/RateLimiterMiddleware.ts` |
+| 13 | `PreventRedirectsMiddleware` | `security/PreventRedirectsMiddleware.ts` |
+| — (404) | `ErrorHandlerMiddleware.notFoundHandler` | `errorHandling/ErrorHandlerMiddleware.ts` |
+| — (error) | `ErrorHandlerMiddleware.handle` | `errorHandling/ErrorHandlerMiddleware.ts` |
+| per-route | `AuthMiddleware` (`authenticate`, `requireAccess`) | `authentication/AuthMiddleware.ts` |
 
-The `cache/` subsystem is also not a numbered chain step. `app.js` calls `registry.registerAll({ … })` to register the cache stores (`adminList`, `auditLog`, `authProfile`) and `ClusterCacheSync.initWorker(registry)` to wire cross-worker invalidation, both **before** the chain is mounted. Caching is then applied per route by the `CacheMiddleware` factory, not globally.
+The `cache/` subsystem is also not a numbered chain step. `app.ts` imports `config/cacheStores.ts`, which calls `registry.registerAll({ … })` to register the cache stores (`adminList`, `auditLog`, `authProfile`, `integrity`) and `ClusterCacheSync.initWorker(registry)` to wire cross-worker invalidation, both **before** the chain is mounted. Caching is then applied per route by the `CacheMiddleware` factory, not globally.
 
 ---
 
@@ -348,6 +362,7 @@ The banner comment `order matters — do not reorder` is not decorative. The con
 | 2 | — | — (blocks on hostile shapes) |
 | 3 | `req.id`, ALS request context | `X-Request-ID`; `requestId` in JSON bodies |
 | 3a | wrapped `res.end` | — |
+| 3b | — | `503` while draining |
 | 4 | `req.body` | — |
 | 4a | — | — (emits the incoming log line) |
 | 5 | request-start origin | `X-Response-Time` |
@@ -365,7 +380,7 @@ The banner comment `order matters — do not reorder` is not decorative. The con
 
 ## 7. Security
 
-The security posture of this template is largely *the chain itself* — six of the sixteen chain registrations are security controls, deliberately spread across the stack rather than bundled:
+The security posture of this template is largely *the chain itself* — several of the chain registrations are security controls, deliberately spread across the stack rather than bundled:
 
 - **Perimeter (early):** Helmet headers (`1`), scanner/traversal blocking (`2`).
 - **Identity of the caller:** trust-proxy (pre-`1`) makes `req.ip` trustworthy, which is what the IP filter (`11`) and rate limiter (`12`) depend on for correctness.
@@ -374,7 +389,7 @@ The security posture of this template is largely *the chain itself* — six of t
 - **Information leakage:** `x-powered-by` is disabled; the global error handler sanitises every error into a stable envelope so raw SQL, driver codes and stacks stay in the log, not on the wire (see `error-handling.md`).
 - **Forensics:** every request produces a Snowflake-correlated audit row (`3a`) and correlated log lines (`3`/`4a`), so any blocked or successful request can be reconstructed.
 
-The two inline suppressions in `app.js` (`lgtm[js/missing-rate-limiting]` on steps `3` and `12`, `lgtm[js/missing-csrf-middleware]` on step `8`) each point at the real control's step number. They are safe because the control exists downstream — they are annotations that keep a scanner from flagging a false positive, not silencing of a real gap.
+The two inline suppressions in `app.ts` (`lgtm[js/missing-rate-limiting]` on steps `3` and `12`, `lgtm[js/missing-csrf-middleware]` on step `8`) each point at the real control's step number. They are safe because the control exists downstream — they are annotations that keep a scanner from flagging a false positive, not silencing of a real gap.
 
 ---
 
@@ -382,14 +397,10 @@ The two inline suppressions in `app.js` (`lgtm[js/missing-rate-limiting]` on ste
 
 ### 8.1 Known documentation drift
 
-Recorded per the authority rule: **the code wins**; each item is a place where `Backend/CLAUDE.md` (or a comment) does not match `app.js`/the middleware source as read on 2026-09-04.
+Recorded per the authority rule: **the code wins**; each item is a place where `Backend/CLAUDE.md` (or a comment) does not match `app.ts`/the middleware source as read on 2026-09-04.
 
-- **Request-id generator: nanoid vs Snowflake.** `Backend/CLAUDE.md:954` describes the request-id middleware as *"Request ID middleware (nanoid, `X-Request-Id`)"*. The code uses **Snowflake**, not nanoid: `TraceabilityMiddleware.js:10` requires `{ snowflake }` from `../../utils/snowflake` and `TraceabilityMiddleware.js:125` calls `req.id = snowflake.nextId()`. The header name in code is `X-Request-ID` (`TraceabilityMiddleware.js:126`), spelled `X-Request-Id` in the CLAUDE.md line. **The code is authoritative: Snowflake, header `X-Request-ID`.**
-
-- **Step 3 named "request/response logging" but the incoming line is at 4a.** `Backend/CLAUDE.md:636`–`659` (and `app.js`'s own step-3 comment) label step `3` "Request ID + request/response logging". In the code the *incoming* request line is not emitted at step `3`; it is emitted at step `4a` via `defaultTraceability.logIncoming` (`app.js` step `4a` comment; `TraceabilityMiddleware.logIncoming`). Step `3`'s `handle` mints the id, opens the ALS context and logs completion, but the incoming line is deliberately deferred so it can carry the parsed body. The CLAUDE.md sketch in `app.js`-quote form does list `4a` correctly at `CLAUDE.md:645`; the *count* there is stated as "17 `app.use` calls" — reading `app.js`, the pre-route chain is **16** `app.use` calls (steps `1`–`13` plus `3a`, `4a`, `5a`, where step `4` is two `app.use` calls). Counting the two trailing error handlers and the route mount separately, the discrepancy is in how the trailing handlers are included; **read `app.js` for the authoritative registrations rather than relying on any stated total.**
-
-- **Pool names in the DB rules section.** `Backend/CLAUDE.md` (Database — OracleDB Adapter Rules, and `AuthMiddleware`/cache examples) references connections named `userAccount` and `unitInventory` and a "dual-pool pattern". The template's `src/config/database.ts` registers exactly **one** connection, `appDb`; those names do not exist in the shipped template. This does not affect the middleware chain but is noted because the audit/cache steps reason about the single `appDb` pool. **The code is authoritative: one pool, `appDb`.**
+The three items recorded on 2026-09-04 are resolved: `Backend/CLAUDE.md` now lists the numbered chain with its sub-steps and tells readers to treat `app.ts` as the authority, names the two pools `appDb` and `appDbBulk`, and (as of 2026-12-04) describes the request id as a Snowflake id sent in `X-Request-ID`.
 
 ### 8.2 Things noted but not asserted
 
-- The precise internal behaviour of `HelmetMiddleware`, `CompressionMiddleware`, `CorsMiddleware`, `SecurityFilterMiddleware`, `ResponseTimeMiddleware` and `MetricsMiddleware` beyond their role and ordering was not read line-by-line for this document; the descriptions above are grounded in the `app.js` step comments and each class's stated purpose, and are intentionally kept to what those establish. Where a per-class detail matters for a change, read the class file directly.
+- The precise internal behaviour of `HelmetMiddleware`, `CompressionMiddleware`, `CorsMiddleware`, `SecurityFilterMiddleware`, `ResponseTimeMiddleware` and `MetricsMiddleware` beyond their role and ordering was not read line-by-line for this document; the descriptions above are grounded in the `app.ts` step comments and each class's stated purpose, and are intentionally kept to what those establish. Where a per-class detail matters for a change, read the class file directly.

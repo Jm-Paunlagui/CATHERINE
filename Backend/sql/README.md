@@ -118,7 +118,7 @@ non-negotiable (full rationale in `Backend/CLAUDE.md` → *Money*, and the
   (a total that decomposes into parts must be constrained to sum back).
 - **Bind money as its fixed-scale string** (`Money.toStorage()`, e.g. `"1500.5000"`)
   through `parseUpdate` bind variables — never interpolated, never as a JS number.
-  A `fetchTypeHandler` in `src/config/adapters/oracle.js` reads any `NUMBER` with
+  A `fetchTypeHandler` in `src/config/adapters/oracle.ts` reads any `NUMBER` with
   **scale > 0 back as a string**, so the value never round-trips through a double.
 - **Ledgers and rate rows are append-only.** Never `UPDATE` a posted row or a
   rate: correct with a **reversing entry**, and close/open a new rate window.

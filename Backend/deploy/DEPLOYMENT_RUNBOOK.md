@@ -1,9 +1,9 @@
 # CATHERINE Backend — Production Deployment Runbook
 
 Backend: Bun-compiled `catherine-backend.exe` (`bun build --compile`) as a WinSW Windows service (HTTPS, PFX read
-by the exe). Frontend: Vite build copied to an IIS site root (HTTPS terminated
-at IIS). Topology: same hostname, different port — FE `https://SERVER/`, BE
-`https://SERVER:3000`. Auth cookies are `SameSite=Strict` and survive the
+by the exe). Frontend: Next.js static export (`Frontend/out/`) copied to an IIS
+site root (HTTPS terminated at IIS). Topology: same hostname, different port — FE `https://SERVER/`, BE
+`https://SERVER:2108` (`PORT`, default 2108). Auth cookies are `SameSite=Strict` and survive the
 cross-port split because SameSite ignores ports; a **different hostname** for
 the API would silently drop them — keep both on one hostname (or revisit the
 cookie policy first).
@@ -60,7 +60,7 @@ cookie policy first).
 - **HTTPS**: `USE_HTTPS=true`, `PFX_FILENAME` (default `server.pfx`) present in
   `certs\`, `PFX_PASSPHRASE` set. Missing/expired PFX = startup failure =
   restart loop; **track the certificate's expiry date** — renewal is: replace
-  PFX, `Restart-Service catherine-backend`. Clients must trust the `:3000` cert
+  PFX, `Restart-Service catherine-backend`. Clients must trust the `:2108` cert
   (domain/internal CA): an untrusted API cert fails every XHR **silently** (no
   browser interstitial for XHR, unlike page navigations).
 - **SMTP internal CA**: `SMTP_CA_FILE=<internal-root>.pem` + the PEM in
@@ -98,23 +98,28 @@ the README's ACL example); never deploy under `C:\Program Files`.
 
 ## E. Frontend build + IIS
 
-1. Set `VITE_API_BASE_URL=https://<SERVER>:3000/api/v1/` in `.env.production`
-   **before** `bun run build`. The build now **fails** when the variable is
-   unset in production mode, and also fails on a plain `http://` value (an
-   HTTPS-served page cannot call an HTTP API — browsers block it as mixed
-   content). Deliberate plain-HTTP test builds: set
-   `VITE_ALLOW_INSECURE_API=true`.
-2. `VITE_SESSION_TIMEOUT_MS` must match the backend `JWT_EXPIRES_IN`, or the
-   session-warning modal desynchronises from real token expiry.
-3. Leave `VITE_ENV` unset (or `production`) — `development` suppresses
-   sign-out flows meant only for local work.
-4. Copy `dist\` to the IIS **site root** (vite `base:"/"`; a sub-application
-   would 404 every `/assets/…` request). Confirm `Web.config` is present in
-   the copied output — it ships from `public/` and carries the SPA rewrite,
-   caching, and security headers.
+1. Set `NEXT_PUBLIC_API_BASE_URL=https://<SERVER>:2108/api/v1/` in
+   `Frontend/.env.production` **before** `bun run build`. The build **fails** when
+   the variable is unset in production mode, and also fails on a plain `http://`
+   value for any host other than localhost (an HTTPS-served page cannot call an
+   HTTP API: browsers block it as mixed content). Deliberate plain-HTTP test
+   builds: set `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.
+2. `NEXT_PUBLIC_SESSION_TIMEOUT_MS` must match the backend `JWT_EXPIRES_IN`, or
+   the session-warning modal desynchronises from real token expiry.
+3. Leave `NEXT_PUBLIC_ENV` unset (or `production`). `development` is meant for
+   local work, where it lets a non-production build preview the 440 and
+   invalid-token pages without signing out.
+4. Copy the contents of `out/` to the IIS **site root** (no `basePath` is
+   configured; a sub-application would 404 every `/_next/...` request). Confirm
+   `Web.config` is present in the copied output: it comes from `public/`, and the
+   post-build step (`build/verify-export.ts`) writes the CSP into it. It carries
+   the locale redirects, caching and security headers. There is no SPA fallback
+   rewrite, because every route is a real file.
 5. IIS prerequisites: **URL Rewrite module installed** (else the site throws
    `500.19` on the `<rewrite>` section) and an **HTTPS binding** with the
    server certificate.
+
+---
 
 ## F. Known limits (documented, intentionally not "fixed")
 

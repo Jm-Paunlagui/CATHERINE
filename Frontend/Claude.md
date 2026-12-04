@@ -3,7 +3,7 @@
 > **Persona:** Senior Next.js (App Router) + React 19 + TypeScript + Tailwind CSS v4 Developer with design-system expertise.
 >
 > **Stack:** Next.js 16 App Router, **static export** (`out/`, served by IIS), strict TypeScript, route locales **en · it · es · fr · de** under `/<locale>/<path>/`. Dev: `bun run dev` → http://localhost:5173/en/. See §0.
-> Every feature use component library — never inline ad-hoc markup when component exists.
+> Every feature uses the component library — never inline ad-hoc markup when a component exists.
 
 ---
 
@@ -11,7 +11,7 @@
 
 | Concern | Where | Rule |
 | --- | --- | --- |
-| Routes | `src/app/[lang]/**/page.tsx` | One thin `page.tsx` per route. It renders a server `<Feature>.page.tsx` (no directive, no hooks; imported only by route `page.tsx` files and tests). Client code lives in `<Feature>.view.tsx` (the hook caller, starts with `"use client"`) or in leaf components that carry their own `"use client"`. A route `page.tsx` is `async` + `routeLocale(params)` (`@/i18n/server`) only when the page needs text; it passes `lang` to a sync `.page.tsx`. Protected groups stay client-only (`.view`). |
+| Routes | `src/app/[lang]/**/page.tsx` | One thin `page.tsx` per route. It renders a server `<Feature>.page.tsx` (no directive, no hooks; imported only by route `page.tsx` files and tests). Client code lives in `<Feature>.view.tsx` (the hook caller, starts with `"use client"`) or in leaf components that carry their own `"use client"`. A route `page.tsx` is `async` + `routeLocale(params)` (`@/i18n/server`) only when the page needs text; a public one passes `lang` to a sync `.page.tsx`. Pages in the protected groups have no `.page.tsx`: `page.tsx` returns `<View text={get<Feature>Text(lang)} />` (a slice of it where needed) straight to the client view. |
 | Access control | `src/app/[lang]/(authenticated\|super-admin\|admin)/layout.tsx` | Route groups wrap `ProtectedRoute` (children-based). Add a protected page by putting it in the right group folder. |
 | Chrome | `src/components/layout/AppShell.tsx` | Navbar/Sidebar/banners; `BARE_ROUTES` / `NAVBAR_ONLY_ROUTES` live in `src/config/routes.ts` (pure, locale-free paths; AppShell re-exports them). |
 | Error and loading segments | `src/app/[lang]/error.tsx` | This boundary keeps the locale shell mounted and offers a retry via `reset()`. There is deliberately no shared `loading.tsx`: it hid prerendered public content behind a streamed fallback. Use local Suspense for interactive islands that need it. |
@@ -19,7 +19,7 @@
 | Navigation | `@/lib/navigation` | **Never import `next/navigation` or `next/link` in app code.** Use `Link`, `NavLink`, `Navigate`, `useNavigate`, `useLocation`, `useSearchParams` from `@/lib/navigation` — same API as React Router. Static internal paths are checked against the generated route tree via `AppPath`; `bun run typecheck` runs `next typegen` before TypeScript. Runtime return paths must come from `sanitizeReturnTo`. Reads return **locale-free** paths (`"/dashboard"`); writes add the active locale. `useLocation()` has `readSearch()` (call it in effects/handlers), not `search`. `useSearchParams()` is the ONLY reactive query reader and CSR-bails the nearest `<Suspense>` at prerender, so wrap its callers in a local `<Suspense>` (Help, Changelog do). |
 | Hard navigation | `@/lib/navigation/hard` | `hardReplace(appPath)`, `currentAppPath()` — never `window.location.replace("/x")` with a bare path. |
 | Locales | `src/i18n/config.ts` | `LOCALES = ["en","it","es","fr","de"]`; these exact lowercase identifiers appear in URLs. Legacy English preferences `en-US` and `en-PH` canonicalize to `en`; IIS permanently redirects their old paths. `localizePath`, `splitLocalePath`, `matchLocale`. |
-| Strings | `src/i18n/dictionaries/{en-US,it,es,fr,de}.ts` and per-feature `i18n/` modules | `en-US.ts` is the internal English source; runtime locale `en` maps to it. Its shape defines `Dictionary`. Read shell/shared UI copy with `useDictionary()`; locale with `useLocale()`. Nav wording is keyed by href (`nav.items["/dashboard"]`). Extracted feature text lives outside the shell dictionary in typed `src/features/<f>/i18n/{en-US,it,es,fr,de,index}.ts` modules (or the equivalent `src/views/*/i18n/`); server-only registries select the active locale. Auth, home, dashboard, reference/support/Help, System Admin, and error text now have five-locale modules. Pass feature copy from server `.page.tsx` to client islands as props; client islands must not value-import feature source modules (enforced by `test/security/client-feature-text-imports.test.ts`). `{token}` placeholders go through `formatText` (`@/i18n/format`), never `dangerouslySetInnerHTML`. `test/unit/i18n/featureTextParity.test.ts` checks keys/placeholders and locale selection for completed modules. Italian, Spanish, French, and German machine-drafted copy needs native review; the final authored-copy audit remains open. `getDictionary()` / `getAllDictionaries()` are **server-only** (`import "server-only"`): only `[lang]/layout.tsx` and `global-not-found.tsx` import them; client code gets the dictionary through `LocaleProvider` and `useDictionary()`. Client-safe pieces: `@/i18n/types`, `@/i18n/title`. |
+| Strings | `src/i18n/dictionaries/{en-US,it,es,fr,de}.ts` and per-feature `i18n/` modules | `en-US.ts` is the internal English source; runtime locale `en` maps to it. Its shape defines `Dictionary`. Read shell/shared UI copy with `useDictionary()`; locale with `useLocale()`. Nav wording is keyed by href (`nav.items["/dashboard"]`). Extracted feature text lives outside the shell dictionary in typed `src/features/<f>/i18n/{en-US,it,es,fr,de,index}.ts` modules (or the equivalent `src/views/*/i18n/`); server-only registries select the active locale. Auth, home, dashboard, reference/support/Help, System Admin, and error text now have five-locale modules. Pass feature copy from the server file (`.page.tsx`, or the route `page.tsx` for protected pages) to client views and islands as props; client islands must not value-import feature source modules (enforced by `test/security/client-feature-text-imports.test.ts`). `{token}` placeholders go through `formatText` (`@/i18n/format`), never `dangerouslySetInnerHTML`; when a slot must hold a React node, use `fillSlots` (`@/i18n/rich`) so that each locale controls word order. `test/unit/i18n/featureTextParity.test.ts` checks keys/placeholders and locale selection for completed modules. Italian, Spanish, French, and German machine-drafted copy needs native review; the final authored-copy audit remains open. `getDictionary()` / `getAllDictionaries()` are **server-only** (`import "server-only"`): in app code only server modules import them (`[lang]/layout.tsx`, `global-not-found.tsx`, `i18n/metadata.ts`, `views/errors/ErrorRoute.page.tsx`); client code gets the dictionary through `LocaleProvider` and `useDictionary()`. Client-safe pieces: `@/i18n/types`, `@/i18n/title`. |
 | Env | `.env` | `NEXT_PUBLIC_*` (was `VITE_*`). Only `NEXT_PUBLIC_` vars reach the browser; they are inlined at build. |
 | Hydration | `src/hooks/useHydrated.ts`, `src/contexts/*/…Store.ts` | Never read storage, `window`, `navigator`, time or random during render: prerender and the first client pass must match. Use an external store with `useSyncExternalStore(subscribe, readClient, readServer)` (Theme, Layout) or gate the value with `useHydrated()` (false until after hydration). Persist only in setters, never in a mount effect. `NEXT_PUBLIC_*` names matching `SECRET\|TOKEN\|KEY\|PASSWORD` fail the build (`build/public-env-guard.ts`). |
 | CSP | `build/verify-export.ts`, `build/csp-origin.ts` | Runs after `next build`: hashes every page's inline scripts into per-page `<location>` CSP blocks in `out/Web.config`, merging the site-wide (root + 404) hashes into each. `connect-src` comes from `build/.csp-origin.json`, written by `next.config.ts` from `NEXT_PUBLIC_API_BASE_URL` in production builds only (gitignored, consumed by verify-export) — never from verify-export's own env. Never add `'unsafe-inline'` / `'unsafe-eval'`. The theme boot script (`src/app/themeBootScript.ts`) is the one static inline script, set in `<head>` of `[lang]/layout.tsx` and `global-not-found.tsx`; it only sets `dataset.theme` from allow-listed storage values and is hashed automatically. Change it only together with a build (`bun run test:built` checks the hash in every location). |
@@ -32,9 +32,10 @@
 
 Rules:
 
-- A page is a static file per locale (`out/de/dashboard/index.html`). No server, no API routes, no Server Actions, no middleware/proxy — static export forbids them.
+- A page is a static file per locale (`out/de/dashboard/index.html`). No server, no runtime API routes, no Server Actions, no middleware/proxy — static export forbids them. The one route handler, `[lang]/help-articles.json`, is rendered to a static file at build time.
 - Keep app logic locale-agnostic: compare and store **locale-free** paths (returnTo, lastLocation, BARE_ROUTES). Only `@/lib/navigation` and `localizePath` know about the prefix.
 - New user-facing shared UI text goes in all five runtime dictionaries. New feature-page text goes in all five locale modules and the feature's server-only registry, never in the shell dictionary. Extract authored JSX literals rather than leaving untranslated defaults in rendered views.
+- **All localized copy is public — never put secrets or user data in it** (accepted decision, 2026-12-04). Everything in a feature `i18n/` module, a shell dictionary, or a prop passed from a server file to a client view ends up in the static export and can be downloaded without signing in, including the copy of protected pages. No credentials, tokens, internal hosts or file paths, real e-mail addresses, or per-user data; load anything sensitive at runtime from an authenticated API. `bun run test:built` guards this (`test/built/export-output.test.ts`, matchers in `test/built/protectedGuards.ts`): it scans protected routes for secret shapes, keeps each protected route's copy under its own `<locale>/<route>/` directory, and checks the protected-route list. A new protected page must be added to that list and its sentinels. The scan is a safety net, not permission to rely on it.
 
 ---
 
@@ -208,7 +209,7 @@ These variables are computed per palette by `applyPaletteVars()` in `personalize
 
 ### Per-group nav family tokens
 
-`--side-{purple,blue,yellow,turquoise}-text` / `-bg` — contrast-safe colours for each sidebar nav group (`color` in `nav.config.jsx`; current groups: Reference=blue, System=purple, Support=grey; yellow and turquoise are available for project groups). Computed per palette by `applyPaletteVars()` against the sidebar surface so a group's dot and active item stay visible in dark mode even when the palette's raw family anchor is near-black (e.g. _The Divine_ yellow `#3a2824`). The orange group continues to use `--side-active-*`. Consumed by `GROUP_COLOR_MAP` in `Sidebar.jsx`; brand defaults live in `index.css`. **Never** put a raw `dark:text-yellow-400` / `bg-blue-400` style on a sidebar group — it is not contrast-checked against dark palette surfaces.
+`--side-{purple,blue,yellow,turquoise}-text` / `-bg` — contrast-safe colours for each sidebar nav group (`color` in `nav.config.tsx`; current groups: Reference=blue, System=purple, Support=grey; yellow and turquoise are available for project groups). Computed per palette by `applyPaletteVars()` against the sidebar surface so a group's dot and active item stay visible in dark mode even when the palette's raw family anchor is near-black (e.g. _The Divine_ yellow `#3a2824`). The orange group continues to use `--side-active-*`. Consumed by `GROUP_COLOR_MAP` in `Sidebar.tsx`; brand defaults live in `index.css`. **Never** put a raw `dark:text-yellow-400` / `bg-blue-400` style on a sidebar group — it is not contrast-checked against dark palette surfaces.
 
 ---
 
@@ -220,7 +221,7 @@ Server Component, no directive, no hooks. Renders static markup and the shared s
 
 **Feature text:** `src/features/<f>/i18n/{en-US,it,es,fr,de,index}.ts` (`en-US` is the internal source and defines `<F>Text`; each of `it`, `es`, `fr`, `de` is its own translated module, whose line 1 is the `/** ⚠ Machine-drafted <Language> … */` marker (tests check it) and line 2 the review note; `index.ts` is `import "server-only"` + `get<F>Text`). Term decisions live in `docs/i18n/glossary-<locale>.md`; German and French address the user formally, Spanish and Italian informally.
 
-### Step 1 — API layer (`feature.api.js`)
+### Step 1 — API layer (`feature.api.ts`)
 
 HTTP calls only. No state, no React. Returns raw Axios response.
 
@@ -233,9 +234,9 @@ export const widgetApi = {
 };
 ```
 
-### Step 2 — Hook (`feature.hook.js`)
+### Step 2 — Hook (`feature.hook.ts`)
 
-Business logic, state, toasts, navigation. Imports `feature.api.js`.
+Business logic, state, toasts, navigation. Imports `feature.api.ts`.
 
 ```js
 import { widgetApi } from "./widget.api";
@@ -320,7 +321,7 @@ const listProps = { rows: hook.rows, loading: hook.loading };
 
 ### 4.1 Forms
 
-Always compose form from typed form components. Never write raw `<input>` unless rendering on dark background where white `Input` surface clashes (apply same design tokens manually as shown in `Login.view.jsx`).
+Always compose form from typed form components. Never write raw `<input>` unless rendering on dark background where white `Input` surface clashes (apply same design tokens manually as shown in `Login.view.tsx`).
 
 ```jsx
 // Standard light-background form
@@ -463,10 +464,12 @@ Any feature that uploads an Excel file via a 3-step stepper (Upload → Verify �
 
 | File                       | Purpose                                                                                                             |
 | -------------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| `ExcelStepDropzone.jsx`    | Shared Step 1 dropzone — requirements panel, react-dropzone area, file info card, duplicate warning, Proceed button |
-| `ExcludeRestoreButton.jsx` | Shared per-row Exclude/Restore toggle for Step 2 verify tables                                                      |
-| `excelStepperHelpers.js`   | `makeUploadSteps`, `sortAndIndexRows`, `rowTintClass`                                                               |
-| `index.js`                 | Barrel export for all four                                                                                          |
+| `ExcelStepDropzone.tsx`    | Shared Step 1 dropzone — requirements panel, react-dropzone area, file info card, duplicate warning, Proceed button |
+| `ExcludeRestoreButton.tsx` | Shared per-row Exclude/Restore toggle for Step 2 verify tables                                                      |
+| `excelStepperHelpers.ts`   | `makeUploadSteps`, `sortAndIndexRows`, `rowTintClass`                                                               |
+| `StepUploadComplete.tsx`   | Shared Step 3 result summary                                                                                        |
+| `uploadOutcome.ts`         | `normalizeUploadOutcome` and related result helpers                                                                 |
+| `index.ts`                 | Barrel export                                                                                                       |
 
 ### `ExcelStepDropzone` props
 
@@ -476,6 +479,7 @@ Any feature that uploads an Excel file via a 3-step stepper (Upload → Verify �
 | `parsedRows`         | `array`          | `[]`                                 | SheetJS-parsed rows for row-count display                                                                     |
 | `parsedDuplicates`   | `array \| null`  | `null`                               | Intra-file duplicates. `null` = feature does not use duplicate detection (hides the duplicate panel entirely) |
 | `parseError`         | `string \| null` | `null`                               | Client-side parse or header error                                                                             |
+| `parseWarnings`      | `array`          | `[]`                                 | Non-blocking precision warnings from `parseExcelBufferSafe`                                                   |
 | `headersMissing`     | `string[]`       | `[]`                                 | Missing required column names                                                                                 |
 | `fileError`          | `string \| null` | —                                    | File type or size validation error                                                                            |
 | `shaking`            | `bool`           | —                                    | Applies `ANIMATE_SHAKE` to the dropzone when true                                                             |
@@ -488,8 +492,8 @@ Any feature that uploads an Excel file via a 3-step stepper (Upload → Verify �
 | `onDownloadTemplate` | `func`           | —                                    | Generates and downloads the sample .xlsx template                                                             |
 | `formatFileSize`     | `func`           | —                                    | `(bytes: number) => string`                                                                                   |
 | `requiredHeaders`    | `string[]`       | `[]`                                 | Header names shown in the requirements panel                                                                  |
-| `dropzoneLabel`      | `string`         | `'Drag & drop your Excel file here'` | Idle label inside the dropzone                                                                                |
-| `proceedLabel`       | `string`         | `'Proceed to Verify Data'`           | Text on the Proceed button                                                                                    |
+| `dropzoneLabel`      | `string`         | Localized dictionary text            | Idle label inside the dropzone                                                                                |
+| `proceedLabel`       | `string`         | Localized dictionary text            | Text on the Proceed button                                                                                    |
 
 ### Usage — wrapper tab component pattern
 
@@ -500,7 +504,8 @@ import { BASE_COLOR_BG, STANDARD_BORDER } from "../../../../assets/styles/pre-se
 import StepVerify from "./StepVerify";
 import StepComplete from "./StepComplete";
 
-const STEPS = makeUploadSteps("Records saved");
+// `labels` holds localized text: { uploadLabel, uploadDescription, verifyLabel, verifyDescription, completeLabel }
+const STEPS = makeUploadSteps(labels.completeDescription, labels);
 
 export function UploadTab(props) {
     const { currentStep } = props;
@@ -541,10 +546,9 @@ export function UploadTab(props) {
 ```js
 import { makeUploadSteps } from "../../../../components/shared/ExcelUploadStepper";
 
-// Pass only the step-3 description — steps 1 and 2 are identical across all features
-const STEPS = makeUploadSteps("Records updated");
-const STEPS = makeUploadSteps("Accounts imported");
-const STEPS = makeUploadSteps("Settings saved");
+// First argument: the feature's step-3 description. Second: the localized step labels.
+// All visible text comes from feature or dictionary copy, never from literals.
+const steps = makeUploadSteps(completeDescription, { uploadLabel, uploadDescription, verifyLabel, verifyDescription, completeLabel });
 ```
 
 ### Exclude / Restore Pattern
@@ -630,7 +634,7 @@ Rules apply to **every feature** in this codebase.
   Never store tokens in `localStorage`, `sessionStorage`, or React state.
 - CSRF token lives **in memory only** (`CsrfService._token`).
   Never written to localStorage or non-HTTP-only cookie.
-- Call `AuthService.signout()` on logout — removes token cookie **and** clears localStorage user data.
+- Logout goes through the feature (`auth.hook.ts` `logout()`), which calls the server and then `AuthService.signout()`. `signout()` only clears client state (localStorage hints, request cache, in-memory CSRF token); it cannot remove an HTTP-only cookie.
 - `ProtectedRoute` re-verifies token on every mount — don't cache role checks across navigations at component level.
 
 ### 5.2 Cross-Site Request Forgery (CWE-352)
@@ -655,13 +659,13 @@ const safeHref = /^(https?:\/\/|\/)/.test(user.url) ? user.url : "#";
 ### 5.4 Sensitive Data Exposure (CWE-200, CWE-312)
 
 - Never log tokens, passwords, or PII to console in any environment. Remove all `console.log(token)` before committing.
-- Mask emails and sensitive values in UI using `maskEmail()` from `src/utils/formatters.js`.
+- Mask emails and sensitive values in UI using `maskEmail()` from `src/utils/formatters.ts`.
 - New `localStorage` writes: never store raw tokens, passwords, or full PII — store only non-sensitive identifiers.
 
 ### 5.5 Input Validation (CWE-20)
 
 - Validate on both client **and** server. Client validation is UX only.
-- Use helpers in `src/utils/validators.js`:
+- Use helpers in `src/utils/validators.ts`:
 
 ```js
 import { isValidEmail, isStrongPassword, isNonEmpty, validateRequired } from "../../utils/validators";
@@ -734,7 +738,7 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 
 ### 5.10 Race Conditions & State (CWE-362)
 
-- Always set `cancelled` flag in `useEffect` async functions and check before calling `setState`. See `ProtectedRoute.jsx` for reference pattern.
+- Always set `cancelled` flag in `useEffect` async functions and check before calling `setState`. See `ProtectedRoute.tsx` for reference pattern.
 - `useRequest` hook deduplicates in-flight requests at module scope — use instead of raw `useEffect` + fetch for data loading.
 
 ---
@@ -771,19 +775,19 @@ export default function Layout({ children }: { children: ReactNode }) {
 // → src/app/[lang]/(reports)/reports/page.tsx
 ```
 
-Canonical role source: `ROLES`, `ALL_ROLES` and the `Role` type in `src/types/auth.ts` (mirrored by `VALID_ROLES` in `features/systemadmin/adminmanagement/adminmanagement.hook.js`). Current route gates:
+Canonical role source: `ROLES`, `ALL_ROLES` and the `Role` type in `src/types/auth.ts` (mirrored by `VALID_ROLES` in `features/systemadmin/adminmanagement/adminmanagement.hook.ts`). Current route gates:
 
 | Routes | Access |
 | --- | --- |
 | `/home`, `/auth`, `/user/logout`, `/about/{getting-started,database-connection,mira-orm,money,cors-setup,changelog,help}` | public |
 | `/dashboard`, `/auth/change-password` | `ALL_ROLES` |
-| `/system/{admin-management,logging-and-observability,metrics,data-integrity,data-purge}` | `SUPER_ADMIN` |
+| `/system/{admin-management,logging-and-observability,data-integrity,data-purge}` | `SUPER_ADMIN` |
 | `/support/dev-docs` | `ADMIN`, `SUPER_ADMIN` |
 | `/support/{architecture,runtime}` | `SUPER_ADMIN` |
 
-`HelpAssistant`, `ServerStatusBanner`, `ServerStatusWatch` and `ServerLockGuard` are mounted globally. The fixed-height shell scrolls inside `#app-main-scroll`; `BARE_ROUTES` render without chrome and `NAVBAR_ONLY_ROUTES` is currently empty. Sidebar groups (`nav.config.jsx`): Reference, System, Support.
+`HelpAssistant`, `ServerStatusBanner`, `ServerStatusWatch` and `ServerLockGuard` are mounted globally. The fixed-height shell scrolls inside `#app-main-scroll`; `BARE_ROUTES` render without chrome and `NAVBAR_ONLY_ROUTES` is currently empty. Sidebar groups (`nav.config.tsx`): Reference, System, Support.
 
-**Outage lock, countdown and auto-redirect.** `ServerLockGuard` (renders `null`, inside the Router) reads `useServerLock({ tick: false })`: `locked` = phase `restarting`|`unavailable` **and** `visible` (the banner's own reveal: restarting/OUTAGE at once, a network failure after `SERVER_SHOW_AFTER_MS`); `shouldRedirect` = store severity `danger` (the store's own `SERVER_DANGER_AFTER_MS` timer — never add a second timer). While locked and not on the 523 route (`outageRoute.js` `isOutageRoute`) a layout effect runs `serverLockDom.applyServerLock(document)`: `html[data-server-locked]` (dimming CSS in `index.css`), `inert` on each **control** (never on a container — inert is inherited and would kill exemptions and scrolling), a MutationObserver for late-mounted controls, a capture click blocker for non-semantic targets, and blur of a locked focused control; the returned release undoes exactly that. Locked controls carry `data-server-inert`; the dimming CSS keys on it, so dimmed = locked. Exempt (`LOCK_EXEMPT_SELECTOR`): `[data-lock-exempt]`, the banner, `.Toastify`. **Rule:** a control that must work during an outage — local-only actions and anything that closes an overlay — carries `data-lock-exempt` (today: `ThemeToggle` in `Navbar`/`SidebarHeader`, the `Modal` and `Drawer` ×, `ProfileModal`, the Gallery lightbox and Help Assistant close buttons). The lock is UX only, not an access control: the API stays authoritative. `useOutageRedirect`, on `shouldRedirect`, once per episode id: `handOffErrorPagePayload({ code: 523, …, returnTo: returnToFor(pathname, search) })` then `navigate(OUTAGE_ROUTE, { replace: true })`. The banner shows " · Redirecting in Ns" (`SERVER_LOCK_MESSAGES`; number `aria-hidden`, one sr-only sentence) while locked and not danger. WCAG 2.2.1: the forced redirect is an essential time limit. The 523 page's `available` latch is unchanged (Continue is required) except for paths in `useServiceRecovery` `AUTO_CONTINUE_PATHS` (empty in the template; add unattended public screens there).
+**Outage lock, countdown and auto-redirect.** `ServerLockGuard` (renders `null`, inside the Router) reads `useServerLock({ tick: false })`: `locked` = phase `restarting`|`unavailable` **and** `visible` (the banner's own reveal: restarting/OUTAGE at once, a network failure after `SERVER_SHOW_AFTER_MS`); `shouldRedirect` = store severity `danger` (the store's own `SERVER_DANGER_AFTER_MS` timer — never add a second timer). While locked and not on the 523 route (`outageRoute.ts` `isOutageRoute`) a layout effect runs `serverLockDom.applyServerLock(document)`: `html[data-server-locked]` (dimming CSS in `assets/styles/index.css`), `inert` on each **control** (never on a container — inert is inherited and would kill exemptions and scrolling), a MutationObserver for late-mounted controls, a capture click blocker for non-semantic targets, and blur of a locked focused control; the returned release undoes exactly that. Locked controls carry `data-server-inert`; the dimming CSS keys on it, so dimmed = locked. Exempt (`LOCK_EXEMPT_SELECTOR`): `[data-lock-exempt]`, the banner, `.Toastify`. **Rule:** a control that must work during an outage — local-only actions and anything that closes an overlay — carries `data-lock-exempt` (today: `ThemeToggle` in `Navbar`/`SidebarHeader`, `LocaleSwitcher`, the `Modal` and `Drawer` ×, `ProfileModal`, the Gallery lightbox and Help Assistant close buttons). The lock is UX only, not an access control: the API stays authoritative. `useOutageRedirect`, on `shouldRedirect`, once per episode id: `handOffErrorPagePayload({ code: 523, …, returnTo: returnToFor(pathname, search) })` then `navigate(OUTAGE_ROUTE, { replace: true })`. The banner shows " · Redirecting in Ns" (dictionary `serverStatus.redirectingIn` / `secondsUnit`, composed with `fillSlots`; countdown `aria-hidden`, one sr-only sentence) while locked and not danger. WCAG 2.2.1: the forced redirect is an essential time limit. The 523 page's `available` latch is unchanged (Continue is required) except for paths in `useServiceRecovery` `AUTO_CONTINUE_PATHS` (empty in the template; add unattended public screens there).
 
 `ProtectedRoute` props: `role` (array of role strings), `check` (`(user) => boolean`),
 `redirectTo` (default `/unauthorized`).
@@ -807,7 +811,7 @@ Never use external state managers (Redux, Zustand, etc.) unless explicitly requi
 
 ### 7.1 Preventing Duplicate Requests (React Strict Mode)
 
-React 18 Strict Mode intentionally mounts → unmounts → remounts every component in development to surface side-effect bugs. This means every `useEffect` fires **twice** on mount. The `cancelled` flag guards stale `setState` calls but does **not** prevent the HTTP call in the second invocation — each mount gets its own fresh `cancelled = false` closure.
+React Strict Mode intentionally mounts → unmounts → remounts every component in development to surface side-effect bugs. This means every `useEffect` fires **twice** on mount. The `cancelled` flag guards stale `setState` calls but does **not** prevent the HTTP call in the second invocation — each mount gets its own fresh `cancelled = false` closure.
 
 **Decision table — how to guard mount-time fetches:**
 
@@ -908,8 +912,8 @@ const filtered = useMemo(() => rows.filter((r) => r.active), [rows]);
 ```
 src/
 ├── assets/styles/
-│   ├── index.css           # @theme tokens, @font-face, animations
-│   └── pre-set-styles.js   # Tailwind class constants + animation system
+│   ├── index.css           # @theme tokens, animations (fonts: app/fonts.ts)
+│   └── pre-set-styles.ts   # Tailwind class constants + animation system
 ├── components/
 │   ├── charts/             # ApexCharts wrappers
 │   ├── feedback/           # ErrorBoundary, LoadingSpinner
@@ -921,11 +925,11 @@ src/
 │   │                       #     StepUploadComplete, excelStepperHelpers, uploadOutcome)
 │   │                       #   DocsPage/ (DocShell, WhereToGoNext, DefRow, CodeBlock, Callout)
 │   │                       #   serverStatus/, systemMap/, HelpAssistant
-│   │                       #   VerifyStatusSummary, VerifyStatusBadge, verifyStatus.js,
-│   │                       #   StatusFilterPills, ExportButtons, EmailFailureModal, money.js
+│   │                       #   VerifyStatusSummary, VerifyStatusBadge, verifyStatus.ts,
+│   │                       #   StatusFilterPills, ExportButtons, EmailFailureModal, money.ts
 │   └── ui/
 │       ├── typography/     # Heading, Paragraph, List, Link, Divider, …
-│       └── *.jsx           # All other UI components
+│       └── *.tsx           # All other UI components
 ├── contexts/               # layout/, theme/, security/ (Csrf), version/
 ├── features/
 │   ├── auth/               # Login, Logout, ChangePassword
@@ -935,18 +939,18 @@ src/
 │   │                       #   integrity, datapurge
 │   ├── support/            # architecture, changelog, devdocs, help, runtime
 │   └── <feature>/
-│       ├── <feature>.api.js
-│       ├── <feature>.hook.js
+│       ├── <feature>.api.ts
+│       ├── <feature>.hook.ts
 │       ├── <Feature>.page.tsx           ← server shell (no directive); renders text + islands
 │       ├── <feature>.content.ts         ← static data for a server page (pure fn, not a hook)
 │       ├── i18n/                        ← {en-US,it,es,fr,de,index}.ts feature text (index is server-only)
 │       ├── <Feature>.view.tsx           ← client orchestrator ("use client"); calls hook, fans out props to tab components
 │       └── components/                  ← add when view exceeds ~400 lines
-│           ├── <TabName>Tab.jsx         ← one file per tab / major section
-│           ├── <ModalName>Modal.jsx     ← one file per modal
+│           ├── <TabName>Tab.tsx         ← one file per tab / major section
+│           ├── <ModalName>Modal.tsx     ← one file per modal
 │           └── shared/                  ← sub-components + pure helpers used by 2+ components
 ├── hooks/                  # useDebounce, useDocumentTitle, usePagination, useRequest, useLiveStream,
-│                           #   useSessionWarning, useExportAccess, useScrollportHeightVar
+│                           #   useSessionWarning, useExportAccess, useScrollportHeightVar, useHydrated
 ├── app/                    # Next.js App Router — routes only
 │   ├── (root)/             # "/" → best-locale redirect (own root layout)
 │   ├── providers/          # AppProviders (provider chain + boot, ex-main.jsx)
@@ -958,14 +962,16 @@ src/
 │   ├── security/CsrfService.ts
 │   ├── http/HttpClient.ts
 │   └── navigation/         # locale-aware Link/useNavigate/… + hard.ts
-├── types/                  # auth.ts (ROLES, Role, AuthUser)
+├── types/                  # auth.ts (ROLES, Role, AuthUser), api.ts
+├── config/  constants/     # apiBase, routes, appVersion; currencies, httpStatus
+├── views/                  # errors/ (error routes + i18n), coming-soon/
 └── utils/                  # chartDefaults, formatters, storage, tokens, validators, pagination,
                             #   clientLogger, frontendMetrics, serverStatus, excelUtils, retryAfter, …
 ```
 
 ### Docs pages — sticky rail offset
 
-`DocShell.jsx` pins its side rail with `RAIL_TOP = "lg:top-6"`; pass `railTop` to override. `DateJourneyNav`, `DocIndexNav` and `HelpCategoryNav` use the same `lg:top-6`. The offset is relative to `#app-main-scroll` (the scrolling element), not the viewport — do not add the navbar height.
+`DocShell.tsx` pins its side rail with `RAIL_TOP = "lg:top-6"`; pass `railTop` to override. `DateJourneyNav`, `DocIndexNav` and `HelpCategoryNav` use the same `lg:top-6`. The offset is relative to `#app-main-scroll` (the scrolling element), not the viewport — do not add the navbar height.
 
 ---
 
@@ -1042,13 +1048,13 @@ import { Tabs } from "../../../components/ui/Tabs";
 </div>;
 ```
 
-**Live example:** `LogsManagement.view.jsx` (Logging tab). The snippet above is illustrative (`masterfile` is a placeholder tab key).
+The snippet above is illustrative (`masterfile` is a placeholder tab key).
 
 ---
 
 ## 12. Animation System
 
-All animation, transition, motion constants defined in `src/assets/styles/index.css` and exposed as named exports from `src/assets/styles/pre-set-styles.js`.
+All animation, transition, motion constants defined in `src/assets/styles/index.css` and exposed as named exports from `src/assets/styles/pre-set-styles.ts`.
 
 > **Rule:** Always use named constant or animation class from `index.css`. Never hard-code `transition: all 300ms` inline — use design tokens.
 
@@ -1098,7 +1104,7 @@ Easing library lives in `:root` as CSS custom properties. Reference in `style={{
 
 ### 12.3 Transition Preset Classes
 
-Import from `pre-set-styles.js` or use class name directly.
+Import from `pre-set-styles.ts` or use class name directly.
 
 ```jsx
 import { TRANSITION_SMOOTH, TRANSITION_SPRING, TRANSITION_BOUNCE, TRANSITION_SNAP, TRANSITION_LAZY } from "../../assets/styles/pre-set-styles";
@@ -1213,7 +1219,7 @@ const handleInvalidSubmit = () => {
 
 ### 12.7 Toast / Notification Animations
 
-Applied by `toast.utils.js` and ToastContainer automatically. Reference when building custom notification layer.
+Applied by `toast.utils.ts` and ToastContainer automatically. Reference when building custom notification layer.
 
 | Constant                 | Class                    | Description                         |
 | ------------------------ | ------------------------ | ----------------------------------- |
@@ -1440,7 +1446,7 @@ New element entering the screen?
 
 Interactive element hover/click?
   ├── Card surface              → HOVER_LIFT + TRANSITION_SPRING
-  ├── Primary CTA button        → BUTTON_SPRING  (already in Button.jsx)
+  ├── Primary CTA button        → BUTTON_SPRING  (already in Button.tsx)
   ├── Icon button / FAB         → HOVER_PRESS + TRANSITION_SNAP
   └── Logo / avatar             → HOVER_SCALE
 
@@ -1462,9 +1468,9 @@ Validation / error state?
 ## 13. Money, live streaming, and the HTTP-status contract
 
 This section is the **worked three-layer example**. It ties together the money
-capability (`components/shared/money.js` + `constants/currencies.js`), the live
-stream hook (`useLiveStream`), the pagination vocabulary (`utils/pagination.js`),
-and the HTTP-status contract (`constants/httpStatus.js` + `HttpClient`). Read
+capability (`components/shared/money.ts` + `constants/currencies.ts`), the live
+stream hook (`useLiveStream`), the pagination vocabulary (`utils/pagination.ts`),
+and the HTTP-status contract (`constants/httpStatus.ts` + `HttpClient`). Read
 §3 first — this only adds the money-specific rules on top of that pattern.
 
 ### 13.1 The string-first money contract
@@ -1485,7 +1491,7 @@ import { formatMoney } from "../../components/shared/money";
 
 formatMoney("1500.5000", "PHP")               // "₱1,500.50"
 formatMoney("1500", "JPY")                     // "¥1,500"    (0 display decimals)
-formatMoney("1.2345", "KWD")                   // "KD 1.234"  (3 display decimals)
+formatMoney("1.2345", "KWD")                   // 3 display decimals, ar-KW digits and symbol
 formatMoney(null, "USD")                        // "$0.00"     (nullText default = zero)
 formatMoney("nope", "USD", { nullText: "—" })  // "—"         (never "$NaN" / "$∞")
 ```
@@ -1500,7 +1506,7 @@ formatMoney("nope", "USD", { nullText: "—" })  // "—"         (never "$NaN" 
   not convert client-side.
 - Display scale (2–4 decimals) comes from the registry per currency; storage
   scale is always 4. `getDisplayScale(code)` and the ISO 4217 registry live in
-  `constants/currencies.js` (a frozen mirror of the backend registry).
+  `constants/currencies.ts` (a frozen mirror of the backend registry).
 
 ```js
 import { getCurrency, getDisplayScale, isValidCurrency, CURRENCY_CODES } from "../../constants/currencies";
@@ -1508,12 +1514,12 @@ import { getCurrency, getDisplayScale, isValidCurrency, CURRENCY_CODES } from ".
 
 ### 13.2 The three layers for a money view
 
-**Layer 1 — API (`balance.api.js`):** raw calls, money returned as strings.
+**Layer 1 — API (`balance.api.ts`):** raw calls, money returned as strings.
 SSE stream URLs are built here (native `EventSource`, not Axios) off
-`API_BASE_URL_TRIMMED`, exactly as `logsmanagement.api.js` does.
+`API_BASE_URL_TRIMMED`, exactly as `logsmanagement.api.ts` does.
 
 ```js
-import httpClient from "../../middleware/HttpClient";
+import httpClient from "@/lib/http/HttpClient";
 import { API_BASE_URL_TRIMMED } from "../../config/apiBase";
 
 export const balanceApi = {
@@ -1526,7 +1532,7 @@ export const balanceApi = {
 };
 ```
 
-**Layer 2 — Hook (`balance.hook.js`):** state + the live stream + pagination.
+**Layer 2 — Hook (`balance.hook.ts`):** state + the live stream + pagination.
 
 ```js
 import { useState, useCallback } from "react";
@@ -1566,7 +1572,7 @@ export const useBalance = (accountId) => {
 };
 ```
 
-**Layer 3 — View (`Balance.view.jsx`):** presentation only, hook-object pattern.
+**Layer 3 — View (`Balance.view.tsx`):** presentation only, hook-object pattern.
 
 ```jsx
 import { useBalance } from "./balance.hook";
@@ -1588,7 +1594,7 @@ const hook = useBalance(accountId);
 <Pagination page={hook.page} totalPages={Math.ceil(hook.total / hook.pageSize)} onChange={hook.setPage} />
 ```
 
-### 13.3 Pagination vocabulary (`utils/pagination.js`)
+### 13.3 Pagination vocabulary (`utils/pagination.ts`)
 
 Server pages are 1-based. The client speaks `page` / `pageSize` / `total`, and
 derives page-size choices from the row count so a 12-row table does not offer
@@ -1597,21 +1603,21 @@ derives page-size choices from the row count so a 12-row table does not offer
 ```js
 import { buildPageSizeOptions, getPageSizeDivisors } from "../../utils/pagination";
 
-buildPageSizeOptions(total)  // e.g. [10, 20, 50] scaled to the dataset size
+buildPageSizeOptions(50)     // [20, 50] — options scale with the dataset size
 ```
 
 - Always send `page` and `pageSize` as query params (see Layer 1).
 - `totalPages = Math.ceil(total / pageSize)` — compute it in the view, don't
   store a stale copy.
 
-### 13.4 The HTTP-status contract (`constants/httpStatus.js` + `HttpClient`)
+### 13.4 The HTTP-status contract (`constants/httpStatus.ts` + `HttpClient`)
 
 `HttpClient`'s response interceptor routes every failed response through
 `resolveStatusHandling(status, type)`, which decides — from a single source of
 truth — whether the app should:
 
 - **take over the screen** with a full error route (`TAKEOVER_ROUTE_BY_STATUS`,
-  e.g. `440 → /session-expired`, `498 → /invalid-token`, `429 →
+  e.g. `440 → /login-timeout`, `498 → /invalid-token`, `429 →
   /too-many-requests`, outage statuses → `/service-is-currently-unavailable`);
 - **end the session** (`SESSION_ENDING_STATUSES`) — clear auth state and stop
   in-flight work;

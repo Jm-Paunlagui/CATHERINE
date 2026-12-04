@@ -1,19 +1,19 @@
 # Getting Started — CATHERINE Template
 
-A production-grade full-stack starter: **React 19 + Vite + Tailwind v4** frontend and
+A production-grade full-stack starter: **Next.js 16 + React 19 + TypeScript + Tailwind v4** frontend and
 **Bun + Express 5 + OracleDB** backend, with JWT auth, RBAC, request audit logging,
 an observability dashboard, admin management, and a version-history (changelog) feature.
 
 > 📖 **The full interactive Getting Started guide is available in the app itself.**
-> Navigate to `/about/getting-started` in the frontend, or visit the page directly
-> after starting the dev server: `http://localhost:5173/about/getting-started`
+> Navigate to `/<locale>/about/getting-started/` in the frontend (locales: `en`, `it`, `es`, `fr`, `de`),
+> or visit the page directly after starting the dev server: `http://localhost:5173/en/about/getting-started/`
 
 ---
 
 ## 0. First thing to do
 
 ```
-1. Install prerequisites (Bun 1.4+, Oracle Instant Client, an Oracle DB)
+1. Install prerequisites (Bun 1.4.5+, an Oracle DB, ideally Oracle Instant Client)
    — OR just use Demo Mode (DEMO_MODE=true) to skip the database entirely.
 2. Backend:  copy .env.example → .env  and generate the secrets
 3. Frontend: copy .env.example → .env
@@ -31,16 +31,17 @@ Each step is detailed below. If you only want to look around the UI, set
 
 | Requirement               | Version / Notes                                                                 |
 | ------------------------- | ------------------------------------------------------------------------------- |
-| **Bun**                   | **1.4+** — runtime, package manager and test runner for both apps. No Node.js install needed. |
+| **Bun**                   | **1.4.5+** — runtime, package manager and test runner for both apps. No Node.js install needed. |
 | **Oracle Database**       | 12c+ for the sample schema. **Oracle XE 21c** is ideal for local dev.           |
-| **Oracle Instant Client** | Required — `node-oracledb` runs in **Thick mode**. Set `ORACLE_INSTANT_CLIENT`. |
+| **Oracle Instant Client** | Recommended for **Thick mode** (`ORACLE_INSTANT_CLIENT`); else Thin mode is used. |
 | **Git**                   | To clone.                                                                       |
 
 Optional but recommended: a SQL client (SQL Developer / SQLcl) to run the schema.
 
-> **Why Oracle Instant Client?** The backend uses the `oracle-mongo-wrapper` library
-> over `node-oracledb` in Thick mode. Download Instant Client for your OS and point
-> `ORACLE_INSTANT_CLIENT` at the unzipped folder (e.g. `C:\oracle\instantclient_23_8`).
+> **Why Oracle Instant Client?** The backend queries Oracle through Mira (`@paunlagui/mira`),
+> which tries `node-oracledb` Thick mode first and falls back to Thin mode. Thin mode does not
+> support every database password verifier. For Thick mode, download Instant Client for your OS
+> and point `ORACLE_INSTANT_CLIENT` at the unzipped folder (e.g. `C:\oracle\instantclient_23_8`).
 
 ---
 
@@ -57,8 +58,8 @@ CATHERINE/
 │   │   ├── 03_alter_admins_notification_columns.sql  # existing DB upgrade
 │   │   ├── 04_platform_tables.sql                 # existing DB upgrade (additive)
 │   │   └── README.md
-│   └── src/                  # app.js, routes, controllers, services, models, …
-└── Frontend/                 # React 19 + Vite + Tailwind v4
+│   └── src/                  # app.ts, routes, controllers, services, models, …
+└── Frontend/                 # Next.js 16 (static export) + React 19 + Tailwind v4
     ├── .env.example          # Copy → .env
     └── src/
 ```
@@ -85,7 +86,7 @@ cp .env.example .env      # Windows PowerShell:  Copy-Item .env.example .env
 Several secrets must be **≥ 32 chars** and unique. Generate each with:
 
 ```bash
-node -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
+bun -e "console.log(require('crypto').randomBytes(32).toString('hex'))"
 ```
 
 Set these in `Backend/.env` (each one its own freshly-generated value):
@@ -111,7 +112,7 @@ In `Backend/.env`:
 DB_TYPE=oracle
 DB_HOST=localhost
 DB_PORT=1521
-DB_APP_SERVICE_NAME=XEPDB1        # used as the SID in the connect string
+DB_APP_SERVICE_NAME=XE            # used as the SID in the connect string, not as a service name
 APP_DB_USERNAME=app_user           # schema owner; both pools (appDb, appDbBulk) use it
 APP_DB_PASSWORD=change_me
 ORACLE_INSTANT_CLIENT=C:\oracle\instantclient_23_8
@@ -182,7 +183,7 @@ bun run db:seed:template     # creates admin / manager / user with password Demo
 cd Frontend
 bun install
 cp .env.example .env          # PowerShell: Copy-Item .env.example .env
-bun run dev                   # Vite dev server (prints the local URL, e.g. http://localhost:5173)
+bun run dev                   # Next.js dev server: http://localhost:5173/en/
 ```
 
 Key `Frontend/.env` values:
@@ -194,7 +195,7 @@ Key `Frontend/.env` values:
 | `NEXT_PUBLIC_SESSION_TIMEOUT_MS` | Match the backend `JWT_EXPIRES_IN` (e.g. `1800000` = 30 min).                  |
 
 > Make sure `NEXT_PUBLIC_API_BASE_URL` points at the **port you set in `Backend/.env`**
-> (the example file ships `:3000`; change it to your backend port).
+> (the example file ships `http://localhost:2108/api/v1/`).
 
 Also add your frontend origin to the backend `CORS_ORIGINS` list (e.g.
 `http://localhost:5173`).
@@ -213,7 +214,7 @@ cd Backend && bun run start
 cd Frontend && bun run dev
 ```
 
-Then open the Vite URL in your browser and log in.
+Then open `http://localhost:5173/en/` in your browser and log in.
 
 ---
 
@@ -232,8 +233,8 @@ Features to explore as `admin`:
 - **Logging & Observability** — golden-signal charts powered by `T_AUDIT_LOGS_DEV`
   (seed `02_seed_demo.sql` for instant data).
 - **Admin Management** — create accounts (temporary password emailed, valid 72 h), change roles, reset passwords, revoke.
-- **Version History (Changelog)** — encrypted file store; seed with the changelog
-  script (`bun scripts/seed-changelog.js`).
+- **Version History (Changelog)** — encrypted file store; seed it with
+  `bun run changelog:seed` in `Backend/`.
 
 ---
 
@@ -254,10 +255,10 @@ Features to explore as `admin`:
 
 | Command           | What it does                  |
 | ----------------- | ----------------------------- |
-| `bun run dev`     | Vite dev server.              |
-| `bun run build`   | Production build.             |
+| `bun run dev`     | Next.js dev server on :5173.  |
+| `bun run build`   | Static export into `out/`.    |
 | `bun run lint`    | ESLint.                       |
-| `bun run preview` | Preview the production build. |
+| `bun run preview` | Serve `out/` on :5173.        |
 | `bun run test`        | Run the Vitest suite.         |
 
 ---
@@ -267,7 +268,7 @@ Features to explore as `admin`:
 | Symptom                                           | Fix                                                                                    |
 | ------------------------------------------------- | -------------------------------------------------------------------------------------- |
 | `DPI-1047` / Oracle Client library not found      | Install Oracle Instant Client and set `ORACLE_INSTANT_CLIENT` to its folder.           |
-| `[CryptoVault] ARGON2_PEPPER must be ≥ 32 chars`  | Generate one with the `node -e` command in §3.3 and set it in `Backend/.env`.          |
+| `[CryptoVault] ARGON2_PEPPER must be set …`       | Generate one with the `bun -e` command in §3.3 and set it in `Backend/.env`.          |
 | `[CryptoVault] DATA_SIGNING_SECRET must be set`   | Same — generate and set a distinct value.                                              |
 | Login works but the app can't call the API (CORS) | Add your frontend origin to `CORS_ORIGINS` in `Backend/.env`.                          |
 | Frontend hits the wrong port                      | Set `NEXT_PUBLIC_API_BASE_URL` to your backend port (with trailing slash).                    |
@@ -280,5 +281,5 @@ Features to explore as `admin`:
 
 - `Backend/sql/README.md` — the sample database in detail.
 - `Backend/CLAUDE.md` — backend architecture, conventions, and the testing guide.
-- `Frontend/Claude.md` — UI component library, design tokens, and feature workflow (note the casing).
-- `Backend/src/utils/oracle-mongo-wrapper/README.md` — the MongoDB-style Oracle API.
+- `Frontend/Claude.md` — UI component library, design tokens, i18n rules, and feature workflow (note the casing).
+- `Backend/node_modules/@paunlagui/mira/README.md` — the MongoDB-style Oracle API.
