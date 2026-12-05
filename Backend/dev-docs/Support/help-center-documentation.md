@@ -13,7 +13,7 @@
 
 ## 1. Overview
 
-The Help Center is a self-service FAQ: help articles grouped into categories, searchable by question/answer/tag, and filtered so each role sees only the articles relevant to it (a USER never sees the database, caching or logging internals written for administrators). Category and search state sync to the URL so a help link is shareable.
+The Help Center is a self-service FAQ: help articles grouped into categories, searchable by question/answer/tag, and filtered so each role sees only the articles relevant to it (a USER never sees the caching or logging internals written for administrators). Category and search state sync to the URL so a help link is shareable.
 
 The one-line story: `Help.view.tsx`'s `useHelp()` hook reads the current user (via `AuthService.isAuth()`), filters the role-scoped categories, applies the search query and category filter, and renders. There is **no API call** for content: the article text is localised in `i18n/{en-US,it,es,fr,de}.ts`, merged with the per-category metadata in `help.data.tsx`, and seeded server-side into the Help Center route at build time (the global Help Assistant lazily fetches the same corpus as the static `/<lang>/help-articles.json`). The route `about/help` is public (no `ProtectedRoute`), so a signed-out visitor sees the tier-0 categories.
 
@@ -67,8 +67,8 @@ Visibility uses **two models in priority order**: an exact `roles` allow-list wi
 
 | Tier / rule | Categories (`label`) |
 | --- | --- |
-| Tier 0 — `minRole: null` (everyone, incl. signed-out visitors) | Account & Login · Getting Started · Appearance & Personalization · Version History · Money & Currency · Dashboard & Home · Errors & Troubleshooting |
-| Tier 1 — `minRole: "ADMIN"` (ADMIN and SUPER_ADMIN) | Database & Connections · Mira ORM · Caching · CORS Setup · Request Lifecycle |
+| Tier 0 — `minRole: null` (everyone, incl. signed-out visitors) | Account & Login · Getting Started · Appearance & Personalization · Version History · Errors & Troubleshooting |
+| Tier 1 — `minRole: "ADMIN"` (ADMIN and SUPER_ADMIN) | Caching · Request Lifecycle |
 | Tier 2 — `minRole: "SUPER_ADMIN"` | Boot, Config & Build |
 | Allow-list — `roles: ["SUPER_ADMIN"]`, `roleGroup: "System"` | Logging & Audit · Metrics & Observability · Admin Management & RBAC |
 
@@ -82,7 +82,7 @@ Every article is plain reader language: the corpus-wide plain-language guard in 
 
 `HelpFormula.tsx`'s `Mark` JSDoc sets the house style ("HIGHLIGHT THE ANSWER SKELETON, NOT JUST ONE PHRASE"): highlight *every* phrase that directly answers the article's question, so that reading only the highlighted chips yields the complete answer. Filler prose stays unhighlighted. Tones: `key` for neutral answer points, `good` for reassurances, `bad` for loss/warning outcomes, `plain` only inside colour-matched `Callout`s.
 
-All 53 articles carry a `highlight: [{ phrase, tone }]` list (paragraph layout lives in `ANSWER_LAYOUT` in `i18n/index.ts`); two (`display-vs-stored`, `golden-signals`) also carry a rich `detail` panel. **No test checks that a highlight phrase is a verbatim substring of its answer** — a phrase that does not match simply renders no chip, so check new highlights by hand.
+All 39 articles carry a `highlight: [{ phrase, tone }]` list (paragraph layout lives in `ANSWER_LAYOUT` in `i18n/index.ts`); one (`golden-signals`) also carries a rich `detail` panel. **No test checks that a highlight phrase is a verbatim substring of its answer** — a phrase that does not match simply renders no chip, so check new highlights by hand.
 
 ### Changelog
 
