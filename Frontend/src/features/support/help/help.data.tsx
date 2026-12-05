@@ -35,7 +35,7 @@
  * @module help.data
  */
 
-import { LuChartColumn, LuCoins, LuDatabase, LuDatabaseBackup, LuGitBranch, LuHistory, LuNetwork, LuPalette, LuRocket, LuScrollText, LuSettings, LuShieldCheck, LuTriangleAlert, LuUserCog } from "react-icons/lu";
+import { LuChartColumn, LuDatabaseBackup, LuHistory, LuPalette, LuRocket, LuScrollText, LuSettings, LuShieldCheck, LuTriangleAlert, LuUserCog } from "react-icons/lu";
 import type { ReactNode } from "react";
 import type { IconType } from "react-icons";
 
@@ -94,16 +94,12 @@ export const HELP_CATEGORY_META: readonly HelpCategoryMeta[] = [
     { id: "getting-started", icon: LuRocket, color: "orange", minRole: null, articleIds: ["what-is-this", "landing-pages", "find-help"] },
     { id: "appearance", icon: LuPalette, color: "purple", minRole: null, articleIds: ["dark-mode", "accent-palette", "layout-transparency", "personalize-stored"] },
     { id: "version-history", icon: LuHistory, color: "grey", minRole: null, articleIds: ["where-changelog", "version-badge"] },
-    { id: "money-currency", icon: LuCoins, color: "yellow", minRole: null, articleIds: ["money-exact", "display-vs-stored", "money-inert"] },
     { id: "errors-troubleshooting", icon: LuTriangleAlert, color: "red", minRole: null, articleIds: ["full-page-vs-inline", "error-envelope", "what-to-do", "server-outage-lock"] },
 
     // ══════════════════════════════════════════════════════════════════════════
     // TIER 1 — Admin (visible to ADMIN and above)
     // ══════════════════════════════════════════════════════════════════════════
-    { id: "database-connection", icon: LuDatabase, color: "turquoise", minRole: "ADMIN", articleIds: ["how-db-works", "no-raw-sql", "demo-mode"] },
-    { id: "mira-orm", icon: LuGitBranch, color: "purple", minRole: "ADMIN", articleIds: ["what-is-mira", "lazy-cursor", "advanced-unused"] },
     { id: "caching", icon: LuDatabaseBackup, color: "orange", minRole: "ADMIN", articleIds: ["how-cache-works", "cache-invalidation", "cache-stampede"] },
-    { id: "cors-setup", icon: LuNetwork, color: "grey", minRole: "ADMIN", articleIds: ["what-is-cors", "configure-cors"] },
     { id: "request-lifecycle", icon: LuScrollText, color: "blue", minRole: "ADMIN", articleIds: ["middleware-chain", "order-matters", "error-catch-all"] },
 
     // ══════════════════════════════════════════════════════════════════════════

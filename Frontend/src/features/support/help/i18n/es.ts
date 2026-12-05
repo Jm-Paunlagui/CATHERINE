@@ -174,72 +174,6 @@ const corpus: HelpCorpusCopy = [
         ],
     },
     {
-        id: "money-currency",
-        label: "Dinero y monedas",
-        description: "Cómo se almacenan y presentan los importes y cómo mantener su exactitud",
-        articles: [
-            {
-                id: "money-exact",
-                question: "¿Por qué la aplicación trata el dinero con tanto cuidado?",
-                answer: "Los números que usan habitualmente los equipos informáticos no pueden almacenar con exactitud muchos valores decimales; el ejemplo clásico es que 0.1 más 0.2 no es exactamente 0.3. Eso no es aceptable para el dinero, así que la aplicación conserva cada importe como un valor decimal exacto que nunca se redondea durante los cálculos. Los importes solo reciben formato al mostrarse; el valor exacto siempre se conserva internamente.",
-                highlight: [
-                    { phrase: "un valor decimal exacto que nunca se redondea durante los cálculos", tone: "good" },
-                    { phrase: "el valor exacto siempre se conserva internamente", tone: "good" },
-                ],
-                tags: ["dinero", "moneda", "decimal", "redondeo", "exacto", "precisión"],
-            },
-            {
-                id: "display-vs-stored",
-                question: "¿Por qué un importe mostrado puede tener menos decimales que los que introduje?",
-                answer: "Cada moneda tiene una escala de visualización: la cantidad de decimales que muestra en pantalla. La mayoría muestra dos; algunas no muestran ninguno (como el yen japonés) y unas pocas muestran tres. Esto solo afecta a la presentación. El valor almacenado mantiene toda su precisión, así que un importe que aparece con dos decimales recibe formato, no se redondea: el valor exacto permanece intacto.",
-                highlight: [
-                    { phrase: "la cantidad de decimales que muestra en pantalla", tone: "key" },
-                    { phrase: "recibe formato, no se redondea", tone: "good" },
-                ],
-                tags: ["visualización", "decimales", "escala", "moneda", "formato", "redondeo"],
-                detail: {
-                    formula: {
-                        label: "Importe mostrado",
-                        text: "valor almacenado → formato según la escala de visualización de la moneda (el valor no cambia)",
-                    },
-                    defList: {
-                        label: "Términos",
-                        items: [
-                            { name: "Valor almacenado", desc: "El importe exacto que se conserva internamente, con toda su precisión.", color: "purple" },
-                            { name: "Escala de visualización", desc: "La cantidad de decimales que una moneda muestra en pantalla (0, 2 o 3).", color: "blue" },
-                        ],
-                    },
-                    example: {
-                        title: "Un importe que almacena más decimales de los que muestra",
-                        variant: "info",
-                        steps: [
-                            { label: "Valor almacenado", value: "1500.5000" },
-                            { label: "Escala de visualización de la moneda", value: "2 decimales" },
-                        ],
-                        result: "Se muestra como 1,500.50; el valor exacto no cambia",
-                        exampleLabel: "Ejemplo",
-                        resultLabel: "Resultado",
-                    },
-                    callout: {
-                        variant: "info",
-                        text: "{mark} Una moneda que muestra menos decimales solo recibe formato para facilitar la lectura.",
-                        mark: "La visualización nunca redondea el valor almacenado.",
-                    },
-                },
-            },
-            {
-                id: "money-inert",
-                question: "¿Esta aplicación cobra dinero o tiene una billetera?",
-                answer: "No. La capacidad monetaria es un conjunto de herramientas, no un producto. No hay billetera, libro mayor ni pantalla de pagos: solo los fundamentos decimales exactos sobre los que un proyecto podría crear una función monetaria. La maquinaria monetaria permanece completamente inactiva hasta que se configura una moneda base.",
-                highlight: [
-                    { phrase: "un conjunto de herramientas, no un producto", tone: "key" },
-                    { phrase: "permanece completamente inactiva", tone: "good" },
-                ],
-                tags: ["dinero", "billetera", "pago", "capacidad", "moneda", "herramientas"],
-            },
-        ],
-    },
-    {
         id: "errors-troubleshooting",
         label: "Errores y solución de problemas",
         description: "Qué significan las pantallas de error y cuándo se recarga toda la página",
@@ -293,81 +227,6 @@ const corpus: HelpCorpusCopy = [
         ],
     },
     {
-        id: "database-connection",
-        label: "Base de datos y conexiones",
-        description: "Cómo se conecta la aplicación a Oracle y administra los grupos de conexiones",
-        articles: [
-            {
-                id: "how-db-works",
-                question: "¿Cómo se conecta la aplicación a la base de datos?",
-                answer: "La aplicación se comunica con Oracle mediante conexiones agrupadas: un conjunto administrado de conexiones listas para usar que las solicitudes toman prestadas y devuelven, en lugar de abrir una nueva cada vez. Los grupos de conexiones se crean de forma diferida al usarse por primera vez y se reconstruyen automáticamente con retroceso si la base de datos no está disponible temporalmente. Un supervisor de estado vigila cada grupo para detectar y recuperar fallos en vez de permitir que el servicio se degrade silenciosamente.",
-                highlight: [
-                    { phrase: "conexiones agrupadas", tone: "key" },
-                    { phrase: "se crean de forma diferida al usarse por primera vez", tone: "key" },
-                    { phrase: "Un supervisor de estado vigila cada grupo", tone: "good" },
-                ],
-                tags: ["base de datos", "oracle", "conexión", "grupo de conexiones", "estado", "retroceso"],
-            },
-            {
-                id: "no-raw-sql",
-                question: "¿Los desarrolladores escriben SQL sin procesar y está protegido frente a inyecciones?",
-                answer: "Para el acceso normal a los datos no se escribe SQL sin procesar. La aplicación usa una capa de consultas que recibe solicitudes sencillas y estructuradas y las convierte en sentencias seguras; cada valor que pasas se envía como parámetro enlazado y cada nombre de tabla o columna se cita. Como no hay forma de concatenar un valor en una consulta, el ataque de inyección habitual no tiene una superficie que pueda aprovechar.",
-                highlight: [
-                    { phrase: "cada valor que pasas se envía como parámetro enlazado", tone: "good" },
-                    { phrase: "el ataque de inyección habitual no tiene una superficie que pueda aprovechar", tone: "good" },
-                ],
-                tags: ["sql", "inyección", "seguro", "variable de enlace", "consulta", "base de datos", "seguridad"],
-            },
-            {
-                id: "demo-mode",
-                question: "¿La aplicación puede funcionar sin ninguna base de datos?",
-                answer: "Sí. Hay un modo de demostración que sustituye la base de datos real por un almacén de datos de prueba en memoria. El mismo inicio de sesión, las mismas comprobaciones de contraseña y el mismo comportamiento funcionan sin cambios; solo se usan datos de prueba en lugar de Oracle. Es ideal para evaluar o mostrar la aplicación sin aprovisionar una base de datos.",
-                highlight: [
-                    { phrase: "sustituye la base de datos real por un almacén de datos de prueba en memoria", tone: "key" },
-                    { phrase: "funcionan sin cambios", tone: "good" },
-                ],
-                tags: ["modo de demostración", "base de datos", "datos de prueba", "sin base de datos", "en memoria", "sin conexión"],
-            },
-        ],
-    },
-    {
-        id: "mira-orm",
-        label: "Mira ORM",
-        description: "La capa de consultas de estilo documental sobre SQL de Oracle",
-        articles: [
-            {
-                id: "what-is-mira",
-                question: "¿Qué es la capa de consultas de estilo documental?",
-                answer: "Es una capa de datos que permite que el código trabaje con la base de datos mediante comandos conocidos con forma de documento —buscar uno, actualizar uno, insertar uno— en lugar de escribir SQL a mano. En segundo plano, traduce cada comando a una sentencia de Oracle correcta y parametrizada. Los desarrolladores obtienen una interfaz cómoda y legible; la base de datos sigue recibiendo SQL correcto y seguro.",
-                highlight: [
-                    { phrase: "comandos conocidos con forma de documento", tone: "key" },
-                    { phrase: "traduce cada comando a una sentencia de Oracle correcta y parametrizada", tone: "good" },
-                ],
-                tags: ["orm", "mira", "consulta", "documento", "estilo MongoDB", "base de datos"],
-            },
-            {
-                id: "lazy-cursor",
-                question: "¿Cuándo se ejecuta realmente una consulta?",
-                answer: "Las consultas son diferidas. Describir una consulta —qué registros buscar, cómo ordenarlos y cuántos obtener— no hace nada por sí solo. La base de datos solo se consulta cuando solicitas el resultado, en el paso terminal que realmente lo obtiene. Así puedes componer una consulta por etapas sin realizar una solicitud a la base de datos hasta que realmente necesitas los datos.",
-                highlight: [
-                    { phrase: "Las consultas son diferidas", tone: "key" },
-                    { phrase: "La base de datos solo se consulta cuando solicitas el resultado", tone: "good" },
-                ],
-                tags: ["consulta", "diferido", "cursor", "orm", "mira", "rendimiento"],
-            },
-            {
-                id: "advanced-unused",
-                question: "¿La aplicación aprovecha todas las capacidades de esta capa de datos?",
-                answer: "Solo una parte. Las propias pantallas de la plantilla usan operaciones sencillas de lectura y escritura en un único grupo de conexiones. Las capacidades más avanzadas —canalizaciones de agregación, combinaciones entre tablas, funciones de ventana y consultas jerárquicas— están incluidas y listas, aunque todavía no se usan; están disponibles cuando un proyecto las necesite.",
-                highlight: [
-                    { phrase: "Solo una parte", tone: "key" },
-                    { phrase: "están incluidas y listas, aunque todavía no se usan", tone: "good" },
-                ],
-                tags: ["orm", "mira", "agregación", "combinaciones", "avanzado", "sin usar", "capacidad"],
-            },
-        ],
-    },
-    {
         id: "caching",
         label: "Caché",
         description: "Cómo se guardan las lecturas en caché y se mantienen actualizadas",
@@ -402,34 +261,6 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "las demás esperan y comparten ese único resultado", tone: "good" },
                 ],
                 tags: ["caché", "avalancha", "vuelo único", "agrupar", "concurrencia", "rendimiento"],
-            },
-        ],
-    },
-    {
-        id: "cors-setup",
-        label: "Configuración de CORS",
-        description: "Qué orígenes pueden llamar a la API y por qué",
-        articles: [
-            {
-                id: "what-is-cors",
-                question: "¿Qué es CORS y por qué lo aplica la aplicación?",
-                answer: "CORS controla qué sitios web pueden enviar solicitudes a esta API desde un navegador. De forma predeterminada, el navegador bloquea que una página de un sitio llame a una API de otro; la aplicación declara una lista explícita de orígenes de confianza para que solo tu propio frontend pueda comunicarse con la API. Una solicitud de un origen no incluido se rechaza antes de llegar a la lógica de la aplicación.",
-                highlight: [
-                    { phrase: "qué sitios web pueden enviar solicitudes", tone: "key" },
-                    { phrase: "una lista explícita de orígenes de confianza", tone: "good" },
-                    { phrase: "se rechaza antes de llegar a la lógica de la aplicación", tone: "good" },
-                ],
-                tags: ["cors", "origen", "lista permitida", "entre orígenes", "navegador", "seguridad"],
-            },
-            {
-                id: "configure-cors",
-                question: "¿Dónde configuro los orígenes permitidos?",
-                answer: "Los orígenes permitidos se configuran, no se codifican en el programa, así que añadir una nueva dirección del frontend es un cambio de entorno y no de código. Si despliegas el frontend en un dominio nuevo y se bloquean las solicitudes, casi siempre se soluciona añadiendo ese dominio al ajuste de orígenes permitidos.",
-                highlight: [
-                    { phrase: "se configuran, no se codifican en el programa", tone: "key" },
-                    { phrase: "se soluciona añadiendo ese dominio al ajuste de orígenes permitidos", tone: "good" },
-                ],
-                tags: ["cors", "configuración", "origen", "dominio", "bloqueado", "inicio", "entorno"],
             },
         ],
     },

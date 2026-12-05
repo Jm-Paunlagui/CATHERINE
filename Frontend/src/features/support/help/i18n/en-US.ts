@@ -181,72 +181,6 @@ const corpus: HelpCorpusCopy = [
         ],
     },
     {
-        id: "money-currency",
-        label: "Money & Currency",
-        description: "How amounts are stored, formatted, and kept exact",
-        articles: [
-            {
-                id: "money-exact",
-                question: "Why is money handled so carefully in this app?",
-                answer: "Ordinary computer numbers cannot store many decimal amounts exactly — a classic example is that 0.1 plus 0.2 does not equal exactly 0.3. For money that is unacceptable, so the app carries every amount as an exact decimal value that never rounds during calculation. An amount is only ever formatted for display; the exact figure is always preserved underneath.",
-                highlight: [
-                    { phrase: "an exact decimal value that never rounds during calculation", tone: "good" },
-                    { phrase: "the exact figure is always preserved underneath", tone: "good" },
-                ],
-                tags: ["money", "currency", "decimal", "rounding", "exact", "precision"],
-            },
-            {
-                id: "display-vs-stored",
-                question: "Why might a displayed amount show fewer decimal places than were entered?",
-                answer: "Each currency has a display scale — how many decimal places it shows on screen. Most currencies show two places; some show none (like the Japanese yen) and a few show three. This only affects presentation. The stored value keeps its full precision, so an amount that displays with two places is formatted, not rounded — the exact value is still there behind the scenes.",
-                highlight: [
-                    { phrase: "how many decimal places it shows on screen", tone: "key" },
-                    { phrase: "formatted, not rounded", tone: "good" },
-                ],
-                tags: ["display", "decimal places", "scale", "currency", "format", "rounding"],
-                detail: {
-                    formula: {
-                        label: "Displayed amount",
-                        text: "stored value → format to currency's display scale (value unchanged)",
-                    },
-                    defList: {
-                        label: "Terms",
-                        items: [
-                            { name: "Stored value", desc: "The exact amount kept internally, at full precision.", color: "purple" },
-                            { name: "Display scale", desc: "How many decimal places a currency shows on screen (0, 2, or 3).", color: "blue" },
-                        ],
-                    },
-                    example: {
-                        title: "An amount that stores more places than it shows",
-                        variant: "info",
-                        steps: [
-                            { label: "Stored value", value: "1500.5000" },
-                            { label: "Currency display scale", value: "2 places" },
-                        ],
-                        result: "Shown as 1,500.50 — the exact value is untouched",
-                        exampleLabel: "Example",
-                        resultLabel: "Result",
-                    },
-                    callout: {
-                        variant: "info",
-                        text: "{mark} A currency that shows fewer places is formatted for readability only.",
-                        mark: "Display never rounds the stored value.",
-                    },
-                },
-            },
-            {
-                id: "money-inert",
-                question: "Does this app charge money or hold a wallet?",
-                answer: "No. The money capability is a toolkit, not a product. There is no wallet, no ledger, and no payment screen — only the exact-decimal foundation a project would build a money feature on top of. Until a base currency is configured, the money machinery stays completely dormant.",
-                highlight: [
-                    { phrase: "a toolkit, not a product", tone: "key" },
-                    { phrase: "stays completely dormant", tone: "good" },
-                ],
-                tags: ["money", "wallet", "payment", "capability", "currency", "toolkit"],
-            },
-        ],
-    },
-    {
         id: "errors-troubleshooting",
         label: "Errors & Troubleshooting",
         description: "What error screens mean and when the whole page reloads",
@@ -300,81 +234,6 @@ const corpus: HelpCorpusCopy = [
         ],
     },
     {
-        id: "database-connection",
-        label: "Database & Connections",
-        description: "How the app talks to Oracle and manages connection pools",
-        articles: [
-            {
-                id: "how-db-works",
-                question: "How does the app connect to the database?",
-                answer: "The app talks to Oracle through pooled connections — a managed set of ready-to-use connections that requests borrow and return, rather than opening a fresh one every time. Pools are created lazily on first use and rebuilt automatically with backoff if the database is briefly unreachable, and a health monitor watches each pool so a failing one is spotted and recovered instead of silently degrading.",
-                highlight: [
-                    { phrase: "pooled connections", tone: "key" },
-                    { phrase: "created lazily on first use", tone: "key" },
-                    { phrase: "a health monitor watches each pool", tone: "good" },
-                ],
-                tags: ["database", "oracle", "connection", "pool", "health", "backoff"],
-            },
-            {
-                id: "no-raw-sql",
-                question: "Do developers write raw SQL, and is it safe from injection?",
-                answer: "No raw SQL is hand-written for normal data access. The app uses a query layer that takes simple, structured requests and turns them into safe database statements where every value you pass travels as a bound parameter and every table or column name is quoted. Because there is no way to concatenate a value into a query, the common injection attack simply has no surface to work against.",
-                highlight: [
-                    { phrase: "every value you pass travels as a bound parameter", tone: "good" },
-                    { phrase: "the common injection attack simply has no surface", tone: "good" },
-                ],
-                tags: ["sql", "injection", "safe", "bind variable", "query", "database", "security"],
-            },
-            {
-                id: "demo-mode",
-                question: "Can the app run without a database at all?",
-                answer: "Yes. There is a demo mode that swaps the real database for an in-memory fixture store. The same sign-in, the same password checks, and the same behavior all run unchanged — just against fixtures instead of Oracle. It is ideal for evaluating or demonstrating the app without provisioning a database.",
-                highlight: [
-                    { phrase: "swaps the real database for an in-memory fixture store", tone: "key" },
-                    { phrase: "run unchanged", tone: "good" },
-                ],
-                tags: ["demo mode", "database", "fixture", "no database", "in-memory", "offline"],
-            },
-        ],
-    },
-    {
-        id: "mira-orm",
-        label: "Mira ORM",
-        description: "The document-style query layer over Oracle SQL",
-        articles: [
-            {
-                id: "what-is-mira",
-                question: "What is the document-style query layer?",
-                answer: "It is a data layer that lets code work with the database using familiar document-shaped commands — find one, update one, insert one — instead of writing SQL by hand. Behind the scenes it translates each of those commands into a proper, parameterized Oracle statement. Developers get an ergonomic, readable interface; the database still receives correct, safe SQL.",
-                highlight: [
-                    { phrase: "familiar document-shaped commands", tone: "key" },
-                    { phrase: "translates each of those commands into a proper, parameterized Oracle statement", tone: "good" },
-                ],
-                tags: ["orm", "mira", "query", "document", "mongodb-style", "database"],
-            },
-            {
-                id: "lazy-cursor",
-                question: "When does a query actually run?",
-                answer: "Queries are lazy. Describing a query — which records to find, how to sort them, how many to take — builds nothing on its own. The database is only touched when you ask for the result, at the terminal step that actually fetches. That means you can compose a query in stages without paying for a database round trip until you genuinely need the data.",
-                highlight: [
-                    { phrase: "Queries are lazy", tone: "key" },
-                    { phrase: "only touched when you ask for the result", tone: "good" },
-                ],
-                tags: ["query", "lazy", "cursor", "orm", "mira", "performance"],
-            },
-            {
-                id: "advanced-unused",
-                question: "Does the app use the full power of this data layer?",
-                answer: "Only a fraction of it. The template's own screens use straightforward reads and writes against a single connection pool. The heavier capabilities — aggregation pipelines, joins across tables, window functions, hierarchical queries — all ship ready but unused, there for a project to reach for when it needs them.",
-                highlight: [
-                    { phrase: "Only a fraction of it", tone: "key" },
-                    { phrase: "ship ready but unused", tone: "good" },
-                ],
-                tags: ["orm", "mira", "aggregation", "joins", "advanced", "unused", "capability"],
-            },
-        ],
-    },
-    {
         id: "caching",
         label: "Caching",
         description: "How the app caches reads and keeps cached data fresh",
@@ -409,34 +268,6 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "the rest wait and share that single result", tone: "good" },
                 ],
                 tags: ["cache", "stampede", "single flight", "coalesce", "concurrent", "performance"],
-            },
-        ],
-    },
-    {
-        id: "cors-setup",
-        label: "CORS Setup",
-        description: "Which origins are allowed to call the API and why",
-        articles: [
-            {
-                id: "what-is-cors",
-                question: "What is CORS and why does the app enforce it?",
-                answer: "CORS controls which websites are allowed to make requests to this API from a browser. By default a browser blocks a page on one site from calling an API on another; the app declares an explicit allow-list of trusted origins so only your own frontend can talk to the API. A request from an unlisted origin is refused before it reaches any application logic.",
-                highlight: [
-                    { phrase: "which websites are allowed to make requests", tone: "key" },
-                    { phrase: "an explicit allow-list of trusted origins", tone: "good" },
-                    { phrase: "refused before it reaches any application logic", tone: "good" },
-                ],
-                tags: ["cors", "origin", "allow-list", "cross-origin", "browser", "security"],
-            },
-            {
-                id: "configure-cors",
-                question: "Where do I configure the allowed origins?",
-                answer: "The allowed origins are set in configuration, not in code, so adding a new frontend address is an environment change rather than a code change. If you deploy the frontend to a new domain and requests start being blocked, adding that domain to the allowed-origins setting is almost always the fix.",
-                highlight: [
-                    { phrase: "set in configuration, not in code", tone: "key" },
-                    { phrase: "adding that domain to the allowed-origins setting is almost always the fix", tone: "good" },
-                ],
-                tags: ["cors", "configure", "origin", "domain", "blocked", "setup", "environment"],
             },
         ],
     },

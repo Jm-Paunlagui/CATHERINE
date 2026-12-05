@@ -11,12 +11,8 @@ const categoryCopy: Record<string, readonly [label: string, description: string,
     "getting-started": ["Bien démarrer", "Repères rapides sur l’application et l’emplacement de ses éléments"],
     appearance: ["Apparence et personnalisation", "Mode clair/sombre, palettes d’accentuation, mise en page et transparence"],
     "version-history": ["Historique des versions", "Notes de version, badge de version et cycle de publication"],
-    "money-currency": ["Montants et devises", "Stockage, formatage et précision des montants"],
     "errors-troubleshooting": ["Erreurs et dépannage", "Signification des écrans d’erreur et rechargement complet des pages"],
-    "database-connection": ["Base de données et connexions", "Communication avec Oracle et gestion des pools de connexions"],
-    "mira-orm": ["Mira ORM", "Couche de requête de style document au-dessus de SQL Oracle"],
     caching: ["Mise en cache", "Mise en cache des lectures et actualisation des données en cache"],
-    "cors-setup": ["Configuration CORS", "Origines autorisées à appeler l’API et raisons de cette autorisation"],
     "request-lifecycle": ["Cycle de vie des requêtes", "Vérifications ordonnées appliquées à chaque requête"],
     "boot-config-build": ["Démarrage, configuration et compilation", "Démarrage du serveur, validation de la configuration et empaquetage"],
     "logging-audit": ["Journalisation et audit", "Deux enregistrements par requête et consultation des journaux", "Système"],
@@ -109,24 +105,6 @@ const articles: Record<string, ArticleCopy> = {
         ["développement, alpha, bêta, version candidate, puis stable", "un badge stable signifie qu’il s’agit d’une version finalisée"],
         ["version", "badge", "étape", "stable", "bêta", "cycle de publication", "semver"],
     ],
-    "money-exact": [
-        "Pourquoi l’application traite-t-elle les montants avec autant de précaution ?",
-        "Les nombres informatiques ordinaires ne peuvent pas représenter exactement de nombreuses valeurs décimales : par exemple, 0,1 plus 0,2 ne donne pas exactement 0,3. Ce résultat est inacceptable pour des montants ; l’application conserve donc chaque montant comme valeur décimale exacte, sans arrondi pendant le calcul. Un montant n’est formaté que pour l’affichage ; sa valeur exacte est toujours préservée en interne.",
-        ["valeur décimale exacte, sans arrondi pendant le calcul", "sa valeur exacte est toujours préservée en interne"],
-        ["montant", "devise", "décimal", "arrondi", "exact", "précision"],
-    ],
-    "display-vs-stored": [
-        "Pourquoi un montant affiché peut-il avoir moins de décimales que celui saisi ?",
-        "Chaque devise possède une échelle d’affichage, c’est-à-dire le nombre de décimales affichées à l’écran. La plupart des devises en affichent deux ; certaines n’en affichent aucune, comme le yen japonais, et quelques-unes en affichent trois. Cela ne concerne que la présentation. La valeur stockée conserve toute sa précision : un montant affiché avec deux décimales est formaté, et non arrondi ; sa valeur exacte demeure intacte en arrière-plan.",
-        ["le nombre de décimales affichées à l’écran", "formaté, et non arrondi"],
-        ["affichage", "décimales", "échelle", "devise", "format", "arrondi"],
-    ],
-    "money-inert": [
-        "Cette application prélève-t-elle de l’argent ou contient-elle un portefeuille ?",
-        "Non. La capacité monétaire est une boîte à outils, pas un produit. Il n’y a ni portefeuille, ni registre, ni écran de paiement : seulement une base décimale exacte sur laquelle un projet peut construire une fonctionnalité monétaire. Tant qu’aucune devise de base n’est configurée, le mécanisme monétaire reste entièrement inactif.",
-        ["une boîte à outils, pas un produit", "reste entièrement inactif"],
-        ["montant", "portefeuille", "paiement", "capacité", "devise", "boîte à outils"],
-    ],
     "full-page-vs-inline": [
         "Pourquoi certaines erreurs occupent-elles tout l’écran alors que d’autres restent à leur place ?",
         "L’application distingue deux types d’échec. Un écran complet ne s’affiche que lorsque l’écran actuel ne peut réellement pas continuer : votre session a pris fin, toute l’application est soumise à une limitation de débit ou le serveur ne répond pas. Les autres cas — message de validation, refus d’autorisation ou conflit d’enregistrement — restent affichés là où vous travaillez, afin que vous ne perdiez pas un formulaire partiellement rempli pour découvrir simplement une erreur de validation.",
@@ -151,42 +129,6 @@ const articles: Record<string, ArticleCopy> = {
         ["C’est intentionnel.", "Vous pouvez toujours lire et faire défiler la page", "une minute après le début du problème", "« Reprendre là où vous en étiez » vous y ramène lorsque le serveur sera rétabli", "tout fonctionne sans actualisation"],
         ["grisé", "estompé", "clic impossible", "suspendu", "verrouillé", "panne", "serveur indisponible", "redirection", "compte à rebours", "service indisponible", "de nouveau en ligne"],
     ],
-    "how-db-works": [
-        "Comment l’application se connecte-t-elle à la base de données ?",
-        "L’application communique avec Oracle au moyen de connexions regroupées dans des pools : un ensemble géré de connexions prêtes à l’emploi que les requêtes empruntent puis rendent, au lieu d’en ouvrir une nouvelle à chaque fois. Les pools sont créés à la première utilisation et reconstruits automatiquement avec temporisation si la base est momentanément inaccessible. Un contrôle d’état surveille chaque pool pour détecter et rétablir les défaillances au lieu de laisser les performances se dégrader silencieusement.",
-        ["connexions regroupées dans des pools", "créés à la première utilisation", "Un contrôle d’état surveille chaque pool"],
-        ["base de données", "oracle", "connexion", "pool", "état", "temporisation"],
-    ],
-    "no-raw-sql": [
-        "Les développeurs écrivent-ils du SQL brut et est-il protégé contre les injections ?",
-        "Le SQL brut n’est pas écrit à la main pour l’accès courant aux données. L’application utilise une couche de requête qui transforme des demandes structurées en instructions sûres : chaque valeur transmise est liée comme paramètre et chaque nom de table ou de colonne est entre guillemets. Aucune valeur ne pouvant être concaténée dans une requête, l’attaque par injection courante ne dispose tout simplement d’aucune surface exploitable.",
-        ["chaque valeur transmise est liée comme paramètre", "l’attaque par injection courante ne dispose tout simplement d’aucune surface exploitable"],
-        ["sql", "injection", "sécurité", "variable de liaison", "requête", "base de données", "sécurité"],
-    ],
-    "demo-mode": [
-        "L’application peut-elle fonctionner entièrement sans base de données ?",
-        "Oui. Le mode démo remplace la base de données réelle par un magasin de données fictives en mémoire. La même connexion, les mêmes vérifications de mots de passe et le même comportement fonctionnent sans changement : seules les données fictives remplacent Oracle. Ce mode convient parfaitement à l’évaluation ou à la démonstration de l’application sans avoir à mettre en place une base de données.",
-        ["remplace la base de données réelle par un magasin de données fictives en mémoire", "fonctionnent sans changement"],
-        ["mode démo", "base de données", "données fictives", "sans base de données", "en mémoire", "hors ligne"],
-    ],
-    "what-is-mira": [
-        "Qu’est-ce que la couche de requête de style document ?",
-        "C’est une couche de données qui permet au code d’interagir avec la base au moyen de commandes familières structurées comme des documents — trouver un élément, en mettre un à jour ou en insérer un — au lieu d’écrire le SQL à la main. En coulisses, chacune de ces commandes est traduite en instruction Oracle paramétrée correcte. Les développeurs disposent d’une interface ergonomique et lisible ; la base de données reçoit toujours du SQL sûr et correct.",
-        ["commandes familières structurées comme des documents", "chacune de ces commandes est traduite en instruction Oracle paramétrée correcte"],
-        ["orm", "mira", "requête", "document", "style mongodb", "base de données"],
-    ],
-    "lazy-cursor": [
-        "Quand une requête est-elle réellement exécutée ?",
-        "Les requêtes sont différées. Décrire une requête — les enregistrements à trouver, leur ordre de tri ou leur nombre — ne déclenche rien en soi. La base de données n’est sollicitée que lorsque vous demandez le résultat, à l’étape terminale qui le récupère effectivement. Vous pouvez ainsi composer une requête par étapes sans effectuer d’aller-retour vers la base avant d’avoir réellement besoin des données.",
-        ["Les requêtes sont différées", "La base de données n’est sollicitée que lorsque vous demandez le résultat"],
-        ["requête", "différé", "curseur", "orm", "mira", "performance"],
-    ],
-    "advanced-unused": [
-        "L’application utilise-t-elle toutes les capacités de cette couche de données ?",
-        "Seulement une partie. Les écrans du modèle effectuent des lectures et écritures simples via un seul pool de connexions. Les capacités plus avancées — pipelines d’agrégation, jointures entre tables, fonctions de fenêtrage et requêtes hiérarchiques — sont fournies, mais restent inutilisées jusqu’à ce qu’un projet en ait besoin.",
-        ["Seulement une partie", "sont fournies, mais restent inutilisées"],
-        ["orm", "mira", "agrégation", "jointures", "avancé", "inutilisé", "capacité"],
-    ],
     "how-cache-works": [
         "Comment fonctionne la mise en cache dans cette application ?",
         "Le backend conserve un cache en mémoire dans le processus : certaines requêtes de lecture sont mémorisées brièvement afin qu’une répétition puisse obtenir une réponse depuis la mémoire au lieu de solliciter à nouveau la base de données. Chaque zone mise en cache appartient à un magasin nommé doté de ses propres paramètres. Aucun serveur de cache externe n’est utilisé : le cache se trouve dans l’application en cours d’exécution.",
@@ -204,18 +146,6 @@ const articles: Record<string, ArticleCopy> = {
         "L’application regroupe ces requêtes. Si plusieurs demandent simultanément les mêmes données absentes du cache, une seule effectue réellement le travail coûteux ; les autres attendent et partagent ce résultat unique. Cela évite qu’une rafale de requêtes identiques ne se rue sur la base de données pour la même valeur au même moment.",
         ["une seule effectue réellement le travail coûteux", "les autres attendent et partagent ce résultat unique"],
         ["cache", "ruée", "exécution unique", "regroupement", "concurrence", "performance"],
-    ],
-    "what-is-cors": [
-        "Qu’est-ce que CORS et pourquoi l’application l’applique-t-elle ?",
-        "CORS détermine quels sites Web peuvent envoyer des requêtes à cette API depuis un navigateur. Par défaut, un navigateur bloque les appels d’une page vers une API située sur un autre site ; l’application définit une liste explicite d’origines de confiance afin que seul votre propre frontend puisse communiquer avec l’API. Une requête provenant d’une origine non répertoriée est refusée avant d’atteindre la logique applicative.",
-        ["détermine quels sites Web peuvent envoyer des requêtes", "une liste explicite d’origines de confiance", "est refusée avant d’atteindre la logique applicative"],
-        ["cors", "origine", "liste d’autorisation", "inter-origines", "navigateur", "sécurité"],
-    ],
-    "configure-cors": [
-        "Où configurer les origines autorisées ?",
-        "Les origines autorisées sont définies dans la configuration, pas dans le code : l’ajout d’une nouvelle adresse frontend est donc une modification d’environnement, et non une modification de code. Si vous déployez le frontend sur un nouveau domaine et que les requêtes commencent à être bloquées, l’ajout de ce domaine au paramètre des origines autorisées est presque toujours la solution.",
-        ["définies dans la configuration, pas dans le code", "l’ajout de ce domaine au paramètre des origines autorisées est presque toujours la solution"],
-        ["cors", "configurer", "origine", "domaine", "bloqué", "configuration", "environnement"],
     ],
     "middleware-chain": [
         "Que devient une requête entre son arrivée et son traitement ?",
@@ -343,39 +273,6 @@ const corpus: HelpCorpusCopy = enUS.corpus.map((category) => {
                 highlight: article.highlight.map((item, index) => ({ ...item, phrase: copy[2][index]! })),
                 tags: [...copy[3]],
             };
-            if (article.id === "display-vs-stored") {
-                return {
-                    ...translatedArticle,
-                    detail: {
-                        ...article.detail!,
-                        formula: { ...article.detail!.formula!, label: "Montant affiché", text: "valeur stockée → formatage selon l’échelle d’affichage de la devise (valeur inchangée)" },
-                        defList: {
-                            ...article.detail!.defList!,
-                            label: "Termes",
-                            items: [
-                                { ...article.detail!.defList!.items[0]!, name: "Valeur stockée", desc: "Montant exact conservé en interne, avec toute sa précision." },
-                                { ...article.detail!.defList!.items[1]!, name: "Échelle d’affichage", desc: "Nombre de décimales affichées pour une devise (0, 2 ou 3)." },
-                            ],
-                        },
-                        example: {
-                            ...article.detail!.example!,
-                            title: "Un montant stocké avec plus de décimales qu’il n’en affiche",
-                            steps: [
-                                { ...article.detail!.example!.steps[0]!, label: "Valeur stockée" },
-                                { ...article.detail!.example!.steps[1]!, label: "Échelle d’affichage de la devise", value: "2 décimales" },
-                            ],
-                            result: "Affiché comme 1,500.50 — la valeur exacte reste intacte",
-                            exampleLabel: "Exemple",
-                            resultLabel: "Résultat",
-                        },
-                        callout: {
-                            ...article.detail!.callout!,
-                            text: "{mark} Une devise qui affiche moins de décimales n’est formatée que pour améliorer la lisibilité.",
-                            mark: "L’affichage n’arrondit jamais la valeur stockée.",
-                        },
-                    },
-                };
-            }
             if (article.id === "golden-signals") {
                 return {
                     ...translatedArticle,
