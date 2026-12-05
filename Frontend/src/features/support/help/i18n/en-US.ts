@@ -86,13 +86,13 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "landing-pages",
                 question: "Where do I land when I open the app or after I sign in?",
-                answer: "Opening the app takes you to the public Home page, which introduces the template and includes a live security demo. After you sign in you are sent to your Dashboard — a personalized landing that greets you by name and shows only the shortcuts your role is allowed to use. A role with no available shortcuts sees a clear empty state rather than blank placeholders.",
+                answer: "Opening the app takes you to the public Home page. After you sign in, a super administrator goes to Logging and Observability, and everyone else goes to the Help Center.",
                 highlight: [
                     { phrase: "the public Home page", tone: "key" },
-                    { phrase: "your Dashboard", tone: "key" },
-                    { phrase: "only the shortcuts your role is allowed to use", tone: "good" },
+                    { phrase: "Logging and Observability", tone: "key" },
+                    { phrase: "the Help Center", tone: "key" },
                 ],
-                tags: ["home", "dashboard", "landing", "getting started", "navigation"],
+                tags: ["home", "landing", "sign in", "navigation"],
             },
             {
                 id: "find-help",
@@ -243,43 +243,6 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "stays completely dormant", tone: "good" },
                 ],
                 tags: ["money", "wallet", "payment", "capability", "currency", "toolkit"],
-            },
-        ],
-    },
-    {
-        id: "dashboard-home",
-        label: "Dashboard & Home",
-        description: "The public Home page and your signed-in Dashboard",
-        articles: [
-            {
-                id: "home-vs-dashboard",
-                question: "What is the difference between Home and the Dashboard?",
-                answer: "Home is the public front page — anyone can see it, and it introduces the template with a live security demonstration. The Dashboard is where every signed-in user lands after signing in. It greets you personally and shows the shortcuts your role can reach, so two different roles see two different dashboards.",
-                highlight: [
-                    { phrase: "Home is the public front page", tone: "key" },
-                    { phrase: "The Dashboard is where every signed-in user lands", tone: "key" },
-                ],
-                tags: ["home", "dashboard", "landing", "public", "shortcuts"],
-            },
-            {
-                id: "security-demo",
-                question: "What is the live security demo on the Home page?",
-                answer: "It is a panel that fires representative malicious requests at the running backend and shows you whether each one was blocked. It is a real demonstration, not a mock-up — proof that the app's security layers are actually intercepting the kinds of attacks they are designed to stop.",
-                highlight: [
-                    { phrase: "fires representative malicious requests at the running backend", tone: "key" },
-                    { phrase: "a real demonstration, not a mock-up", tone: "good" },
-                ],
-                tags: ["security demo", "home", "attack", "blocked", "defense", "live"],
-            },
-            {
-                id: "dashboard-shortcuts",
-                question: "Why do I see different shortcuts than a colleague on the Dashboard?",
-                answer: "Each shortcut declares which roles are allowed to use it, and the Dashboard shows you only the ones that match your role. A more privileged role sees more shortcuts; a basic role sees fewer. This is a convenience filter on top of the real access checks — the server still enforces permissions on every request regardless of what the Dashboard displays.",
-                highlight: [
-                    { phrase: "shows you only the ones that match your role", tone: "key" },
-                    { phrase: "the server still enforces permissions on every request", tone: "good" },
-                ],
-                tags: ["dashboard", "shortcuts", "role", "permissions", "access"],
             },
         ],
     },

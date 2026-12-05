@@ -33,7 +33,7 @@ const where = () => screen.getByTestId("where").textContent;
 
 describe("typed app routes", () => {
     it("accepts generated locale-free paths and rejects unknown paths", () => {
-        expectTypeOf<"/dashboard">().toExtend<AppPath>();
+        expectTypeOf<"/system/data-integrity">().toExtend<AppPath>();
         expectTypeOf<"/about/help?section=setup">().toExtend<AppPath>();
         expectTypeOf<"/not-a-real-route">().not.toExtend<AppPath>();
     });
@@ -53,15 +53,15 @@ describe("useLocation", () => {
 
 describe("Link / NavLink", () => {
     it("Link renders a locale-prefixed href and navigates client-side on a plain click", () => {
-        wrap(<Link to="/dashboard">Go</Link>);
+        wrap(<Link to="/system/data-integrity">Go</Link>);
         const a = screen.getByRole("link", { name: "Go" });
-        expect(a).toHaveAttribute("href", "/de/dashboard/");
+        expect(a).toHaveAttribute("href", "/de/system/data-integrity/");
         fireEvent.click(a);
-        expect(where()).toBe("/dashboard|null");
+        expect(where()).toBe("/system/data-integrity|null");
     });
 
     it("modifier and middle clicks keep native behaviour (new tab), no client navigation", () => {
-        wrap(<Link to="/dashboard">Go</Link>);
+        wrap(<Link to="/system/data-integrity">Go</Link>);
         const a = screen.getByRole("link", { name: "Go" });
         fireEvent.click(a, { metaKey: true });
         fireEvent.click(a, { ctrlKey: true });

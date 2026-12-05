@@ -14,11 +14,11 @@ import type { AppPath } from "@/lib/navigation/types";
  *
  */
 export const ROLE_LANDING_PATHS: Readonly<Record<Role, AppPath>> = {
-    // Every role lands on the Dashboard — the one authenticated route the template
-    // mounts for all roles. A project points each role at its own feature page here.
-    USER: "/dashboard",
-    ADMIN: "/dashboard",
-    SUPER_ADMIN: "/dashboard",
+    // Logging and Observability is SUPER_ADMIN only, so the other roles land on the
+    // Help Center. A project points each role at its own feature page here.
+    USER: "/about/help",
+    ADMIN: "/about/help",
+    SUPER_ADMIN: "/system/logging-and-observability",
 };
 
 /**

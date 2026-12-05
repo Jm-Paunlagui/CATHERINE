@@ -35,7 +35,7 @@
  * @module help.data
  */
 
-import { LuChartColumn, LuCoins, LuDatabase, LuDatabaseBackup, LuGitBranch, LuHistory, LuLayoutDashboard, LuNetwork, LuPalette, LuRocket, LuScrollText, LuSettings, LuShieldCheck, LuTriangleAlert, LuUserCog } from "react-icons/lu";
+import { LuChartColumn, LuCoins, LuDatabase, LuDatabaseBackup, LuGitBranch, LuHistory, LuNetwork, LuPalette, LuRocket, LuScrollText, LuSettings, LuShieldCheck, LuTriangleAlert, LuUserCog } from "react-icons/lu";
 import type { ReactNode } from "react";
 import type { IconType } from "react-icons";
 
@@ -95,7 +95,6 @@ export const HELP_CATEGORY_META: readonly HelpCategoryMeta[] = [
     { id: "appearance", icon: LuPalette, color: "purple", minRole: null, articleIds: ["dark-mode", "accent-palette", "layout-transparency", "personalize-stored"] },
     { id: "version-history", icon: LuHistory, color: "grey", minRole: null, articleIds: ["where-changelog", "version-badge"] },
     { id: "money-currency", icon: LuCoins, color: "yellow", minRole: null, articleIds: ["money-exact", "display-vs-stored", "money-inert"] },
-    { id: "dashboard-home", icon: LuLayoutDashboard, color: "blue", minRole: null, articleIds: ["home-vs-dashboard", "security-demo", "dashboard-shortcuts"] },
     { id: "errors-troubleshooting", icon: LuTriangleAlert, color: "red", minRole: null, articleIds: ["full-page-vs-inline", "error-envelope", "what-to-do", "server-outage-lock"] },
 
     // ══════════════════════════════════════════════════════════════════════════

@@ -79,13 +79,13 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "landing-pages",
                 question: "¿Adónde llego al abrir la aplicación o después de iniciar sesión?",
-                answer: "Al abrir la aplicación, llegas a la página pública de inicio, que presenta la plantilla e incluye una demostración de seguridad en vivo. Después de iniciar sesión, vas a tu Panel: una página de inicio personalizada que te saluda por tu nombre y muestra solo los accesos directos que tu rol puede utilizar. Si tu rol no tiene accesos directos disponibles, verás un estado vacío claro en lugar de marcadores de posición en blanco.",
+                answer: "Al abrir la aplicación, llegas a la página pública de inicio. Después de iniciar sesión, un superadministrador va a Registros y observabilidad y el resto de las personas va al Centro de ayuda.",
                 highlight: [
                     { phrase: "la página pública de inicio", tone: "key" },
-                    { phrase: "tu Panel", tone: "key" },
-                    { phrase: "muestra solo los accesos directos que tu rol puede utilizar", tone: "good" },
+                    { phrase: "Registros y observabilidad", tone: "key" },
+                    { phrase: "al Centro de ayuda", tone: "key" },
                 ],
-                tags: ["inicio", "panel", "página de destino", "primeros pasos", "navegación"],
+                tags: ["inicio", "página de destino", "iniciar sesión", "navegación"],
             },
             {
                 id: "find-help",
@@ -236,43 +236,6 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "permanece completamente inactiva", tone: "good" },
                 ],
                 tags: ["dinero", "billetera", "pago", "capacidad", "moneda", "herramientas"],
-            },
-        ],
-    },
-    {
-        id: "dashboard-home",
-        label: "Panel e inicio",
-        description: "La página pública de inicio y tu Panel después de iniciar sesión",
-        articles: [
-            {
-                id: "home-vs-dashboard",
-                question: "¿Cuál es la diferencia entre Inicio y el Panel?",
-                answer: "Inicio es la página pública: cualquiera puede verla y presenta la plantilla mediante una demostración de seguridad en vivo. El Panel es la página a la que llega cada usuario después de iniciar sesión. Te saluda personalmente y muestra los accesos directos disponibles para tu rol, así que dos roles distintos ven dos paneles distintos.",
-                highlight: [
-                    { phrase: "Inicio es la página pública", tone: "key" },
-                    { phrase: "El Panel es la página a la que llega cada usuario después de iniciar sesión", tone: "key" },
-                ],
-                tags: ["inicio", "panel", "destino", "público", "accesos directos"],
-            },
-            {
-                id: "security-demo",
-                question: "¿Qué es la demostración de seguridad en vivo de la página Inicio?",
-                answer: "Es un panel que envía solicitudes maliciosas representativas al backend en ejecución y muestra si cada una se bloqueó. Es una demostración real, no una simulación: una prueba de que las capas de seguridad de la aplicación interceptan realmente los tipos de ataque que están diseñadas para detener.",
-                highlight: [
-                    { phrase: "envía solicitudes maliciosas representativas al backend en ejecución", tone: "key" },
-                    { phrase: "Es una demostración real, no una simulación", tone: "good" },
-                ],
-                tags: ["demostración de seguridad", "inicio", "ataque", "bloqueo", "defensa", "en vivo"],
-            },
-            {
-                id: "dashboard-shortcuts",
-                question: "¿Por qué veo accesos directos distintos a los de mis colegas en el Panel?",
-                answer: "Cada acceso directo declara qué roles pueden usarlo, y el Panel solo te muestra los que corresponden a tu rol. Un rol con más privilegios ve más accesos; uno básico ve menos. Este filtro es una comodidad además de las comprobaciones de acceso reales: el servidor sigue aplicando los permisos en cada solicitud, independientemente de lo que muestre el Panel.",
-                highlight: [
-                    { phrase: "solo te muestra los que corresponden a tu rol", tone: "key" },
-                    { phrase: "el servidor sigue aplicando los permisos en cada solicitud", tone: "good" },
-                ],
-                tags: ["panel", "accesos directos", "rol", "permisos", "acceso"],
             },
         ],
     },

@@ -8,7 +8,6 @@ import path from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { getAuthText } from "@/features/auth/i18n";
-import { getDashboardText } from "@/features/dashboard/i18n";
 import { getArchitectureText } from "@/features/support/architecture/i18n";
 import { getDevDocsText } from "@/features/support/devdocs/i18n";
 import { getRuntimeText } from "@/features/support/runtime/i18n";
@@ -24,12 +23,6 @@ const sourceFiles = import.meta.glob<string>("/src/**/*.{ts,tsx,js,jsx}", {
 const protectedLayouts = ["/src/app/[lang]/(authenticated)/layout.tsx", "/src/app/[lang]/(admin)/layout.tsx", "/src/app/[lang]/(super-admin)/layout.tsx"] as const;
 
 const protectedPages = {
-    "/src/app/[lang]/(authenticated)/dashboard/page.tsx": {
-        viewImport: "@/features/dashboard/Dashboard.view",
-        viewSource: "/src/features/dashboard/Dashboard.view.tsx",
-        textImport: "@/features/dashboard/i18n",
-        text: (locale: Locale) => getDashboardText(locale),
-    },
     "/src/app/[lang]/(authenticated)/auth/change-password/page.tsx": {
         viewImport: "@/features/auth/ChangePassword.view",
         viewSource: "/src/features/auth/ChangePassword.view.tsx",

@@ -34,9 +34,9 @@ describe("Help corpus — locale / ID parity", () => {
         expect(() => mergeHelpCategories(getHelpArticles(locale))).not.toThrow();
     });
 
-    it("ships 16 categories / 53 articles", () => {
-        expect(metaIds).toHaveLength(16);
-        expect(metaIds.flatMap(([, a]) => a)).toHaveLength(53);
+    it("ships 15 categories / 50 articles", () => {
+        expect(metaIds).toHaveLength(15);
+        expect(metaIds.flatMap(([, a]) => a)).toHaveLength(50);
     });
 
     it("throws (fails the build) when the corpus is missing an article", () => {

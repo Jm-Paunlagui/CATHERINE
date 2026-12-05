@@ -6,10 +6,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { ServerStatusBanner } from "@/components/shared/serverStatus";
 import { _resetServerLockForTests } from "@/components/shared/serverStatus/useServerLock";
-import CORSSetupPage from "@/features/other/corssetup/CORSSetup.page";
-import DatabaseConnectionPage from "@/features/other/databaseconnection/DatabaseConnection.page";
-import GettingStartedPage from "@/features/other/gettingstarted/GettingStarted.page";
-import MoneyPage from "@/features/other/money/Money.page";
 import { getHelpArticles, getHelpText } from "@/features/support/help/i18n";
 import { FidelityNoticePanel } from "@/features/systemadmin/datapurge/components/FidelityNoticePanel";
 import { PurgeReportPanel } from "@/features/systemadmin/datapurge/components/PurgeReportPanel";
@@ -18,7 +14,7 @@ import { PurgeStepperModal } from "@/features/systemadmin/datapurge/components/P
 import { TamperedRestoreAlert } from "@/features/systemadmin/datapurge/components/TamperedRestoreAlert";
 import type { UseDataPurgeResult } from "@/features/systemadmin/datapurge/datapurge.hook";
 import { getSystemAdminText } from "@/features/systemadmin/i18n";
-import { LOCALES, type Locale } from "@/i18n/config";
+import { LOCALES } from "@/i18n/config";
 import { getDictionary } from "@/i18n/dictionaries";
 import { formatText } from "@/i18n/format";
 import { fillSlots } from "@/i18n/rich";
@@ -87,31 +83,6 @@ describe("outage banner is localised", () => {
         expect(answer).toContain(copy.recovered);
         expect(flat(article?.question)).toContain(flat(copy.redirectingIn.replace("{countdown}", "")));
         for (const entry of article?.answerRender?.highlight ?? []) expect(article?.answer).toContain(typeof entry === "string" ? entry : entry.phrase);
-    });
-});
-
-describe("page titles let each locale order the sentence", () => {
-    const PAGES = [
-        ["Getting Started", GettingStartedPage, { en: "Set up the CATHERINE Template", it: "Configura il template CATHERINE", es: "Configura la plantilla CATHERINE", fr: "Configurer le modèle CATHERINE", de: "Die CATHERINE-Vorlage einrichten" }, "CATHERINE"],
-        ["Database Connection", DatabaseConnectionPage, { en: "Connect CATHERINE to your database", it: "Connetti CATHERINE al tuo database", es: "Conecta CATHERINE a tu base de datos", fr: "Connectez CATHERINE à votre base de données", de: "CATHERINE mit Ihrer Datenbank verbinden" }, "CATHERINE"],
-        ["CORS Setup", CORSSetupPage, { en: "CORS Setup", it: "Configurazione CORS", es: "Configuración de CORS", fr: "Configuration CORS", de: "CORS-Einrichtung" }, "CORS"],
-        ["Money", MoneyPage, { en: "Money and Currency", it: "Denaro e valute", es: "Dinero y monedas", fr: "Montants et devises", de: "Geld und Währung" }, null],
-    ] as const;
-
-    const MONEY_HIGHLIGHT: Record<Locale, string> = { en: "Money", it: "Denaro", es: "Dinero", fr: "Montants", de: "Geld" };
-
-    it.each(PAGES.flatMap(([name, Page, titles, product]) => LOCALES.map((locale) => [name, locale, Page, titles[locale], product ?? MONEY_HIGHLIGHT[locale]] as const)))("%s (%s) renders the translated title with the highlighted word", (_name, locale, Page, title, highlight) => {
-        renderWithProviders(<Page lang={locale} />, { locale, withVersion: false });
-        const heading = screen.getByRole("heading", { level: 1, name: title });
-        expect(heading.querySelector("span")).toHaveTextContent(highlight);
-    });
-
-    it.each(LOCALES)("%s: exactly one separator between the LAN URL and the sentence after it", (locale) => {
-        const { container } = renderWithProviders(<GettingStartedPage lang={locale} />, { locale, withVersion: false });
-        const paragraph = [...container.querySelectorAll("p")].find((p) => p.querySelector("code")?.textContent === "http://192.168.0.193:5173");
-        const text = paragraph?.textContent ?? "";
-        expect(text).toMatch(locale === "it" ? /5173, ovvero / : /5173 [—–] \S/);
-        expect(text).not.toMatch(/ {2}/);
     });
 });
 

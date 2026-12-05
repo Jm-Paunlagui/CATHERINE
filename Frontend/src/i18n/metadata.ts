@@ -58,7 +58,7 @@ export function buildLocaleLayoutMetadata(lang: Locale): Metadata {
 const ERROR_AND_EXIT_ROUTES = ["/bad-request", "/unauthorized", "/page-not-found", "/login-timeout", "/invalid-token", "/too-many-requests", "/service-is-currently-unavailable", "/signature-mismatch", "/user/logout"];
 
 /** Pages under the (authenticated|admin|super-admin) route groups: the exported HTML is only a sign-in-gated client shell. */
-export const PROTECTED_ROUTES: ReadonlySet<string> = new Set(["/dashboard", "/auth/change-password", "/support/dev-docs", "/support/architecture", "/support/runtime", "/system/admin-management", "/system/data-integrity", "/system/data-purge", "/system/logging-and-observability"]);
+export const PROTECTED_ROUTES: ReadonlySet<string> = new Set(["/auth/change-password", "/support/dev-docs", "/support/architecture", "/support/runtime", "/system/admin-management", "/system/data-integrity", "/system/data-purge", "/system/logging-and-observability"]);
 
 /** Routes that must never be indexed or followed: error/session-exit pages and protected shells. */
 export const NOINDEX_ROUTES: ReadonlySet<string> = new Set([...ERROR_AND_EXIT_ROUTES, ...PROTECTED_ROUTES]);
@@ -73,7 +73,7 @@ export function buildPageMetadata(lang: Locale, route: PageRoute): Metadata {
     };
 }
 
-/** `export const generateMetadata = pageMetadata("/dashboard");` */
+/** `export const generateMetadata = pageMetadata("/home");` */
 export function pageMetadata(route: PageRoute): (props: { params: Promise<{ lang: string }> }) => Promise<Metadata> {
     return async ({ params }) => {
         const { lang } = await params;

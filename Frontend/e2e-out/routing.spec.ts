@@ -28,19 +28,16 @@ test.beforeEach(async ({ page }) => {
 
 test.describe("public routes render real content", () => {
     const CASES = [
-        { url: "/de/home/", heading: "Cybersicherheit im Zeitalter der KI" },
+        { url: "/de/home/", heading: "Beispiel-Startseite" },
+        { url: "/en/home/", heading: "Sample Home Page" },
         { url: "/de/about/help/", heading: "Hilfecenter" },
-        { url: "/en/about/getting-started/", heading: "Set up the CATHERINE Template" },
-        { url: "/de/about/getting-started/", heading: "Die CATHERINE-Vorlage einrichten" },
-        { url: "/en/about/money/", text: "Serialises as a STRING everywhere, never a number." },
     ] as const;
 
     for (const c of CASES) {
         test(c.url, async ({ page }) => {
             await page.goto(c.url);
             await page.waitForLoadState("networkidle");
-            if ("heading" in c) await expect(page.getByRole("heading", { name: c.heading, exact: true }).first()).toBeVisible();
-            else await expect(page.getByText(c.text).first()).toBeVisible();
+            await expect(page.getByRole("heading", { name: c.heading, exact: true }).first()).toBeVisible();
             await expect(page.getByText("Keeping", { exact: false })).toHaveCount(0);
         });
     }
@@ -58,19 +55,19 @@ test("the Italian route localizes shell metadata and feature copy", async ({ pag
     await page.goto("/it/home/");
     await expect(page.locator("html")).toHaveAttribute("lang", "it");
     await expect(page).toHaveTitle("Home · CATHERINE");
-    await expect(page.getByRole("heading", { name: "La cybersecurity nell'era dell'IA" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Pagina iniziale di esempio" })).toBeVisible();
 });
 
 test("the locale picker switches locale and keeps path + query", async ({ page }) => {
-    await page.goto("/en/about/getting-started/?from=e2e");
+    await page.goto("/en/about/help/?from=e2e");
     await page.waitForLoadState("networkidle");
     const picker = page.locator("[data-testid=locale-switcher]:visible").first();
     await picker.getByRole("button").click();
     await picker.locator("li", { hasText: "Deutsch" }).click();
 
-    await expect(page).toHaveURL(/\/de\/about\/getting-started\/\?from=e2e$/);
+    await expect(page).toHaveURL(/\/de\/about\/help\/\?from=e2e$/);
     await expect(page.locator("html")).toHaveAttribute("lang", "de");
-    await expect(page.getByRole("heading", { name: "Die CATHERINE-Vorlage einrichten" })).toBeVisible();
+    await expect(page.getByRole("heading", { name: "Hilfecenter" })).toBeVisible();
 });
 
 test("mobile navigation disclosure closes on Escape and restores trigger focus", async ({ page }) => {
@@ -92,11 +89,11 @@ test("mobile navigation disclosure closes on Escape and restores trigger focus",
 });
 
 test("Next Link prefetch serves the target page segment", async ({ page }) => {
-    const segmentPath = "/en/about/getting-started/__next.$d$lang.about.getting-started.__PAGE__.txt";
+    const segmentPath = "/en/about/help/__next.$d$lang.about.help.__PAGE__.txt";
     const prefetch = page.waitForResponse((response) => new URL(response.url()).pathname === segmentPath);
     await page.goto("/en/home/");
     await page
-        .getByRole("link", { name: /Getting Started/i })
+        .getByRole("link", { name: /Help Center/i })
         .first()
         .hover();
     const response = await prefetch;
@@ -147,7 +144,7 @@ test("/<lang>/ redirects to that locale's home", async ({ page }) => {
 test("a throttled CSRF boot redirects to /too-many-requests and keeps the locale", async ({ page }) => {
     await page.unrouteAll();
     await mockApi(page, { csrf: "429" });
-    await page.goto("/en/about/getting-started/", { waitUntil: "domcontentloaded" });
+    await page.goto("/en/about/help/", { waitUntil: "domcontentloaded" });
     await expect(page).toHaveURL(/\/en\/too-many-requests\/$/, { timeout: 30_000 });
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
 });

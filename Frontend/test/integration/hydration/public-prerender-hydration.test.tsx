@@ -15,8 +15,6 @@ import HomePage from "@/features/home/Home.page";
 import LoginPage from "@/features/auth/Login.page";
 import HelpPage from "@/features/support/help/Help.page";
 import ProtectedRoute from "@/components/routing/ProtectedRoute";
-import DashboardView from "@/features/dashboard/Dashboard.view";
-import dashboardText from "@/features/dashboard/i18n/en-US";
 import { getAllDictionaries, getDictionary } from "@/i18n/dictionaries";
 import { MemoryNavigationProvider } from "@/lib/navigation";
 import { useLayout } from "@/contexts/layout/LayoutContext";
@@ -104,7 +102,7 @@ describe("public prerender → hydration (no mismatch)", () => {
     it("/de/too-many-requests/ with a stashed payload: countdown and title come from the payload AFTER hydration", async () => {
         const element = appTree(<TooManyRequests serviceText={getErrorServiceText("de")} />, { locale: "de", url: "/de/too-many-requests/" });
         const html = renderServerHtml(element);
-        const payload = JSON.stringify({ code: 429, title: "Payload throttle title", message: null, requestId: null, retryAfter: 90, returnTo: "/dashboard" });
+        const payload = JSON.stringify({ code: 429, title: "Payload throttle title", message: null, requestId: null, retryAfter: 90, returnTo: "/system/data-integrity" });
         resetErrorPagePayloadCache(); // the memo was filled (null) by the server pass
         active = await hydrateInJsdom(html, element, { url: "/de/too-many-requests/", seed: { local: SEED_LOCAL, session: { "app.errorPage.payload": payload } } });
 
@@ -117,26 +115,26 @@ describe("public prerender → hydration (no mismatch)", () => {
     it("/de/service-is-currently-unavailable/", async () => {
         const element = appTree(<ServiceUnavailable serviceText={getErrorServiceText("de")} />, { locale: "de", url: "/de/service-is-currently-unavailable/" });
         const html = renderServerHtml(element);
-        const payload = JSON.stringify({ code: 523, title: null, message: null, requestId: null, retryAfter: null, returnTo: "/dashboard" });
+        const payload = JSON.stringify({ code: 523, title: null, message: null, requestId: null, retryAfter: null, returnTo: "/system/data-integrity" });
         resetErrorPagePayloadCache();
         active = await hydrateInJsdom(html, element, { url: "/de/service-is-currently-unavailable/", seed: { local: SEED_LOCAL, session: { "app.errorPage.payload": payload } } });
         expectClean(active);
     });
 
-    it("/de/dashboard/ protected layout prerenders only the loading screen", async () => {
+    it("/de/auth/change-password/ protected layout prerenders only the loading screen", async () => {
         const element = appTree(
             <ProtectedRoute role={ALL_ROLES}>
-                <DashboardView text={dashboardText} />
+                <p>protected content</p>
             </ProtectedRoute>,
-            { locale: "de", url: "/de/dashboard/" },
+            { locale: "de", url: "/de/auth/change-password/" },
         );
         const html = renderServerHtml(element);
         // First loading phrase is deterministic (identity order) and localised.
         const phrase = getDictionary("de").sharedControls.loadingScreen.titles[0]!;
         expect(html).toContain(phrase.prefix);
         expect(html).toContain(`>${phrase.highlight}</span>`);
-        expect(html).not.toContain(dashboardText.quickAccess);
-        active = await hydrateInJsdom(html, element, { url: "/de/dashboard/", seed: { local: SEED_LOCAL } });
+        expect(html).not.toContain("protected content");
+        active = await hydrateInJsdom(html, element, { url: "/de/auth/change-password/", seed: { local: SEED_LOCAL } });
         expectClean(active);
     });
 

@@ -85,13 +85,13 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "landing-pages",
                 question: "Wo lande ich, wenn ich die App öffne oder mich angemeldet habe?",
-                answer: "Beim Öffnen der App gelangen Sie zur öffentlichen Startseite, die die Vorlage vorstellt und eine Live-Sicherheitsdemo enthält. Nach der Anmeldung werden Sie zu Ihrem Dashboard geleitet – einer persönlichen Einstiegsseite, die Sie mit Namen begrüßt und nur die Verknüpfungen zeigt, die Ihre Rolle nutzen darf. Eine Rolle ohne verfügbare Verknüpfungen sieht einen klaren Leerzustand statt leerer Platzhalter.",
+                answer: "Beim Öffnen der App gelangen Sie zur öffentlichen Startseite. Nach der Anmeldung werden Superadministratoren zu Protokollierung und Observability geleitet, alle anderen zum Hilfecenter.",
                 highlight: [
                     { phrase: "öffentlichen Startseite", tone: "key" },
-                    { phrase: "Ihrem Dashboard", tone: "key" },
-                    { phrase: "nur die Verknüpfungen zeigt, die Ihre Rolle nutzen darf", tone: "good" },
+                    { phrase: "Protokollierung und Observability", tone: "key" },
+                    { phrase: "zum Hilfecenter", tone: "key" },
                 ],
-                tags: ["Startseite", "Dashboard", "Einstieg", "erste Schritte", "Navigation"],
+                tags: ["Startseite", "Einstieg", "Anmeldung", "Navigation"],
             },
             {
                 id: "find-help",
@@ -242,43 +242,6 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "bleibt die Geldmechanik vollständig inaktiv", tone: "good" },
                 ],
                 tags: ["Geld", "Guthaben", "Zahlung", "Funktion", "Währung", "Werkzeugkasten"],
-            },
-        ],
-    },
-    {
-        id: "dashboard-home",
-        label: "Dashboard und Startseite",
-        description: "Die öffentliche Startseite und Ihr Dashboard nach der Anmeldung",
-        articles: [
-            {
-                id: "home-vs-dashboard",
-                question: "Was ist der Unterschied zwischen Startseite und Dashboard?",
-                answer: "Die Startseite ist die öffentliche Titelseite – jeder kann sie sehen, und sie stellt die Vorlage mit einer Live-Sicherheitsdemonstration vor. Im Dashboard landet jede angemeldete Person nach dem Login. Es begrüßt Sie persönlich und zeigt die Verknüpfungen, die Ihre Rolle erreichen kann, sodass zwei verschiedene Rollen zwei verschiedene Dashboards sehen.",
-                highlight: [
-                    { phrase: "Die Startseite ist die öffentliche Titelseite", tone: "key" },
-                    { phrase: "Im Dashboard landet jede angemeldete Person", tone: "key" },
-                ],
-                tags: ["Startseite", "Dashboard", "Einstieg", "öffentlich", "Verknüpfungen"],
-            },
-            {
-                id: "security-demo",
-                question: "Was ist die Live-Sicherheitsdemo auf der Startseite?",
-                answer: "Es ist ein Bereich, der typische bösartige Anfragen an das laufende Backend sendet und Ihnen zeigt, ob jede davon blockiert wurde. Es ist eine echte Demonstration, kein Mock-up – der Beweis, dass die Sicherheitsschichten der App die Angriffe, für die sie gebaut sind, tatsächlich abfangen.",
-                highlight: [
-                    { phrase: "typische bösartige Anfragen an das laufende Backend sendet", tone: "key" },
-                    { phrase: "eine echte Demonstration, kein Mock-up", tone: "good" },
-                ],
-                tags: ["Sicherheitsdemo", "Startseite", "Angriff", "blockiert", "Abwehr", "live"],
-            },
-            {
-                id: "dashboard-shortcuts",
-                question: "Warum sehe ich auf dem Dashboard andere Verknüpfungen als ein Kollege?",
-                answer: "Jede Verknüpfung legt fest, welche Rollen sie nutzen dürfen, und das Dashboard zeigt Ihnen nur die, die zu Ihrer Rolle passen. Eine höher berechtigte Rolle sieht mehr Verknüpfungen, eine einfache Rolle weniger. Das ist ein Komfortfilter über den echten Zugriffsprüfungen – der Server erzwingt die Berechtigungen bei jeder Anfrage, unabhängig davon, was das Dashboard anzeigt.",
-                highlight: [
-                    { phrase: "zeigt Ihnen nur die, die zu Ihrer Rolle passen", tone: "key" },
-                    { phrase: "der Server erzwingt die Berechtigungen bei jeder Anfrage", tone: "good" },
-                ],
-                tags: ["Dashboard", "Verknüpfungen", "Rolle", "Berechtigungen", "Zugriff"],
             },
         ],
     },

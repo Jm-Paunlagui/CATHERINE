@@ -8,16 +8,16 @@ import { buildLocaleLayoutMetadata, buildPageMetadata, formatPageTitle, pageMeta
 
 describe("buildPageMetadata", () => {
     it("localizes title, canonical and hreflang set", () => {
-        const md = buildPageMetadata("de", "/dashboard");
-        expect(md.title).toBe("Dashboard");
-        expect(md.alternates?.canonical).toBe("/de/dashboard/");
+        const md = buildPageMetadata("de", "/system/data-integrity");
+        expect(md.title).toBe("Datenintegrität");
+        expect(md.alternates?.canonical).toBe("/de/system/data-integrity/");
         expect(md.alternates?.languages).toEqual({
-            en: "/en/dashboard/",
-            it: "/it/dashboard/",
-            es: "/es/dashboard/",
-            fr: "/fr/dashboard/",
-            de: "/de/dashboard/",
-            "x-default": "/en/dashboard/",
+            en: "/en/system/data-integrity/",
+            it: "/it/system/data-integrity/",
+            es: "/es/system/data-integrity/",
+            fr: "/fr/system/data-integrity/",
+            de: "/de/system/data-integrity/",
+            "x-default": "/en/system/data-integrity/",
         });
     });
 

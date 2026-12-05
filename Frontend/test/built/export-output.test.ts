@@ -17,7 +17,6 @@ import { beforeAll, describe, expect, it } from "vitest";
 
 import { THEME_BOOT_SCRIPT } from "@/app/themeBootScript";
 import type { AuthText } from "@/features/auth/i18n/en-US";
-import type { DashboardText } from "@/features/dashboard/i18n/en-US";
 import type { ArchitectureText } from "@/features/support/architecture/i18n/en-US";
 import type { DevDocsText } from "@/features/support/devdocs/i18n/en-US";
 import type { RuntimeText } from "@/features/support/runtime/i18n/en-US";
@@ -83,7 +82,7 @@ describe("theme boot script (D4 / S3)", () => {
     it("every locale page and the 404 contain the script exactly once", () => {
         const needle = `<script>${THEME_BOOT_SCRIPT}</script>`;
         const pages = htmlFiles.filter((f) => LOCALES.some((l) => rel(f).startsWith(`${l}/`)) || rel(f) === "404.html");
-        expect(pages.length).toBeGreaterThan(120);
+        expect(pages.length).toBeGreaterThan(100);
         const wrong = pages.filter((f) => read(f).split(needle).length - 1 !== 1).map(rel);
         expect(wrong).toEqual([]);
     });
@@ -112,7 +111,6 @@ describe("theme boot script (D4 / S3)", () => {
 });
 
 /* Locale modules are read directly: the i18n index modules are server-only registries. */
-const dashboardLocales = import.meta.glob<DashboardText>("/src/features/dashboard/i18n/*.ts", { eager: true, import: "default" });
 const authLocales = import.meta.glob<AuthText>("/src/features/auth/i18n/*.ts", { eager: true, import: "default" });
 const systemAdminLocales = import.meta.glob<SystemAdminText>("/src/features/systemadmin/i18n/*.ts", { eager: true, import: "default" });
 const devDocsLocales = import.meta.glob<DevDocsText>("/src/features/support/devdocs/i18n/*.ts", { eager: true, import: "default" });
@@ -129,13 +127,12 @@ function localeText<T>(modules: Record<string, T>, locale: Locale): T {
 }
 
 describe("protected routes ship no secrets or per-user data; static UI copy is public by design", () => {
-    const PROTECTED_ROUTE_PATHS = ["dashboard", "auth/change-password", "system/admin-management", "system/logging-and-observability", "system/data-integrity", "system/data-purge", "support/dev-docs", "support/architecture", "support/runtime"] as const;
+    const PROTECTED_ROUTE_PATHS = ["auth/change-password", "system/admin-management", "system/logging-and-observability", "system/data-integrity", "system/data-purge", "support/dev-docs", "support/architecture", "support/runtime"] as const;
     const PROTECTED_GROUPS = ["(authenticated)", "(super-admin)", "(admin)"] as const;
-    const I18N_MODULES = ["dashboard", "auth", "systemadmin", "support/devdocs", "support/architecture", "support/runtime"] as const;
+    const I18N_MODULES = ["auth", "systemadmin", "support/devdocs", "support/architecture", "support/runtime"] as const;
 
     /** One string per route that identifies that route's own copy. */
     const ROUTE_SENTINELS: Readonly<Record<(typeof PROTECTED_ROUTE_PATHS)[number], (locale: Locale) => string>> = {
-        dashboard: (l) => localeText(dashboardLocales, l).noFeatures,
         "auth/change-password": (l) => localeText(authLocales, l).changePassword.standardSubtitle,
         "system/admin-management": (l) => localeText(systemAdminLocales, l).adminManagement.description,
         "system/logging-and-observability": (l) => localeText(systemAdminLocales, l).logsManagement.description,
@@ -171,10 +168,10 @@ describe("protected routes ship no secrets or per-user data; static UI copy is p
         ).toEqual([...PROTECTED_ROUTE_PATHS].sort());
     });
 
-    it("requires all 45 protected route output directories, each a noindex loading screen", () => {
+    it("requires all 40 protected route output directories, each a noindex loading screen", () => {
         const dirs = protectedPageDirs();
-        expect(dirs).toHaveLength(45);
-        expect(new Set(dirs).size).toBe(45);
+        expect(dirs).toHaveLength(40);
+        expect(new Set(dirs).size).toBe(40);
         const missing = dirs.filter((dir) => !existsSync(dir));
         expect(missing.map(rel), `Missing protected route output directories: ${missing.map(rel).join(", ")}`).toEqual([]);
 
@@ -204,9 +201,9 @@ describe("protected routes ship no secrets or per-user data; static UI copy is p
         expect(misplaced).toEqual([]);
     });
 
-    it("no file of the 45 protected directories carries a secret shape", () => {
+    it("no file of the 40 protected directories carries a secret shape", () => {
         const files = protectedPageDirs().flatMap(walk);
-        expect(files.length).toBeGreaterThanOrEqual(45);
+        expect(files.length).toBeGreaterThanOrEqual(40);
         expect(secretOffenders(files)).toEqual([]);
     });
 
@@ -224,7 +221,7 @@ describe("protected routes ship no secrets or per-user data; static UI copy is p
      */
     it("feeds each view from get*Text only; no page reads process or calls fetch", () => {
         const pages = protectedPageSources();
-        expect(pages).toHaveLength(9);
+        expect(pages).toHaveLength(8);
         for (const { route, file } of pages) {
             const source = read(file);
             expect(source, route).toMatch(/return <View text=\{get[A-Za-z]+Text\((?:lang|await routeLocale\(params\))\)(?:\.[A-Za-z]+)?\} \/>;/);
@@ -275,13 +272,13 @@ describe("protected-route matchers bite on planted input", () => {
         const sentinel = `L'accès "réservé" aux administrateurs`;
         for (const form of sentinelForms(sentinel)) {
             const files = new Map([
-                ["fr/dashboard/index.html", form],
+                ["fr/auth/change-password/index.html", form],
                 ["fr/home/index.txt", form],
-                ["de/dashboard/index.html", form],
+                ["de/auth/change-password/index.html", form],
             ]);
-            expect(containment(files, sentinel, "fr/dashboard").misplaced, form).toEqual(["fr/home/index.txt", "de/dashboard/index.html"]);
+            expect(containment(files, sentinel, "fr/auth/change-password").misplaced, form).toEqual(["fr/home/index.txt", "de/auth/change-password/index.html"]);
         }
-        expect(containment(new Map([["fr/dashboard/index.html", "nothing"]]), sentinel, "fr/dashboard").hits).toEqual([]);
+        expect(containment(new Map([["fr/auth/change-password/index.html", "nothing"]]), sentinel, "fr/auth/change-password").hits).toEqual([]);
     });
 });
 

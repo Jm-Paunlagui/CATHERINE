@@ -9,7 +9,6 @@ const categoryCopy: Record<HelpCategoryId, { label: string; description: string;
     appearance: { label: "Aspetto e personalizzazione", description: "Modalità chiara/scura, palette dei colori principali, layout e trasparenza" },
     "version-history": { label: "Cronologia versioni", description: "Note di rilascio, badge della versione e ciclo di release" },
     "money-currency": { label: "Denaro e valute", description: "Come vengono memorizzati e formattati gli importi mantenendone la precisione" },
-    "dashboard-home": { label: "Dashboard e Home", description: "La pagina Home pubblica e la Dashboard dopo l'accesso" },
     "errors-troubleshooting": { label: "Errori e risoluzione dei problemi", description: "Il significato delle schermate di errore e i casi in cui si ricarica l'intera pagina" },
     "database-connection": { label: "Database e connessioni", description: "Come l'app comunica con Oracle e gestisce i pool di connessioni" },
     "mira-orm": { label: "Mira ORM", description: "Il livello di query in stile documentale sopra SQL Oracle" },
@@ -61,9 +60,9 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "landing-pages": {
         question: "Dove arrivo quando apro l'app o dopo aver effettuato l'accesso?",
-        answer: "Aprendo l'app arrivi alla pagina Home pubblica, che presenta il template e include una demo di sicurezza dal vivo. Dopo l'accesso vieni indirizzato alla tua Dashboard: una pagina iniziale personalizzata che ti saluta per nome e mostra solo le scorciatoie consentite al tuo ruolo. Se il ruolo non dispone di scorciatoie, viene mostrato uno stato vuoto chiaro invece di segnaposto vuoti.",
-        highlights: ["la pagina Home pubblica", "alla tua Dashboard", "mostra solo le scorciatoie consentite al tuo ruolo"],
-        tags: ["home", "dashboard", "pagina iniziale", "per iniziare", "navigazione"],
+        answer: "Aprendo l'app arrivi alla pagina Home pubblica. Dopo l'accesso, un super amministratore viene indirizzato a Log e osservabilità, mentre tutti gli altri vanno al Centro assistenza.",
+        highlights: ["la pagina Home pubblica", "Log e osservabilità", "al Centro assistenza"],
+        tags: ["home", "pagina iniziale", "accesso", "navigazione"],
     },
     "find-help": {
         question: "Come trovo risposte a domande come queste?",
@@ -124,24 +123,6 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         answer: "No. La capacità monetaria è un insieme di strumenti, non un prodotto. Non ci sono portafoglio, registro contabile o schermata di pagamento: solo le fondamenta decimali esatte su cui un progetto potrebbe costruire una funzionalità monetaria. Finché non viene configurata una valuta di base, il meccanismo monetario rimane completamente inattivo.",
         highlights: ["un insieme di strumenti, non un prodotto", "il meccanismo monetario rimane completamente inattivo"],
         tags: ["denaro", "portafoglio", "pagamento", "funzionalità", "valuta", "strumenti"],
-    },
-    "home-vs-dashboard": {
-        question: "Qual è la differenza tra Home e Dashboard?",
-        answer: "Home è la pagina pubblica iniziale: chiunque può vederla e presenta il template con una dimostrazione di sicurezza dal vivo. Dopo l'accesso, ogni utente arriva alla Dashboard. Ti dà il benvenuto e mostra le scorciatoie disponibili per il tuo ruolo, quindi ruoli diversi vedono dashboard diverse.",
-        highlights: ["Home è la pagina pubblica iniziale", "Dopo l'accesso, ogni utente arriva alla Dashboard"],
-        tags: ["home", "dashboard", "pagina iniziale", "pubblica", "scorciatoie"],
-    },
-    "security-demo": {
-        question: "Che cos'è la demo di sicurezza dal vivo nella pagina Home?",
-        answer: "È un pannello che invia al backend in esecuzione richieste malevole rappresentative e mostra se ciascuna è stata bloccata. È una dimostrazione reale, non un prototipo: prova che i livelli di sicurezza dell'app intercettano davvero i tipi di attacco per cui sono stati progettati.",
-        highlights: ["invia al backend in esecuzione richieste malevole rappresentative", "È una dimostrazione reale, non un prototipo"],
-        tags: ["demo di sicurezza", "home", "attacco", "bloccato", "difesa", "dal vivo"],
-    },
-    "dashboard-shortcuts": {
-        question: "Perché nella Dashboard vedo scorciatoie diverse da quelle di un collega?",
-        answer: "Ogni scorciatoia dichiara quali ruoli possono usarla e la Dashboard ti mostra solo quelle compatibili con il tuo ruolo. Un ruolo con più privilegi vede più scorciatoie, uno di base ne vede meno. È un filtro di comodità aggiuntivo rispetto ai veri controlli di accesso: il server continua ad applicare le autorizzazioni a ogni richiesta, indipendentemente da ciò che mostra la Dashboard.",
-        highlights: ["la Dashboard ti mostra solo quelle compatibili con il tuo ruolo", "il server continua ad applicare le autorizzazioni a ogni richiesta"],
-        tags: ["dashboard", "scorciatoie", "ruolo", "autorizzazioni", "accesso"],
     },
     "full-page-vs-inline": {
         question: "Perché alcuni errori occupano tutto lo schermo e altri restano nel punto in cui si verificano?",

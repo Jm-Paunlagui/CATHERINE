@@ -60,7 +60,7 @@ describe("P1 — resolution cost", () => {
         signIn();
         recordLastLocation("/system/admin-management", USER_ID);
         const longSafe = `/${"a".repeat(RETURN_TO_MAX_LENGTH - 1)}`;
-        const inputs = [longSafe, undefined, "//evil.example", `/${"b".repeat(RETURN_TO_MAX_LENGTH)}`, "/dashboard?page=3", null];
+        const inputs = [longSafe, undefined, "//evil.example", `/${"b".repeat(RETURN_TO_MAX_LENGTH)}`, "/system/data-integrity?page=3", null];
         const t0 = performance.now();
         for (let i = 0; i < 10_000; i += 1) smartHome.resolveHomeHref(inputs[i % inputs.length]);
         expect(performance.now() - t0).toBeLessThan(1500);
@@ -83,7 +83,7 @@ describe("P2 — 429 page render budget", () => {
     it("a 5 s countdown commits ~one render per second, and Try again resolves home without re-rendering", () => {
         vi.useFakeTimers({ shouldAdvanceTime: true });
         signIn();
-        stashErrorPagePayload({ code: 429, title: null, message: null, requestId: null, retryAfter: 5, returnTo: "/dashboard" });
+        stashErrorPagePayload({ code: 429, title: null, message: null, requestId: null, retryAfter: 5, returnTo: "/system/data-integrity" });
         const go = vi.spyOn(smartHome.homeNavigation, "go").mockImplementation(() => {});
         let commits = 0;
 
@@ -113,7 +113,7 @@ describe("P3 — last-location writes", () => {
         return (
             <>
                 {Array.from({ length: 20 }, (_, i) => (
-                    <button key={i} type="button" onClick={() => navigate(`/dashboard?page=${i}`)}>
+                    <button key={i} type="button" onClick={() => navigate(`/system/data-integrity?page=${i}`)}>
                         go{i}
                     </button>
                 ))}
@@ -128,7 +128,7 @@ describe("P3 — last-location writes", () => {
                 {/* children are injected by memoryRoutes' cloneElement for the matched child */}
                 <Route element={<ProtectedRoute>{null}</ProtectedRoute>}>
                     <Route
-                        path="/dashboard"
+                        path="/system/data-integrity"
                         element={
                             <>
                                 <div>Dashboard Page</div>
@@ -138,12 +138,12 @@ describe("P3 — last-location writes", () => {
                     />
                 </Route>
             </Routes>,
-            { initialEntries: ["/dashboard"], withVersion: false }, // no StrictMode wrapper in renderWithProviders: effect runs are counted exactly
+            { initialEntries: ["/system/data-integrity"], withVersion: false }, // no StrictMode wrapper in renderWithProviders: effect runs are counted exactly
         );
         expect(await screen.findByText("Dashboard Page")).toBeInTheDocument();
         const setItem = vi.spyOn(Storage.prototype, "setItem");
         for (let i = 0; i < 20; i += 1) act(() => screen.getByText(`go${i}`).click());
-        await waitFor(() => expect(JSON.parse(sessionStorage.getItem(LAST_LOCATION_KEY) ?? "null").path).toBe("/dashboard?page=19"));
+        await waitFor(() => expect(JSON.parse(sessionStorage.getItem(LAST_LOCATION_KEY) ?? "null").path).toBe("/system/data-integrity?page=19"));
         const writes = setItem.mock.calls.filter(([k]) => k === LAST_LOCATION_KEY).length;
         expect(writes).toBeGreaterThanOrEqual(20);
         expect(writes).toBeLessThanOrEqual(21);
@@ -155,7 +155,7 @@ describe("P3 — last-location writes", () => {
             <Routes>
                 {/* children are injected by memoryRoutes' cloneElement for the matched child */}
                 <Route element={<ProtectedRoute>{null}</ProtectedRoute>}>
-                    <Route path="/dashboard" element={<div>Dashboard Page {n}</div>} />
+                    <Route path="/system/data-integrity" element={<div>Dashboard Page {n}</div>} />
                 </Route>
             </Routes>
         );
@@ -165,10 +165,10 @@ describe("P3 — last-location writes", () => {
         // write and read it as a re-render write.
         const setItem = vi.spyOn(Storage.prototype, "setItem");
         const writes = () => setItem.mock.calls.filter(([k]) => k === LAST_LOCATION_KEY);
-        const { rerender } = renderWithProviders(tree(0), { initialEntries: ["/dashboard"], withVersion: false });
+        const { rerender } = renderWithProviders(tree(0), { initialEntries: ["/system/data-integrity"], withVersion: false });
         expect(await screen.findByText("Dashboard Page 0")).toBeInTheDocument();
         await waitFor(() => expect(writes()).toHaveLength(1)); // control: the mount write happened, exactly once
-        expect(JSON.parse(present(writes()[0], "mount write")[1]).path).toBe("/dashboard");
+        expect(JSON.parse(present(writes()[0], "mount write")[1]).path).toBe("/system/data-integrity");
         for (let i = 1; i <= 30; i += 1) rerender(tree(i));
         expect(screen.getByText("Dashboard Page 30")).toBeInTheDocument();
         await act(async () => {}); // flush any passive effects the re-renders scheduled
@@ -186,11 +186,11 @@ describe("P4 — signed-in redirect request cost", () => {
                 return HttpResponse.json(ok("Data fetched successfully.", user));
             }),
         );
-        recordLastLocation("/dashboard", user.userId);
+        recordLastLocation("/system/data-integrity", user.userId);
         renderWithProviders(
             <Routes>
                 <Route path="/auth" element={<LoginView text={getAuthText("en").login} hookText={getAuthText("en").hook} />} />
-                <Route path="/dashboard" element={<div>Dashboard Page</div>} />
+                <Route path="/system/data-integrity" element={<div>Dashboard Page</div>} />
             </Routes>,
             { initialEntries: ["/auth"] },
         );

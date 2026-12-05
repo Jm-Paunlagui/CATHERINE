@@ -55,7 +55,7 @@ const LOCALE_CASES = LOCALES.map((locale) => ({
 }));
 
 /** Number of categories in the corpus (help.data HELP_CATEGORY_META). */
-const CATEGORY_COUNT = 16;
+const CATEGORY_COUNT = 15;
 
 function walk(dir: string): string[] {
     return readdirSync(dir, { withFileTypes: true }).flatMap((entry) => {

@@ -7,7 +7,7 @@ import { LOCALES } from "@/i18n/config";
 import { buildPageMetadata, NOINDEX_ROUTES, pageMetadata, PROTECTED_ROUTES, type PageRoute } from "@/i18n/metadata";
 
 const ERROR_ROUTES = ["/bad-request", "/unauthorized", "/page-not-found", "/login-timeout", "/invalid-token", "/too-many-requests", "/service-is-currently-unavailable", "/signature-mismatch", "/user/logout"] as const;
-const PROTECTED = ["/dashboard", "/auth/change-password", "/support/dev-docs", "/support/architecture", "/support/runtime", "/system/admin-management", "/system/data-integrity", "/system/data-purge", "/system/logging-and-observability"] as const;
+const PROTECTED = ["/auth/change-password", "/support/dev-docs", "/support/architecture", "/support/runtime", "/system/admin-management", "/system/data-integrity", "/system/data-purge", "/system/logging-and-observability"] as const;
 const ROUTES = [...ERROR_ROUTES, ...PROTECTED];
 
 // Every page.tsx under a protected route group, as a locale-free route.

@@ -7,13 +7,7 @@
 import { describe, expect, it } from "vitest";
 
 import { getAuthText } from "@/features/auth/i18n";
-import { getDashboardText } from "@/features/dashboard/i18n";
 import { getHomeText } from "@/features/home/i18n";
-import { getCORSSetupText } from "@/features/other/corssetup/i18n";
-import { getDatabaseConnectionText } from "@/features/other/databaseconnection/i18n";
-import { getGettingStartedText } from "@/features/other/gettingstarted/i18n";
-import { getMiraOrmText } from "@/features/other/miraorm/i18n";
-import { getMoneyText } from "@/features/other/money/i18n";
 import { getChangelogText } from "@/features/support/changelog/i18n";
 import { getArchitectureText } from "@/features/support/architecture/i18n";
 import { getDevDocsText } from "@/features/support/devdocs/i18n";
@@ -47,14 +41,8 @@ interface CompletedGroup {
 const COMPLETED_DIRS = [
     "/src/features/auth/i18n",
     "/src/features/home/i18n",
-    "/src/features/other/corssetup/i18n",
-    "/src/features/other/databaseconnection/i18n",
-    "/src/features/other/gettingstarted/i18n",
-    "/src/features/other/miraorm/i18n",
-    "/src/features/other/money/i18n",
     "/src/features/support/changelog/i18n",
     "/src/features/support/help/i18n",
-    "/src/features/dashboard/i18n",
     "/src/features/support/architecture/i18n",
     "/src/features/support/devdocs/i18n",
     "/src/features/support/runtime/i18n",
@@ -303,13 +291,7 @@ describe("checkGroup (self-check, not vacuous)", () => {
 describe("completed feature registries return localized text", () => {
     const getters: readonly ((locale: Locale) => unknown)[] = [
         getAuthText,
-        getDashboardText,
         getHomeText,
-        getCORSSetupText,
-        getDatabaseConnectionText,
-        getGettingStartedText,
-        getMiraOrmText,
-        getMoneyText,
         getChangelogText,
         getHelpText,
         getArchitectureText,

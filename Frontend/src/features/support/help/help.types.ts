@@ -22,7 +22,7 @@ import type { AnswerRenderOptions } from "@/features/support/help/components/Hel
 // ── IDs ───────────────────────────────────────────────────────────────────────
 
 /** Every Help category slug (used in `?category=`). Order lives in `help.data.tsx`. */
-export type HelpCategoryId = "account-login" | "getting-started" | "appearance" | "version-history" | "money-currency" | "dashboard-home" | "errors-troubleshooting" | "database-connection" | "mira-orm" | "caching" | "cors-setup" | "request-lifecycle" | "boot-config-build" | "logging-audit" | "metrics-observability" | "admin-management";
+export type HelpCategoryId = "account-login" | "getting-started" | "appearance" | "version-history" | "money-currency" | "errors-troubleshooting" | "database-connection" | "mira-orm" | "caching" | "cors-setup" | "request-lifecycle" | "boot-config-build" | "logging-audit" | "metrics-observability" | "admin-management";
 
 /** Every Help article slug (globally unique — the launcher keys results on it). */
 export type HelpArticleId =
@@ -48,10 +48,6 @@ export type HelpArticleId =
     | "money-exact"
     | "display-vs-stored"
     | "money-inert"
-    // dashboard-home
-    | "home-vs-dashboard"
-    | "security-demo"
-    | "dashboard-shortcuts"
     // errors-troubleshooting
     | "full-page-vs-inline"
     | "error-envelope"

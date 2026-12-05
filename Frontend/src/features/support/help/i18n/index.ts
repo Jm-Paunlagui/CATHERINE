@@ -34,8 +34,6 @@ const ANSWER_LAYOUT: Readonly<Partial<Record<HelpArticleId, Pick<AnswerRenderOpt
     "version-badge": { chunk: true },
     "money-exact": { chunk: true },
     "display-vs-stored": { chunk: true },
-    "home-vs-dashboard": { chunk: true },
-    "dashboard-shortcuts": { chunk: true },
     "full-page-vs-inline": { chunk: true },
     "error-envelope": { chunk: true },
     "what-to-do": { chunk: true, perChunk: 2 },
