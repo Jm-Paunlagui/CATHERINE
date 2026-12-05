@@ -102,7 +102,7 @@ const text = {
             accounts: "Seed demo accounts (Argon2id)",
         },
         seedAudit: "Fills T_AUDIT_LOGS_DEV with ~200 synthetic rows so the observability dashboard renders charts immediately.",
-        seedAccounts: "Creates the `admin` and `user` accounts with Argon2id-hashed passwords and HMAC-signed admin rows. Must run through the app (not raw SQL).",
+        seedAccounts: "Creates the `admin`, `manager` and `user` accounts with Argon2id-hashed passwords and HMAC-signed admin rows. Must run through the app (not raw SQL).",
     },
     frontend: {
         title: "Frontend Setup",
@@ -134,7 +134,7 @@ const text = {
         headers: { username: "Username", password: "Password", role: "Role", access: "Access" },
         rows: {
             admin: "Everything: observability, admin mgmt, changelog",
-            manager: "Admin management, observability",
+            manager: "Developer docs and version history",
             user: "Standard user views",
         },
     },
@@ -144,7 +144,7 @@ const text = {
             observability: { title: "Logging & Observability", desc: "Golden-signal charts, audit log browser, per-request detail, real-time SSE updates, metrics dashboard, and health probes." },
             admin: { title: "Admin Management", desc: "RBAC user/admin CRUD with tamper-evident SYSSIGNATURE, progressive login lockout, and default-password enforcement." },
             history: { title: "Version History", desc: "Encrypted changelog with release-train controls (draft → promote → cut), semver tagging, and a timeline UI." },
-            security: { title: "Security Stack", desc: "14-layer middleware: Helmet, CORS, CSRF double-submit, rate limiting, IP filtering, security filter, Argon2id, and HMAC row signing." },
+            security: { title: "Security Stack", desc: "13-layer middleware: Helmet, CORS, CSRF double-submit, rate limiting, IP filtering, security filter, Argon2id, and HMAC row signing." },
         },
     },
     commands: {

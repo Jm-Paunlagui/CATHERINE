@@ -104,7 +104,7 @@ const text = {
                 errorRateDescription: "Tasa de errores elevada y sostenida o latencia alta en las rutas.",
                 resourceAlerts: "Recibir alertas de recursos del sistema",
                 resourceDescription: "Uso elevado del heap, retraso del bucle de eventos, sobrecarga de GC o posible fuga de memoria.",
-                securityNotice: "Estos indicadores solo controlan la visibilidad de la interfaz. El backend vuelve a leer la base de datos en cada acción; los tokens obsoletos no pueden eludir los controles del servidor.",
+                securityNotice: "El servidor aplica estos ajustes: un administrador inactivo no puede iniciar sesión ni renovar su sesión, y los correos de alerta solo llegan a los administradores activos que los hayan activado.",
                 accountActive: "Cuenta activa",
                 inactiveAccountDescription: "Los administradores inactivos no pueden iniciar sesión ni renovar tokens.",
                 serverNotifications: "Notificaciones del servidor",

@@ -2,7 +2,7 @@
  * ArchitectureSection.tsx — Section 4: Architecture & Defense Layers.
  *
  * @param {object}   props
- * @param {object[]} props.middlewareSteps  Stepper data for the 14-step chain.
+ * @param {object[]} props.middlewareSteps  Stepper data for the 13-step chain.
  * @param {object[]} props.defenseLayers   Defense layer card data.
  */
 

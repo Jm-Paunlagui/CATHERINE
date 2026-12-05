@@ -49,6 +49,14 @@ describe("getHomeContent", () => {
         expect(c.faqItems.length).toBeGreaterThan(0);
         expect(c.attackDemos.length).toBeGreaterThan(0);
     });
+
+    it.each(["en", "it", "es", "fr", "de"] as const)("%s lists the 13 middleware steps of Backend/src/app.ts, CSRF before response capture", (locale) => {
+        const text = getHomeText(locale);
+        const ids = getHomeContent(text).middlewareSteps.map((step) => step.id);
+        expect(ids).toHaveLength(13);
+        expect(text.middlewareDescriptions).toHaveLength(ids.length);
+        expect(ids.indexOf("csrf")).toBe(ids.indexOf("capture") - 1);
+    });
 });
 
 describe("HomePage render", () => {

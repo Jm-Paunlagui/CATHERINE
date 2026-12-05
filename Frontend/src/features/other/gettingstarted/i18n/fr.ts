@@ -96,7 +96,7 @@ const fr: GettingStartedText = {
         },
         steps: { schema: "Exécuter le script de schéma", audit: "Insérer des données d’audit d’exemple (facultatif)", accounts: "Créer les comptes de démonstration (Argon2id)" },
         seedAudit: "Remplit T_AUDIT_LOGS_DEV avec environ 200 lignes synthétiques afin que le tableau de bord d’observabilité affiche immédiatement ses graphiques.",
-        seedAccounts: "Crée les comptes `admin` et `user` avec des mots de passe hachés par Argon2id et des lignes d’administration signées par HMAC. À exécuter via l’application (et non en SQL brut).",
+        seedAccounts: "Crée les comptes `admin`, `manager` et `user` avec des mots de passe hachés par Argon2id et des lignes d’administration signées par HMAC. À exécuter via l’application (et non en SQL brut).",
     },
     frontend: {
         ...enUS.frontend,
@@ -127,7 +127,7 @@ const fr: GettingStartedText = {
         headers: { username: "Nom d’utilisateur", password: "Mot de passe", role: "Rôle", access: "Accès" },
         rows: {
             admin: "Tout : observabilité, gestion des administrateurs, journal des modifications",
-            manager: "Gestion des administrateurs, observabilité",
+            manager: "Documentation développeur et historique des versions",
             user: "Vues utilisateur standard",
         },
     },
@@ -138,7 +138,7 @@ const fr: GettingStartedText = {
             observability: { title: "Journalisation et observabilité", desc: "Graphiques des signaux clés, consultation du journal d’audit, détails par requête, mises à jour SSE en temps réel, tableau de bord des métriques et contrôles d’état." },
             admin: { title: "Gestion des administrateurs", desc: "Opérations CRUD RBAC sur les utilisateurs et administrateurs, avec SYSSIGNATURE anti-altération, verrouillage progressif de connexion et obligation de changer le mot de passe par défaut." },
             history: { title: "Historique des versions", desc: "Journal des modifications chiffré avec gestion des étapes de publication (brouillon → promotion → publication), étiquetage semver et interface chronologique." },
-            security: { title: "Pile de sécurité", desc: "Chaîne de 14 couches de middleware : Helmet, CORS, double envoi CSRF, limitation de débit, filtrage IP, filtre de sécurité, Argon2id et signature HMAC des lignes." },
+            security: { title: "Pile de sécurité", desc: "Chaîne de 13 couches de middleware : Helmet, CORS, double envoi CSRF, limitation de débit, filtrage IP, filtre de sécurité, Argon2id et signature HMAC des lignes." },
         },
     },
     commands: {

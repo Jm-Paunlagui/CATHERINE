@@ -96,7 +96,7 @@ const text: SystemAdminText = {
                 errorRateDescription: "Tasso di errore elevato persistente o latenza elevata delle route.",
                 resourceAlerts: "Ricevi avvisi sulle risorse di sistema",
                 resourceDescription: "Uso elevato dell'heap, ritardo dell'event loop, overhead GC, possibile perdita di memoria.",
-                securityNotice: "Questi flag controllano solo la visibilità dell'interfaccia. Il backend rilegge i dati dal database a ogni azione: i token non aggiornati non possono aggirare i controlli lato server.",
+                securityNotice: "Il server applica queste impostazioni: un amministratore non attivo non può accedere né rinnovare la sessione, e le e-mail di avviso arrivano solo agli amministratori attivi che le hanno abilitate.",
                 accountActive: "Account attivo",
                 inactiveAccountDescription: "Gli amministratori inattivi non possono accedere e non possono aggiornare i token.",
                 serverNotifications: "Notifiche del server",

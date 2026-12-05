@@ -96,7 +96,7 @@ const de: GettingStartedText = {
         },
         steps: { schema: "Schema-Skript ausführen", audit: "Beispiel-Auditdaten einspielen (optional)", accounts: "Demo-Konten einspielen (Argon2id)" },
         seedAudit: "Füllt T_AUDIT_LOGS_DEV mit etwa 200 synthetischen Zeilen, damit das Observability-Dashboard sofort Diagramme anzeigt.",
-        seedAccounts: "Erstellt die Konten `admin` und `user` mit Argon2id-gehashten Passwörtern und HMAC-signierten Admin-Zeilen. Muss über die Anwendung (nicht über rohes SQL) ausgeführt werden.",
+        seedAccounts: "Erstellt die Konten `admin`, `manager` und `user` mit Argon2id-gehashten Passwörtern und HMAC-signierten Admin-Zeilen. Muss über die Anwendung (nicht über rohes SQL) ausgeführt werden.",
     },
     frontend: {
         ...enUS.frontend,
@@ -125,7 +125,7 @@ const de: GettingStartedText = {
         intro: "Verfügbar im Demo-Modus (oder nach Ausführung von",
         introEnd: "):",
         headers: { username: "Benutzername", password: "Passwort", role: "Rolle", access: "Zugriff" },
-        rows: { admin: "Alles: Observability, Administratorverwaltung, Versionsverlauf", manager: "Administratorverwaltung, Observability", user: "Standard-Benutzeransichten" },
+        rows: { admin: "Alles: Observability, Administratorverwaltung, Versionsverlauf", manager: "Entwicklerdokumentation, Versionsverlauf", user: "Standard-Benutzeransichten" },
     },
     features: {
         title: "Funktionen entdecken",
@@ -133,7 +133,7 @@ const de: GettingStartedText = {
             observability: { title: "Protokollierung und Observability", desc: "Diagramme der Golden Signals, Audit-Protokollbrowser, Details pro Anfrage, Echtzeit-SSE-Aktualisierungen, Metrik-Dashboard und Zustandsprüfungen." },
             admin: { title: "Administratorverwaltung", desc: "RBAC-CRUD für Benutzer und Administratoren mit manipulationserkennender SYSSIGNATURE, stufenweiser Anmeldesperre und erzwungener Änderung von Standardpasswörtern." },
             history: { title: "Versionsverlauf", desc: "Verschlüsselter Changelog mit Release-Steuerung (Entwurf → Hochstufen → Freigabe), Semver-Tags und Zeitachsenansicht." },
-            security: { title: "Sicherheits-Stack", desc: "14 Middleware-Schichten: Helmet, CORS, CSRF-Double-Submit, Ratenbegrenzung, IP-Filterung, Sicherheitsfilter, Argon2id und HMAC-Zeilensignaturen." },
+            security: { title: "Sicherheits-Stack", desc: "13 Middleware-Schichten: Helmet, CORS, CSRF-Double-Submit, Ratenbegrenzung, IP-Filterung, Sicherheitsfilter, Argon2id und HMAC-Zeilensignaturen." },
         },
     },
     commands: {

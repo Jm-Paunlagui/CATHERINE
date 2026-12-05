@@ -104,7 +104,7 @@ const es: GettingStartedText = {
             accounts: "Cargar cuentas de demostración (Argon2id)",
         },
         seedAudit: "Rellena T_AUDIT_LOGS_DEV con unas 200 filas sintéticas para que el panel de observabilidad muestre gráficos de inmediato.",
-        seedAccounts: "Crea las cuentas `admin` y `user` con contraseñas con hash Argon2id y filas de administración firmadas con HMAC. Debe ejecutarse desde la aplicación (no mediante SQL sin procesar).",
+        seedAccounts: "Crea las cuentas `admin`, `manager` y `user` con contraseñas con hash Argon2id y filas de administración firmadas con HMAC. Debe ejecutarse desde la aplicación (no mediante SQL sin procesar).",
     },
     frontend: {
         title: "Configurar frontend",
@@ -136,7 +136,7 @@ const es: GettingStartedText = {
         headers: { username: "Nombre de usuario", password: "Contraseña", role: "Rol", access: "Acceso" },
         rows: {
             admin: "Todo: observabilidad, gestión de administradores y registro de cambios",
-            manager: "Gestión de administradores y observabilidad",
+            manager: "Documentación para desarrolladores e historial de versiones",
             user: "Vistas de usuario estándar",
         },
     },
@@ -146,7 +146,7 @@ const es: GettingStartedText = {
             observability: { title: "Registros y observabilidad", desc: "Gráficos de señales doradas, explorador de registros de auditoría, detalles por solicitud, actualizaciones SSE en tiempo real, panel de métricas y comprobaciones de estado." },
             admin: { title: "Gestión de administradores", desc: "Operaciones CRUD de usuarios y administradores con RBAC, SYSSIGNATURE a prueba de manipulaciones, bloqueo progresivo del inicio de sesión y cambio obligatorio de la contraseña predeterminada." },
             history: { title: "Historial de versiones", desc: "Registro de cambios cifrado con controles del ciclo de versión (borrador → promoción → publicación), etiquetas semver e interfaz de cronología." },
-            security: { title: "Pila de seguridad", desc: "Middleware de 14 capas: Helmet, CORS, CSRF de doble envío, limitación de frecuencia, filtrado de IP, filtro de seguridad, Argon2id y firma HMAC de filas." },
+            security: { title: "Pila de seguridad", desc: "Middleware de 13 capas: Helmet, CORS, CSRF de doble envío, limitación de frecuencia, filtrado de IP, filtro de seguridad, Argon2id y firma HMAC de filas." },
         },
     },
     commands: {

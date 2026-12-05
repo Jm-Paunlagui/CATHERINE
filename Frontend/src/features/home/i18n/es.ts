@@ -37,7 +37,7 @@ const es: HomeText = {
         },
         paragraphs: [
             "Creamos Project Catherine ante una realidad contundente: los modelos de IA ya pueden descubrir y aprovechar vulnerabilidades de software más rápido de lo que la mayoría de los equipos humanos de seguridad pueden corregirlas. Las consecuencias para las empresas, la seguridad pública y la integridad de los datos podrían ser graves. Catherine es un intento urgente de mostrar cómo es una aplicación web correctamente protegida.",
-            "Como parte de Project Catherine, implementamos una cadena de seguridad de middleware de 14 capas, una arquitectura de backend POO basada en clases con Express v5, un frontend con React 19 y Aumovio Design System v3.1, e integración con Oracle mediante oracle-mongo-wrapper; todo reforzado frente al OWASP Top 10 y vinculado a identificadores CWE específicos.",
+            "Como parte de Project Catherine, implementamos una cadena de seguridad de middleware de 13 capas, una arquitectura de backend POO basada en clases con Express v5, un frontend con React 19 y Aumovio Design System v3.1, e integración con Oracle mediante oracle-mongo-wrapper; todo reforzado frente al OWASP Top 10 y vinculado a identificadores CWE específicos.",
         ],
         quote: "Ningún desarrollador puede resolver la ciberseguridad por sí solo. Catherine es un punto de partida: una plantilla que muestra cómo reforzar cada capa de una aplicación web moderna. Proteger nuestra infraestructura digital lleva años; las capacidades de la IA avanzan en meses. Para que la defensa prevalezca, debemos crear seguridad desde el inicio.",
         attribution: "John Moises Paunlagui — Creador de Project Catherine",
@@ -87,7 +87,7 @@ const es: HomeText = {
             "Tokens JWT falsificados, caducados, manipulados o estructuralmente inválidos. AuthService valida su integridad, caducidad y firma antes de ejecutar una ruta protegida.",
             "Intentos de falsificación de solicitudes entre sitios en puntos de conexión que modifican datos (POST/PUT/PATCH/DELETE). CsrfService valida tokens en todas las solicitudes que cambian el estado.",
             "Escáneres automatizados que buscan wp-admin, .env, phpMyAdmin y otros destinos habituales. SecurityFilterMiddleware bloquea de inmediato las rutas de escáner conocidas.",
-            "Intentos de inicio de sesión por fuerza bruta y abuso de la API mediante ráfagas de solicitudes. RateLimiterMiddleware aplica límites por ruta (5 solicitudes por ventana para autenticación y el límite estándar para las demás).",
+            "Intentos de inicio de sesión por fuerza bruta y abuso de la API mediante ráfagas de solicitudes. RateLimiterMiddleware aplica límites por ruta (5 inicios de sesión fallidos por cuenta e IP cada 15 minutos y límites estándar en el resto).",
             "Intentos de extraer trazas de pila, detalles de errores y rutas internas. En producción, ErrorHandlerMiddleware devuelve mensajes genéricos y no expone el estado interno.",
             "Sondeos de rutas de explotación RCE conocidas: WebLogic, deserialización de Java, cargas útiles .jar de Log4Shell y cargas de archivos .class. SecurityFilterMiddleware bloquea los patrones conocidos y las extensiones peligrosas.",
             "Envío de cargas útiles que superan el límite de cuerpo de 10 MB para agotar la memoria del servidor. BodyParserMiddleware rechaza las solicitudes demasiado grandes antes de almacenarlas en búfer y evita la denegación de servicio por agotamiento de recursos.",
@@ -96,22 +96,21 @@ const es: HomeText = {
     architecture: {
         badge: "Arquitectura",
         title: "Arquitectura y capas de defensa",
-        intro: "La seguridad de Catherine no es una función aislada, sino una arquitectura. Cada capa de la pila se ha reforzado con defensas específicas y medibles vinculadas a identificadores CWE. La cadena de middleware de 14 pasos es inmutable y mantiene un orden posicional para maximizar la seguridad.",
-        middlewareTitle: "La cadena de middleware de 14 pasos",
-        middlewareIntro: "El orden del middleware no es arbitrario: cada posición responde a un motivo de seguridad. Los encabezados de seguridad van primero, el bloqueo de escáneres ocurre antes del análisis del cuerpo y la limitación de frecuencia es la última barrera antes de los controladores de rutas.",
+        intro: "La seguridad de Catherine no es una función aislada, sino una arquitectura. Cada capa de la pila se ha reforzado con defensas específicas y medibles vinculadas a identificadores CWE. La cadena de middleware de 13 pasos es inmutable y mantiene un orden posicional para maximizar la seguridad.",
+        middlewareTitle: "La cadena de middleware de 13 pasos",
+        middlewareIntro: "El orden del middleware no es arbitrario: cada posición responde a un motivo de seguridad. Los encabezados de seguridad van primero, el bloqueo de escáneres ocurre antes del análisis del cuerpo y la limitación de frecuencia es la última comprobación que puede rechazar una solicitud antes de que llegue a una ruta.",
         defenseTitle: "Cuatro pilares de defensa",
     },
     middlewareDescriptions: [
         "Encabezados de seguridad (CSP, HSTS, X-Frame-Options)",
         "Bloquear escáneres y recorridos ANTES de analizar el cuerpo",
-        "Añadir X-Request-Id para correlacionar solicitudes",
-        "Analizar cuerpos JSON después del filtro de seguridad",
-        "Analizar datos de formularios codificados como URL",
-        "Registrar solicitudes entrantes y completadas",
+        "Añadir X-Request-Id y registrar cada solicitud",
+        "Analizar cuerpos JSON y codificados como URL después del filtro de seguridad",
         "Encabezado X-Response-Time",
         "Compresión de respuestas Gzip",
         "Política de intercambio de recursos entre orígenes",
         "Analizar cookies para la sesión y la autenticación",
+        "Comprobar el token CSRF en las solicitudes que modifican datos",
         "Capturar el cuerpo de la respuesta para el registro",
         "Aplicar listas de IP permitidas y denegadas",
         "Limitar solicitudes por ruta",
@@ -126,7 +125,7 @@ const es: HomeText = {
         authentication: {
             title: "Autenticación y autorización",
             description: "Verificación de identidad por capas con tokens JWT, control de acceso basado en roles y administración de sesiones.",
-            items: ["JWT en cookies HTTP-only (nunca en localStorage)", "AuthService.requireAccess(predicate) para RBAC", "Protección CSRF en todos los puntos de conexión que modifican datos", "Rutas de autenticación con límite de frecuencia (5 solicitudes por ventana)"],
+            items: ["JWT en cookies HTTP-only (nunca en localStorage)", "AuthService.requireAccess(predicate) para RBAC", "Protección CSRF en todos los puntos de conexión que modifican datos", "Inicio de sesión con límite de frecuencia (5 intentos fallidos cada 15 minutos)"],
         },
         data: {
             title: "Protección de la capa de datos",
@@ -146,7 +145,7 @@ const es: HomeText = {
         intro: "Catherine se basa en una pila moderna y probada, elegida por su seguridad, rendimiento y experiencia de desarrollo. La defensa en profundidad fue el criterio principal en cada elección tecnológica.",
         stacks: {
             frontend: { title: "Frontend", items: ["React 19 con Suspense", "Tailwind CSS v4 (Aumovio DS v3.1)", "Arquitectura de tres capas", "Autenticación con cookies HTTP-only (CWE-287)", "Saneamiento con DOMPurify (CWE-79)", "Solicitudes solo mediante HttpClient (CWE-352)"] },
-            backend: { title: "Backend", items: ["Node.js + Express v5", "Arquitectura POO basada en clases", "Cadena de middleware de 14 pasos", "catchAsync en cada controlador", "Errores estandarizados con AppError", "Registrador estructurado (sin console.log)"] },
+            backend: { title: "Backend", items: ["Node.js + Express v5", "Arquitectura POO basada en clases", "Cadena de middleware de 13 pasos", "catchAsync en cada controlador", "Errores estandarizados con AppError", "Registrador estructurado (sin console.log)"] },
             database: { title: "Base de datos", items: ["Oracle DB con oracle-mongo-wrapper", "Solo variables de enlace (CWE-89)", "Patrón de doble grupo de conexiones para aislamiento", "Contador por llamada para concurrencia", "Transacciones con puntos de guardado", "PoolHealthMonitor (intervalo de 30 s)"] },
         },
     },
@@ -163,7 +162,7 @@ const es: HomeText = {
         items: {
             titles: ["Fase 1 — Fundamentos (completa)", "Fase 2 — Detección avanzada de amenazas", "Fase 3 — Cumplimiento y auditoría", "Fase 4 — Comunidad y ecosistema", "Fase 5 — Defensa asistida por IA"],
             descriptions: [
-                "Cadena de middleware de 14 pasos, backend POO basado en clases, frontend React 19 con Aumovio DS v3.1, integración Oracle con oracle-mongo-wrapper y autenticación JWT con cookies HTTP-only.",
+                "Cadena de middleware de 13 pasos, backend POO basado en clases, frontend React 19 con Aumovio DS v3.1, integración Oracle con oracle-mongo-wrapper y autenticación JWT con cookies HTTP-only.",
                 "Detección de anomalías en patrones de solicitudes con IA, análisis del comportamiento para detectar bots, integración de inteligencia de amenazas en tiempo real y flujos automatizados de respuesta a incidentes.",
                 "Plantillas de cumplimiento SOC 2 Type II, generación automatizada de registros de auditoría, patrones de gestión de datos GDPR/CCPA y paneles integrales de informes de seguridad.",
                 "Arquitectura de complementos para módulos de seguridad personalizados, firmas de ataque aportadas por la comunidad, integración con canalizaciones de CI/CD populares y programa de certificación de seguridad.",
@@ -180,7 +179,7 @@ const es: HomeText = {
         items: {
             titles: ["¿Qué es Project Catherine?", "¿Por qué se llama Catherine?", "¿De qué ataques protege Catherine?", "¿Puedo usar Catherine como punto de partida para mi proyecto?", "¿Cómo aborda Catherine las amenazas específicas de la IA?", "¿Qué es oracle-mongo-wrapper?"],
             contents: [
-                "Project Catherine es una plantilla integral de aplicación web full-stack reforzada en ciberseguridad. Muestra prácticas recomendadas para crear aplicaciones web seguras en la era de la IA, con una cadena de seguridad de middleware de 14 pasos, backend POO basado en clases (Node.js + Express v5), frontend React 19 (Aumovio Design System v3.1) e integración con Oracle (oracle-mongo-wrapper).",
+                "Project Catherine es una plantilla integral de aplicación web full-stack reforzada en ciberseguridad. Muestra prácticas recomendadas para crear aplicaciones web seguras en la era de la IA, con una cadena de seguridad de middleware de 13 pasos, backend POO basado en clases (Node.js + Express v5), frontend React 19 (Aumovio Design System v3.1) e integración con Oracle (oracle-mongo-wrapper).",
                 "Catherine representa la resiliencia y la protección. Así como las fortificaciones históricas tenían varias capas de defensa, Project Catherine aplica defensa en profundidad a cada capa de la pila, desde los encabezados HTTP hasta las consultas de la base de datos.",
                 "Catherine protege frente a inyección SQL (CWE-89), XSS (CWE-79), recorrido de rutas (CWE-22), CSRF (CWE-352), elusión de autenticación (CWE-287), divulgación de información (CWE-200/CWE-209), fuerza bruta (CWE-307), fijación de sesión (CWE-384) y otros ataques. Cada defensa se vincula a identificadores CWE específicos y se prueba con entradas maliciosas.",
                 "Sí. Catherine está diseñada como plantilla lista para producción. Clona el repositorio, configura la conexión a Oracle, genera tus secretos JWT y tendrás una aplicación web reforzada lista para desarrollar funciones. La arquitectura aplica patrones de seguridad para que el código nuevo herede automáticamente ese nivel de seguridad.",

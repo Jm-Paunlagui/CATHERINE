@@ -93,7 +93,7 @@ const text = {
                 errorRateDescription: "Sustained high error rate or high route latency.",
                 resourceAlerts: "Receive System Resource Alerts",
                 resourceDescription: "High heap usage, event-loop lag, GC overhead, suspected memory leak.",
-                securityNotice: "These flags control UI visibility only. The backend re-reads from the database on every action — stale tokens cannot bypass server-side gates.",
+                securityNotice: "The server enforces these settings: an inactive admin cannot sign in or refresh a session, and alert emails go only to active admins who opted in.",
                 accountActive: "Account Active",
                 inactiveAccountDescription: "Inactive admins cannot sign in and are blocked from token refresh.",
                 serverNotifications: "Server Notifications",

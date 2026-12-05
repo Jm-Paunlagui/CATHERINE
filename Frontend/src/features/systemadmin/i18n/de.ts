@@ -96,7 +96,7 @@ const text: SystemAdminText = {
                 errorRateDescription: "Anhaltend hohe Fehlerrate oder langsame Routenlatenz.",
                 resourceAlerts: "Alarme zu Systemressourcen erhalten",
                 resourceDescription: "Hohe Heap-Auslastung, Event-Loop-Verzögerung, GC-Aufwand oder vermutetes Speicherleck.",
-                securityNotice: "Diese Flags steuern nur die Sichtbarkeit in der Benutzeroberfläche. Das Backend liest sie bei jeder Aktion erneut aus der Datenbank – veraltete Tokens umgehen keine serverseitigen Prüfungen.",
+                securityNotice: "Der Server setzt diese Einstellungen durch: Inaktive Administratoren können sich weder anmelden noch ihre Sitzung erneuern, und Benachrichtigungs-E-Mails erhalten nur aktive Administratoren, die sie aktiviert haben.",
                 accountActive: "Konto aktiv",
                 inactiveAccountDescription: "Inaktive Admins können sich nicht anmelden und keine Tokens aktualisieren.",
                 serverNotifications: "Serverbenachrichtigungen",

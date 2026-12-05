@@ -81,7 +81,7 @@ const text: SystemAdminText = {
                 errorRateDescription: "Taux d’erreur élevé persistant ou latence élevée des routes.",
                 resourceAlerts: "Recevoir les alertes sur les ressources système",
                 resourceDescription: "Utilisation élevée du tas, latence de la boucle d’événements, surcharge GC ou fuite mémoire suspectée.",
-                securityNotice: "Ces indicateurs contrôlent uniquement la visibilité dans l’interface. Le backend relit les autorisations dans la base de données à chaque action — des jetons obsolètes ne peuvent pas contourner les contrôles côté serveur.",
+                securityNotice: "Le serveur applique ces réglages : un administrateur inactif ne peut ni se connecter ni renouveler sa session, et les e-mails d’alerte ne sont envoyés qu’aux administrateurs actifs qui les ont activés.",
                 accountActive: "Compte actif",
                 inactiveAccountDescription: "Les administrateurs inactifs ne peuvent pas se connecter et ne peuvent pas actualiser leur jeton.",
                 serverNotifications: "Notifications serveur",

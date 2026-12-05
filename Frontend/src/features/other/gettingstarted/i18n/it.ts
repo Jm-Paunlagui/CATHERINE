@@ -104,7 +104,7 @@ const text: GettingStartedText = {
             accounts: "Crea gli account demo (Argon2id)",
         },
         seedAudit: "Popola T_AUDIT_LOGS_DEV con circa 200 righe sintetiche, così la dashboard di osservabilità mostra subito i grafici.",
-        seedAccounts: "Crea gli account `admin` e `user` con password sottoposte ad hashing Argon2id e righe amministrative firmate con HMAC. Va eseguito tramite l'app, non con SQL diretto.",
+        seedAccounts: "Crea gli account `admin`, `manager` e `user` con password sottoposte ad hashing Argon2id e righe amministrative firmate con HMAC. Va eseguito tramite l'app, non con SQL diretto.",
     },
     frontend: {
         title: "Configurazione del frontend",
@@ -136,7 +136,7 @@ const text: GettingStartedText = {
         headers: { username: "Nome utente", password: "Password", role: "Ruolo", access: "Accesso" },
         rows: {
             admin: "Tutto: osservabilità, gestione degli amministratori, changelog",
-            manager: "Gestione degli amministratori, osservabilità",
+            manager: "Documentazione per sviluppatori e cronologia versioni",
             user: "Viste standard per gli utenti",
         },
     },
@@ -146,7 +146,7 @@ const text: GettingStartedText = {
             observability: { title: "Log e osservabilità", desc: "Grafici dei golden signal, visualizzatore dei log di audit, dettagli per richiesta, aggiornamenti SSE in tempo reale, dashboard delle metriche e controlli dello stato." },
             admin: { title: "Gestione degli amministratori", desc: "CRUD utenti/amministratori con RBAC e SYSSIGNATURE antimanomissione, blocco progressivo dell'accesso e obbligo di cambiare la password predefinita." },
             history: { title: "Cronologia versioni", desc: "Changelog cifrato con gestione del ciclo di release (bozza → promuovi → pubblica), tag semver e interfaccia a timeline." },
-            security: { title: "Stack di sicurezza", desc: "14 livelli middleware: Helmet, CORS, CSRF double-submit, rate limiting, filtro IP, filtro di sicurezza, Argon2id e firma HMAC delle righe." },
+            security: { title: "Stack di sicurezza", desc: "13 livelli middleware: Helmet, CORS, CSRF double-submit, rate limiting, filtro IP, filtro di sicurezza, Argon2id e firma HMAC delle righe." },
         },
     },
     commands: {
