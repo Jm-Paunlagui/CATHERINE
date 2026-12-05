@@ -202,7 +202,7 @@ describe("App route table — navigating inside one mounted app", () => {
         expect(await screen.findByText("view:support/Help")).toBeInTheDocument();
 
         // Several "Home" links may be on screen (navbar, breadcrumb root). Pick by destination.
-        const navbarHome = screen.getAllByRole("link", { name: "Home" }).find((a) => a.getAttribute("href") === "/en-US/home/"); // locale-prefixed by @/lib/navigation
+        const navbarHome = screen.getAllByRole("link", { name: "Home" }).find((a) => a.getAttribute("href") === "/en/home/"); // locale-prefixed by @/lib/navigation
         expect(navbarHome, "navbar Home link").toBeDefined();
         await user.click(present(navbarHome, "navbar Home link"));
         expect(await screen.findByText("view:home/Home")).toBeInTheDocument();

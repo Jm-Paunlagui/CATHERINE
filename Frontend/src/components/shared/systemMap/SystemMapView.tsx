@@ -20,7 +20,9 @@ import "@/components/shared/systemMap/systemMap.css";
 import FlowPanel from "@/components/shared/systemMap/FlowPanel";
 import NodeDetails from "@/components/shared/systemMap/NodeDetails";
 import SystemMapCanvas from "@/components/shared/systemMap/SystemMapCanvas";
+import type { SystemMapCopy } from "@/components/shared/systemMap/systemMap.copy";
 import { isSystemMapReady, type SystemMapReadyHook, type UseSystemMapResult } from "@/components/shared/systemMap/useSystemMap";
+import { formatText } from "@/i18n/format";
 
 /** Keyboard shortcuts. Ignored while typing in a field. */
 function useShortcuts(hook: UseSystemMapResult): void {
@@ -66,9 +68,11 @@ export interface SystemMapViewProps {
     subtitle: string;
     /** What the map is called in loading/error copy, e.g. "architecture map". */
     noun: string;
+    /** Frozen, route-owned UI copy. */
+    copy: SystemMapCopy;
 }
 
-export function SystemMapView({ hook, title, subtitle, noun }: SystemMapViewProps) {
+export function SystemMapView({ hook, title, subtitle, noun, copy }: SystemMapViewProps) {
     useShortcuts(hook);
     const map = hook.map;
     const ready: SystemMapReadyHook | null = isSystemMapReady(hook) ? hook : null;
@@ -87,38 +91,38 @@ export function SystemMapView({ hook, title, subtitle, noun }: SystemMapViewProp
                     {map && (
                         <div className="flex flex-wrap items-center gap-2">
                             <Badge variant="grey" size="xs" pill>
-                                {map.nodes.length} nodes
+                                {formatText(copy.header.nodesCount, { count: map.nodes.length })}
                             </Badge>
                             <Badge variant="grey" size="xs" pill>
-                                {map.edges.length} edges
+                                {formatText(copy.header.edgesCount, { count: map.edges.length })}
                             </Badge>
                             <Badge variant="grey" size="xs" pill>
-                                {map.flows.length} flows
+                                {formatText(copy.header.flowsCount, { count: map.flows.length })}
                             </Badge>
                             {(hook.endpointCount ?? 0) > 0 && (
                                 <Badge variant="grey" size="xs" pill>
-                                    {hook.endpointCount} endpoints
+                                    {formatText(copy.header.endpointsCount, { count: hook.endpointCount ?? 0 })}
                                 </Badge>
                             )}
-                            <Badge variant="blue" size="xs" pill title="Date the map was last checked against the code">
-                                Verified {map.meta?.mapVerifiedAt}
+                            <Badge variant="blue" size="xs" pill title={copy.header.verifiedTitle}>
+                                {formatText(copy.header.verified, { date: map.meta?.mapVerifiedAt ?? "" })}
                             </Badge>
-                            <Button variant="outline" size="sm" onClick={hook.downloadJson} title="Nodes, edges and flows as JSON — for AI agents and tooling">
-                                Download JSON
+                            <Button variant="outline" size="sm" onClick={hook.downloadJson} title={copy.header.downloadJsonTitle}>
+                                {copy.header.downloadJson}
                             </Button>
                         </div>
                     )}
                 </div>
 
                 {hook.apiError && (
-                    <Alert variant="danger" title={`Could not load the ${noun}`}>
+                    <Alert variant="danger" title={formatText(copy.header.loadErrorTitle, { noun })}>
                         {hook.apiError.message}
                     </Alert>
                 )}
 
                 {hook.loading && !map && (
                     <div role="status" aria-live="polite" aria-busy="true" className="flex flex-col lg:flex-row gap-4">
-                        <span className="sr-only">Loading {noun}…</span>
+                        <span className="sr-only">{formatText(copy.header.loading, { noun })}</span>
                         <Skeleton className="h-[60vh] flex-1 rounded-2xl" />
                         <Skeleton className="h-[60vh] w-full lg:w-[400px] rounded-2xl" />
                     </div>
@@ -126,8 +130,8 @@ export function SystemMapView({ hook, title, subtitle, noun }: SystemMapViewProp
 
                 {map && ready && (
                     <div className="flex flex-col lg:flex-row gap-4">
-                        <section aria-label="Diagram" className={`h-[62vh] min-h-[420px] flex-1 min-w-0 rounded-2xl ${STANDARD_BORDER} ${panelHeight}`}>
-                            <SystemMapCanvas hook={ready} />
+                        <section aria-label={copy.header.diagram} className={`h-[62vh] min-h-[420px] flex-1 min-w-0 rounded-2xl ${STANDARD_BORDER} ${panelHeight}`}>
+                            <SystemMapCanvas hook={ready} copy={copy.canvas} diagram={copy.header.diagram} diagramFallback={copy.header.diagramFallback} />
                         </section>
 
                         {/* Rail = a pinned region (tabs, and inside FlowPanel the flow
@@ -137,7 +141,7 @@ export function SystemMapView({ hook, title, subtitle, noun }: SystemMapViewProp
                             scroll away. Tabs renders the nav (its empty content
                             slot is the gap below it); the panel is rendered here
                             so it can take the remaining height. */}
-                        <aside aria-label="Flows and details" className={`flex w-full lg:w-[400px] shrink-0 flex-col lg:overflow-hidden rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${panelHeight}`}>
+                        <aside aria-label={copy.header.rail} className={`flex w-full lg:w-[400px] shrink-0 flex-col lg:overflow-hidden rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${panelHeight}`}>
                             <div className="shrink-0 px-4 pt-4">
                                 <Tabs
                                     variant="pill"
@@ -145,18 +149,18 @@ export function SystemMapView({ hook, title, subtitle, noun }: SystemMapViewProp
                                     activeTab={hook.tab}
                                     onChange={(id: string) => hook.setTab(id === "details" ? "details" : "flows")}
                                     tabs={[
-                                        { id: "flows", label: "Flows", badge: map.flows.length, content: null },
-                                        { id: "details", label: "Details", content: null },
+                                        { id: "flows", label: copy.header.flowsTab, badge: map.flows.length, content: null },
+                                        { id: "details", label: copy.header.detailsTab, content: null },
                                     ]}
                                 />
                             </div>
                             <div className="flex min-h-0 flex-1 flex-col">
                                 {hook.tab === "details" ? (
                                     <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
-                                        <NodeDetails hook={ready} />
+                                        <NodeDetails hook={ready} copy={copy.details} />
                                     </div>
                                 ) : (
-                                    <FlowPanel hook={ready} />
+                                    <FlowPanel hook={ready} copy={copy.flow} />
                                 )}
                             </div>
                         </aside>

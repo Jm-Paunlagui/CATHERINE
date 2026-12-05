@@ -17,16 +17,23 @@ import { usePagination } from "@/hooks/usePagination";
 import { buildPageSizeOptions, DEFAULT_PAGE_SIZE } from "@/utils/pagination";
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 import type { FrontendVital } from "@/features/systemadmin/metrics/metrics.api";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /** Rating → display metadata (semantic colours — not the accent family). */
-const RATING: Record<string, { label: string; pill: string; text: string }> = {
-    good: { label: "Good", pill: "bg-success-400/15 text-(--success-foreground-400)", text: "text-(--success-foreground)" },
-    "needs-improvement": { label: "Needs work", pill: "bg-warn-400/20 text-(--warn-foreground-400)", text: "text-(--warn-foreground)" },
-    poor: { label: "Poor", pill: "bg-danger-400/15 text-(--danger-foreground-400)", text: "text-(--danger-foreground)" },
+const RATING_STYLES: Record<string, { pill: string; text: string }> = {
+    good: { pill: "bg-success-400/15 text-(--success-foreground-400)", text: "text-(--success-foreground)" },
+    "needs-improvement": { pill: "bg-warn-400/20 text-(--warn-foreground-400)", text: "text-(--warn-foreground)" },
+    poor: { pill: "bg-danger-400/15 text-(--danger-foreground-400)", text: "text-(--danger-foreground)" },
 };
 
-function ratingMeta(r: string | null | undefined): { label: string; pill: string; text: string } {
-    return RATING[r ?? ""] ?? { label: r ?? "—", pill: "bg-grey-100/15 text-grey-500", text: "text-grey-500 dark:text-white/50" };
+function ratingMeta(r: string | null | undefined, text: SystemAdminText["logsManagement"]["frontendVitals"]): { label: string; pill: string; text: string } {
+    const labels: Record<string, string> = {
+        good: text.ratings.good,
+        "needs-improvement": text.ratings.needsImprovement,
+        poor: text.ratings.poor,
+    };
+    const style = RATING_STYLES[r ?? ""];
+    return { label: labels[r ?? ""] ?? r ?? "—", pill: style?.pill ?? "bg-grey-100/15 text-grey-500", text: style?.text ?? "text-grey-500 dark:text-white/50" };
 }
 
 /**
@@ -44,7 +51,7 @@ function fmtVital(name: string, value: number | null | undefined): string {
 /**
  * @param {{ hook: import('@/features/systemadmin/metrics/metrics.hook').MetricsHook }} props
  */
-export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) {
+export default function FrontendVitalsTab({ hook, text }: { hook: UseMetricsResult; text: SystemAdminText["logsManagement"]["frontendVitals"] }) {
     const { vitalsSummary = [], frontendErrors = [], snapshot } = hook;
     // Memoised so a nullish snapshot.frontendVitals does not mint a fresh []
     // reference every render (which would defeat the reversedVitals useMemo below).
@@ -66,18 +73,18 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
                 <div className="inline-flex items-center justify-center w-12 h-12 rounded-full bg-grey-100 dark:bg-white/5 mb-3">
                     <SignalIcon className="w-6 h-6 text-grey-400 dark:text-white/40" />
                 </div>
-                <p className="text-grey-500 dark:text-grey-400 text-sm">No frontend telemetry yet.</p>
-                <p className="text-grey-400 dark:text-white/35 text-xs mt-1">Web Vitals are reported when a page is hidden — navigate or switch tabs, then refresh.</p>
+                <p className="text-grey-500 dark:text-grey-400 text-sm">{text.noTelemetry}</p>
+                <p className="text-grey-400 dark:text-white/35 text-xs mt-1">{text.telemetryHelp}</p>
             </div>
         );
     }
 
     const rawColumns: TableColumn<FrontendVital & { id: number }>[] = [
-        { key: "name", label: "Metric", render: (r) => <span className="font-mono text-xs text-grey-700 dark:text-grey-200">{r.name}</span> },
-        { key: "value", label: "Value", render: (r) => <span className="text-sm text-grey-700 dark:text-grey-200">{fmtVital(r.name, r.value)}</span> },
-        { key: "rating", label: "Rating", render: (r) => <span className={`${PILL_BASE} ${ratingMeta(r.rating).pill}`}>{ratingMeta(r.rating).label}</span> },
-        { key: "page", label: "Page", render: (r) => <span className="font-mono text-xs text-grey-500 dark:text-grey-400 truncate">{r.context?.page ?? "—"}</span> },
-        { key: "ts", label: "Time", render: (r) => <span className="text-xs text-grey-500 dark:text-grey-400">{r.ts ? new Date(r.ts).toLocaleTimeString() : "—"}</span> },
+        { key: "name", label: text.columns.metric, render: (r) => <span className="font-mono text-xs text-grey-700 dark:text-grey-200">{r.name}</span> },
+        { key: "value", label: text.columns.value, render: (r) => <span className="text-sm text-grey-700 dark:text-grey-200">{fmtVital(r.name, r.value)}</span> },
+        { key: "rating", label: text.columns.rating, render: (r) => <span className={`${PILL_BASE} ${ratingMeta(r.rating, text).pill}`}>{ratingMeta(r.rating, text).label}</span> },
+        { key: "page", label: text.columns.page, render: (r) => <span className="font-mono text-xs text-grey-500 dark:text-grey-400 truncate">{r.context?.page ?? "—"}</span> },
+        { key: "ts", label: text.columns.time, render: (r) => <span className="text-xs text-grey-500 dark:text-grey-400">{r.ts ? new Date(r.ts).toLocaleTimeString() : "—"}</span> },
     ];
 
     return (
@@ -86,7 +93,7 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
             {vitalsSummary.length > 0 ? (
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     {vitalsSummary.map((m, i) => {
-                        const meta = ratingMeta(m.rating);
+                        const meta = ratingMeta(m.rating, text);
                         return (
                             <div key={m.name} className={`rounded-xl p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                                 <div className="flex items-center justify-between mb-1">
@@ -95,19 +102,19 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
                                 </div>
                                 <p className={`text-[19px] font-aumovio-bold leading-tight ${meta.text}`}>{fmtVital(m.name, m.avg)}</p>
                                 <p className="text-[11px] text-grey-400 dark:text-white/40 mt-1">
-                                    avg over {m.count} sample{m.count === 1 ? "" : "s"}
+                                    {text.avgOver.replace("{count}", String(m.count))}
                                 </p>
                                 <div className="flex items-center gap-2 mt-2 text-[11px]">
-                                    <span className="text-(--success-foreground)">{m.good} good</span>
-                                    <span className="text-(--warn-foreground)">{m.needsImprovement} ni</span>
-                                    <span className="text-(--danger-foreground)">{m.poor} poor</span>
+                                    <span className="text-(--success-foreground)">{m.good} {text.goodCount}</span>
+                                    <span className="text-(--warn-foreground)">{m.needsImprovement} {text.needsImprovementShort}</span>
+                                    <span className="text-(--danger-foreground)">{m.poor} {text.poorCount}</span>
                                 </div>
                             </div>
                         );
                     })}
                 </div>
             ) : (
-                <p className="text-sm text-grey-500 dark:text-grey-400">No Web Vitals captured yet — only client errors below.</p>
+                <p className="text-sm text-grey-500 dark:text-grey-400">{text.noVitals}</p>
             )}
 
             {/* ── Expandable raw events ─────────────────────────────────────── */}
@@ -115,7 +122,7 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
                 <div>
                     <Button variant="ghost" size="sm" onClick={() => setShowRaw((v) => !v)}>
                         {showRaw ? <ChevronUpIcon className="w-4 h-4 mr-1.5" /> : <ChevronDownIcon className="w-4 h-4 mr-1.5" />}
-                        {showRaw ? "Hide" : "Show"} raw events ({rawVitals.length})
+                        {showRaw ? text.hideRaw : text.showRaw} {text.rawEvents.replace("{count}", String(rawVitals.length))}
                     </Button>
                     {showRaw && (
                         <div className="mt-3 space-y-3">
@@ -130,9 +137,9 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
 
             {/* ── Client errors ─────────────────────────────────────────────── */}
             <div>
-                <h3 className="text-sm font-semibold text-grey-700 dark:text-grey-300 mb-3">Client Errors {frontendErrors.length > 0 && <span className="text-(--danger-foreground)">({frontendErrors.length})</span>}</h3>
+                <h3 className="text-sm font-semibold text-grey-700 dark:text-grey-300 mb-3">{text.clientErrors} {frontendErrors.length > 0 && <span className="text-(--danger-foreground)">({frontendErrors.length})</span>}</h3>
                 {frontendErrors.length === 0 ? (
-                    <p className="text-sm text-grey-400 dark:text-white/35">No client-side JavaScript errors reported.</p>
+                    <p className="text-sm text-grey-400 dark:text-white/35">{text.noClientErrors}</p>
                 ) : (
                     <div className="space-y-2">
                         {frontendErrors
@@ -141,7 +148,7 @@ export default function FrontendVitalsTab({ hook }: { hook: UseMetricsResult }) 
                             .map((e, i) => (
                                 <details key={i} className={`group rounded-xl bg-danger-400/5 border border-danger-400/30 p-4 ${ANIMATE_ENTER_UP} ${staggerDelay(Math.min(i, 6))}`}>
                                     <summary className="flex items-center justify-between gap-3 cursor-pointer list-none">
-                                        <span className="text-sm text-(--danger-foreground) font-medium truncate">{e.message || "Unknown error"}</span>
+                                        <span className="text-sm text-(--danger-foreground) font-medium truncate">{e.message || text.unknownError}</span>
                                         <span className="text-[11px] text-grey-500 dark:text-grey-400 shrink-0 font-mono">
                                             {e.context?.page ?? ""} · {e.ts ? new Date(e.ts).toLocaleTimeString() : ""}
                                         </span>

@@ -17,12 +17,7 @@
 import { EnvelopeIcon } from "@heroicons/react/24/outline";
 import { Input } from "@/components/forms/Input";
 import { Alert } from "@/components/ui/Alert";
-
-/** Copy shown when no usable address is on file. */
-const MISSING_ADDRESS_COPY = {
-    title: "No email address on file",
-    body: "Enter the address the temporary password should be sent to. Add it to the account profile so this is not needed next time.",
-};
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 export interface TemporaryPasswordRecipientProps {
     /** Input id (unique per dialog). */
@@ -34,24 +29,24 @@ export interface TemporaryPasswordRecipientProps {
     /** Typed address. */
     value?: string;
     onChange: (value: string) => void;
+    text: SystemAdminText["adminManagement"]["components"]["temporaryPassword"];
 }
 
-export function TemporaryPasswordRecipient({ id, emailHint = null, needsEmail = false, value = "", onChange }: TemporaryPasswordRecipientProps) {
-    const copy = MISSING_ADDRESS_COPY;
+export function TemporaryPasswordRecipient({ id, emailHint = null, needsEmail = false, value = "", onChange, text }: TemporaryPasswordRecipientProps) {
     return (
         <div className="space-y-3">
-            <p className="text-xs font-aumovio-bold text-black/70 dark:text-white/70">Temporary password</p>
+            <p className="text-xs font-aumovio-bold text-black/70 dark:text-white/70">{text.sectionTitle}</p>
 
             {needsEmail ? (
                 <>
-                    <Alert variant="warning" size="sm" title={copy.title}>
-                        {copy.body}
+                    <Alert variant="warning" size="sm" title={text.missingEmailTitle}>
+                        {text.missingEmailBody}
                     </Alert>
-                    <Input id={id} name={id} type="email" label="Email" value={value} onChange={(e) => onChange(e.target.value)} placeholder="name@example.com" leftIcon={EnvelopeIcon} helper="Used once to send the temporary password. It is not saved." autoComplete="off" required />
+                    <Input id={id} name={id} type="email" label={text.emailLabel} value={value} onChange={(e) => onChange(e.target.value)} placeholder={text.emailPlaceholder} leftIcon={EnvelopeIcon} helper={text.emailHelper} autoComplete="off" required />
                 </>
             ) : (
                 <Alert variant="info" size="sm" icon={EnvelopeIcon}>
-                    A temporary password will be emailed to <strong>{emailHint ?? "the address on file"}</strong>. It works for 72 hours and can only be used to set a new password.
+                    {text.deliveryNotice.replace("{address}", emailHint ?? text.addressOnFile)}
                 </Alert>
             )}
         </div>

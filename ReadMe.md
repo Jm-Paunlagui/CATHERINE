@@ -4,7 +4,7 @@
 
 ### A production-grade full-stack template — secure by default, fast under load, and beautiful out of the box.
 
-**React 19 + Tailwind v4** on the front · **Bun + Express v5 + OracleDB** on the back
+**Next.js 16 + React 19 + Tailwind v4** on the front · **Bun + Express v5 + OracleDB** on the back
 Powered by **Mira** — a MongoDB-style query wrapper that compiles to safe, bind-variable Oracle SQL.
 
 </div>
@@ -13,7 +13,7 @@ Powered by **Mira** — a MongoDB-style query wrapper that compiles to safe, bin
 
 ## Why CATHERINE
 
-Most templates give you a folder layout and a "hello world" route. CATHERINE ships the hard parts already solved: a 13-step ordered middleware chain, cache-stampede protection, a dual-pool Oracle layer with health monitoring, in-process RED metrics, progressive login lockout, a 50+ component design system, and a personalization engine with 40 curated themes plus unlimited custom colours. Every layer is class-based, documented, and tested across six suites.
+Most templates give you a folder layout and a "hello world" route. CATHERINE ships the hard parts already solved: a 13-step ordered middleware chain, cache-stampede protection, a dual-pool Oracle layer with health monitoring, in-process RED metrics, progressive login lockout, a 50+ component design system, and a personalization engine with 39 curated themes plus unlimited custom colours. Every layer is class-based, documented, and tested across six suites.
 
 | Pillar | What you get |
 | --- | --- |
@@ -22,7 +22,7 @@ Most templates give you a folder layout and a "hello world" route. CATHERINE shi
 | 🧱 **Architected** | Class-based OOP backend · three-layer frontend features · zero raw `oracledb`/`axios` leakage · constants firewall |
 | 🗃️ **Mira** | Write MongoDB JS, get Oracle SQL — filters, aggregation, window functions, CTEs, joins, transactions, upserts, all injection-safe |
 | 🎨 **Designed** | 50+ components · full animation system · WCAG-checked dark mode parity |
-| 🎛️ **Personal** | 40 accent palettes + custom-hex generator · light/dark/transparency · layout modes · contrast-safe per-palette tokens |
+| 🎛️ **Personal** | 39 accent palettes + custom-hex generator · light/dark/transparency · layout modes · contrast-safe per-palette tokens |
 | 🩺 **Observable** | Request tracing (`X-Request-Id`) · audit log · RED + system + Oracle metrics · changelog/release surface |
 | 📦 **Portable** | Compiles to a single standalone Windows `.exe` via `bun build --compile` |
 
@@ -79,14 +79,14 @@ CATHERINE doesn't guess at performance — it **measures** it and defends the ho
 
 ---
 
-## 🗃️ Mira — the `oracle-mongo-wrapper`
+## 🗃️ Mira — the MongoDB-style Oracle wrapper
 
-> Write MongoDB-style JavaScript. Get Oracle SQL. Never write raw SQL again. — _Apache 2.0 © 2026 John Moises Paunlagui_
+> Write MongoDB-style JavaScript. Get Oracle SQL. Never write raw SQL again. — _[`@paunlagui/mira`](https://www.npmjs.com/package/@paunlagui/mira), Apache 2.0, by John Moises Paunlagui_
 
 Mira is the centrepiece. It gives the developer ergonomics of MongoDB on top of an enterprise Oracle database, while every generated statement is parameterised and injection-safe.
 
 ```js
-const { createDb, OracleCollection } = require("./utils/oracle-mongo-wrapper");
+import { createDb, OracleCollection } from "./config/db"; // Mira's API plus createDb
 const db = createDb("appDb");
 const users = new OracleCollection("T_USERS_DEV", db);
 
@@ -150,13 +150,13 @@ await employees.merge({ id: 10, name: "Ana", salary: 60000 },
 
 ## 🎨 Frontend — Aumovio Design System v3.1
 
-A 50+ component library (React 19 + Tailwind v4), not a CSS framework you fight with.
+A 50+ component library (React 19 + Tailwind v4), not a CSS framework you fight with. The app is a Next.js static export with strict TypeScript, served in five locales (`/en/`, `/it/`, `/es/`, `/fr/`, `/de/`); translations are machine-drafted and still need native review.
 
 - **Components for everything** — `Table`, `Modal`, `Drawer`, `Tabs`, `Stepper`, `Datepicker`, `Timeline`, `ColorPicker`, charts (ApexCharts: line/bar/area/donut/radial/heatmap/scatter), typed form inputs, toasts, and more — each with loading/empty/error states baked in.
-- **Three-layer feature architecture** — `*.api.js` (HTTP only) · `*.hook.js` (state/logic) · `*.view.jsx` (pure render). Views never touch the network; APIs never touch React. Clean, testable, predictable.
-- **Three-tier component sharing** — feature-local → feature-shared → cross-feature, promoted only on the rule of three. The canonical shared `ExcelUploadStepper` runs the same Upload → Verify → Complete wizard across every import feature.
+- **Three-layer feature architecture** — `*.api.ts` (HTTP only) · `*.hook.ts` (state/logic) · `*.view.tsx` (pure render). Views never touch the network; APIs never touch React. Clean, testable, predictable.
+- **Three-tier component sharing** — feature-local → feature-shared → cross-feature, promoted only on the rule of three. The shared `ExcelUploadStepper` provides one Upload → Verify → Complete wizard for project import features.
 - **A real animation system** — tokenised easings, durations, enter/exit, hover, ambient, and attention animations — no hand-rolled `transition: all 300ms` anywhere.
-- **Hardened by default** — `ErrorBoundary` around every view, request deduplication via `useRequest`, `href` sanitisation, and JWT kept out of JS-readable storage.
+- **Hardened by default** — `ErrorBoundary` at the shell root and in key views, request deduplication via `useRequest`, `href` sanitisation, and JWT kept out of JS-readable storage.
 
 ---
 
@@ -164,9 +164,9 @@ A 50+ component library (React 19 + Tailwind v4), not a CSS framework you fight 
 
 Every user can retheme the entire app live, and it stays accessible:
 
-- **40 curated accent palettes** — _Aumovio Orange, Aumovio Purple, Skydive, The Divine, Bloodlust, Muted, Fade Away…_
+- **39 curated accent palettes** — _Aumovio Orange, Aumovio Purple, Skydive, The Divine, Bloodlust, Muted, Fade Away…_
 - **Custom colour generator** — pick any hex; `generateCustomColors()` derives a full 5-family, 11-shade scale via deterministic HSL rotation. Same hex → same palette, every time.
-- **Light / dark / transparency modes** and **layout options**, persisted per user.
+- **Light / dark / transparency modes** and **layout options**, persisted in the browser.
 - **Contrast-safe by construction** — `applyPaletteVars()` recomputes accent foreground/icon tokens per palette so text and icons always meet **WCAG** contrast — even for near-black or near-white anchors that would otherwise vanish in dark mode. Switching themes touches **zero** components; it's all CSS-variable injection.
 
 ---
@@ -190,9 +190,9 @@ Coverage targets: middleware 90% branch · services 85% branch · utils 95% line
 
 ## 🧰 Tech Stack
 
-**Backend** — Bun · Express 5 · OracleDB 6 (Thick mode) · `node-cache` · `csrf-csrf` · Helmet 8 · `jsonwebtoken` · `argon2`/`bcryptjs` · `nanoid` · ExcelJS · PDFKit · Nodemailer · Vitest/Supertest · packaged with `bun build --compile` → standalone `.exe`
+**Backend** — Bun · TypeScript · Express 5 · OracleDB (`oracledb` 7 via Mira; Thick mode, with a Thin fallback) · `node-cache` · `csrf-csrf` · Helmet 8 · `jsonwebtoken` · `argon2`/`bcryptjs` · `nanoid` · ExcelJS · PDFKit · Nodemailer · Vitest/Supertest · packaged with `bun build --compile` → standalone `.exe`
 
-**Frontend** — React 19 · Vite 8 · Tailwind CSS v4 · React Compiler · React Router 7 · ApexCharts · FontAwesome 7 · `react-dropzone` · `jose` · ExcelJS · Mermaid · Vitest/Testing Library/MSW · Playwright
+**Frontend** — Next.js 16 (App Router, static export) · React 19 · TypeScript · Tailwind CSS v4 · React Compiler · Axios · ApexCharts · FontAwesome 7 · `react-dropzone` · ExcelJS · Mermaid · Vitest/Testing Library/MSW · Playwright
 
 ---
 
@@ -209,12 +209,12 @@ bun run start                   # http://localhost:2108/api/v1/health; bun run b
 cd Frontend
 bun install
 cp .env.example .env        # set NEXT_PUBLIC_API_BASE_URL=http://localhost:2108/api/v1/
-bun run dev
+bun run dev                 # http://localhost:5173/en/
 ```
 
 Step-by-step setup (database scripts, seeding, secrets) is in **`GETTING_STARTED.md`**.
 
-Full architecture rules, the complete component map, the animation system, and the Mira operator reference live in **`Backend/CLAUDE.md`**, **`Frontend/Claude.md`**, and **`Backend/src/utils/oracle-mongo-wrapper/README.md`**.
+Full architecture rules, the complete component map, the animation system, and the Mira operator reference live in **`Backend/CLAUDE.md`**, **`Frontend/Claude.md`**, and **`Backend/node_modules/@paunlagui/mira/README.md`** (installed with `bun install`).
 
 ---
 
@@ -222,6 +222,6 @@ Full architecture rules, the complete component map, the animation system, and t
 
 **CATHERINE** — secure, fast, observable, and beautiful, from the first commit.
 
-_TailwindCSS Design System v3.1 · Express v5 class-based OOP · Mira `oracle-mongo-wrapper` (Apache 2.0 © 2026 John Moises Paunlagui)_
+_TailwindCSS Design System v3.1 · Express v5 class-based OOP · Mira `@paunlagui/mira` (Apache 2.0 © 2026 John Moises Paunlagui)_
 
 </div>

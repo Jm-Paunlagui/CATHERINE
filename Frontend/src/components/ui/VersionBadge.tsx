@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * VersionBadge — Shows the app version and its release-stage label.
  *
@@ -26,6 +28,8 @@ import type { AppPath } from "@/lib/navigation/types";
 
 import { APP_STAGE, APP_VERSION, STAGE_META, type StageId, type StageMeta } from "@/config/appVersion";
 import { Badge } from "@/components/ui/Badge";
+import { formatText } from "@/i18n/format";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 function VersionPill({ version, glass = false }: { version: string; glass?: boolean }) {
     return <span className={`inline-flex items-center px-1.5 py-1 rounded font-mono text-[11px] font-semibold ${glass ? "text-(--chrome-from-text) bg-(--chrome-from-glass-bg) border border-(--chrome-from-glass-border) backdrop-blur-sm" : "text-(--text-secondary) bg-grey-100 dark:bg-(--bg-surface-3) border border-grey-200/70 dark:border-(--color-dark-muted)/30"}`}>v{version}</span>;
@@ -71,9 +75,12 @@ export interface VersionBadgeProps {
 }
 
 export function VersionBadge({ version = APP_VERSION, stage = APP_STAGE, size = "xs", showVersion = true, showStage = true, hideStableStage = false, short = false, glass = false, to, className = "" }: VersionBadgeProps) {
+    const dict = useDictionary();
     const meta = STAGE_META[stage] ?? STAGE_META.stable;
     const renderStage = showStage && !(hideStableStage && meta.id === "stable");
-    const stageLabel = short && meta.short ? meta.short : meta.label;
+    const localizedStage = dict.sharedControls.releaseStages[meta.id];
+    const stageLabel = short ? dict.sharedControls.releaseStageShortLabels[meta.id] : localizedStage;
+    const titleValues = { version, stage: localizedStage };
 
     const content = (
         <>
@@ -93,14 +100,19 @@ export function VersionBadge({ version = APP_VERSION, stage = APP_STAGE, size = 
 
     if (to) {
         return (
-            <Link to={to} className={`${cls} rounded-lg transition-opacity duration-150 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50 ${glass ? "focus-visible:ring-(--chrome-from-ring)!" : ""}`} title={`Version ${version} · ${meta.label} — view history`} aria-label={`Version ${version}, ${meta.label}. View version history`}>
+            <Link
+                to={to}
+                className={`${cls} rounded-lg transition-opacity duration-150 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50 ${glass ? "focus-visible:ring-(--chrome-from-ring)!" : ""}`}
+                title={formatText(dict.sharedControls.versionHistoryTitle, titleValues)}
+                aria-label={formatText(dict.sharedControls.versionHistoryAriaLabel, titleValues)}
+            >
                 {content}
             </Link>
         );
     }
 
     return (
-        <span className={cls} title={`Version ${version} · ${meta.label}`}>
+        <span className={cls} title={formatText(dict.sharedControls.versionBadgeTitle, titleValues)}>
             {content}
         </span>
     );

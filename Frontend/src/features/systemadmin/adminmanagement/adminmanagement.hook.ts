@@ -26,6 +26,7 @@ import type { AdminFlags, AdminRecord, AdminSearchAccount, TempPasswordIssue, Ye
 import { ALL_ROLES } from "@/types/auth";
 import type { AuthUser, Role } from "@/types/auth";
 import { httpStatusOf, apiErrorOf } from "@/types/api";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 const CACHE_KEY = "admin-management/list";
 
@@ -236,13 +237,15 @@ function isEmailRequiredError(err: unknown): boolean {
  *
  * @param data - response `data` (TempPasswordIssue)
  * @param message - server success message
+ * @param emailDeliveryWarning - localized warning shown when delivery fails
+ * @param recipientTemplate - localized recipient confirmation template
  */
-function announceTemporaryPassword(data: TempPasswordIssue | undefined, message: string): void {
+function announceTemporaryPassword(data: TempPasswordIssue | undefined, message: string, emailDeliveryWarning: string, recipientTemplate: string): void {
     if (data?.emailDelivered === false) {
-        toast.warning("Account saved, but the email could not be sent. Use Reset Password to send a new temporary password.");
+        toast.warning(emailDeliveryWarning);
         return;
     }
-    const where = data?.recipientHint ? ` Temporary password sent to ${data.recipientHint}.` : "";
+    const where = data?.recipientHint ? recipientTemplate.replace("{recipient}", data.recipientHint) : "";
     toast.success(`${message}${where}`);
 }
 
@@ -348,9 +351,10 @@ export interface UseAdminManagementResult {
 /**
  * Core hook for the Admin Management feature.
  *
+ * @param messages - Locale-specific local fallback and notification copy.
  * @returns All state and handlers consumed by AdminManagement.view.tsx
  */
-export const useAdminManagement = (): UseAdminManagementResult => {
+export const useAdminManagement = (messages: SystemAdminText["adminManagement"]["messages"]): UseAdminManagementResult => {
     // ── Server data ───────────────────────────────────────────────────────────
     const { data: admins, loading: listLoading, error: listError, refetch: refetchAdmins } = useRequest<AdminRecord[]>(CACHE_KEY, () => adminManagementApi.list().then((r) => r.data?.data ?? []), { staleTime: 30_000 });
 
@@ -414,12 +418,12 @@ export const useAdminManagement = (): UseAdminManagementResult => {
             setSearchResults(res.data?.data ?? []);
         } catch (err) {
             if (searchFetchRef.current !== token) return;
-            setApiError(extractApiError(err, "Search failed."));
+            setApiError(extractApiError(err, messages.searchFailed));
             setSearchResults([]);
         } finally {
             if (searchFetchRef.current === token) setSearchLoading(false);
         }
-    }, []);
+    }, [messages]);
 
     /** Clear search state — used when closing any modal that uses the search. */
     const clearSearch = useCallback(() => {
@@ -516,20 +520,20 @@ export const useAdminManagement = (): UseAdminManagementResult => {
      */
     const submitAddAdmin = useCallback(async () => {
         if (!addForm.selectedAccount) {
-            toast.warning("Please select an account from the search results.");
+            toast.warning(messages.selectAccount);
             return false;
         }
         if (!VALID_ROLES.includes(addForm.role)) {
-            toast.warning("Please select a valid role.");
+            toast.warning(messages.selectValidRole);
             return false;
         }
         if (!policy.addableRoles.includes(addForm.role)) {
-            toast.warning("An Admin can only add User accounts. Ask a Super Admin to add other roles.");
+            toast.warning(messages.adminRoleRestriction);
             return false;
         }
         const needsEmail = needsOverrideEmail(addForm.selectedAccount, addForm);
         if (needsEmail && !addForm.overrideEmail.trim()) {
-            toast.warning("Enter the email address the temporary password should be sent to.");
+            toast.warning(messages.emailRequired);
             return false;
         }
 
@@ -541,19 +545,19 @@ export const useAdminManagement = (): UseAdminManagementResult => {
                 flags: addForm.flags,
                 ...(needsEmail ? { overrideEmail: addForm.overrideEmail.trim() } : {}),
             });
-            announceTemporaryPassword(res.data?.data, res.data?.message || "Admin created successfully.");
+            announceTemporaryPassword(res.data?.data, res.data?.message || messages.adminCreated, messages.emailDeliveryWarning, messages.temporaryPasswordSentTo);
             invalidateCache(CACHE_KEY);
             refetchAdmins();
             closeAddModal();
             return true;
         } catch (err) {
             if (isEmailRequiredError(err)) setAddForm((prev) => ({ ...prev, overrideRequired: true }));
-            setApiError(extractApiError(err, "Failed to create admin."));
+            setApiError(extractApiError(err, messages.createFailed));
             return false;
         } finally {
             setActionLoading(false);
         }
-    }, [addForm, closeAddModal, refetchAdmins, policy]);
+    }, [addForm, closeAddModal, refetchAdmins, policy, messages]);
 
     // ── Edit modal handlers ───────────────────────────────────────────────────
 
@@ -596,7 +600,7 @@ export const useAdminManagement = (): UseAdminManagementResult => {
      */
     const submitEditAdmin = useCallback(async () => {
         if (!VALID_ROLES.includes(editForm.role)) {
-            toast.warning("Please select a valid role.");
+            toast.warning(messages.selectValidRole);
             return false;
         }
 
@@ -606,18 +610,18 @@ export const useAdminManagement = (): UseAdminManagementResult => {
             const res = await adminManagementApi.update(targetAdmin.username, {
                 role: editForm.role,
             });
-            toast.success(res.data?.message || "Admin updated successfully.");
+            toast.success(res.data?.message || messages.adminUpdated);
             invalidateCache(CACHE_KEY);
             refetchAdmins();
             closeEditModal();
             return true;
         } catch (err) {
-            setApiError(extractApiError(err, "Failed to update admin."));
+            setApiError(extractApiError(err, messages.updateFailed));
             return false;
         } finally {
             setActionLoading(false);
         }
-    }, [editForm, targetAdmin, closeEditModal, refetchAdmins]);
+    }, [editForm, targetAdmin, closeEditModal, refetchAdmins, messages]);
 
     // ── Reset password handlers ───────────────────────────────────────────────
 
@@ -661,25 +665,25 @@ export const useAdminManagement = (): UseAdminManagementResult => {
         if (!targetAdmin) return false;
         const needsEmail = needsOverrideEmail(targetAdmin, resetPwForm);
         if (needsEmail && !resetPwForm.overrideEmail.trim()) {
-            toast.warning("Enter the email address the temporary password should be sent to.");
+            toast.warning(messages.emailRequired);
             return false;
         }
         setActionLoading(true);
         try {
             const res = await adminManagementApi.resetPassword(targetAdmin.username, needsEmail ? { overrideEmail: resetPwForm.overrideEmail.trim() } : {});
-            announceTemporaryPassword(res.data?.data, res.data?.message || "A new temporary password was issued.");
+            announceTemporaryPassword(res.data?.data, res.data?.message || messages.temporaryPasswordIssued, messages.emailDeliveryWarning, messages.temporaryPasswordSentTo);
             invalidateCache(CACHE_KEY);
             refetchAdmins();
             closeResetPwModal();
             return true;
         } catch (err) {
             if (isEmailRequiredError(err)) setResetPwForm((prev) => ({ ...prev, overrideRequired: true }));
-            setApiError(extractApiError(err, "Failed to reset password."));
+            setApiError(extractApiError(err, messages.resetPasswordFailed));
             return false;
         } finally {
             setActionLoading(false);
         }
-    }, [targetAdmin, resetPwForm, closeResetPwModal, refetchAdmins]);
+    }, [targetAdmin, resetPwForm, closeResetPwModal, refetchAdmins, messages]);
 
     // ── Reset signature handlers ──────────────────────────────────────────────
 
@@ -713,18 +717,18 @@ export const useAdminManagement = (): UseAdminManagementResult => {
         setActionLoading(true);
         try {
             const res = await adminManagementApi.resetSignature(targetAdmin.username);
-            toast.success(res.data?.message || "Signature reset successfully.");
+            toast.success(res.data?.message || messages.resetSignatureSuccess);
             invalidateCache(CACHE_KEY);
             refetchAdmins();
             closeResetSigModal();
             return true;
         } catch (err) {
-            setApiError(extractApiError(err, "Failed to reset signature."));
+            setApiError(extractApiError(err, messages.resetSignatureFailed));
             return false;
         } finally {
             setActionLoading(false);
         }
-    }, [targetAdmin, closeResetSigModal, refetchAdmins]);
+    }, [targetAdmin, closeResetSigModal, refetchAdmins, messages]);
 
     // ── Revoke / Delete flow ──────────────────────────────────────────────────
     // Revoke (deactivate) is the PRIMARY, recommended action — it preserves the
@@ -795,7 +799,7 @@ export const useAdminManagement = (): UseAdminManagementResult => {
         try {
             const res = await adminManagementApi.revokeBackup(targetAdmin.username);
             const token = res.headers["x-backup-token"] as string | undefined;
-            if (!token) throw new Error("Backup token missing from the server response.");
+            if (!token) throw new Error(messages.backupTokenMissing);
             const expiresAtHeader = res.headers["x-backup-token-expires-at"] as string | undefined;
             const filename = parseRevokeBackupFilename(res.headers["content-disposition"] as string | undefined, `revoke-backup_${targetAdmin.username}_${Date.now()}.zip`);
 
@@ -804,15 +808,15 @@ export const useAdminManagement = (): UseAdminManagementResult => {
             setRevokeBackupToken(token);
             setRevokeBackupTokenExpiresAt(expiresAtHeader ? Number(expiresAtHeader) : null);
             setRevokeBackupDownloaded(true);
-            toast.success("Backup archive downloaded. Keep it safe — it contains credential material.");
+            toast.success(messages.backupDownloaded);
         } catch (err) {
             const backendMsg = await extractRevokeBlobErrorMessage(err);
-            const fallback = "Backup download failed. Access cannot be revoked or deleted without a completed backup.";
+            const fallback = messages.backupDownloadFailed;
             setRevokeBackupError({ ...extractApiError(err, fallback), message: backendMsg ?? fallback });
         } finally {
             setRevokeBackupDownloading(false);
         }
-    }, [targetAdmin]);
+    }, [targetAdmin, messages]);
 
     /**
      * Revoke access (deactivate) — the PRIMARY action. Reuses the SAME
@@ -829,18 +833,18 @@ export const useAdminManagement = (): UseAdminManagementResult => {
         try {
             const res = await adminManagementApi.revoke(targetAdmin.username, revokeBackupToken);
             setRevokeActionResult({ intent: "revoke", username: targetAdmin.username });
-            toast.success(res.data?.message || "Access revoked successfully.");
+            toast.success(res.data?.message || messages.accessRevoked);
             invalidateCache(CACHE_KEY);
             refetchAdmins();
             return true;
         } catch (err) {
-            setRevokeActionError(extractApiError(err, "Failed to revoke access."));
+            setRevokeActionError(extractApiError(err, messages.revokeFailed));
             setRevokeStep(2); // let the operator see the error and correct/retry
             return false;
         } finally {
             setRevokeActionLoading(false);
         }
-    }, [targetAdmin, revokeBackupToken, refetchAdmins]);
+    }, [targetAdmin, revokeBackupToken, refetchAdmins, messages]);
 
     /**
      * Delete permanently — the SECONDARY action. On failure (e.g. 409
@@ -857,18 +861,18 @@ export const useAdminManagement = (): UseAdminManagementResult => {
         try {
             const res = await adminManagementApi.remove(targetAdmin.username, revokeBackupToken);
             setRevokeActionResult({ intent: "delete", username: targetAdmin.username });
-            toast.success(res.data?.message || "Admin permanently deleted.");
+            toast.success(res.data?.message || messages.adminDeleted);
             invalidateCache(CACHE_KEY);
             refetchAdmins();
             return true;
         } catch (err) {
-            setRevokeActionError(extractApiError(err, "Failed to delete admin."));
+            setRevokeActionError(extractApiError(err, messages.deleteFailed));
             setRevokeStep(2); // let the operator see the error and choose again
             return false;
         } finally {
             setRevokeActionLoading(false);
         }
-    }, [targetAdmin, revokeBackupToken, refetchAdmins]);
+    }, [targetAdmin, revokeBackupToken, refetchAdmins, messages]);
 
     // ── Permissions modal handlers (SUPER_ADMIN only) ────────────────────────
 
@@ -925,19 +929,19 @@ export const useAdminManagement = (): UseAdminManagementResult => {
         setActionLoading(true);
         try {
             const res = await adminManagementApi.updatePermissions(targetAdmin.username, permissionsForm);
-            toast.success(res.data?.message || "Permissions updated successfully.");
+            toast.success(res.data?.message || messages.permissionsUpdated);
             invalidateCache(CACHE_KEY);
             refetchAdmins();
             closePermissionsModal();
             return true;
         } catch (err) {
             // Backend guard and other 4xx errors — show message from backend
-            setApiError(extractApiError(err, "Failed to update permissions."));
+            setApiError(extractApiError(err, messages.permissionsUpdateFailed));
             return false;
         } finally {
             setActionLoading(false);
         }
-    }, [targetAdmin, permissionsForm, refetchAdmins, closePermissionsModal]);
+    }, [targetAdmin, permissionsForm, refetchAdmins, closePermissionsModal, messages]);
 
     // ── Derived rows ──────────────────────────────────────────────────────────
     const allAdmins = admins ?? [];

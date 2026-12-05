@@ -70,25 +70,25 @@ afterEach(() => {
 
 describe("helpArticles.store — lazy per-locale cache", () => {
     it("builds a same-origin per-locale URL", () => {
-        expect(helpArticlesUrl("en-US")).toBe("/en-US/help-articles.json");
+        expect(helpArticlesUrl("en")).toBe("/en/help-articles.json");
         expect(helpArticlesUrl("de")).toBe("/de/help-articles.json");
     });
 
     it("fetches once, then serves assembled categories with rendered detail", async () => {
         const hits = serveCorpus();
-        expect(getHelpArticlesSnapshot("en-US").status).toBe("idle");
+        expect(getHelpArticlesSnapshot("en").status).toBe("idle");
 
-        const pending = loadHelpArticles("en-US");
-        expect(getHelpArticlesSnapshot("en-US").status).toBe("loading");
+        const pending = loadHelpArticles("en");
+        expect(getHelpArticlesSnapshot("en").status).toBe("loading");
         await pending;
 
-        const snap = getHelpArticlesSnapshot("en-US");
+        const snap = getHelpArticlesSnapshot("en");
         expect(snap.status).toBe("ready");
         expect(snap.categories.map((c) => c.id)).toEqual(HELP_CATEGORY_META.map((m) => m.id));
         const withDetail = snap.categories.flatMap((c) => c.articles).filter((a) => a.detail !== undefined);
         expect(withDetail.length).toBeGreaterThan(0);
         for (const a of withDetail) expect(isValidElement(a.detail)).toBe(true);
-        expect(hits).toEqual(["/en-US/help-articles.json"]);
+        expect(hits).toEqual(["/en/help-articles.json"]);
     });
 
     it("dedupes concurrent loads and never refetches a ready locale", async () => {
@@ -96,11 +96,11 @@ describe("helpArticles.store — lazy per-locale cache", () => {
             await delay(20);
             return HttpResponse.json(getHelpArticles(lang as Locale));
         });
-        const a = loadHelpArticles("en-US");
-        const b = loadHelpArticles("en-US");
+        const a = loadHelpArticles("en");
+        const b = loadHelpArticles("en");
         expect(b).toBe(a);
         await Promise.all([a, b]);
-        await loadHelpArticles("en-US");
+        await loadHelpArticles("en");
         expect(hits).toHaveLength(1);
     });
 
@@ -108,44 +108,44 @@ describe("helpArticles.store — lazy per-locale cache", () => {
         const hits = serveCorpus();
         await loadHelpArticles("de");
         expect(getHelpArticlesSnapshot("de").status).toBe("ready");
-        expect(getHelpArticlesSnapshot("en-US").status).toBe("idle");
+        expect(getHelpArticlesSnapshot("en").status).toBe("idle");
         const deLabel = getHelpArticlesSnapshot("de").categories.find((c) => c.id === "account-login")?.label;
         expect(deLabel).toBe(getHelpArticles("de").categories.find((c) => c.id === "account-login")?.label);
-        expect(deLabel).not.toBe(getHelpArticles("en-US").categories.find((c) => c.id === "account-login")?.label);
+        expect(deLabel).not.toBe(getHelpArticles("en").categories.find((c) => c.id === "account-login")?.label);
         expect(hits).toEqual(["/de/help-articles.json"]);
     });
 
     it("reports an HTTP failure as error, and a later load retries", async () => {
         serveCorpus(() => HttpResponse.json({ status: "error" }, { status: 500 }));
-        await loadHelpArticles("en-US");
-        expect(getHelpArticlesSnapshot("en-US")).toMatchObject({ status: "error", categories: [] });
+        await loadHelpArticles("en");
+        expect(getHelpArticlesSnapshot("en")).toMatchObject({ status: "error", categories: [] });
 
         const hits = serveCorpus();
-        await loadHelpArticles("en-US");
-        expect(getHelpArticlesSnapshot("en-US").status).toBe("ready");
+        await loadHelpArticles("en");
+        expect(getHelpArticlesSnapshot("en").status).toBe("ready");
         expect(hits).toHaveLength(1);
     });
 
     it("rejects a payload without a categories array", async () => {
         serveCorpus(() => HttpResponse.json({ categories: "nope" }));
-        await loadHelpArticles("en-US");
-        expect(getHelpArticlesSnapshot("en-US").status).toBe("error");
+        await loadHelpArticles("en");
+        expect(getHelpArticlesSnapshot("en").status).toBe("error");
     });
 
     it("rejects a stale payload that is missing an article ID", async () => {
         serveCorpus(() => {
-            const data = structuredClone(getHelpArticles("en-US"));
+            const data = structuredClone(getHelpArticles("en"));
             data.categories[0]!.articles.pop();
             return HttpResponse.json(data);
         });
-        await loadHelpArticles("en-US");
-        expect(getHelpArticlesSnapshot("en-US").status).toBe("error");
+        await loadHelpArticles("en");
+        expect(getHelpArticlesSnapshot("en").status).toBe("error");
     });
 
     it("treats a network failure as error", async () => {
         serveCorpus(() => HttpResponse.error());
-        await loadHelpArticles("en-US");
-        expect(getHelpArticlesSnapshot("en-US").status).toBe("error");
+        await loadHelpArticles("en");
+        expect(getHelpArticlesSnapshot("en").status).toBe("error");
     });
 
     it("concurrent callers of a failing load share one request and all resolve; the next call retries", async () => {
@@ -166,29 +166,29 @@ describe("helpArticles.store — lazy per-locale cache", () => {
 
     it("snapshots are identity-stable between changes; listeners fire per transition until unsubscribed", async () => {
         serveCorpus();
-        const idle = getHelpArticlesSnapshot("en-US");
-        expect(getHelpArticlesSnapshot("en-US")).toBe(idle);
+        const idle = getHelpArticlesSnapshot("en");
+        expect(getHelpArticlesSnapshot("en")).toBe(idle);
 
         const seen: string[] = [];
-        const unsubscribe = subscribeHelpArticles(() => seen.push(getHelpArticlesSnapshot("en-US").status));
-        await loadHelpArticles("en-US");
+        const unsubscribe = subscribeHelpArticles(() => seen.push(getHelpArticlesSnapshot("en").status));
+        await loadHelpArticles("en");
         expect(seen).toEqual(["loading", "ready"]);
 
-        const ready = getHelpArticlesSnapshot("en-US");
-        expect(getHelpArticlesSnapshot("en-US")).toBe(ready);
+        const ready = getHelpArticlesSnapshot("en");
+        expect(getHelpArticlesSnapshot("en")).toBe(ready);
         expect(Object.isFrozen(ready)).toBe(true);
 
         unsubscribe();
         await loadHelpArticles("de");
         expect(seen).toEqual(["loading", "ready"]);
-        expect(getHelpArticlesSnapshot("en-US")).toBe(ready);
+        expect(getHelpArticlesSnapshot("en")).toBe(ready);
     });
 });
 
 describe("HelpArticlesProvider", () => {
     it("lazy mode starts idle and loads on demand", async () => {
         const hits = serveCorpus();
-        const { result } = renderHook(() => useHelpArticles(), { wrapper: lazyWrapper("en-US") });
+        const { result } = renderHook(() => useHelpArticles(), { wrapper: lazyWrapper("en") });
         expect(result.current.status).toBe("idle");
         expect(result.current.categories).toHaveLength(0);
         expect(hits).toHaveLength(0);
@@ -201,10 +201,10 @@ describe("HelpArticlesProvider", () => {
 
     it("seeded mode is ready on first render, never fetches, and primes the cache", async () => {
         const hits = serveCorpus();
-        const seed = getHelpArticles("en-US");
+        const seed = getHelpArticles("en");
         const { result } = renderHook(() => useHelpArticles(), {
             wrapper: ({ children }) => (
-                <LocaleProvider locale="en-US" dict={getDictionary("en-US")}>
+                <LocaleProvider locale="en" dict={getDictionary("en")}>
                     <HelpArticlesProvider value={seed}>{children}</HelpArticlesProvider>
                 </LocaleProvider>
             ),
@@ -212,7 +212,7 @@ describe("HelpArticlesProvider", () => {
         expect(result.current.status).toBe("ready");
         expect(result.current.categories).toHaveLength(HELP_CATEGORY_META.length);
         act(() => result.current.load());
-        await waitFor(() => expect(getHelpArticlesSnapshot("en-US").status).toBe("ready"));
+        await waitFor(() => expect(getHelpArticlesSnapshot("en").status).toBe("ready"));
         expect(hits).toHaveLength(0);
     });
 
@@ -222,7 +222,7 @@ describe("HelpArticlesProvider", () => {
 });
 
 describe("<HelpAssistant /> with the lazy corpus", () => {
-    function renderAssistant(locale: Locale = "en-US") {
+    function renderAssistant(locale: Locale = "en") {
         loginAs("USER");
         return render(
             <LocaleProvider locale={locale} dict={getDictionary(locale)}>
@@ -264,20 +264,20 @@ describe("<HelpAssistant /> with the lazy corpus", () => {
         try {
             fireEvent.click(fab);
             await typeQuery("session timeout");
-            expect(await screen.findByText(getDictionary("en-US").helpAssistant.loading)).toBeInTheDocument();
+            expect(await screen.findByText(getDictionary("en").helpAssistant.loading)).toBeInTheDocument();
         } finally {
             release();
         }
         expect(await screen.findByText(/articles? found/, {}, { timeout: 3000 })).toBeInTheDocument();
-        expect(screen.queryByText(getDictionary("en-US").helpAssistant.loading)).toBeNull();
-        expect(hits).toEqual(["/en-US/help-articles.json"]);
+        expect(screen.queryByText(getDictionary("en").helpAssistant.loading)).toBeNull();
+        expect(hits).toEqual(["/en/help-articles.json"]);
     });
 
     it("prefetches on launcher hover", async () => {
         const hits = serveCorpus();
         renderAssistant();
         fireEvent.mouseEnter(await screen.findByRole("button", { name: FAB_LABEL }));
-        await waitFor(() => expect(getHelpArticlesSnapshot("en-US").status).toBe("ready"));
+        await waitFor(() => expect(getHelpArticlesSnapshot("en").status).toBe("ready"));
         expect(hits).toHaveLength(1);
     });
 
@@ -285,14 +285,15 @@ describe("<HelpAssistant /> with the lazy corpus", () => {
         serveCorpus(() => HttpResponse.json({ status: "error" }, { status: 503 }));
         const de = getDictionary("de");
         renderAssistant("de");
-        fireEvent.click(await screen.findByRole("button", { name: FAB_LABEL }));
+        fireEvent.click(await screen.findByRole("button", { name: de.helpAssistant.launcherAriaLabel }));
         await typeQuery("Passwort");
         expect(await screen.findByText(de.helpAssistant.loadError)).toBeInTheDocument();
 
         const hits = serveCorpus();
         fireEvent.click(screen.getByRole("button", { name: de.common.retry }));
         await waitFor(() => expect(screen.queryByText(de.helpAssistant.loadError)).toBeNull());
-        expect(await screen.findByText(/\d+ Artikel gefunden/, {}, { timeout: 3000 })).toBeInTheDocument();
+        const found = [de.helpAssistant.resultOne, de.helpAssistant.resultMany].map((template) => template.replace("{count}", "\\d+")).join("|");
+        expect(await screen.findByText(new RegExp(found), {}, { timeout: 3000 })).toBeInTheDocument();
         expect(hits).toEqual(["/de/help-articles.json"]);
     });
 });

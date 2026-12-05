@@ -24,13 +24,14 @@
  *   - The loop is re-claimed by a remaining consumer when its owner unmounts mid-episode.
  *   - Probe meta (`getProbeMeta` / `subscribeProbeMeta`): attempt, lastProbeAt, nextProbeAt, firstAt,
  *     recoveredAt — numbers only, a SEPARATE subscription so the banner does not re-render per tick.
- *   - `checkNow()`: restart the loop right now (no jitter); the caller enforces its own cooldown. No JSX here; copy lives in constants and is NEVER taken from the
+ *   - `checkNow()`: restart the loop right now (no jitter); the caller enforces its own cooldown. No JSX here; copy lives in the shell dictionaries and is NEVER taken from the
  *   server (CWE-79 / CWE-209).
  *
  * Big-O: O(1) per probe; one in-flight request at a time.
  */
 
 import { useEffect, useRef, useState, useSyncExternalStore } from "react";
+import type { Dictionary } from "@/i18n/types";
 import { probeBackoffMs } from "@/utils/retryAfter";
 import { SERVER_STATUS_KIND, getServerEpisode, getServerStatusSnapshot, reportServerStatus, subscribeServerStatus, type ServerStatusCause, type ServerStatusPhase, type ServerStatusSeverity, type ServerStatusSnapshot } from "@/utils/serverStatus";
 import { serverStatusApi, type ProbeResult } from "@/components/shared/serverStatus/serverStatus.api";
@@ -38,27 +39,14 @@ import { serverStatusApi, type ProbeResult } from "@/components/shared/serverSta
 /** How long the banner stays mounted while it collapses (= --duration-moderate, 350 ms). */
 export const SERVER_BANNER_EXIT_MS = 350;
 
-/** Fixed user-facing copy. */
-export const SERVER_STATUS_MESSAGES = Object.freeze({
-    restarting: "The server is restarting. We'll reconnect automatically. Please wait before saving.",
-    unavailable: "Can't reach the server. Retrying…",
-    outage: "The service is unavailable. Retrying automatically…",
-    databaseUnavailable: "The database isn't responding. We'll reconnect automatically. Please wait before saving.",
-    databaseDanger: "Still can't reach the database. Retrying… If this continues, contact your system administrator.",
-    danger: "Still can't reach the server. Retrying… If this continues, contact your system administrator.",
-    recovered: "Back online.",
-});
+/**
+ * Dictionary key (under `serverStatus`) of the banner message. The copy itself lives in the shell
+ * dictionaries so it is localised; it is never server text.
+ */
+export type ServerStatusMessageKey = keyof Pick<Dictionary["serverStatus"], "restarting" | "unavailable" | "outage" | "databaseUnavailable" | "databaseDanger" | "danger" | "recovered">;
 
 const FIRST_PROBE_JITTER_MS = 2000;
 
-/** Fixed copy for the outage countdown and its screen-reader notice (never server text). */
-export const SERVER_LOCK_MESSAGES = Object.freeze({
-    redirectingIn: "Redirecting in",
-    secondsUnit: "s",
-    redirectingNow: "Redirecting…",
-    noticeMinute: "You will be redirected in about a minute.",
-    noticeShortly: "You will be redirected shortly.",
-});
 /** Wording threshold only (which sr-only sentence to use); NOT a timer. */
 export const SERVER_LOCK_NOTICE_SHORTLY_BELOW_MS = 45000;
 
@@ -147,14 +135,14 @@ const isActivePhase = (): boolean => {
     return p === "restarting" || p === "unavailable";
 };
 
-function messageFor({ phase, severity, outage, cause }: ServerStatusSnapshot): string | null {
-    if (phase === "restarting") return severity === "danger" ? SERVER_STATUS_MESSAGES.danger : SERVER_STATUS_MESSAGES.restarting;
-    if (phase === "unavailable" && cause === "database") return severity === "danger" ? SERVER_STATUS_MESSAGES.databaseDanger : SERVER_STATUS_MESSAGES.databaseUnavailable;
+function messageKeyFor({ phase, severity, outage, cause }: ServerStatusSnapshot): ServerStatusMessageKey | null {
+    if (phase === "restarting") return severity === "danger" ? "danger" : "restarting";
+    if (phase === "unavailable" && cause === "database") return severity === "danger" ? "databaseDanger" : "databaseUnavailable";
     if (phase === "unavailable") {
-        if (severity === "danger") return SERVER_STATUS_MESSAGES.danger;
-        return outage ? SERVER_STATUS_MESSAGES.outage : SERVER_STATUS_MESSAGES.unavailable;
+        if (severity === "danger") return "danger";
+        return outage ? "outage" : "unavailable";
     }
-    if (phase === "recovered") return SERVER_STATUS_MESSAGES.recovered;
+    if (phase === "recovered") return "recovered";
     return null;
 }
 
@@ -213,8 +201,8 @@ export interface UseServerStatusResult {
     phase: ServerStatusPhase;
     severity: ServerStatusSeverity | null;
     visible: boolean;
-    /** Fixed copy (never server text), or null when idle. */
-    message: string | null;
+    /** Which `serverStatus` dictionary entry to show (never server text), or null when idle. */
+    messageKey: ServerStatusMessageKey | null;
     outage: boolean;
     cause: ServerStatusCause | null;
 }
@@ -271,7 +259,7 @@ export function useServerStatus(): UseServerStatusResult {
         };
     }, [active, tabVisible, restartKey, nonce]);
 
-    return { phase: snap.phase, severity: snap.severity, visible: snap.visible, message: messageFor(snap), outage: snap.outage, cause: snap.cause };
+    return { phase: snap.phase, severity: snap.severity, visible: snap.visible, messageKey: messageKeyFor(snap), outage: snap.outage, cause: snap.cause };
 }
 
 export default useServerStatus;

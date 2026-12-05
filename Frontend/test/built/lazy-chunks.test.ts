@@ -4,7 +4,8 @@
  * The Help Assistant panel and the Personalize / Profile modals are `next/dynamic` imports
  * (HelpAssistant.tsx, components/layout/lazyModals.ts). Their code must exist in the export but must
  * never be referenced by any page's HTML (script tags + inline flight data), i.e. never be first-load JS.
- * Sentinels are string literals that occur once in src, in the lazily-imported module only.
+ * Sentinels are string literals that occur in one src file only: the lazily-imported module. Translated copy and
+ * palette ids also live in the i18n dictionaries, so use class strings or colour values, never copy or ids.
  */
 import { existsSync, readdirSync, readFileSync } from "node:fs";
 import path from "node:path";
@@ -18,9 +19,9 @@ const SRC = path.resolve(HERE, "../../src");
 
 const LAZY_MODULES = [
     { name: "HelpAssistantPanel", source: "components/shared/HelpAssistant/HelpAssistantPanel.tsx", sentinel: "help-assistant-subtitle" },
-    { name: "PersonalizeModal", source: "features/personalize/PersonalizeModal.tsx", sentinel: "Dark surface: " },
+    { name: "PersonalizeModal", source: "features/personalize/PersonalizeModal.tsx", sentinel: "w-80 shrink-0 px-5 py-5 border-l" },
     { name: "ProfileModal", source: "components/feedback/ProfileModal.tsx", sentinel: "profile-header_1584x396" },
-    { name: "PaletteRegistry", source: "features/personalize/personalize.palettes.ts", sentinel: "through-the-window" },
+    { name: "PaletteRegistry", source: "features/personalize/personalize.palettes.ts", sentinel: "#0c1115" },
     { name: "ToastContainer", source: "components/ui/ToastContainerChunk.tsx", sentinel: "lazy-toast-container" },
 ] as const;
 

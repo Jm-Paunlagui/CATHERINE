@@ -12,7 +12,7 @@ vi.mock("next/navigation", () => ({
 import { routeLocale } from "@/i18n/server";
 
 describe("routeLocale", () => {
-    it.each(["de", "en-US", "en-PH"])("resolves %s", async (lang) => {
+    it.each(["en", "it", "es", "fr", "de"])("resolves %s", async (lang) => {
         await expect(routeLocale(Promise.resolve({ lang }))).resolves.toBe(lang);
     });
 

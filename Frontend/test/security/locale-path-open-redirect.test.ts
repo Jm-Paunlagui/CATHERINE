@@ -15,8 +15,8 @@ describe("localizePath — open-redirect invariants", () => {
 
     it("a prefixed result is always root-relative and same-origin", () => {
         for (const p of ["/x", "/a/b?c=1", "/"]) {
-            const out = localizePath(p, "en-PH");
-            expect(out.startsWith("/en-PH/")).toBe(true);
+            const out = localizePath(p, "en");
+            expect(out.startsWith("/en/")).toBe(true);
             expect(out.startsWith("//")).toBe(false);
         }
     });

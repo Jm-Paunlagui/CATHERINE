@@ -17,6 +17,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, typ
 import Button from "@/components/ui/Button";
 import { SearchBar } from "@/components/ui/SearchBar";
 import { toneOf } from "@/components/shared/systemMap/systemMapTones";
+import type { SystemMapCopy } from "@/components/shared/systemMap/systemMap.copy";
 import type { BBox, SystemMapEdge } from "@/components/shared/systemMap/systemMap.types";
 import type { SystemMapReadyHook } from "@/components/shared/systemMap/useSystemMap";
 import { NODE_H, NODE_W, bboxOf, computeHighlight, edgeGeometry, stepBadges } from "@/components/shared/systemMap/systemMapLayout";
@@ -28,6 +29,9 @@ const HOVER_LOCK_MS = 250;
 
 export interface SystemMapCanvasProps {
     hook: SystemMapReadyHook;
+    copy: SystemMapCopy["canvas"];
+    diagram: string;
+    diagramFallback: string;
 }
 
 /** Camera: translate + uniform scale, written straight to the viewport `<g>`. */
@@ -59,7 +63,7 @@ interface EdgeTip {
     y: number;
 }
 
-export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
+export default function SystemMapCanvas({ hook, copy, diagram, diagramFallback }: SystemMapCanvasProps) {
     const { map, geometry, layerById, layerTone, kindTone, adj, nodeById, flow, stepIdx, selectedId, matches, hiddenLayers, focus, search, setSearch, focusMatches, toggleLayer, selectNode, clear, fitAll } = hook;
     const { pos, world, regions } = geometry;
 
@@ -255,23 +259,23 @@ export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
                         focusMatches();
                     }}
                 >
-                    <SearchBar value={search} onChange={setSearch} onClear={() => setSearch("")} placeholder="Search nodes, files, endpoints…" />
+                    <SearchBar value={search} onChange={setSearch} onClear={() => setSearch("")} placeholder={copy.searchPlaceholder} />
                 </form>
                 <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-(--color-card-surface-border) bg-(--bg-surface) p-1 shadow-sm">
-                    <Button variant="ghost" size="xs" onClick={() => zoomCentre(0.8)} aria-label="Zoom out">
+                    <Button variant="ghost" size="xs" onClick={() => zoomCentre(0.8)} aria-label={copy.zoomOut} title={copy.zoomOut}>
                         −
                     </Button>
-                    <Button variant="ghost" size="xs" onClick={() => zoomCentre(1.25)} aria-label="Zoom in">
+                    <Button variant="ghost" size="xs" onClick={() => zoomCentre(1.25)} aria-label={copy.zoomIn} title={copy.zoomIn}>
                         +
                     </Button>
-                    <Button variant="ghost" size="xs" onClick={fitAll}>
-                        Fit
+                    <Button variant="ghost" size="xs" onClick={fitAll} title={copy.fitAllTitle}>
+                        {copy.fitAll}
                     </Button>
-                    <Button variant="ghost" size="xs" onClick={clear} title="Clear selection (Esc)">
-                        Clear
+                    <Button variant="ghost" size="xs" onClick={clear} title={copy.clearTitle}>
+                        {copy.clear}
                     </Button>
                 </div>
-                <div className="pointer-events-auto hidden md:flex flex-wrap gap-1 rounded-lg border border-(--color-card-surface-border) bg-(--bg-surface) p-1 shadow-sm" role="group" aria-label="Layers">
+                <div className="pointer-events-auto hidden md:flex flex-wrap gap-1 rounded-lg border border-(--color-card-surface-border) bg-(--bg-surface) p-1 shadow-sm" role="group" aria-label={copy.layers}>
                     {map.layers.map((l) => {
                         const off = hiddenLayers.has(l.id);
                         return (
@@ -285,7 +289,7 @@ export default function SystemMapCanvas({ hook }: SystemMapCanvasProps) {
             </div>
 
             {/* ── Diagram ─────────────────────────────────────────────────── */}
-            <svg ref={svgRef} className="smap-svg block h-full w-full touch-none" role="group" aria-label={`${map.meta?.title ?? "System"} diagram`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
+            <svg ref={svgRef} className="smap-svg block h-full w-full touch-none" role="group" aria-label={`${map.meta?.title ?? diagramFallback} ${diagram}`} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={onPointerUp}>
                 <defs>
                     {Object.keys(kinds).map((k) => (
                         <marker key={k} id={`smap-m-${k}`} viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">

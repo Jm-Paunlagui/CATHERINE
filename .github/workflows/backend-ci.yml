@@ -1,5 +1,5 @@
 # Backend gate for pull requests and pushes to main:
-# type-check, lint and the Vitest suite. No Oracle is needed — the suite
+# type-check, lint and the Vitest suite with coverage. No Oracle is needed — the suite
 # stubs the database (test/server/setup.js).
 name: Backend CI
 
@@ -44,7 +44,9 @@ jobs:
             - name: Lint
               run: bun run lint
 
-            - name: Test
-              run: bun run test
+            # The whole suite (every test category) with the coverage thresholds from
+            # the Vitest config; the job fails when coverage drops below them.
+            - name: Test with coverage
+              run: bun run test:coverage
               env:
                   NODE_ENV: test

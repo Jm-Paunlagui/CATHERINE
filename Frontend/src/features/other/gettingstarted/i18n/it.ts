@@ -1,0 +1,197 @@
+/** ⚠ Machine-drafted Italian — needs native-speaker review before release. */
+/** Italian copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-it.md); human native sign-off pending. */
+import type { GettingStartedText } from "./en-US";
+import type { AppPath } from "@/lib/navigation/types";
+
+const text: GettingStartedText = {
+    labels: { optional: "Facoltativo" },
+    sections: {
+        overview: "Panoramica",
+        prerequisites: "Prerequisiti",
+        quickStart: "Avvio rapido (demo)",
+        backendSetup: "Configurazione del backend",
+        secrets: "Generazione dei segreti",
+        database: "Configurazione del database",
+        frontendSetup: "Configurazione del frontend",
+        running: "Avvio dell'app",
+        demoAccounts: "Account demo",
+        features: "Funzionalità da esplorare",
+        troubleshooting: "Risoluzione dei problemi",
+    },
+    hero: {
+        kicker: "Per iniziare",
+        title: "Configura il template {product}",
+        summary: "Una base full-stack pronta per la produzione, con **Next.js App Router + React 19 + TypeScript + Tailwind v4** nel frontend (esportazione statica distribuita da IIS) e **Bun + Express 5 + TypeScript + OracleDB** nel backend, completa di autenticazione JWT, RBAC, log di audit, dashboard di osservabilità, gestione degli amministratori e cronologia delle versioni.",
+        badges: ["Express 5", "React 19", "Next.js 16", "Argon2id", "OracleDB", "JWT + RBAC"],
+    },
+    prerequisites: {
+        title: "Prerequisiti",
+        items: {
+            bun: { name: "Bun", version: "1.4+", note: "Runtime, gestore di pacchetti e runner di test per frontend e backend." },
+            oracle: { name: "Oracle Database", version: "12c+", note: "Oracle XE 21c è ideale per lo sviluppo locale. Non serve in modalità demo." },
+            instantClient: { name: "Oracle Instant Client", version: "23.x", note: "Necessario per la modalità Thick di node-oracledb. Non serve in modalità demo." },
+            git: { name: "Git", version: "Qualsiasi", note: "Per clonare il repository." },
+            sqlClient: { name: "Client SQL", version: "Qualsiasi", note: "SQL Developer o SQLcl per eseguire gli script dello schema." },
+        },
+    },
+    quickStart: {
+        title: "Avvio rapido: modalità demo",
+        intro: "Vuoi provare il template **senza configurare un database**? La modalità demo esegue l'intera app con fixture in memoria: stesso flusso di accesso, stessi log di audit e stessa interfaccia.",
+        steps: {
+            clone: "Clona e installa",
+            env: "Crea i file .env",
+            demo: "Attiva la modalità demo",
+            servers: "Avvia entrambi i server",
+            open: "Apri l'app",
+        },
+        copyExamples: "Copia i file di esempio e genera i segreti richiesti.",
+        generateEachSecret: "Genera ogni segreto (esegui questo comando una volta per ciascun segreto):",
+        setThese: "Imposta questi valori in",
+        variable: "Variabile",
+        purpose: "Scopo",
+        envRows: {
+            jwt: "Firma e verifica i JWT di accesso e aggiornamento.",
+            csrf: "Segreto per il token CSRF double-submit.",
+            cookie: "Firma i cookie HTTP-only (almeno 32 caratteri).",
+            pepper: "Pepper lato server per gli hash delle password (almeno 32 caratteri).",
+            signing: "Chiave HMAC per le firme antimanomissione delle righe amministrative.",
+            changelog: "Chiave AES-256-GCM per il changelog cifrato (64 caratteri esadecimali).",
+        },
+        addLine: "Aggiungi questa riga a",
+        openMachine: "Apri",
+        openMachineRest: ", ovvero l'indirizzo IP LAN del tuo computer. CATHERINE ascolta su tutte le interfacce: usa l'IP, non localhost; per aprire il server di sviluppo Next.js tramite IP, aggiungi anche l'host a `allowedDevOrigins` (vedi la guida **Configurazione CORS**). Accedi con le credenziali demo qui sotto per esplorare la dashboard completa di osservabilità, la gestione degli amministratori e il changelog, il tutto senza database.",
+        terminals: "Due terminali",
+        concurrently: "In parallelo",
+    },
+    backend: {
+        title: "Configurazione del backend",
+        intro: "Per la produzione o quando ti serve un database reale, segui questi passaggi invece della modalità demo.",
+        steps: {
+            install: "Installa le dipendenze",
+            env: "Crea il tuo .env",
+            database: "Configura la connessione al database",
+        },
+        setThese: "Imposta questi valori in",
+    },
+    secrets: {
+        title: "Generazione dei segreti",
+        intro: "Diversi segreti devono essere **lunghi almeno 32 caratteri** e univoci. Generali con:",
+        variable: "Variabile",
+        purpose: "Scopo",
+        rows: {
+            jwt: "Firma e verifica i JWT di accesso e aggiornamento.",
+            csrf: "Segreto per il token CSRF double-submit.",
+            cookie: "Firma i cookie HTTP-only (almeno 32 caratteri).",
+            pepper: "Pepper lato server aggiunto a ogni hash di password (almeno 32 caratteri). Ruotarlo invalida tutti gli hash.",
+            signing: "Chiave HMAC per SYSSIGNATURE antimanomissione sulle righe amministrative. Ruotarla invalida tutte le firme.",
+            changelog: "Chiave AES-256-GCM per il file changelog cifrato (64 caratteri esadecimali).",
+        },
+        important: "⚠ Importante",
+        warning: "La rotazione di `ARGON2_PEPPER` invalida tutti gli hash delle password. La rotazione di `DATA_SIGNING_SECRET` invalida tutte le firme delle righe amministrative. Tratta questi valori come chiavi di cifratura.",
+    },
+    database: {
+        title: "Configurazione del database",
+        intro: "Il template include uno schema SQL autonomo: tre tabelle e nessuna dipendenza esterna. Salta questa sezione se usi la modalità demo.",
+        glance: "Schema in breve",
+        tables: {
+            users: { table: "T_USERS_DEV", desc: "Account utente normali con password sottoposte ad hashing Argon2id.", color: "blue" },
+            admins: { table: "T_ADMINS_DEV", desc: "Account con privilegi e RBAC (SUPER_ADMIN / ADMIN / USER), più SYSSIGNATURE antimanomissione.", color: "purple" },
+            audit: { table: "T_AUDIT_LOGS_DEV", desc: "Traccia di audit per richiesta che alimenta la dashboard Log e osservabilità.", color: "orange" },
+        },
+        steps: {
+            schema: "Esegui lo script dello schema",
+            audit: "Inserisci dati di audit di esempio (facoltativo)",
+            accounts: "Crea gli account demo (Argon2id)",
+        },
+        seedAudit: "Popola T_AUDIT_LOGS_DEV con circa 200 righe sintetiche, così la dashboard di osservabilità mostra subito i grafici.",
+        seedAccounts: "Crea gli account `admin`, `manager` e `user` con password sottoposte ad hashing Argon2id e righe amministrative firmate con HMAC. Va eseguito tramite l'app, non con SQL diretto.",
+    },
+    frontend: {
+        title: "Configurazione del frontend",
+        steps: {
+            install: "Installa e configura",
+            variables: "Imposta le variabili d'ambiente",
+        },
+        keyVariables: "Variabili principali in",
+        variable: "Variabile",
+        setTo: "Valore",
+        envRows: {
+            api: "URL base dell'API backend con barra finale: usa il tuo IP LAN, ad es. http://192.168.0.193:2108/api/v1/",
+            name: "Nome visualizzato (predefinito: CATHERINE).",
+            timeout: "Deve corrispondere a JWT_EXPIRES_IN del backend (ad es. 1800000 = 30 min).",
+        },
+        tip: "💡 Il file di esempio usa `http://localhost:2108/api/v1/` (la porta predefinita del backend, con HTTP semplice). Per raggiungerlo da altri dispositivi, sostituiscilo con l'IP LAN del computer, ad es. `http://192.168.0.193:2108/api/v1/`. Aggiungi anche l'origine del frontend (ad es. `http://192.168.0.193:5173`) a `CORS_ORIGINS` nel backend (vedi la guida **Configurazione CORS**). I valori `NEXT_PUBLIC_*` vengono incorporati all'avvio di `bun run dev` o durante la build: riavvia quindi il server di sviluppo dopo le modifiche. Una build di produzione (`Frontend/.env.production`) non riesce se `NEXT_PUBLIC_API_BASE_URL` non è impostata o usa `http://` semplice, a meno che non sia impostato `NEXT_PUBLIC_ALLOW_INSECURE_API=true`.",
+    },
+    running: {
+        title: "Avvio dell'app",
+        intro: "Apri due terminali:",
+        bodyBefore: "Entrambi i server ascoltano su tutte le interfacce: usa quindi l'**IP LAN** del computer (mostrato nella riga `next dev` ",
+        network: "Network",
+        bodyAfter: "), non localhost, e aggiungi l'host a `allowedDevOrigins` in `Frontend/next.config.ts` affinché Next.js possa servirgli le risorse di sviluppo. Controllo dello stato: apri `http://192.168.0.193:2108/api/v1/health`, che dovrebbe restituire `{ \"status\": \"success\" }`. Per i dettagli, consulta la guida **Configurazione CORS**.",
+    },
+    demoAccounts: {
+        title: "Account demo",
+        intro: "Disponibili in modalità demo (o dopo aver eseguito",
+        introEnd: "):",
+        headers: { username: "Nome utente", password: "Password", role: "Ruolo", access: "Accesso" },
+        rows: {
+            admin: "Tutto: osservabilità, gestione degli amministratori, changelog",
+            manager: "Documentazione per sviluppatori e cronologia versioni",
+            user: "Viste standard per gli utenti",
+        },
+    },
+    features: {
+        title: "Funzionalità da esplorare",
+        items: {
+            observability: { title: "Log e osservabilità", desc: "Grafici dei golden signal, visualizzatore dei log di audit, dettagli per richiesta, aggiornamenti SSE in tempo reale, dashboard delle metriche e controlli dello stato." },
+            admin: { title: "Gestione degli amministratori", desc: "CRUD utenti/amministratori con RBAC e SYSSIGNATURE antimanomissione, blocco progressivo dell'accesso e obbligo di cambiare la password predefinita." },
+            history: { title: "Cronologia versioni", desc: "Changelog cifrato con gestione del ciclo di release (bozza → promuovi → pubblica), tag semver e interfaccia a timeline." },
+            security: { title: "Stack di sicurezza", desc: "13 livelli middleware: Helmet, CORS, CSRF double-submit, rate limiting, filtro IP, filtro di sicurezza, Argon2id e firma HMAC delle righe." },
+        },
+    },
+    commands: {
+        title: "Comandi utili",
+        command: "Comando",
+        whatItDoes: "Funzione",
+        backend: {
+            title: "Backend",
+            start: "Avvia l'API (bun server.ts).",
+            test: "Esegui l'intera suite di test.",
+            unit: "Solo i test unitari.",
+            seed: "Crea account admin e user demo (Argon2id).",
+            build: "Compila un eseguibile .exe autonomo con bun build --compile.",
+        },
+        frontend: {
+            title: "Frontend",
+            dev: "Server di sviluppo Next.js (Turbopack) sulla porta 5173.",
+            build: "next build esporta i file statici in out/, poi build/verify-export.ts (hash CSP in out/Web.config): IIS serve la cartella out/.",
+            lint: "Esegui ESLint su tutto il frontend.",
+            preview: "Servi localmente la cartella out/ generata sulla porta 5173 (bunx serve).",
+        },
+    },
+    troubleshooting: {
+        title: "Risoluzione dei problemi",
+        items: {
+            oracle: { symptom: "DPI-1047 / libreria Oracle Client non trovata", fix: "Installa Oracle Instant Client e imposta ORACLE_INSTANT_CLIENT sulla relativa cartella in Backend/.env." },
+            pepper: { symptom: "[CryptoVault] ARGON2_PEPPER deve essere impostato e contenere almeno 32 caratteri", fix: "Generane uno con: node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\" e impostalo in Backend/.env." },
+            cors: { symptom: "L'accesso funziona ma l'app non riesce a chiamare l'API (CORS)", fix: "Aggiungi l'origine del frontend (ad es. http://192.168.0.193:5173) a CORS_ORIGINS in Backend/.env. Vedi la guida Configurazione CORS." },
+            port: { symptom: "Il frontend raggiunge la porta sbagliata", fix: "Imposta NEXT_PUBLIC_API_BASE_URL in Frontend/.env sulla porta del backend (con barra finale), poi riavvia bun run dev: il valore viene incorporato all'avvio." },
+            database: { symptom: "Controllo dello stato riuscito ma le chiamate al database falliscono", fix: "Verifica il nome del servizio Oracle e le credenziali in Backend/.env. Il pool ritenta la connessione in modo differito, alla prima richiesta." },
+            empty: { symptom: "La dashboard di osservabilità è vuota", fix: "Esegui Backend/sql/02_seed_demo.sql oppure usa la modalità demo (DEMO_MODE=true), che precompila 200 righe di audit." },
+        },
+    },
+    next: {
+        title: "Prossimi passi",
+        items: {
+            database: { label: "Connessione al database", to: "/about/database-connection" as AppPath, desc: "Configura .env, il registro delle connessioni e l'ORM integrato." },
+            cors: { label: "Configurazione CORS", to: "/about/cors-setup" as AppPath, desc: "Accesso tramite IP LAN e elenco delle origini consentite CORS_ORIGINS." },
+            sql: { code: "Backend/sql/README.md", desc: "Dettagli sul database di esempio." },
+            backend: { code: "Backend/CLAUDE.md", desc: "Architettura backend, convenzioni e guida ai test." },
+            frontend: { code: "Frontend/CLAUDE.md", desc: "Libreria di componenti UI, token di design e flusso di sviluppo delle funzionalità." },
+            orm: { code: "Backend/src/config/db.ts", desc: "Punto d'ingresso dell'API Oracle in stile MongoDB @paunlagui/mira." },
+        },
+    },
+    footer: "Template CATHERINE · Realizzato con Express 5 + Next.js + React 19 + Tailwind v4",
+};
+
+export default text;

@@ -2,7 +2,7 @@
  * help.types.ts — client-safe types for the Help Center article corpus.
  *
  * Three layers of shape:
- *   1. COPY   — what a locale file (`i18n/{en-US,en-PH,de}.ts`) holds: plain strings only
+ *   1. COPY   — what a locale file (`i18n/{en-US,de}.ts`) holds: plain strings only
  *               (questions, answers, tags, highlight phrases, structured detail text). No JSX.
  *   2. DATA   — what the server loader (`i18n/index.ts → getHelpArticles`) returns: the copy for ONE
  *               locale with answer render options attached. Pure JSON (no `ReactNode`), so the same

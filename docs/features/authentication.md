@@ -1,8 +1,8 @@
 # Authentication & Authorization — Technical Documentation
 
 > **Scope:** the whole sign-in / session / access-control path of the CATHERINE template, across both surfaces.
-> **Source:** `Frontend/` (React 19 + Vite SPA) and `Backend/` (Node.js + Express v5 API).
-> **Generated:** 2026-09-04. **Authority:** the code. Where `CLAUDE.md` disagrees with the code, the code wins and the disagreement is recorded in [§6.11](#611-known-documentation-drift).
+> **Source:** `Frontend/` (Next.js 16 App Router, static export, React 19, TypeScript) and `Backend/` (Bun + Express v5, TypeScript).
+> **Generated:** 2026-09-04; paths and frontend sections re-checked 2026-12-04. **The backend flow diagrams and §4-§6 largely predate the 2026-10 session rework (one-time refresh tokens, session families, server-side revocation) and were only partly re-checked.** For backend session behaviour, trust [`Backend/dev-docs/Others/auth-documentation.md`](../../Backend/dev-docs/Others/auth-documentation.md) and the code. Where `CLAUDE.md` disagrees with the code, the code wins and the disagreement is recorded in [§6.11](#611-known-documentation-drift).
 > **Rendering:** the ```mermaid fences below render in GitHub, GitLab, Obsidian and VS Code preview. A plain Markdown→PDF path (Chrome "print to PDF") will print them as code — pre-render with `bunx @mermaid-js/mermaid-cli` if you need a PDF.
 
 ---
@@ -27,12 +27,12 @@ Finally, the entire path runs unchanged with no database at all. `DEMO_MODE=true
 sequenceDiagram
     autonumber
     actor U as User
-    participant V as "Login.view.jsx"
-    participant H as "auth.hook.js (useAuth)"
+    participant V as "Login.view.tsx"
+    participant H as "auth.hook.ts (useAuth)"
     participant C as "HttpClient (axios singleton)"
-    participant X as "CsrfMiddleware (FE)"
-    participant MW as "Express middleware chain (app.js 1-13)"
-    participant R as "auth.route.js"
+    participant X as "CsrfService (FE)"
+    participant MW as "Express middleware chain (app.ts 1-13)"
+    participant R as "auth.route.ts"
     participant CT as "AuthController.login"
     participant S as "AuthService.login"
     participant L as "loginLockout"
@@ -167,7 +167,7 @@ erDiagram
     }
 ```
 
-There is **no foreign key between the two tables and no join**. `AuthService.login` probes `T_ADMINS_DEV` first and falls through to `T_USERS_DEV` only when no admin row matches; a username present in both authenticates as the admin. The signed field set is exactly four columns — `USERNAME`, `PASSWORD`, `ROLE`, `IS_ACTIVE` (`AdminModel.buildSignedFields`, `Backend/src/models/admin.model.ts:30`). The four `CAN_RECEIVE_SRV_*` flags are deliberately **outside** the signature so toggling a notification opt-in does not require re-signing the row.
+There is **no foreign key between the two tables and no join**. `AuthService.login` probes `T_ADMINS_DEV` first and falls through to `T_USERS_DEV` only when no admin row matches; a username present in both authenticates as the admin. The signed field set is exactly four columns — `USERNAME`, `PASSWORD`, `ROLE`, `IS_ACTIVE` (`AdminModel.buildSignedFields`, `Backend/src/models/admin.model.ts`). The four `CAN_RECEIVE_SRV_*` flags are deliberately **outside** the signature so toggling a notification opt-in does not require re-signing the row.
 
 ### 2.5 Browser session lifecycle
 
@@ -187,7 +187,7 @@ stateDiagram-v2
     Anonymous --> [*]
 ```
 
-Note what is *not* on this diagram: there is no automatic refresh loop. `POST auth/refresh` exists and is fully implemented on both sides (`authApi.refresh`), but nothing in the shipped frontend calls it — no interceptor retry on `440`, no timer. In practice the access token expiring is a terminal event that lands the user on `/login-timeout`. See [§6.4](#64-the-refresh-endpoint-is-implemented-but-unused).
+Note what is *not* on this diagram: there is no automatic refresh loop. `POST auth/refresh` exists and is fully implemented on both sides (`authApi.refresh`), but nothing in the shipped frontend calls it — no interceptor retry on `440`, no timer. In practice the access token expiring is a terminal event that lands the user on `/login-timeout`. See [§6.4](#64-the-refresh-endpoint-is-implemented-but-the-frontend-does-not-call-it).
 
 ---
 
@@ -197,18 +197,18 @@ Note what is *not* on this diagram: there is no automatic refresh loop. `POST au
 
 | File | Responsibility |
 | --- | --- |
-| `Frontend/src/features/auth/Login.view.jsx` | Presentation only. Two-field form, shake-on-error animation, three mutually exclusive alert surfaces (rate-limit countdown, permanent lockout, integrity error) plus `<ApiErrorAlert>` for everything else. |
-| `Frontend/src/features/auth/auth.hook.js` | `useAuth()` — the only place login/logout logic lives. Maps the form's `username` field to the backend's `userId`, owns `loading`/`error`/`integrityError`/`rateLimitSeconds`/`accountLocked`, and performs post-login navigation. |
-| `Frontend/src/features/auth/auth.api.js` | Four thin `httpClient` calls: `login`, `logout`, `refresh`, `me`. No state, no React. |
-| `Frontend/src/features/auth/Logout.view.jsx` | Fires `useAuth().logout()` once (`useRef` guard) and renders a full-page spinner. |
-| `Frontend/src/features/auth/ChangePassword.view.jsx` + `changePassword.hook.js` / `.api.js` | Forced-rotation flow for accounts still on the system default password. |
-| `Frontend/src/features/auth/roleRedirect.js` | `ROLE_LANDING_PATHS` / `getLandingPath(role)` — declares `/dashboard` for every role. **Currently unreferenced anywhere in `src/`.** |
-| `Frontend/src/middleware/authentication/AuthMiddleware.js` | Static class. Cookie/localStorage helpers, `authenticate()`, `signout()`, and `isAuth()` with a 5-minute in-memory cache and concurrent-call de-duplication. |
-| `Frontend/src/middleware/HttpClient.js` | The single Axios instance. `withCredentials: true`, 30 s timeout, CSRF injection, `X-Client-Username` traceability header, and the response interceptor that decides takeover vs inline. |
-| `Frontend/src/middleware/security/CsrfMiddleware.js` | CSRF token lifecycle singleton — fetch with retry + backoff, scheduled pre-expiry refresh, in-memory storage only. |
-| `Frontend/src/contexts/security/CsrfContext.jsx` | React wrapper: initialises the singleton once at app start and republishes token changes to any consumer via `useCsrf()`. |
-| `Frontend/src/components/routing/ProtectedRoute.jsx` | Route guard. Calls `isAuth()`, then applies `role` (array membership) and/or `check` (predicate), and renders `<Outlet/>`, `<LoadingScreen/>` or `<Navigate to={redirectTo}/>`. |
-| `Frontend/src/App.jsx` | Router. Declares the `ROLES` string map and wraps route groups in `<ProtectedRoute>`. |
+| `Frontend/src/features/auth/Login.view.tsx` | Presentation only. Two-field form, shake-on-error animation, three mutually exclusive alert surfaces (rate-limit countdown, permanent lockout, integrity error) plus `<ApiErrorAlert>` for everything else. |
+| `Frontend/src/features/auth/auth.hook.ts` | `useAuth()` — the only place login/logout logic lives. Maps the form's `username` field to the backend's `userId`, owns `loading`/`error`/`integrityError`/`rateLimitSeconds`/`accountLocked`, and performs post-login navigation. |
+| `Frontend/src/features/auth/auth.api.ts` | Four thin `httpClient` calls: `login`, `logout`, `refresh`, `me`. No state, no React. |
+| `Frontend/src/features/auth/Logout.view.tsx` | Fires `useAuth().logout()` once (`useRef` guard) and renders a full-page spinner. |
+| `Frontend/src/features/auth/ChangePassword.view.tsx` + `changePassword.hook.ts` / `changePassword.api.ts` | Forced-rotation flow for accounts still on the system default password. |
+| `Frontend/src/features/auth/roleRedirect.ts` | `ROLE_LANDING_PATHS` / `getLandingPath(role)` — declares `/dashboard` for every role. Used by `useAuth().login` when no deep-link target was given. |
+| `Frontend/src/lib/auth/AuthService.ts` | Static class. Cookie/localStorage helpers, `authenticate()`, `signout()`, and `isAuth()` with a 5-minute in-memory cache and concurrent-call de-duplication. |
+| `Frontend/src/lib/http/HttpClient.ts` | The single Axios instance. `withCredentials: true`, 30 s timeout, CSRF injection, `X-Client-Username` traceability header, and the response interceptor that decides takeover vs inline. |
+| `Frontend/src/lib/security/CsrfService.ts` | CSRF token lifecycle singleton — fetch with retry + backoff, scheduled pre-expiry refresh, in-memory storage only. |
+| `Frontend/src/contexts/security/CsrfContext.tsx` | React wrapper: initialises the singleton once at app start and republishes token changes to any consumer via `useCsrf()`. |
+| `Frontend/src/components/routing/ProtectedRoute.tsx` | Route guard. Calls `isAuth()`, then applies `role` (array membership) and/or `check` (predicate), and renders its children, `<LoadingScreen/>` or `<Navigate to={redirectTo}/>`. |
+| `Frontend/src/app/[lang]/(authenticated)`, `(admin)`, `(super-admin)` `/layout.tsx` | Next.js route groups. Each layout wraps its pages in `<ProtectedRoute>` with the roles it allows. `ROLES` is declared in `Frontend/src/types/auth.ts`. |
 
 ### 3.2 Where session state actually lives
 
@@ -216,37 +216,38 @@ Note what is *not* on this diagram: there is no automatic refresh loop. `POST au
 | --- | --- | --- | --- |
 | HTTP-only cookie | `app.access-token` | Signed JWT, ~30 min | JavaScript cannot read it — XSS cannot exfiltrate the session (CWE-522). |
 | HTTP-only cookie | `app.refresh-token` | Signed JWT, 7 d, `path=/api/v1/auth/refresh` | Path-scoped so it is not even sent on ordinary API calls. |
-| Module memory | `_authCache` in `AuthMiddleware.js` | The full decoded user payload | Cleared on every page load, so a deleted cookie is always caught on the next reload. |
+| Module memory | `_authCache` in `AuthService.ts` | The full decoded user payload | Cleared on every page load, so a deleted cookie is always caught on the next reload. |
 | `localStorage` | `user_session` | The literal string `"1"` | A non-PII "a session may exist" hint that lets `isAuth()` fast-fail without a network round trip. |
 | `localStorage` | `user_display` | `{ firstName, lastName, userId }` | Read by `HttpClient` to build the `X-Client-Username` header. |
 | `localStorage` | `session_exp` | Millisecond timestamp | Read by `useSessionWarning` to schedule the "your session is about to end" modal. |
-| Module memory | `_token` in `CsrfMiddleware.js` | CSRF token | Never persisted — a persisted CSRF token defeats the double-submit pattern. |
+| Module memory | `_token` in `CsrfService.ts` | CSRF token | Never persisted — a persisted CSRF token defeats the double-submit pattern. |
 
 ### 3.3 The route guard
 
 `ProtectedRoute` runs `isAuth()` on mount, then applies up to two checks in order:
 
-```jsx
-// Frontend/src/components/routing/ProtectedRoute.jsx:50-59
+```tsx
+// Frontend/src/components/routing/ProtectedRoute.tsx
 if (role && !role.includes(user.role)) { setStatus("denied"); return; }
 if (check && !check(user))            { setStatus("denied"); return; }
 ```
 
-`user.role` is a **string**. `App.jsx:51-58` defines the constants accordingly:
+`user.role` is a **string**. `Frontend/src/types/auth.ts` defines the constants accordingly:
 
-```jsx
-const ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER", APPROVER: "APPROVER", VIEWER: "VIEWER", ROBOT: "ROBOT" };
+```ts
+export const ROLES = { SADMIN: "SUPER_ADMIN", ADMIN: "ADMIN", USER: "USER" } as const;
+export const ALL_ROLES: readonly Role[] = [ROLES.USER, ROLES.ADMIN, ROLES.SADMIN];
 ```
 
-Live guard groups in `App.jsx`:
+Live guard groups (route-group layouts under `Frontend/src/app/[lang]/`):
 
-| Routes | Guard |
-| --- | --- |
-| `auth/change-password` (line 245) | `role={[USER, ADMIN, SADMIN, APPROVER, VIEWER, ROBOT]}` |
-| `dashboard` (line 250) | `role={[USER, ADMIN, SADMIN]}` |
-| `system/logging-and-observability`, `system/admin-management`, `system/metrics` (line 255) | `role={[SADMIN]}` |
+| Route group | Routes | Guard |
+| --- | --- | --- |
+| `(authenticated)` | `dashboard`, `auth/change-password` | `role={ALL_ROLES}` |
+| `(admin)` | `support/dev-docs` | `role={[ROLES.ADMIN, ROLES.SADMIN]}` |
+| `(super-admin)` | `system/admin-management`, `system/logging-and-observability`, `system/data-integrity`, `system/data-purge`, `support/architecture`, `support/runtime` | `role={[ROLES.SADMIN]}` |
 
-The guard is intentionally a *mechanism*: the `check` prop takes an arbitrary predicate over the decoded user, so a downstream project adds fine-grained rules without editing the component. `ProtectedRoute` re-verifies on every mount; do not cache a role decision above it.
+The guard is a convenience only. Every protected endpoint is enforced by the API.
 
 ### 3.4 What the frontend does with an auth failure
 
@@ -256,7 +257,7 @@ The guard is intentionally a *mechanism*: the `check` prop takes an arbitrary pr
 - `429` → parses `error.details[].field === "retryAfter"` and starts a live countdown; the submit button is disabled until it reaches zero.
 - `423` → `accountLocked` → red permanent-lockout alert; the button stays disabled.
 
-That in-place behaviour is guaranteed by `SELF_HANDLED_ENDPOINTS` in `Frontend/src/constants/httpStatus.js:249`, which lists `auth/login`, `auth/refresh` and `auth/change-password`. See the companion document [`error-handling.md`](./error-handling.md) for the full takeover-vs-inline rule.
+That in-place behaviour is guaranteed by `SELF_HANDLED_ENDPOINTS` in `Frontend/src/constants/httpStatus.ts`, which lists `auth/login`, `auth/refresh` and `auth/change-password`. See the companion document [`error-handling.md`](./error-handling.md) for the full takeover-vs-inline rule.
 
 ---
 
@@ -264,7 +265,7 @@ That in-place behaviour is guaranteed by `SELF_HANDLED_ENDPOINTS` in `Frontend/s
 
 ### 4.1 Routes
 
-All routes are mounted under `/api/v1` (`Backend/src/app.ts:192`), and the auth router at `/auth` (`Backend/src/routes/index.ts:29`).
+All routes are mounted under `/api/v1` (`Backend/src/app.ts`), and the auth router at `/auth` (`Backend/src/routes/index.ts`).
 
 | Method & path | Middleware, in order | Handler | Purpose |
 | --- | --- | --- | --- |
@@ -274,7 +275,7 @@ All routes are mounted under `/api/v1` (`Backend/src/app.ts:192`), and the auth 
 | `GET /api/v1/auth/me` | `AuthMiddleware.authenticate` | `AuthController.me` | Return the decoded JWT payload. |
 | `PATCH /api/v1/auth/change-password` | `authRateLimiter` → `authenticate` → `validateRequiredFields(["currentPassword","newPassword"])` | `AuthController.changePassword` | Rotate the password and re-issue both tokens with `requiresPasswordChange: false`. |
 
-There is **no** `POST /auth/register`. `Backend/test/server/integration/auth/register.test.js:23` exists purely to assert the route is intentionally absent; account provisioning lives on the admin-management router.
+There is **no** `POST /auth/register`. `Backend/test/server/integration/auth/register.test.ts` exists purely to assert the route is intentionally absent; account provisioning lives on the admin-management router.
 
 Supporting endpoints the auth flow depends on (`Backend/src/routes/csrf.route.ts`):
 
@@ -340,31 +341,31 @@ The access token carries this whole object. The refresh token carries only `{ su
 
 ### 4.4 Authorization — `requireAccess(predicate)`
 
-`Backend/src/middleware/authentication/AuthMiddleware.ts:362`. The factory returns a middleware that emits `401 AuthenticationError` when `req.user` is absent (i.e. `authenticate` was not mounted first) and `403 AuthorizationError` when the predicate returns false, with an optional custom `message`.
+`Backend/src/middleware/authentication/AuthMiddleware.ts`. The factory returns a middleware that emits `401 AuthenticationError` when `req.user` is absent (i.e. `authenticate` was not mounted first) and `403 AuthorizationError` when the predicate returns false, with an optional custom `message`.
 
 Both styles are in live use in the template:
 
 ```js
-// String-role style — Backend/src/routes/admin-management.route.ts:44
+// String-role style — Backend/src/routes/admin-management.route.ts
 const requireAdmin = AuthMiddleware.requireAccess(
     (user) => user.role === "ADMIN" || user.role === "SUPER_ADMIN",
     { message: "Only ADMIN or SUPER_ADMIN accounts may access admin management." },
 );
 
-// Numeric-level style — Backend/src/routes/metrics.route.ts:50
+// Numeric-level style — Backend/src/routes/metrics.route.ts
 AuthMiddleware.requireAccess((user) => user.userLevel >= 2)
 ```
 
 | Router | Predicate | Effective requirement |
 | --- | --- | --- |
-| `admin-management.route.js` (router-wide, line 61) | `role === "ADMIN" \|\| role === "SUPER_ADMIN"` | level ≥ 2 |
-| `admin-management.route.js` `PATCH /:empId/permissions` | `role === "SUPER_ADMIN"` | level 3 |
-| `audit-log.route.js` list / stats / stream / per-request logs | `["ADMIN","SUPER_ADMIN"].includes(role)` | level ≥ 2 |
-| `audit-log.route.js` exports, delete range | `role === "SUPER_ADMIN"` | level 3 |
-| `changelog.route.js` mutations | `role === "SUPER_ADMIN"` | level 3 |
-| `metrics.route.js` snapshot / alerts / ack / notification status | `userLevel >= 2` | ADMIN or above |
-| `metrics.route.js` summary | `userLevel >= 1` | any authenticated account |
-| `metrics.route.js` notification test | `role === "SUPER_ADMIN"` | level 3 |
+| `admin-management.route.ts` (router-wide, line 61) | `role === "ADMIN" \|\| role === "SUPER_ADMIN"` | level ≥ 2 |
+| `admin-management.route.ts` `PATCH /:empId/permissions` | `role === "SUPER_ADMIN"` | level 3 |
+| `audit-log.route.ts` list / stats / stream / per-request logs | `["ADMIN","SUPER_ADMIN"].includes(role)` | level ≥ 2 |
+| `audit-log.route.ts` exports, delete range | `role === "SUPER_ADMIN"` | level 3 |
+| `changelog.route.ts` mutations | `role === "SUPER_ADMIN"` | level 3 |
+| `metrics.route.ts` snapshot / alerts / ack / notification status | `userLevel >= 2` | ADMIN or above |
+| `metrics.route.ts` summary | `userLevel >= 1` | any authenticated account |
+| `metrics.route.ts` notification test | `role === "SUPER_ADMIN"` | level 3 |
 
 `validateRequiredFields` (line 404) sits alongside it and does more than presence checking: it **rejects objects and arrays outright** and string-coerces everything that survives, in place. That is the defence against operator injection — a body of `{"userId": {"$regex": ".*"}}` would otherwise reach `parseFilter` in the Oracle wrapper and be translated into a `REGEXP_LIKE`.
 
@@ -414,7 +415,7 @@ The fixtures are not shortcuts. `demoStore._buildAccounts()` hashes the shared d
 | `manager` | `T_ADMINS_DEV` | `ADMIN` | signed |
 | `user` | `T_USERS_DEV` | (implicit `USER`) | no signature — users are not signed |
 
-The shared password is the module constant `DEMO_PASSWORD` in `demoStore.js`. `DEMO_MODE=true` together with `NODE_ENV=production` is a **fatal boot violation** (`Backend/src/config/bootGuard.ts:168-175`).
+The shared password is the module constant `DEMO_PASSWORD` in `demoStore.ts`. `DEMO_MODE=true` together with `NODE_ENV=production` is a **fatal boot violation** (`Backend/src/config/bootGuard.ts`).
 
 ---
 
@@ -424,7 +425,7 @@ The shared password is the module constant `DEMO_PASSWORD` in `demoStore.js`. `D
 
 | Concern | Rule |
 | --- | --- |
-| Base URL | `VITE_API_BASE_URL`, baked at build time, normalised to a trailing slash (`Frontend/src/config/apiBase.js`). A production build fails if it is unset or plain `http://` — `assertApiBaseUrl` in `Frontend/vite.config.js:32`. |
+| Base URL | `NEXT_PUBLIC_API_BASE_URL`, inlined at build time, normalised to a trailing slash (`Frontend/src/config/apiBase.ts`). A production build fails if it is unset or plain `http://` (localhost excepted): `assertApiBaseUrl` in `Frontend/next.config.ts`. |
 | Credentials | `withCredentials: true` on the Axios instance and `credentials: "include"` on every CSRF `fetch`. The browser attaches both auth cookies; nothing reads them. |
 | CSRF | `x-csrf-token` header injected by the request interceptor on `POST`/`PUT`/`PATCH`/`DELETE`, except for `csrf/token`, `csrf/refresh`, `csrf/status`. The server also accepts `_csrf` or `csrfToken` in the body. |
 | Traceability | `X-Client-Username: "<First Last>@<userId>"` (or `anonymous@unknown`) on everything except `csrf/token`. |
@@ -445,7 +446,7 @@ Cookie: psifi.x-csrf-token=<http-only secret>
 { "userId": "admin", "password": "<redacted>" }
 ```
 
-`userId` is the **username**, not a numeric id — `Login.view.jsx` labels the field "Username" and `auth.hook.js:42` renames it to `userId` at the boundary.
+`userId` is the **username**, not a numeric id — `Login.view.tsx` labels the field "Username" and `auth.hook.ts` renames it to `userId` at the boundary.
 
 **Response — 200**
 
@@ -472,7 +473,7 @@ Set-Cookie: app.refresh-token=s%3A<jwt>.<sig>; Path=/api/v1/auth/refresh; HttpOn
 }
 ```
 
-The token strings never appear in the body — `login.test.js:140` asserts exactly that.
+The token strings never appear in the body — `login.test.ts` asserts exactly that.
 
 **Failure statuses**
 
@@ -497,7 +498,7 @@ Sends nothing but the cookie. Returns the decoded JWT payload as `data` directly
   "requestId": "…", "data": { "sub": "admin", "userId": "admin", "userLevel": 3, "role": "SUPER_ADMIN", "…": "…" } }
 ```
 
-This is the endpoint `AuthMiddleware.isAuth()` calls, and the shape difference matters: `isAuth` reads `response.data?.data` while `login` reads `response.data?.data?.user`.
+This is the endpoint `AuthService.isAuth()` calls, and the shape difference matters: `isAuth` reads `response.data?.data` while `login` reads `response.data?.data?.user`.
 
 `AuthService.getProfile` returns `decodedUser` unchanged — it does **not** re-read the database. Claims are as fresh as the access token; a role change mid-session takes effect on the next `login` or `refresh`, and every role-gated action is re-checked server-side at action time anyway.
 
@@ -547,11 +548,11 @@ TTL is 5 minutes (`TOKEN_TTL_MS`), token size 64. The secret is bound to a sessi
 
 | Thing | Value | Source |
 | --- | --- | --- |
-| Access token `expiresIn` | `JWT_EXPIRES_IN`, default `"30m"` | `auth.service.js:370` |
-| Access cookie `maxAge` | `_parseDuration(JWT_EXPIRES_IN)` — **derived from the same variable**, so the cookie and the JWT expire together | `auth.service.js:155` |
-| Refresh token `expiresIn` | `JWT_REFRESH_EXPIRES_IN`, default `"7d"` | `auth.service.js:377` |
-| Refresh cookie `maxAge` | Hardcoded `7 * 24 * 60 * 60 * 1000` | `auth.service.js:171` |
-| Frontend session-warning clock | `VITE_SESSION_TIMEOUT_MS`, default 1 800 000 ms | `auth.hook.js:15` |
+| Access token `expiresIn` | `JWT_EXPIRES_IN`, default `"30m"` | `AuthService.ts` |
+| Access cookie `maxAge` | `_parseDuration(JWT_EXPIRES_IN)` — **derived from the same variable**, so the cookie and the JWT expire together | `AuthService.ts` |
+| Refresh token `expiresIn` | `JWT_REFRESH_EXPIRES_IN`, default `"7d"` | `AuthService.ts` |
+| Refresh cookie `maxAge` | Hardcoded `7 * 24 * 60 * 60 * 1000` | `AuthService.ts` |
+| Frontend session-warning clock | `NEXT_PUBLIC_SESSION_TIMEOUT_MS`, default 1 800 000 ms | `auth.hook.ts`, `useSessionWarning.ts` |
 
 `_parseDuration` accepts only `^(\d+)([smhd])$` and **throws** on anything else. `JWT_EXPIRES_IN=1800` (a bare number, which `jsonwebtoken` would happily accept as seconds) crashes the login response instead. That is a fail-loud choice, not an oversight: a silently mis-parsed duration would produce a cookie and a token with different lifetimes.
 
@@ -562,7 +563,7 @@ Algorithm is pinned to `HS256` on both `sign` and every `verify` — `{ algorith
 ### 6.2 Cookie flags, and why `secure` is not just `USE_HTTPS`
 
 ```js
-// auth.service.js:147-148
+// AuthService.ts
 const isProduction = process.env.NODE_ENV === "production";
 const secure = process.env.USE_HTTPS === "true" || isProduction;
 ```
@@ -575,24 +576,24 @@ In production the cookies are always `Secure` regardless of `USE_HTTPS`, because
 
 ### 6.3 Credential precedence: header over cookie
 
-`_doAuthenticate` reads `Authorization: Bearer` first and the signed cookie second. That is the standard convention and is exercised by `auth-bypass.test.js:200` ("prefers Authorization header over signed cookie"). The browser never uses the header path — it exists for server-to-server and automation callers.
+`_doAuthenticate` reads `Authorization: Bearer` first and the signed cookie second. That is the standard convention and is exercised by `auth-bypass.test.ts` ("prefers Authorization header over signed cookie"). The browser never uses the header path — it exists for server-to-server and automation callers.
 
 Whatever the source, the sole security decision is `jwt.verify()`, a server-controlled cryptographic check. No branch keys off raw user-controlled data (CWE-807).
 
-### 6.4 The refresh endpoint is implemented but unused
+### 6.4 The refresh endpoint is implemented but the frontend does not call it
 
-`authApi.refresh` exists, the route exists, the service rotates both cookies. Nothing calls it. There is no `401`/`440` retry-with-refresh branch in `HttpClient`'s response interceptor — a `440` goes straight to session teardown plus a hard navigation to `/login-timeout`. Practically: the access-token lifetime **is** the session lifetime, and `JWT_REFRESH_EXPIRES_IN` has no user-visible effect in the shipped SPA.
+`authApi.refresh` exists, the route exists, and each refresh token is one-time: `RefreshTokenService.rotate` issues a new pair inside the same session family, and presenting a used token revokes the whole family. Nothing in the frontend calls the endpoint. There is no refresh-and-retry branch in `HttpClient`'s response interceptor: a `440` goes straight to session teardown plus a hard navigation to `/login-timeout`. In practice, the access-token lifetime **is** the session lifetime for this client.
 
-This is worth knowing before you tune `JWT_EXPIRES_IN` down: every reduction is a proportional increase in how often users are bounced to the sign-in screen.
+This is worth knowing before you tune `JWT_EXPIRES_IN` down: every reduction is a proportional increase in how often users are returned to the sign-in screen.
 
 ### 6.5 The 5-minute `isAuth()` cache and its 440/498 escape hatch
 
-`AuthMiddleware.isAuth()` caches the verified user in module memory for 5 minutes and de-duplicates concurrent callers behind `_pendingAuthRequest`. Module memory is cleared by any page load, so a cookie deleted out-of-band is always caught on the next reload.
+`AuthService.isAuth()` caches the verified user in module memory for 5 minutes and de-duplicates concurrent callers behind `_pendingAuthRequest`. Module memory is cleared by any page load, so a cookie deleted out-of-band is always caught on the next reload.
 
 The `catch` block has one unusual branch:
 
 ```js
-// Frontend/src/middleware/authentication/AuthMiddleware.js:201-207
+// Frontend/src/lib/auth/AuthService.ts
 if (status === 498 || status === 440) {
     return new Promise(() => {});   // never resolves
 }
@@ -610,21 +611,21 @@ The re-signing is the subtle part: `PASSWORD` is inside `buildSignedFields`, so 
 
 > **Status (2026-10-28):** `ADMIN_DEFAULT_PASSWORD` is **retired** in `Backend/.env.example` (leave it unset). Admin Management now issues per-account temporary passwords with a 72-hour expiry, emailed to the holder; see [`admin-management-and-rbac.md`](./admin-management-and-rbac.md) §7.3. The check below is legacy and only runs while the variable is set.
 
-`_checkIsDefaultPassword` verifies the stored hash against `ADMIN_DEFAULT_PASSWORD`. A match sets both `isDefaultPassword` and `requiresPasswordChange` on the claim object; `auth.hook.js:62` reads the latter and routes to `/auth/change-password` instead of the landing route. `changePassword` then refuses the default value as a new password with a `400 ValidationError`. Unset `ADMIN_DEFAULT_PASSWORD` and the check returns `false` — the feature disables itself rather than failing.
+`_checkIsDefaultPassword` verifies the stored hash against `ADMIN_DEFAULT_PASSWORD`. A match sets both `isDefaultPassword` and `requiresPasswordChange` on the claim object; `auth.hook.ts` reads the latter and routes to `/auth/change-password` instead of the landing route. `changePassword` then refuses the default value as a new password with a `400 ValidationError`. Unset `ADMIN_DEFAULT_PASSWORD` and the check returns `false` — the feature disables itself rather than failing.
 
-### 6.8 Lockout is per-process and in-memory
+### 6.8 Lockout is in-memory
 
-`LoginLockoutMiddleware` uses a `CacheStore`, not the database. Under `ENABLE_CLUSTERING` each worker keeps its own counters, so the effective attempt budget is multiplied by the worker count, and a restart clears every lockout. The same is true of `authRateLimiter`. This is adequate for the template's threat model (it raises the cost of online guessing) but it is not a durable account-lock feature.
+`LoginLockoutMiddleware` keeps its state in memory, not in the database. In a single process it uses a `CacheStore`; in cluster mode the counters live on the primary process and are reached over IPC, so the threshold applies per user across all workers (a worker falls back to its own local counters if the primary is unreachable). A restart clears every lockout. This is adequate for the template's threat model (it raises the cost of online guessing) but it is not a durable account-lock feature.
 
 ### 6.9 The CSRF retry allow-list is wider than the backend
 
-`HttpClient.js:37` allow-lists four codes for its one-shot refresh-and-retry:
+`HttpClient.ts` allow-lists four codes for its one-shot refresh-and-retry:
 
 ```js
 const CSRF_ERROR_CODES = ["CSRF_SECRET_MISSING", "CSRF_TOKEN_MISSING", "CSRF_TOKEN_INVALID", "CSRF_TOKEN_EXPIRED"];
 ```
 
-A repo-wide search of `Backend/src` finds exactly **one** of these emitted: `CSRF_TOKEN_INVALID` (`CsrfMiddleware.js:248`). The other three are dead entries. The one code the backend *does* emit that is absent from the list — `NO_CSRF_SESSION` (`CsrfMiddleware.js:146`) — arrives with status `400`, so it would not enter the `status === 403` retry branch anyway. `requiresRefresh` (`HttpClient.js:112`) is likewise never set by this backend.
+A repo-wide search of `Backend/src` finds exactly **one** of these emitted: `CSRF_TOKEN_INVALID` (`CsrfMiddleware.ts`). The other three are dead entries. The one code the backend *does* emit that is absent from the list — `NO_CSRF_SESSION` (`CsrfMiddleware.ts`) — arrives with status `400`, so it would not enter the `status === 403` retry branch anyway. `requiresRefresh` (`HttpClient.ts`) is likewise never set by this backend.
 
 The allow-list is correct in spirit — it is deliberately not "retry any 403", which would mask genuine authorization failures behind a second doomed request — but three-quarters of it is aspirational.
 
@@ -647,26 +648,21 @@ The allow-list is correct in spirit — it is deliberately not "retry any 403", 
 | `USE_HTTPS`, `NODE_ENV` | no | `false`, — | Together decide the cookie `Secure` flag. |
 | `TRUST_PROXY` | no | `false` | Without it `req.ip` is the proxy's — which silently breaks rate limiting, IP filtering **and** the CSRF session identifier. |
 | `DEMO_MODE` | no | `false` | Swaps both models to the in-memory store. Fatal in production. |
-| `VITE_API_BASE_URL` | yes for a production FE build | — | Baked at build time; `assertApiBaseUrl` fails the build if unset or plain `http://`. |
-| `VITE_SESSION_TIMEOUT_MS` | no | 1800000 | Session-warning clock only — does not affect the real token. |
-| `VITE_DEFAULT_REDIRECT`, `VITE_ROBOT_REDIRECT` | no | see §6.11 | Post-login landing paths. |
+| `NEXT_PUBLIC_API_BASE_URL` | yes for a production FE build | — | Inlined at build time; `assertApiBaseUrl` fails the build if unset or plain `http://`. |
+| `NEXT_PUBLIC_SESSION_TIMEOUT_MS` | no | 1800000 | Session-warning clock only: it does not affect the real token. |
+| — | — | — | Post-login landing paths are not configurable by environment; they are defined in `roleRedirect.ts`. |
 
 ### 6.11 Known documentation drift
 
-The code is the authority. These are places where prose currently disagrees with it.
+The code is the authority. These are places where prose disagreed with it on 2026-09-04. Rows 1, 2 and 10 (frontend role vocabulary and the API-base guard) are resolved and were removed; rows 6 (`getProfile` not reading the database) and 9 (contract test filename) are also resolved and were removed; the other rows were not re-checked.
 
 | # | Location | Says | Code actually does |
 | --- | --- | --- | --- |
-| 1 | `Frontend/CLAUDE.md` §6 | `const ROLES = { SADMIN: 3, ADMIN: 2, USER: 1 }` | `App.jsx:51-58` uses **strings**, and `ProtectedRoute.jsx:50` compares `role.includes(user.role)` against `user.role`, a string. Numeric role arrays would match nothing. |
-| 2 | `Frontend/src/components/routing/ProtectedRoute.jsx:9` | "`role` — array of allowed role **numbers**, e.g. `[2, 3]`"; the examples use `user.userLevel >= ROLES.ADMIN` | Same as above. The inline comment at line 49 already documents the string behaviour; the top docblock was not updated. |
-| 3 | `Backend/CLAUDE.md` §"Middleware Stack" | 13 `app.use` lines named `addRequestId`, `requestLogger`, `jsonParser`, `createIpFilter` … | None of those module names exist. The real stack (`app.js:115-183`) is 17 `app.use` calls across 13 numbered steps plus sub-steps 3a/4a/5a, and it **omits the CSRF gate entirely** — which is step 9 in the code. |
-| 4 | `Backend/CLAUDE.md` §"Auth Routes (Standard)" | lists `POST /api/v1/auth/register` | No such route. `register.test.js` asserts its absence. `GET /auth/me` and `PATCH /auth/change-password` are missing from the list. |
+| 3 | `Backend/CLAUDE.md` §"Middleware Stack" | 13 `app.use` lines named `addRequestId`, `requestLogger`, `jsonParser`, `createIpFilter` … | None of those module names exist. The real stack (`app.ts`) is 17 `app.use` calls across 13 numbered steps plus sub-steps 3a/4a/5a, and it **omits the CSRF gate entirely** — which is step 9 in the code. |
+| 4 | `Backend/CLAUDE.md` §"Auth Routes (Standard)" | lists `POST /api/v1/auth/register` | No such route. `register.test.ts` asserts its absence. `GET /auth/me` and `PATCH /auth/change-password` are missing from the list. |
 | 5 | `Backend/CLAUDE.md` §"Validation" | "Validate all incoming request bodies using `zod` (preferred) or `express-validator`" | `zod` is not a dependency. The auth routes validate with `AuthMiddleware.validateRequiredFields`. |
-| 6 | `Backend/src/controllers/auth.controllers.js:102-105` | `GET /auth/me` returns "the decoded JWT payload with permission flags refreshed from `T_ADMINS_DEV` at read time" | `AuthService.getProfile` (line 137) returns `decodedUser` unchanged. No database read occurs. |
-| 7 | `Frontend/src/features/auth/auth.api.js:8` | `POST auth/login → { data: { user, accessToken } }` | The body carries `{ user }` only; the token is cookie-only, and `login.test.js:140` asserts the token string is absent from the body. |
-| 8 | `Frontend/src/middleware/security/CsrfMiddleware.js:7-10` | `/csrf/token` and `/csrf/refresh` return `refreshIn`; `/csrf/status` returns `{ success, isValid, expiresAt }` | Neither token endpoint returns `refreshIn` (`_buildTokenResponse`, line 73). `/csrf/status` returns `{ success, status: {...}, message }` — there is no `isValid` field. |
-| 9 | `Backend/src/constants/index.ts:15` | the contract test is `test/unit/constants/httpStatusContract.test.js` | The file is `test/unit/constants/httpStatusCatalog.test.js`. |
-| 10 | `Frontend/src/config/apiBase.js:12-13` | the production-build guard "belongs in `vite.config.js` and is **NOT** wired up in this template yet" | It is wired up — `assertApiBaseUrl` is defined at `vite.config.js:32` and called at line 170. |
+| 7 | `Frontend/src/features/auth/auth.api.ts` | `POST auth/login → { data: { user, accessToken } }` | The body carries `{ user }` only; the token is cookie-only, and `login.test.ts` asserts the token string is absent from the body. |
+| 8 | `Frontend/src/lib/security/CsrfService.ts` | `/csrf/token` and `/csrf/refresh` return `refreshIn`; `/csrf/status` returns `{ success, isValid, expiresAt }` | Neither token endpoint returns `refreshIn` (`_buildTokenResponse`, line 73). `/csrf/status` returns `{ success, status: {...}, message }` — there is no `isValid` field. |
 
 ---
 
@@ -693,12 +689,12 @@ The code is the authority. These are places where prose currently disagrees with
 
 ### 7.2 Residual risks and things to know before shipping
 
-1. **Lockout and rate-limit state are per-process and in-memory.** Under clustering the effective attempt budget scales with worker count, and a deploy clears every lock. If durable account lockout is a requirement, it needs a shared store.
-2. **The CSRF secret is bound to `req.ip`** (`getSessionIdentifier`, `CsrfMiddleware.js:37`). A client whose apparent IP changes mid-session — mobile handoff, a rotating egress NAT, or `TRUST_PROXY` left at `false` behind a load balancer — loses CSRF validity and every mutation starts failing 403. Setting `TRUST_PROXY` correctly is a security control here, not just a logging nicety.
-3. **`getProfile` does not re-read the database.** A role downgrade or a deactivation does not take effect until the access token expires or a refresh happens. Every privileged route re-checks server-side at action time, so this is a staleness window on *display*, not on enforcement — but a deactivated admin keeps a usable session for up to `JWT_EXPIRES_IN`.
+1. **Lockout and rate-limit state are in memory.** Under clustering the counters are held by the primary process and shared by the workers, but a restart or deploy clears every lock. If durable account lockout is a requirement, it needs a persistent store.
+2. **CSRF tokens are bound to the session family**, taken from the verified signed access cookie (`utils/auth/csrfSessionBinding.ts`). Only requests without a valid access cookie (pre-login) are bound to the client IP, so `TRUST_PROXY` still has to be set correctly behind a proxy.
+3. **`getProfile` refreshes only the admin permission flags** (best effort, cached). The identity and role in `GET /auth/me` come from the access token. Ending a session is handled by server-side family revocation, not by `getProfile`.
 4. **`T_USERS_DEV` rows are not signed.** Only admin rows carry a `SYSSIGNATURE`. Direct database write access to `T_USERS_DEV` is undetected — acceptable because those accounts are always `userLevel: 1`, but it is an asymmetry worth stating.
 5. **`PASSWORD_HASH_MODE=plain` and `tripledes` exist.** `plain` is blocked in production by `resolveMode`; `tripledes` is not, and it is reversible encryption, not hashing. `hashAdminPassword` routes admin passwords around it via `PASSWORD_ENCRYPTION_MODE`, but `AuthService` calls the generic `CryptoVault.hashPassword`/`verifyPassword`, not the `*AdminPassword` variants — so in `tripledes` mode admin passwords written by the change-password flow are encrypted, not hashed.
-6. **`AuthMiddleware.signout()` is skipped in development** on the 440 and 498 error pages: `import.meta.env.VITE_ENV === "development" ? "" : AuthMiddleware.signout()` (`ClientErrorResponses.jsx:3028` and `:3120`). The CSRF token is cleared in both cases. This is a deliberate dev convenience; be sure `VITE_ENV` is not `development` in any deployed build.
+6. **`AuthService.signout()` can be skipped on the 440 and 498 error pages** only when the build is not production **and** `NEXT_PUBLIC_ENV=development` (`ClientErrorResponses.tsx`). This is a deliberate development convenience; a `next build` always signs out.
 7. **`ADMIN_DEFAULT_PASSWORD` is retired.** `.env.example` ships it commented out. Keep it unset; a shared default is a known-credential risk (CWE-1392). Temporary passwords replace it.
 8. *(Resolved 2026-10-28)* The sign-in screen no longer carries host-system wording (no "contact HR" / "HRIS" text in `Frontend/src`).
 
@@ -710,65 +706,65 @@ Evidence is cited, not executed — every entry below is marked **not run** unle
 
 > **Q:** Is a tampered `T_ADMINS_DEV` row rejected *before* its password is compared?
 > **A:** Yes. `AuthService._loginAdmin` calls `CryptoVault.verifyRecord` at line 202 and throws `422 DataIntegrityError` at line 211; `verifyPassword` is not reached until line 218.
-> **Evidence:** `Backend/test/server/integration/auth/login.test.js:256` — *"account integrity failure (tampered record) → 422"* asserts the status. `change-password.test.js:273` — *"returns 422 DataIntegrityError when SYSSIGNATURE is broken"* covers the same guard on the rotation path. The strict *ordering* (signature before password) is asserted only by reading the source. _Status: not run._
+> **Evidence:** `Backend/test/server/integration/auth/login.test.ts` — *"account integrity failure (tampered record) → 422"* asserts the status. `change-password.test.ts` — *"returns 422 DataIntegrityError when SYSSIGNATURE is broken"* covers the same guard on the rotation path. The strict *ordering* (signature before password) is asserted only by reading the source. _Status: not run._
 
 > **Q:** Does an expired access token produce 440 rather than 401?
 > **A:** Yes. `_doAuthenticate` maps `TokenExpiredError` to `440 SessionTimeoutError`.
-> **Evidence:** `Backend/test/server/security/auth-bypass.test.js:114` — *"returns 440 for an expired token"*; corroborated at `logout.test.js:128` and `change-password.test.js:218`. _Status: not run._
+> **Evidence:** `Backend/test/server/security/auth-bypass.test.ts` — *"returns 440 for an expired token"*; corroborated at `logout.test.ts` and `change-password.test.ts`. _Status: not run._
 
 > **Q:** Does a forged or tampered token produce 403 rather than 401?
 > **A:** Yes — that is the distinction the frontend relies on to avoid treating a bare 403 as session-ending.
-> **Evidence:** `auth-bypass.test.js:105` (*"token signed with the wrong secret"*), `:130` (*"token with a tampered payload"*), `:88` (*"malformed Authorization header"*) — all assert 403 and all cite rule "M-11: tampered → 403". `:82` and `:96` assert 401 for a genuinely missing token. _Status: not run._
+> **Evidence:** `auth-bypass.test.ts` (*"token signed with the wrong secret"*, *"token with a tampered payload"*, *"returns 403 when Authorization header is malformed"*): all assert 403 and all cite rule "M-11: tampered → 403". Other cases assert 401 for a genuinely missing token. _Status: not run._
 
 > **Q:** Is an unsigned (plain) cookie accepted?
 > **A:** No. `cookie-parser` only populates `req.signedCookies` for a cookie whose HMAC verifies, so an unsigned cookie is invisible to `_doAuthenticate` and the request is treated as tokenless.
-> **Evidence:** `auth-bypass.test.js:179` — *"returns 401 when an unsigned (plain) cookie token is provided"*; `:188` — *"returns 401 when cookie is signed with the wrong secret"*; `:166` confirms the positive case. _Status: not run._
+> **Evidence:** `auth-bypass.test.ts` — *"returns 401 when an unsigned (plain) cookie token is provided"* — *"returns 401 when cookie is signed with the wrong secret"* confirms the positive case. _Status: not run._
 
 > **Q:** Are the tokens really absent from the login response body?
 > **A:** Yes.
-> **Evidence:** `login.test.js:140` — *"does not expose the raw token values in the response body"* stringifies the body and asserts neither mock token appears. `:86` separately asserts both `Set-Cookie` headers carry `HttpOnly`. _Status: not run._
+> **Evidence:** `login.test.ts`: *"does not expose the raw token values in the response body"* stringifies the body and asserts that neither mock token appears. A separate case asserts that both `Set-Cookie` headers carry `HttpOnly`. _Status: not run._
 
 > **Q:** Is CSRF enforced on login, i.e. is the sign-in POST exempt?
 > **A:** It is enforced; only `/api/v1/csrf/*` and `/api/v1/metrics/frontend` are exempt.
-> **Evidence:** `login.test.js:275` — *"POST without CSRF token → 403"* and `:283` — *"POST with a forged CSRF token → 403"*. `logout.test.js:184` proves the gate fires even with a valid JWT. _Status: not run._
+> **Evidence:** `login.test.ts` — *"POST without CSRF token → 403"* — *"POST with a forged CSRF token → 403"*. `logout.test.ts` proves the gate fires even with a valid JWT. _Status: not run._
 
 > **Q:** Does the progressive lockout actually escalate, and does it terminate in a permanent block?
 > **A:** Yes — 3 fails → lock → 2 fails → lock → 1 fail → lock → permanent.
-> **Evidence:** `Backend/test/server/unit/middleware/loginLockout.test.js:321` — *"3 fails → lock → 2 fails → lock → 1 fail → lock → HR-reset"*, with the component behaviours pinned separately at `:194` (duration grows in incremental mode), `:244` (`currentMax` decrements), `:269` (floor of 1), `:129` (`hrReset` after all cycles). `:367` and `:377` assert per-user isolation. `login.test.js:224` / `:241` assert the resulting 429 / 423 at the HTTP boundary. _Status: not run._
+> **Evidence:** `Backend/test/server/unit/middleware/loginLockout.test.ts`: *"3 fails → lock → 2 fails → lock → 1 fail → lock → HR-reset"*, with the component behaviours pinned separately (duration grows in incremental mode, `currentMax` decrements with a floor of 1, `hrReset` after all cycles) and per-user isolation asserted. `login.test.ts` asserts the resulting 429 / 423 at the HTTP boundary. _Status: not run._
 
 > **Q:** Can an access token be replayed as a refresh token?
 > **A:** No. `AuthService.refresh` rejects any token whose payload lacks `type: "refresh"`.
-> **Evidence:** `Backend/test/server/integration/auth/refresh.test.js:204` — *"access token used as refresh (missing type: 'refresh') → service throws 403"*. `:189`, `:225`, `:240` cover expired, malformed and wrong-secret refresh tokens. _Status: not run._
+> **Evidence:** `Backend/test/server/integration/auth/refresh.test.ts`: *"access token presented as refresh → 403 (token-type confusion, CWE-287)"*. Further cases cover expired, malformed and wrong-secret refresh tokens. _Status: not run._
 
 > **Q:** Does a refresh really rotate *both* cookies?
 > **A:** Yes — the controller re-sets `app.access-token` and `app.refresh-token` on every successful refresh.
-> **Evidence:** `refresh.test.js:91` — *"rotates both cookies — new access-token and refresh-token set"*; `:108` asserts both are `HttpOnly`. _Status: not run._
+> **Evidence:** `refresh.test.ts`: *"rotates both cookies — new access-token and refresh-token set"*; a further case asserts that both are `HttpOnly`. _Status: not run._
 
-> **Q:** Does logout actually invalidate the cookies?
-> **A:** It clears them client-side. There is **no server-side token revocation list** — a token captured before logout stays cryptographically valid until `exp`.
-> **Evidence:** `Backend/test/server/integration/auth/logout.test.js:72` — *"clears the access-token cookie (Max-Age=0 or past Expires)"* asserts the clearing. **⚠ No test covers post-logout token reuse, and by design none could pass** — the token would still verify. *Proposed:* a test that captures the access token from a login, calls logout, then replays the token against `GET /auth/me` — it would document the current 200 as accepted behaviour, or motivate a denylist. _Status: not run._
+> **Q:** Does logout actually end the session?
+> **A:** Yes. It clears both cookies and revokes the session family (`RefreshTokenService.revokeFamily`), and `AuthMiddleware` refuses an access token whose family has ended with `440 SessionRevokedError` (`utils/auth/RevokedSessionSet.ts`, held in memory).
+> **Evidence:** `Backend/test/server/integration/auth/logout.test.ts`: *"clears the access-token cookie (Max-Age=0 or past Expires)"* asserts the clearing. `Backend/test/server/security/sessionRevocation.security.test.ts` covers the revocation path. _Status: not run._
 
 > **Q:** Do adversarial credential payloads (SQLi, XSS, traversal) ever produce a 500?
 > **A:** No.
-> **Evidence:** `login.test.js:295-320` runs `'; DROP TABLE USERS; --`, `' OR 1=1--`, `<script>alert(1)</script>` and `../../../etc/passwd` through the endpoint and asserts `status !== 500` and `body.status === "error"` for each. _Status: not run._
+> **Evidence:** `login.test.ts` runs `'; DROP TABLE USERS; --`, `' OR 1=1--`, `<script>alert(1)</script>` and `../../../etc/passwd` through the endpoint and asserts `status !== 500` and `body.status === "error"` for each. _Status: not run._
 
 > **Q:** Is Argon2id actually exercised, including the wrong-password rejection and the bcrypt auto-detect?
 > **A:** Yes, but by a self-test rather than the main suite.
-> **Evidence:** `Backend/src/utils/encryption/CryptoVault.ts:1218-1639` is a self-test suite run with `node CryptoVault.js`; test groups 4, 5 and 8 cover Argon2 hash→verify, wrong-password rejection, bcrypt→Argon2 migration, and the full `signRecord`/`verifyRecord` matrix including mutated-field, wrong-context and null-signature rejection. `Backend/test/encryption/cryptosuite.test.js` and `Backend/test/server/unit/utils/cryptoVault.adminMode.test.js` cover the harnessed paths. _Status: not run._
+> **Evidence:** `Backend/src/utils/encryption/CryptoVault.ts` is a self-test suite run with `node CryptoVault.ts`; test groups 4, 5 and 8 cover Argon2 hash→verify, wrong-password rejection, bcrypt→Argon2 migration, and the full `signRecord`/`verifyRecord` matrix including mutated-field, wrong-context and null-signature rejection. `Backend/test/encryption/cryptosuite.test.ts` and `Backend/test/server/unit/utils/cryptoVault.adminMode.test.ts` cover the harnessed paths. _Status: not run._
 
 > **Q:** Is the `DEMO_MODE` login path tested?
-> **A:** **⚠ No test covers this.** `demoStore.js` is exercised indirectly by whatever suites run with `DEMO_MODE=true`, but there is no test that asserts `AdminModel.findByUsername` reads the fixture store, that the fixture signature verifies, or that no Oracle pool is opened.
+> **A:** **⚠ No test covers this.** `demoStore.ts` is exercised indirectly by whatever suites run with `DEMO_MODE=true`, but there is no test that asserts `AdminModel.findByUsername` reads the fixture store, that the fixture signature verifies, or that no Oracle pool is opened.
 > *Proposed:* a unit test that sets `DEMO_MODE=true`, calls `AuthService.login("admin", DEMO_PASSWORD)`, and asserts a `SUPER_ADMIN` claim object with `userLevel: 3` — plus a negative that a mutated fixture row is rejected 422. _Status: not run._
 
 > **Q:** Does `ProtectedRoute` correctly gate on the string role?
-> **A:** **⚠ No test covers this.** The only frontend test file outside `node_modules` is `Frontend/test/unit/money.test.js`; there is no `ProtectedRoute`, `AuthMiddleware` or `HttpClient` test.
+> **A:** **⚠ No test covers this.** The only frontend test file outside `node_modules` is `Frontend/test/unit/money.test.ts`; there is no `ProtectedRoute`, `AuthMiddleware` or `HttpClient` test.
 > *Proposed:* a Testing Library test rendering `<ProtectedRoute role={["SUPER_ADMIN"]}/>` with `isAuth()` stubbed to return `{ role: "ADMIN" }`, asserting a redirect to `/unauthorized` — which would also have caught drift item #1 in §6.11. _Status: not run._
 
 ### Coverage summary
 
 **Test-backed:** the JWT status matrix (401/403/440), signed-cookie enforcement and header precedence, token absence from the response body, CSRF enforcement on every auth verb, the full lockout escalation, refresh-token type discrimination and cookie rotation, cookie clearing on logout, the 422 integrity path at both entry points, adversarial input handling, and the Argon2 / HMAC primitives.
 
-**Gaps:** (a) the *ordering* guarantee that the signature check precedes the password comparison is asserted only by reading the source; (b) post-logout token replay is untested and would currently succeed; (c) `DEMO_MODE` has no dedicated auth test; (d) the entire frontend auth surface — `ProtectedRoute`, `AuthMiddleware.isAuth`, `HttpClient`'s interceptor — is untested, which is exactly where two of the ten drift items in §6.11 live.
+**Gaps (as recorded 2026-09-04, backend only):** (a) the *ordering* guarantee that the signature check precedes the password comparison is asserted only by reading the source; (b) `DEMO_MODE` coverage was not re-checked. The frontend auth surface now has suites (`Frontend/test/integration/auth-login-flow.test.tsx`, `Frontend/test/unit/middleware/httpClientStatusHandling.test.ts`, `Frontend/test/reliability/session-expiry.test.tsx`); they were not run for this revision.
 
 ---
 

@@ -65,7 +65,7 @@ describe("error art server boundary", () => {
     });
 
     it("renders server-provided 404 art through the client error view", () => {
-        const { container, getByRole } = renderWithProviders(<ErrorRoutePage code={404} lang="en-US" View={PageNotFound} />, {
+        const { container, getByRole } = renderWithProviders(<ErrorRoutePage code={404} lang="en" View={PageNotFound} />, {
             route: "/page-not-found",
             withVersion: false,
         });

@@ -13,8 +13,9 @@
 
 import { SystemMapView } from "@/components/shared/systemMap";
 import { useArchitecture } from "@/features/support/architecture/architecture.hook";
+import type { ArchitectureText } from "@/features/support/architecture/i18n/en-US";
 
-export default function ArchitectureView() {
-    const hook = useArchitecture();
-    return <SystemMapView hook={hook} title="Architecture" subtitle="Interactive system map and request flows. Super Admins only." noun="architecture map" />;
+export default function ArchitectureView({ text }: { text: ArchitectureText }) {
+    const hook = useArchitecture(text.hook);
+    return <SystemMapView hook={hook} title={text.title} subtitle={text.subtitle} noun={text.noun} copy={text.systemMap} />;
 }

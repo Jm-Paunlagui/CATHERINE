@@ -11,17 +11,19 @@
 import { faCircleCheck, faTriangleExclamation } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Badge from "@/components/ui/Badge";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 export interface IntegrityBadgeProps {
     integrity?: "VERIFIED" | "TAMPERED" | string;
+    text: SystemAdminText["integrity"];
 }
 
-export function IntegrityBadge({ integrity }: IntegrityBadgeProps) {
+export function IntegrityBadge({ integrity, text }: IntegrityBadgeProps) {
     if (integrity === "VERIFIED") {
         return (
             <Badge variant="green" pill>
                 <FontAwesomeIcon icon={faCircleCheck} className="mr-1 text-xs" />
-                Verified
+                {text.ui.verified}
             </Badge>
         );
     }
@@ -30,7 +32,7 @@ export function IntegrityBadge({ integrity }: IntegrityBadgeProps) {
         return (
             <Badge variant="red" pill>
                 <FontAwesomeIcon icon={faTriangleExclamation} className="mr-1 text-xs" />
-                Tampered
+                {text.ui.tampered}
             </Badge>
         );
     }

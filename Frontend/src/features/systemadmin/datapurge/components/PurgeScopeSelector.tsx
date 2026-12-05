@@ -32,10 +32,11 @@ import Button from "@/components/ui/Button";
 import { Checkbox } from "@/components/forms/Checkbox";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Tooltip } from "@/components/ui/Tooltip";
+import { fillSlots } from "@/i18n/rich";
 import { formatCompactNumber, formatNumber } from "@/utils/formatters";
 import type { UseDataPurgeResult } from "@/features/systemadmin/datapurge/datapurge.hook";
 import type { PurgeScopeGroup } from "@/features/systemadmin/datapurge/datapurge.api";
-import { GROUP_META, groupLabel } from "@/features/systemadmin/datapurge/components/shared/purgeGroupMeta";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /**
  * Row counts here are abbreviated (`2,966` → `3K`) so a badge or a table cell
@@ -47,9 +48,9 @@ import { GROUP_META, groupLabel } from "@/features/systemadmin/datapurge/compone
  * deliberately keeps `formatNumber` — an operator authorising a deletion must
  * read the exact number of rows, not a rounded one.
  */
-const rowsLabel = (n: number): string => `${formatNumber(n)} row${n === 1 ? "" : "s"}`;
+const rowsLabel = (n: number, row: string, rows: string): string => `${formatNumber(n)} ${n === 1 ? row : rows}`;
 
-export function PurgeScopeSelector({ hook }: { hook: UseDataPurgeResult }) {
+export function PurgeScopeSelector({ hook, text }: { hook: UseDataPurgeResult; text: SystemAdminText["dataPurge"]["components"]["purgeScopeSelector"] }) {
     const { scopeCatalogue, scopesLoading, scopesError, refetchScopes, selectedGroups, toggleGroup, clearSelection, autoIncludedGroupsPreview, openPurgeModal } = hook;
 
     if (scopesLoading && !scopeCatalogue) {
@@ -67,7 +68,7 @@ export function PurgeScopeSelector({ hook }: { hook: UseDataPurgeResult }) {
     }
 
     if (!scopeCatalogue || scopeCatalogue.groups.length === 0) {
-        return <div className="text-center py-16 text-grey-400">No purgeable table groups were returned by the server.</div>;
+        return <div className="text-center py-16 text-grey-400">{text.noGroupsReturned}</div>;
     }
 
     const selectedTotalRows = scopeCatalogue.groups.filter((g) => selectedGroups.includes(g.group)).reduce((sum, g) => sum + g.totalRows, 0);
@@ -76,17 +77,17 @@ export function PurgeScopeSelector({ hook }: { hook: UseDataPurgeResult }) {
         <div className={`space-y-4 ${ANIMATE_FADE_IN_UP}`}>
             {/* Toolbar */}
             <div className="flex flex-wrap items-center justify-between gap-3">
-                <p className="text-sm text-black/60 dark:text-white/60">Select one or more groups to purge. Dependent groups are pulled in automatically and shown below — nothing is deleted until you complete the confirmation stepper.</p>
+                <p className="text-sm text-black/60 dark:text-white/60">{text.selectionDescription}</p>
                 <Button variant="ghost" size="sm" onClick={refetchScopes} disabled={scopesLoading}>
                     <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${scopesLoading ? "animate-spin" : ""}`} />
-                    Refresh Counts
+                    {text.refreshCounts}
                 </Button>
             </div>
 
             {/* Group cards */}
             <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                 {scopeCatalogue.groups.map((g, i) => (
-                    <GroupCard key={g.group} group={g} selected={selectedGroups.includes(g.group)} autoIncluded={autoIncludedGroupsPreview.includes(g.group)} onToggle={() => toggleGroup(g.group)} staggerIndex={i} />
+                    <GroupCard key={g.group} group={g} text={text} selected={selectedGroups.includes(g.group)} autoIncluded={autoIncludedGroupsPreview.includes(g.group)} onToggle={() => toggleGroup(g.group)} staggerIndex={i} />
                 ))}
             </div>
 
@@ -95,24 +96,24 @@ export function PurgeScopeSelector({ hook }: { hook: UseDataPurgeResult }) {
                 <div className="flex items-center gap-2 text-sm">
                     <FontAwesomeIcon icon={faLayerGroup} className="text-(--accent-icon)" />
                     {selectedGroups.length === 0 ? (
-                        <span className="text-black/50 dark:text-white/50">No groups selected.</span>
+                        <span className="text-black/50 dark:text-white/50">{text.noGroupsSelected}</span>
                     ) : (
                         <span className="text-black/80 dark:text-white/80">
-                            <span className="font-aumovio-bold">{selectedGroups.length}</span> group{selectedGroups.length !== 1 ? "s" : ""} selected &middot; ~
-                            <Tooltip content={rowsLabel(selectedTotalRows)} placement="top">
+                            {fillSlots(selectedGroups.length === 1 ? text.selectedOne : text.selectedMany, { count: <span className="font-aumovio-bold">{selectedGroups.length}</span> })}
+                            <Tooltip content={rowsLabel(selectedTotalRows, text.row, text.rows)} placement="top">
                                 <span className="font-aumovio-bold tabular-nums cursor-default">{formatCompactNumber(selectedTotalRows)}</span>
                             </Tooltip>{" "}
-                            row{selectedTotalRows !== 1 ? "s" : ""} (explicit selection only — the confirmation stepper shows the exact resolved total)
+                            {selectedTotalRows === 1 ? text.row : text.rows} {text.explicitSelectionNote}
                         </span>
                     )}
                 </div>
                 <div className="flex items-center gap-2">
                     <Button variant="ghost" size="sm" onClick={clearSelection} disabled={selectedGroups.length === 0}>
-                        Clear
+                        {text.clear}
                     </Button>
                     <Button variant="danger" size="sm" onClick={openPurgeModal} disabled={selectedGroups.length === 0}>
                         <FontAwesomeIcon icon={faDatabase} className="w-3.5 h-3.5 mr-1.5" />
-                        Review &amp; Purge Selected
+                        {text.reviewPurgeSelected}
                     </Button>
                 </div>
             </div>
@@ -124,14 +125,19 @@ export function PurgeScopeSelector({ hook }: { hook: UseDataPurgeResult }) {
 
 interface GroupCardProps {
     group: PurgeScopeGroup;
+    text: SystemAdminText["dataPurge"]["components"]["purgeScopeSelector"];
     selected: boolean;
     autoIncluded: boolean;
     onToggle: () => void;
     staggerIndex: number;
 }
 
-function GroupCard({ group, selected, autoIncluded, onToggle, staggerIndex }: GroupCardProps) {
-    const meta = GROUP_META[group.group] ?? { label: group.group, description: "" };
+function GroupCard({ group, text, selected, autoIncluded, onToggle, staggerIndex }: GroupCardProps) {
+    const groupMeta: Record<string, { label: string; description: string }> = {
+        SERVER_: text.groups.SERVER_,
+        T_: text.groups.T_,
+    };
+    const meta = groupMeta[group.group] ?? { label: group.group, description: "" };
 
     return (
         <div
@@ -141,9 +147,9 @@ function GroupCard({ group, selected, autoIncluded, onToggle, staggerIndex }: Gr
             <div className="flex items-start justify-between gap-3">
                 <Checkbox id={`purge-group-${group.group}`} label={meta.label} description={meta.description} checked={selected} onChange={onToggle} />
                 <div className="shrink-0">
-                    <Tooltip content={`${rowsLabel(group.totalRows)} across ${group.tables.length} table${group.tables.length === 1 ? "" : "s"}`} placement="left">
+                    <Tooltip content={`${rowsLabel(group.totalRows, text.row, text.rows)} ${text.across} ${group.tables.length} ${group.tables.length === 1 ? text.table : text.tables}`} placement="left">
                         <Badge variant={selected ? "red" : "grey"} size="sm" pill>
-                            <span className="whitespace-nowrap tabular-nums">{formatCompactNumber(group.totalRows)} rows</span>
+                            <span className="whitespace-nowrap tabular-nums">{formatCompactNumber(group.totalRows)} {group.totalRows === 1 ? text.row : text.rows}</span>
                         </Badge>
                     </Tooltip>
                 </div>
@@ -151,15 +157,15 @@ function GroupCard({ group, selected, autoIncluded, onToggle, staggerIndex }: Gr
 
             {autoIncluded && (
                 <div className="mt-2">
-                    <Badge variant="purple" size="sm" pill title="Pulled in automatically because a table in this group is referenced by a table in your current selection.">
-                        Auto-included by dependency
+                    <Badge variant="purple" size="sm" pill title={text.autoIncludedTitle}>
+                        {text.autoIncludedByDependency}
                     </Badge>
                 </div>
             )}
 
             {group.autoIncludes.length > 0 && (
                 <p className="mt-2 text-xs text-black/50 dark:text-white/50">
-                    Selecting this group also purges: <span className="font-aumovio-bold">{group.autoIncludes.map(groupLabel).join(", ")}</span>
+                    {text.selectingAlsoPurges} <span className="font-aumovio-bold">{group.autoIncludes.map((groupKey) => groupMeta[groupKey]?.label ?? groupKey).join(", ")}</span>
                 </p>
             )}
 
@@ -167,7 +173,7 @@ function GroupCard({ group, selected, autoIncluded, onToggle, staggerIndex }: Gr
                 {group.tables.map((t) => (
                     <div key={t.table} className={`flex items-center justify-between gap-2 text-xs ${TRANSITION_COLORS}`}>
                         <span className="font-mono text-black/60 dark:text-white/60 truncate">{t.table}</span>
-                        <Tooltip content={rowsLabel(t.rowCount)} placement="left">
+                        <Tooltip content={rowsLabel(t.rowCount, text.row, text.rows)} placement="left">
                             <span className="shrink-0 min-w-12 text-right tabular-nums text-black/40 dark:text-white/40 cursor-default">{formatCompactNumber(t.rowCount)}</span>
                         </Tooltip>
                     </div>

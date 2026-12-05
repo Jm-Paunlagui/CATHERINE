@@ -39,18 +39,20 @@ import type { UseDataPurgeResult } from "@/features/systemadmin/datapurge/datapu
 import { FidelityNoticePanel } from "@/features/systemadmin/datapurge/components/FidelityNoticePanel";
 import { PurgeReportPanel } from "@/features/systemadmin/datapurge/components/PurgeReportPanel";
 import { TamperedRestoreAlert } from "@/features/systemadmin/datapurge/components/TamperedRestoreAlert";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /** Abbreviated row count with the exact figure on hover (see PurgeScopeSelector). */
-const CompactRows = ({ value, withSuffix = false }: { value: number; withSuffix?: boolean }) => (
-    <Tooltip content={`${formatNumber(value)} row${value === 1 ? "" : "s"}`} placement="top">
+const CompactRows = ({ value, rowLabel, rowsLabel, withSuffix = false }: { value: number; rowLabel: string; rowsLabel: string; withSuffix?: boolean }) => (
+    <Tooltip content={`${formatNumber(value)} ${value === 1 ? rowLabel : rowsLabel}`} placement="top">
         <span className="tabular-nums cursor-default">
             {formatCompactNumber(value)}
-            {withSuffix ? " rows" : ""}
+            {withSuffix ? ` ${rowsLabel}` : ""}
         </span>
     </Tooltip>
 );
 
-export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
+export function RestorePanel({ hook, text }: { hook: UseDataPurgeResult; text: SystemAdminText["dataPurge"]["components"] }) {
+    const copy = text.restorePanel;
     const onDrop = useCallback(
         (accepted: File[]) => {
             const f = accepted[0];
@@ -71,12 +73,12 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
     if (hook.restoreResult) {
         return (
             <div className={`space-y-4 ${ANIMATE_FADE_IN_UP}`}>
-                <TamperedRestoreAlert report={hook.restoreResult} />
-                <PurgeReportPanel mode="restore" report={hook.restoreResult} />
+                <TamperedRestoreAlert report={hook.restoreResult} text={text.restoreAlert} />
+                <PurgeReportPanel mode="restore" report={hook.restoreResult} text={text.report} />
                 <div className="flex justify-center">
                     <Button variant="ghost" onClick={hook.resetRestore} type="button">
                         <FontAwesomeIcon icon={faRotateLeft} className="mr-1.5" />
-                        Restore Another Archive
+                        {copy.restoreAnotherArchive}
                     </Button>
                 </div>
             </div>
@@ -85,9 +87,9 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
 
     return (
         <div className={`space-y-6 ${ANIMATE_FADE_IN_UP}`}>
-            <Alert variant="info" title="Restore from a backup archive">
+            <Alert variant="info" title={copy.restoreTitle}>
                 <p className="text-sm mt-1">
-                    Upload a <code>.zip</code> backup archive produced by the Purge stepper or downloaded from the Backup tab. The archive is verified and a read-only pre-flight report is generated first — nothing is written until you complete the confirmation below.
+                    {copy.restoreDescription}
                 </p>
             </Alert>
 
@@ -96,7 +98,7 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
                 <div
                     {...getRootProps()}
                     onAnimationEnd={() => hook.setRestoreShaking(false)}
-                    aria-label="Backup archive upload area"
+                    aria-label={copy.uploadArea}
                     className={`border-2 border-dashed rounded-xl p-16 text-center cursor-pointer select-none
                         ${TRANSITION_COLORS}
                         ${hook.restoreShaking ? `${ANIMATE_SHAKE} border-danger-400 bg-danger-100/10 dark:bg-danger-400/5` : ""}
@@ -109,14 +111,14 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
                             <CloudArrowUpIcon className={`w-8 h-8 ${isDragActive ? "text-(--accent-icon)" : "text-grey-400"} ${TRANSITION_COLORS}`} />
                         </div>
                         {isDragActive ? (
-                            <p className="text-lg font-aumovio-bold text-(--accent-foreground)">Drop the backup archive here...</p>
+                            <p className="text-lg font-aumovio-bold text-(--accent-foreground)">{copy.dropArchive}</p>
                         ) : (
                             <div className="space-y-1">
-                                <p className="text-lg text-black/70 dark:text-white/70">Drag &amp; drop a backup `.zip` here</p>
+                                <p className="text-lg text-black/70 dark:text-white/70">{copy.dragDropArchive}</p>
                                 <p className="text-black/50 dark:text-white/50">
-                                    or <span className="text-(--accent-foreground) font-aumovio-bold hover:underline">click to select</span>
+                                    {copy.or} <span className="text-(--accent-foreground) font-aumovio-bold hover:underline">{copy.clickToSelect}</span>
                                 </p>
-                                <p className="text-black/40 dark:text-white/40 text-sm">Supports .zip only &middot; Max {hook.formatFileSize(hook.maxRestoreFileSize)}</p>
+                                <p className="text-black/40 dark:text-white/40 text-sm">{copy.zipOnlyMax.replace("{size}", hook.formatFileSize(hook.maxRestoreFileSize))}</p>
                             </div>
                         )}
                     </div>
@@ -138,7 +140,7 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
                         <p className="font-aumovio-bold text-black/85 dark:text-white/85 truncate">{hook.restoreFile.name}</p>
                         <p className="text-sm text-black/50 dark:text-white/50 mt-1">{hook.formatFileSize(hook.restoreFile.size)}</p>
                     </div>
-                    <button onClick={hook.handleRemoveRestoreFile} type="button" aria-label="Remove file" className={`text-grey-400 hover:text-(--danger-icon) ${TRANSITION_COLORS} p-1 rounded`}>
+                    <button onClick={hook.handleRemoveRestoreFile} type="button" aria-label={copy.removeFile} className={`text-grey-400 hover:text-(--danger-icon) ${TRANSITION_COLORS} p-1 rounded`}>
                         <XMarkIcon className="w-5 h-5" />
                     </button>
                 </div>
@@ -148,7 +150,7 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
                 <div className="flex justify-end">
                     <Button variant="primary" onClick={hook.handleRestorePreview} loading={hook.restorePreviewLoading} disabled={hook.restorePreviewLoading} type="button">
                         {!hook.restorePreviewLoading && <ExclamationTriangleIcon className="w-4 h-4" />}
-                        {hook.restorePreviewLoading ? "Verifying archive..." : "Run Pre-flight Check"}
+                        {hook.restorePreviewLoading ? copy.verifyingArchive : copy.runPreflight}
                     </Button>
                 </div>
             )}
@@ -156,41 +158,42 @@ export function RestorePanel({ hook }: { hook: UseDataPurgeResult }) {
             {hook.restorePreviewError && <ApiErrorAlert error={hook.restorePreviewError} />}
 
             {/* ── Pre-flight report ────────────────────────────────────────── */}
-            {hook.restorePreviewData && <RestorePreviewReport hook={hook} />}
+            {hook.restorePreviewData && <RestorePreviewReport hook={hook} text={text} />}
         </div>
     );
 }
 
 // ─── Pre-flight report + confirm ───────────────────────────────────────────────
 
-function RestorePreviewReport({ hook }: { hook: UseDataPurgeResult }) {
+function RestorePreviewReport({ hook, text }: { hook: UseDataPurgeResult; text: SystemAdminText["dataPurge"]["components"] }) {
     const p = hook.restorePreviewData;
+    const copy = text.restorePanel;
     if (!p) return null;
 
     return (
         <div className={`space-y-4 ${ANIMATE_SCALE_IN}`}>
-            <Alert variant="success" title="Archive verified">
-                <p className="text-sm mt-1">The archive's signature is valid and the pre-flight checks passed. Nothing has been written yet.</p>
+            <Alert variant="success" title={copy.archiveVerified}>
+                <p className="text-sm mt-1">{copy.archiveVerifiedDescription}</p>
             </Alert>
 
             {/* Archive metadata + kind */}
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 text-xs">
                 <MetaTile
-                    label="Kind"
+                    label={copy.kind}
                     value={
                         <Badge variant={p.kind === "ENTITY" ? "cyan" : "orange"} size="sm" pill>
                             {p.kind}
                         </Badge>
                     }
                 />
-                <MetaTile label="Tables" value={formatNumber(p.tables.length)} />
-                <MetaTile label="Total Rows" value={<CompactRows value={Object.values(p.rowCounts ?? {}).reduce((s, n) => s + n, 0)} />} />
-                <MetaTile label="Archived At" value={p.archiveMeta?.createdAt ? formatDateTime(p.archiveMeta.createdAt) : "—"} />
+                <MetaTile label={copy.tables} value={formatNumber(p.tables.length)} />
+                <MetaTile label={copy.totalRows} value={<CompactRows value={Object.values(p.rowCounts ?? {}).reduce((s, n) => s + n, 0)} rowLabel={copy.row} rowsLabel={copy.rows} />} />
+                <MetaTile label={copy.archivedAt} value={p.archiveMeta?.createdAt ? formatDateTime(p.archiveMeta.createdAt) : "—"} />
             </div>
 
             {p.kind === "ENTITY" && p.entity && (
                 <p className="text-xs text-black/50 dark:text-white/50">
-                    Single-subject restore:{" "}
+                    {copy.singleSubjectRestore}{" "}
                     <span className="font-mono">
                         {p.entity.table}.{p.entity.keyColumn}
                     </span>{" "}
@@ -206,33 +209,33 @@ function RestorePreviewReport({ hook }: { hook: UseDataPurgeResult }) {
                             <span className="truncate">{table}</span>
                             {p.tablesGettingNewPks.includes(table) && (
                                 <Badge variant="purple" size="xs" pill>
-                                    New PK
+                                    {copy.newPrimaryKey}
                                 </Badge>
                             )}
                         </span>
                         <span className="shrink-0 text-black/40 dark:text-white/40">
-                            <CompactRows value={p.rowCounts?.[table] ?? 0} withSuffix />
+                            <CompactRows value={p.rowCounts?.[table] ?? 0} rowLabel={copy.row} rowsLabel={copy.rows} withSuffix />
                         </span>
                     </div>
                 ))}
             </div>
 
             {/* Fidelity notice — must appear BEFORE the operator confirms */}
-            <FidelityNoticePanel notes={p.fidelityNotes} tablesGettingNewPks={p.tablesGettingNewPks} title="Fidelity notice — restored data will differ from the original in these ways" />
+            <FidelityNoticePanel notes={p.fidelityNotes} tablesGettingNewPks={p.tablesGettingNewPks} title={text.fidelity.restoreTitle} text={text.fidelity} />
 
             {/* Confirm section — only enabled after a successful preview */}
             <div className="pt-4 border-t border-grey-200 dark:border-grey-700 space-y-4">
-                <Alert variant="danger" title="Confirm restore">
-                    <p className="text-sm mt-1">Enter your admin password and type the exact confirm phrase to write this archive back to the database.</p>
+                <Alert variant="danger" title={copy.confirmRestore}>
+                    <p className="text-sm mt-1">{copy.confirmRestoreDescription}</p>
                 </Alert>
 
                 {hook.restoreError && (
-                    <Alert variant="danger" title="Restore failed">
+                    <Alert variant="danger" title={copy.restoreFailed}>
                         <p className="text-sm mt-1">{hook.restoreError.message}</p>
                     </Alert>
                 )}
 
-                <Input id="restoreAdminPassword" name="restoreAdminPassword" label="Your Admin Password" type="password" value={hook.restoreAdminPassword} onChange={(e) => hook.setRestoreAdminPassword(e.target.value)} placeholder="Enter your account password" autoComplete="off" required />
+                <Input id="restoreAdminPassword" name="restoreAdminPassword" label={copy.adminPassword} type="password" value={hook.restoreAdminPassword} onChange={(e) => hook.setRestoreAdminPassword(e.target.value)} placeholder={copy.accountPasswordPlaceholder} autoComplete="off" required />
 
                 {/* Same fix as PurgeStepperModal's StepFinalConfirm form — the
                     footer's "Execute Restore" button is disabled whenever the
@@ -249,29 +252,29 @@ function RestorePreviewReport({ hook }: { hook: UseDataPurgeResult }) {
                 >
                     <p className="text-xs text-black/50 dark:text-white/50 flex items-center gap-2">
                         <ExclamationTriangleIcon className="w-4 h-4 text-(--danger-icon) shrink-0" />
-                        Type exactly as shown (case-sensitive).
+                        {copy.exactPhrase}
                     </p>
                     <div className="p-3 rounded-lg bg-grey-900 dark:bg-black">
                         <code className="text-sm text-grey-100 break-all">{hook.restoreExpectedPhrase ?? "…"}</code>
                     </div>
-                    <Input id="restoreConfirmPhrase" name="restoreConfirmPhrase" label="Confirmation phrase" type="text" value={hook.restoreConfirmPhraseTyped} onChange={(e) => hook.setRestoreConfirmPhraseTyped(e.target.value)} placeholder="Type the confirmation phrase" autoComplete="off" required />
-                    {hook.restoreConfirmPhraseTyped && <span className={`flex items-center gap-1 text-xs ${hook.restoreConfirmMatches ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{hook.restoreConfirmMatches ? "✓ Phrase matches" : "✗ Phrase does not match"}</span>}
+                    <Input id="restoreConfirmPhrase" name="restoreConfirmPhrase" label={copy.confirmationPhrase} type="text" value={hook.restoreConfirmPhraseTyped} onChange={(e) => hook.setRestoreConfirmPhraseTyped(e.target.value)} placeholder={copy.confirmationPlaceholder} autoComplete="off" required />
+                    {hook.restoreConfirmPhraseTyped && <span className={`flex items-center gap-1 text-xs ${hook.restoreConfirmMatches ? "text-(--success-foreground)" : "text-(--danger-foreground)"}`}>{hook.restoreConfirmMatches ? copy.phraseMatches : copy.phraseDoesNotMatch}</span>}
                 </form>
 
                 <div className="flex justify-end gap-2">
                     <Button variant="ghost" onClick={hook.resetRestore} type="button" disabled={hook.restoreExecuting}>
-                        Cancel
+                        {copy.cancel}
                     </Button>
                     {/* No static aria-label — visible text is dynamic ("Execute Restore" / "Restoring..."). */}
                     <Button variant="danger" onClick={hook.handleRestoreExecute} loading={hook.restoreExecuting} disabled={!hook.canExecuteRestore} type="button">
-                        {hook.restoreExecuting ? "Restoring..." : "Execute Restore"}
+                        {hook.restoreExecuting ? copy.restoring : copy.executeRestore}
                     </Button>
                 </div>
 
                 {hook.restoreExecuting && (
                     <div className="flex items-center justify-center gap-2 text-sm text-black/50 dark:text-white/50">
                         <Spinner size="xs" />
-                        Do not close this window. Large archives may take a moment.
+                        {copy.doNotClose}
                     </div>
                 )}
             </div>

@@ -48,7 +48,7 @@ function resolveSpecifier(fromFile: string, spec: string): string | null {
     return null;
 }
 
-const FEATURE_TEXT_DIR = /\/src\/(?:features|views)\/(?:.+\/)?i18n(?:\/(?:index|en-US|en-PH|de))?$/;
+const FEATURE_TEXT_DIR = /\/src\/(?:features|views)\/(?:.+\/)?i18n(?:\/(?:index|en-US|de|it|es|fr))?$/;
 
 /** Why a specifier is forbidden in a client module, or null when allowed. */
 export function forbiddenReason(fromFile: string, spec: string): string | null {
@@ -99,7 +99,7 @@ describe("scanner self-check (not vacuous)", () => {
         expect(forbiddenReason(from, "@/features/help/i18n")).toBe("feature text module");
         expect(forbiddenReason(from, "@/features/help/i18n/index")).toBe("feature text module");
         expect(forbiddenReason(from, "@/features/help/i18n/de")).toBe("feature text module");
-        expect(forbiddenReason(from, "./i18n/en-PH")).toBe("feature text module");
+        expect(forbiddenReason(from, "./i18n/it")).toBe("feature text module");
         expect(forbiddenReason(from, "@/views/errors/i18n/en-US")).toBe("feature text module");
         expect(forbiddenReason(from, "@/features/help/Help.page")).toBe("*.page server shell");
         expect(forbiddenReason(from, "./Help.page")).toBe("*.page server shell");

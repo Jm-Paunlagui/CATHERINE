@@ -81,6 +81,13 @@ const enUS = {
             minutes: "{minutes} min",
         },
     },
+    signatureMismatch: {
+        commonCausesTitle: "Common causes:",
+        payloadModified: "Payload was modified after signing",
+        signingKeyMismatch: "Signing key mismatch or rotation",
+        expiredOrReusedToken: "Replay with an expired or reused token",
+        bodyFieldMismatch: "Missing or extra fields in the body",
+    },
 } as const;
 
 export default enUS;

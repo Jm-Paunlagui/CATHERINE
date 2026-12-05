@@ -2,7 +2,7 @@
 
 The API half of **CATHERINE**, a generic full-stack template: Node.js + Express 5 + Oracle, with a React client in [`../Frontend`](../Frontend). It ships the platform plumbing a business app needs (auth, roles, audit, observability, integrity, backups, graceful shutdown) and leaves an empty slot for project feature routes.
 
-Package: `catherine-backend` `1.0.0-dev.46`, kept in lockstep with the frontend.
+Package: `catherine-backend` `1.0.0-dev.56`. The frontend is versioned separately in `../Frontend/package.json`.
 
 ## What it does
 
@@ -20,7 +20,7 @@ Package: `catherine-backend` `1.0.0-dev.46`, kept in lockstep with the frontend.
 ## Tech stack
 
 - **Bun** and **Express 5**, class-based controllers, services and middleware
-- **Oracle Database** through `node-oracledb` (thick mode), with the in-house **MongoDB-style query wrapper** (`src/utils/oracle-mongo-wrapper/`)
+- **Oracle Database** through `node-oracledb` (Thick mode, with a Thin fallback), queried through **Mira** (`@paunlagui/mira`), a MongoDB-style query library
 - Security: JWT auth, double-submit CSRF, Helmet, CORS, rate limiting, IP filter and security filter, argon2 (default) / bcrypt / tripledes / plain password modes
 - RFC 5424 logger with daily rotation, request IDs, SSE, scheduler
 - ExcelJS for imports and exports, Nodemailer for email
@@ -29,7 +29,7 @@ Package: `catherine-backend` `1.0.0-dev.46`, kept in lockstep with the frontend.
 ## Requirements
 
 - Bun 1.4.5 or later (runtime, package manager and test runner). The compiled exe embeds Bun, so the server host needs nothing installed.
-- Oracle Database, plus Oracle Instant Client for thick mode (`ORACLE_INSTANT_CLIENT`). Not needed with `DEMO_MODE=true`.
+- Oracle Database. Oracle Instant Client (`ORACLE_INSTANT_CLIENT`) enables Thick mode; without it the driver falls back to Thin mode. Neither is needed with `DEMO_MODE=true`.
 - An SMTP server for notifications (optional in development)
 
 ## Getting started
@@ -37,7 +37,7 @@ Package: `catherine-backend` `1.0.0-dev.46`, kept in lockstep with the frontend.
 ```bash
 bun install
 cp .env.example .env        # then fill in the values (see below)
-bun run start                   # http://localhost:2106/api/v1/health
+bun run start                   # http://localhost:2108/api/v1/health
 ```
 
 Every setting is documented in [`.env.example`](.env.example). The main ones:
@@ -45,7 +45,7 @@ Every setting is documented in [`.env.example`](.env.example). The main ones:
 | Setting | Purpose |
 | --- | --- |
 | `DEMO_MODE` | `true` runs without Oracle (in-memory demo data) |
-| `PORT`, `APP_NAME`, `FRONTEND_BASE_URL` | Listener (default `2106`) and branding |
+| `PORT`, `APP_NAME`, `FRONTEND_BASE_URL` | Listener (default `2108`) and branding |
 | `PFX_FILENAME`, `PFX_PASSPHRASE` | Optional HTTPS certificate |
 | `DB_HOST`, `DB_PORT`, `DB_APP_SERVICE_NAME` | Oracle connect string (`DB_APP_SERVICE_NAME` is used as the SID) |
 | `APP_DB_USERNAME`, `APP_DB_PASSWORD` | Credentials for both pools (`appDb`, `appDbBulk`) |
@@ -77,7 +77,7 @@ bun run test:unit         # also: test:integration, test:security, test:performa
                           #       test:purge, test:metrics, test:money
 ```
 
-Suites live under `test/server/{unit,integration,security,performance,reliability}`, `test/unit/` and `test/encryption/`. Baseline at the 2026-10-28 re-sync: 77 files / 1254 tests green.
+Suites live under `test/server/{unit,integration,security,performance,reliability}`, `test/unit/` `test/server/chaos/` and `test/encryption/`. Baseline at the 2026-10-28 re-sync: 77 files / 1254 tests green.
 
 ## Scripts
 
@@ -85,7 +85,8 @@ Suites live under `test/server/{unit,integration,security,performance,reliabilit
 | --- | --- |
 | `bun run start` | Starts `server.ts` |
 | `bun run lint` | ESLint |
-| `bun run db:seed:template` | Seeds the template accounts (`scripts/seed-template.js`) |
+| `bun run typecheck` | Type-checks `src/`, `scripts/` and `test/` with `tsc` |
+| `bun run db:seed:template` | Seeds the template accounts (`scripts/seed-template.ts`) |
 | `bun run changelog:dump` / `changelog:seed` | Export / import the encrypted changelog store |
 | `bun run build` | Compiles for Windows x64 and stages templates, native addons, `dev-docs/`, `certs/` and `data/` beside the exe. `build:host` builds for this machine |
 
@@ -112,12 +113,12 @@ Apply any pending SQL scripts **before** starting a new build.
 ```
 server.ts               entry point: HTTP/HTTPS, clustering, scheduler, graceful shutdown
 src/
-  app.js                Express app and the fixed middleware order
-  config/               connection registry (appDb, appDbBulk), Oracle adapter, boot guard, demo mode
+  app.ts                Express app and the fixed middleware order
+  config/               connection registry (appDb, appDbBulk), Mira instance, Oracle adapter, boot guard, demo mode
   constants/            errors, responses, log message templates, auth tokens
   middleware/           security, auth, cache, traceability, metrics, error handling
   routes/ controllers/ services/ models/
-  utils/                logger, oracle-mongo-wrapper, encryption, resilience, money
+  utils/                logger, encryption, resilience, money
 sql/                    01-04 schema, seed and additive scripts
 scripts/                seed, changelog dump/seed, build helpers
 test/                   Vitest suites by category
@@ -129,7 +130,7 @@ deploy/                 WinSW and systemd service files, runbooks
 
 - [`CLAUDE.md`](CLAUDE.md): architecture rules, middleware order, env catalogue, auth, routes, SQL
 - [`dev-docs/`](dev-docs/): per-feature documents with diagrams and test-backed Q&A, also shown on the in-app **Dev Docs** page
-- [`src/utils/oracle-mongo-wrapper/README.md`](src/utils/oracle-mongo-wrapper/README.md): query wrapper API
+- [`@paunlagui/mira`](https://www.npmjs.com/package/@paunlagui/mira): query library API (installed copy: `node_modules/@paunlagui/mira/README.md`); the app's entry point is `src/config/db.ts`
 
 ## License
 

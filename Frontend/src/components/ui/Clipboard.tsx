@@ -10,6 +10,7 @@
 import { ClipboardDocumentCheckIcon, ClipboardIcon } from "@heroicons/react/24/outline";
 import { useCallback, useState } from "react";
 import { copyToClipboard } from "@/utils/clipboard";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 export interface ClipboardProps {
     /** String to copy. */
@@ -22,6 +23,7 @@ export interface ClipboardProps {
 }
 
 export function Clipboard({ value = "", label, showCode = false, variant = "inline" }: ClipboardProps) {
+    const dict = useDictionary();
     const [copied, setCopied] = useState(false);
 
     const copy = useCallback(async () => {
@@ -40,19 +42,20 @@ export function Clipboard({ value = "", label, showCode = false, variant = "inli
         return (
             <div className="relative font-mono border rounded-xl bg-grey-900 dark:bg-black border-grey-700">
                 <div className="flex items-center justify-between px-4 py-2 border-b border-grey-700">
-                    <span className="text-xs text-grey-400">{label ?? "Code"}</span>
+                    <span className="text-xs text-grey-400">{label ?? dict.sharedControls.code}</span>
                     <button
                         onClick={copy}
+                        aria-label={copied ? dict.sharedControls.copied : dict.sharedControls.copyToClipboard}
                         className={`flex items-center gap-2 text-xs transition-colors
               ${copied ? "text-success-400" : "text-grey-400 hover:text-white"}`}
                     >
                         {copied ? (
                             <>
-                                <ClipboardDocumentCheckIcon className="w-4 h-4" /> Copied!
+                                <ClipboardDocumentCheckIcon className="w-4 h-4" /> {dict.sharedControls.copied}
                             </>
                         ) : (
                             <>
-                                <ClipboardIcon className="w-4 h-4" /> Copy
+                                <ClipboardIcon className="w-4 h-4" /> {dict.sharedControls.copy}
                             </>
                         )}
                     </button>
@@ -71,7 +74,7 @@ export function Clipboard({ value = "", label, showCode = false, variant = "inli
                 onClick={copy}
                 className={`transition-all duration-200 shrink-0
           ${copied ? "text-success-400 scale-110" : "text-grey-400 hover:text-(--accent-foreground)"}`}
-                aria-label="Copy to clipboard"
+                aria-label={copied ? dict.sharedControls.copied : dict.sharedControls.copyToClipboard}
             >
                 {copied ? <ClipboardDocumentCheckIcon className="w-4 h-4" /> : <ClipboardIcon className="w-4 h-4" />}
             </button>

@@ -32,7 +32,7 @@ const probe = (resolver: HttpResponseResolver): void => server.use(http.get(apiU
 const setOnline = (v: boolean): Navigator => Object.defineProperty(navigator, "onLine", { configurable: true, get: () => v });
 const panel = () => screen.getByTestId(T.panel);
 const liveRegion = () => document.querySelector('[role="status"][aria-live="polite"]');
-const serviceText = getErrorServiceText("en-US");
+const serviceText = getErrorServiceText("en");
 const renderPage = (props: ErrorPageProps = {}) => renderWithProviders(<ServiceUnavailable {...props} serviceText={props.serviceText ?? serviceText} />, { initialEntries: ["/service-is-currently-unavailable"] });
 
 beforeEach(() => {
@@ -140,7 +140,7 @@ describe("ServiceUnavailable — down states", () => {
         probe(never);
         renderPage();
         expect(screen.getByTestId(T.cta)).toHaveTextContent("Check again");
-        expect(screen.getByRole("link", { name: "Go to home" })).toHaveAttribute("href", "/en-US/");
+        expect(screen.getByRole("link", { name: "Go to home" })).toHaveAttribute("href", "/en/");
         expect(screen.queryByRole("link", { name: "Try the home page" })).toBeNull();
     });
 
@@ -156,7 +156,7 @@ describe("ServiceUnavailable — down states", () => {
         probe(never);
         const { container } = renderPage();
         expect(container.innerHTML).not.toContain("evil.com");
-        expect(screen.getByRole("link", { name: "Go to home" })).toHaveAttribute("href", "/en-US/");
+        expect(screen.getByRole("link", { name: "Go to home" })).toHaveAttribute("href", "/en/");
     });
 
     it("Check again: probes at once, button shows busy + disabled during the cooldown", async () => {

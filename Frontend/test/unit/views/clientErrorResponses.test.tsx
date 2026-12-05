@@ -54,7 +54,7 @@ const pageSources = () =>
             }),
     );
 const PROTECTED_ROUTE_JSX = path.resolve(HERE, "../../../src/components/routing/ProtectedRoute.tsx");
-const localizedPageProps = (code: ErrorRouteCode): Pick<ErrorPageProps, "serviceText"> => (code === "429" || code === "523" ? { serviceText: getErrorServiceText("en-US") } : {});
+const localizedPageProps = (code: ErrorRouteCode): Pick<ErrorPageProps, "serviceText"> => (code === "429" || code === "523" ? { serviceText: getErrorServiceText("en") } : {});
 
 /** Status code (as the string the `<h1>` renders) that has an ERROR_PAGE_ROUTES entry. */
 type ErrorRouteCode = `${keyof typeof ERROR_PAGE_ROUTES}`;

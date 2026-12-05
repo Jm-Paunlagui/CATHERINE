@@ -19,23 +19,27 @@ import type { LayoutMode } from "@/contexts/layout/LayoutContext";
 import type { ThemeMode } from "@/contexts/theme/useTheme";
 import { usePersonalize } from "@/features/personalize/personalize.hook";
 import { generateCustomColors, PALETTES, type Palette, type PaletteColors } from "@/features/personalize/personalize.palettes";
+import { useDictionary } from "@/i18n/LocaleProvider";
+import { formatText } from "@/i18n/format";
+import type { Dictionary } from "@/i18n/dictionaries/en-US";
 
 // Quick-pick presets for the custom colour picker — a spread of vivid hues.
 const CUSTOM_PRESETS = ["#ff4208", "#4827af", "#18a9e7", "#12caae", "#cec43a", "#e4115a", "#16a34a", "#9333ea", "#f59e0b", "#0ea5e9"];
 
 const CUSTOM_FALLBACK = { primary: "#ff4208", secondary: "#4827af", blue: "#18a9e7", turquoise: "#12caae", yellow: "#cec43a" };
+type PaletteNames = Dictionary["personalize"]["paletteNames"];
 
 // ── Helpers ───────────────────────────────────────────────────────────────────
 
-const MODE_OPTIONS: { id: ThemeMode; label: string; icon: IconComponent }[] = [
-    { id: "system", label: "System", icon: ComputerDesktopIcon },
-    { id: "light", label: "Light", icon: SunIcon },
-    { id: "dark", label: "Dark", icon: MoonIcon },
+const MODE_OPTIONS: { id: ThemeMode; label: "system" | "light" | "dark"; icon: IconComponent }[] = [
+    { id: "system", label: "system", icon: ComputerDesktopIcon },
+    { id: "light", label: "light", icon: SunIcon },
+    { id: "dark", label: "dark", icon: MoonIcon },
 ];
 
-const LAYOUT_OPTIONS: { id: LayoutMode; label: string; icon: IconComponent }[] = [
-    { id: "sidebar", label: "Sidebar", icon: Bars3BottomLeftIcon },
-    { id: "top", label: "Top Bar", icon: ComputerDesktopIcon },
+const LAYOUT_OPTIONS: { id: LayoutMode; label: "sidebar" | "top"; icon: IconComponent }[] = [
+    { id: "sidebar", label: "sidebar", icon: Bars3BottomLeftIcon },
+    { id: "top", label: "top", icon: ComputerDesktopIcon },
 ];
 
 // ── Layout atoms ──────────────────────────────────────────────────────────────
@@ -50,7 +54,7 @@ function Divider() {
 
 // ── Mode selector ─────────────────────────────────────────────────────────────
 
-function ModeSelector({ mode, setMode }: { mode: ThemeMode; setMode: (mode: ThemeMode) => void }) {
+function ModeSelector({ mode, setMode, labels }: { mode: ThemeMode; setMode: (mode: ThemeMode) => void; labels: Record<"system" | "light" | "dark", string> }) {
     return (
         <div className="grid grid-cols-3 gap-2">
             {MODE_OPTIONS.map(({ id, label, icon: Icon }) => {
@@ -64,7 +68,7 @@ function ModeSelector({ mode, setMode }: { mode: ThemeMode; setMode: (mode: Them
                         className={["flex flex-col items-center gap-2 px-3 py-4 rounded-xl border-2 text-sm font-aumovio", TRANSITION_COLORS, active ? "border-(--nav-active-border) bg-(--nav-active-bg) text-(--nav-active-text)" : "border-grey-200 dark:border-grey-700 text-grey-600 dark:text-grey-400 hover:border-(--nav-active-border)/60 hover:text-(--nav-active-text)"].join(" ")}
                     >
                         <Icon className="w-5 h-5 shrink-0" />
-                        {label}
+                        {labels[label]}
                     </button>
                 );
             })}
@@ -74,7 +78,7 @@ function ModeSelector({ mode, setMode }: { mode: ThemeMode; setMode: (mode: Them
 
 // ── Layout selector ───────────────────────────────────────────────────────────
 
-function LayoutSelector({ layout, setLayout }: { layout: LayoutMode; setLayout: (layout: LayoutMode) => void }) {
+function LayoutSelector({ layout, setLayout, labels }: { layout: LayoutMode; setLayout: (layout: LayoutMode) => void; labels: Record<"sidebar" | "top", string> }) {
     return (
         <div className="grid grid-cols-2 gap-2">
             {LAYOUT_OPTIONS.map(({ id, label, icon: Icon }) => {
@@ -88,7 +92,7 @@ function LayoutSelector({ layout, setLayout }: { layout: LayoutMode; setLayout: 
                         className={["flex flex-col items-center gap-2 px-3 py-4 rounded-xl border-2 text-sm font-aumovio", TRANSITION_COLORS, active ? "border-(--nav-active-border) bg-(--nav-active-bg) text-(--nav-active-text)" : "border-grey-200 dark:border-grey-700 text-grey-600 dark:text-grey-400 hover:border-(--nav-active-border)/60 hover:text-(--nav-active-text)"].join(" ")}
                     >
                         <Icon className="w-5 h-5 shrink-0" />
-                        {label}
+                        {labels[label]}
                     </button>
                 );
             })}
@@ -104,7 +108,7 @@ function LayoutSelector({ layout, setLayout }: { layout: LayoutMode; setLayout: 
  * preview bar is rendered along the bottom of the strip so the user can see
  * what the dark mode background will look like before selecting.
  */
-function ColorStrip({ colors, active, isDark, children }: { colors: PaletteColors; active: boolean; isDark: boolean; children?: ReactNode }) {
+function ColorStrip({ colors, active, isDark, children, darkPreviewLabels }: { colors: PaletteColors; active: boolean; isDark: boolean; children?: ReactNode; darkPreviewLabels: { surface: string; text: string; muted: string } }) {
     const list = [colors.primary, colors.secondary, colors.blue, colors.turquoise, colors.yellow];
     const showDarkPreview = isDark && colors.darkSurface;
     return (
@@ -114,7 +118,7 @@ function ColorStrip({ colors, active, isDark, children }: { colors: PaletteColor
                     <div key={i} className="flex-1" style={{ background: c }} />
                 ))}
             </div>
-            {showDarkPreview && <div className="h-2 w-full shrink-0" style={{ background: colors.darkSurface }} title={`Dark surface: ${colors.darkSurface}`} />}
+            {showDarkPreview && <div className="h-2 w-full shrink-0" style={{ background: colors.darkSurface }} title={formatText(darkPreviewLabels.surface, { color: colors.darkSurface ?? "" })} />}
             {children}
         </div>
     );
@@ -130,11 +134,11 @@ const CHECK_OVERLAY = (
 
 // ── Predefined palette swatch ─────────────────────────────────────────────────
 
-function PaletteSwatch({ palette, active, isDark, onSelect }: { palette: Palette & { colors: PaletteColors }; active: boolean; isDark: boolean; onSelect: (id: string) => void }) {
-    const { id, name, colors } = palette;
+function PaletteSwatch({ palette, active, isDark, onSelect, name, darkPreviewLabels }: { palette: Palette & { colors: PaletteColors }; active: boolean; isDark: boolean; onSelect: (id: string) => void; name: string; darkPreviewLabels: { surface: string; text: string; muted: string } }) {
+    const { id, colors } = palette;
     return (
         <button type="button" onClick={() => onSelect(id)} title={name} aria-label={name} aria-pressed={active} className={["flex flex-col items-center gap-2 p-1.5 rounded-xl", TRANSITION_COLORS].join(" ")}>
-            <ColorStrip colors={colors} active={active} isDark={isDark}>
+            <ColorStrip colors={colors} active={active} isDark={isDark} darkPreviewLabels={darkPreviewLabels}>
                 {active && CHECK_OVERLAY}
             </ColorStrip>
             <span className="text-[9px] font-aumovio text-grey-500 dark:text-grey-400 leading-tight text-center max-w-14 truncate">{name}</span>
@@ -144,12 +148,12 @@ function PaletteSwatch({ palette, active, isDark, onSelect }: { palette: Palette
 
 // ── Custom colour swatch ──────────────────────────────────────────────────────
 
-function CustomSwatch({ active, isDark, customColor, onSelect }: { active: boolean; isDark: boolean; customColor: string | null; onSelect: () => void }) {
+function CustomSwatch({ active, isDark, customColor, onSelect, name, darkPreviewLabels }: { active: boolean; isDark: boolean; customColor: string | null; onSelect: () => void; name: string; darkPreviewLabels: { surface: string; text: string; muted: string } }) {
     const derivedColors = customColor ? generateCustomColors(customColor) : CUSTOM_FALLBACK;
 
     return (
-        <button type="button" onClick={onSelect} aria-label="Custom colour" aria-pressed={active} className={["flex flex-col items-center gap-2 p-1.5 rounded-xl", TRANSITION_COLORS].join(" ")}>
-            <ColorStrip colors={derivedColors} active={active} isDark={isDark}>
+        <button type="button" onClick={onSelect} aria-label={name} aria-pressed={active} className={["flex flex-col items-center gap-2 p-1.5 rounded-xl", TRANSITION_COLORS].join(" ")}>
+            <ColorStrip colors={derivedColors} active={active} isDark={isDark} darkPreviewLabels={darkPreviewLabels}>
                 {active ? (
                     CHECK_OVERLAY
                 ) : (
@@ -160,14 +164,14 @@ function CustomSwatch({ active, isDark, customColor, onSelect }: { active: boole
                     </div>
                 )}
             </ColorStrip>
-            <span className="text-[9px] font-aumovio text-grey-500 dark:text-grey-400 leading-tight text-center">Custom</span>
+            <span className="text-[9px] font-aumovio text-grey-500 dark:text-grey-400 leading-tight text-center">{name}</span>
         </button>
     );
 }
 
 // ── Palette grid ──────────────────────────────────────────────────────────────
 
-function PaletteGrid({ activePalette, customColor, isDark, onSelect, onCustomColor }: { activePalette: string; customColor: string | null; isDark: boolean; onSelect: (id: string) => void; onCustomColor: (hex: string | null) => void }) {
+function PaletteGrid({ activePalette, customColor, isDark, onSelect, onCustomColor, paletteNames, darkPreviewLabels }: { activePalette: string; customColor: string | null; isDark: boolean; onSelect: (id: string) => void; onCustomColor: (hex: string | null) => void; paletteNames: PaletteNames; darkPreviewLabels: { surface: string; text: string; muted: string } }) {
     const predefined = PALETTES.filter((p): p is Palette & { colors: PaletteColors } => p.id !== "custom" && p.colors !== null);
     const customEntry = PALETTES.find((p) => p.id === "custom");
 
@@ -176,13 +180,15 @@ function PaletteGrid({ activePalette, customColor, isDark, onSelect, onCustomCol
             <div className="max-h-64 overflow-y-auto hide-scrollbar -mr-1 pr-1">
                 <div className="grid grid-cols-4 gap-x-2.5 gap-y-3 p-1">
                     {predefined.map((palette) => (
-                        <PaletteSwatch key={palette.id} palette={palette} active={activePalette === palette.id} isDark={isDark} onSelect={onSelect} />
+                        <PaletteSwatch key={palette.id} palette={palette} active={activePalette === palette.id} isDark={isDark} onSelect={onSelect} name={paletteNames[palette.id as keyof PaletteNames] ?? paletteNames.custom} darkPreviewLabels={darkPreviewLabels} />
                     ))}
                     {customEntry && (
                         <CustomSwatch
                             active={activePalette === "custom"}
                             isDark={isDark}
                             customColor={customColor}
+                            name={paletteNames.custom}
+                            darkPreviewLabels={darkPreviewLabels}
                             onSelect={() => {
                                 onCustomColor(customColor || "#ff4208");
                                 onSelect("custom");
@@ -199,7 +205,7 @@ function PaletteGrid({ activePalette, customColor, isDark, onSelect, onCustomCol
 
 // ── Active palette footer ─────────────────────────────────────────────────────
 
-function ActivePaletteInfo({ activePalette, customColor, isDark }: { activePalette: string; customColor: string | null; isDark: boolean }) {
+function ActivePaletteInfo({ activePalette, customColor, isDark, paletteNames, darkPreviewLabels, darkPaletteLabel }: { activePalette: string; customColor: string | null; isDark: boolean; paletteNames: PaletteNames; darkPreviewLabels: { surface: string; text: string; muted: string }; darkPaletteLabel: string }) {
     const entry = PALETTES.find((p) => p.id === activePalette);
     if (!entry) return null;
 
@@ -218,16 +224,16 @@ function ActivePaletteInfo({ activePalette, customColor, isDark }: { activePalet
                 {hasDarkColors && (
                     <>
                         <div className="w-px h-2.5 bg-grey-300 dark:bg-grey-600 mx-1 self-center" />
-                        <div className="w-2.5 h-2.5 rounded-full ring-1 ring-grey-400/30" style={{ background: colors.darkSurface }} title={`Dark surface: ${colors.darkSurface}`} />
-                        <div className="w-2.5 h-2.5 rounded-full ring-1 ring-grey-400/30" style={{ background: colors.darkText }} title={`Dark text: ${colors.darkText}`} />
-                        <div className="w-2.5 h-2.5 rounded-full ring-1 ring-grey-400/30" style={{ background: colors.darkMuted }} title={`Dark muted: ${colors.darkMuted}`} />
+                        <div className="w-2.5 h-2.5 rounded-full ring-1 ring-grey-400/30" style={{ background: colors.darkSurface }} title={formatText(darkPreviewLabels.surface, { color: colors.darkSurface ?? "" })} />
+                        <div className="w-2.5 h-2.5 rounded-full ring-1 ring-grey-400/30" style={{ background: colors.darkText }} title={formatText(darkPreviewLabels.text, { color: colors.darkText ?? "" })} />
+                        <div className="w-2.5 h-2.5 rounded-full ring-1 ring-grey-400/30" style={{ background: colors.darkMuted }} title={formatText(darkPreviewLabels.muted, { color: colors.darkMuted ?? "" })} />
                     </>
                 )}
             </div>
             <span className="text-xs text-grey-500 dark:text-grey-400 font-aumovio">
-                {entry.name}
+                {paletteNames[activePalette as keyof PaletteNames] ?? paletteNames.custom}
                 {activePalette === "custom" && customColor && <span className="ml-1.5 font-mono text-grey-400 dark:text-grey-500">{customColor.toUpperCase()}</span>}
-                {hasDarkColors && <span className="ml-1.5 text-grey-400 dark:text-grey-500">· dark palette</span>}
+                {hasDarkColors && <span className="ml-1.5 text-grey-400 dark:text-grey-500">· {darkPaletteLabel}</span>}
             </span>
         </div>
     );
@@ -240,9 +246,11 @@ function ActivePaletteInfo({ activePalette, customColor, isDark }: { activePalet
  */
 export default function PersonalizeModal({ open, onClose }: { open: boolean; onClose: () => void }) {
     const { mode, setMode, isDark, transparency, setTransparency, palette, setPalette, customColor, setCustomColor, layout, setLayout } = usePersonalize();
+    const dict = useDictionary();
+    const copy = dict.personalize;
 
     return (
-        <Modal open={open} onClose={onClose} size="xl" ariaLabel="Personalize appearance">
+        <Modal open={open} onClose={onClose} size="xl" ariaLabel={copy.ariaLabel}>
             {/* Custom header — negative margins break out of Modal's px-6 py-5 body wrapper */}
             <div className="-mx-6 -mt-5 p-4 border-b border-grey-200 dark:border-grey-700">
                 <div className="flex items-center gap-3">
@@ -250,8 +258,8 @@ export default function PersonalizeModal({ open, onClose }: { open: boolean; onC
                         <PaintBrushIcon className="w-4 h-4 text-(--nav-active-text)" />
                     </div>
                     <div>
-                        <h2 className="text-base font-aumovio-bold text-black/85 dark:text-white/90">Personalize</h2>
-                        <p className="text-[11px] text-grey-400 dark:text-grey-500">Appearance &amp; accent colours</p>
+                        <h2 className="text-base font-aumovio-bold text-black/85 dark:text-white/90">{dict.sharedControls.personalize}</h2>
+                        <p className="text-[11px] text-grey-400 dark:text-grey-500">{copy.subtitle}</p>
                     </div>
                 </div>
             </div>
@@ -261,23 +269,23 @@ export default function PersonalizeModal({ open, onClose }: { open: boolean; onC
                 {/* Left column: appearance settings */}
                 <div className="flex-1 min-w-0 px-6 py-5">
                     <div>
-                        <SectionLabel>Choose your mode</SectionLabel>
-                        <ModeSelector mode={mode} setMode={setMode} />
+                        <SectionLabel>{copy.modeSection}</SectionLabel>
+                        <ModeSelector mode={mode} setMode={setMode} labels={copy.modes} />
                     </div>
 
                     <Divider />
 
                     <div>
-                        <SectionLabel>Navigation layout</SectionLabel>
-                        <LayoutSelector layout={layout} setLayout={setLayout} />
+                        <SectionLabel>{copy.layoutSection}</SectionLabel>
+                        <LayoutSelector layout={layout} setLayout={setLayout} labels={copy.layouts} />
                     </div>
 
                     <Divider />
 
                     <div className="flex items-center justify-between">
                         <div>
-                            <p className="text-sm font-aumovio text-black/80 dark:text-white/80">Transparency effects</p>
-                            <p className="text-xs text-grey-400 dark:text-grey-500 mt-1">Blur and frosted glass on surfaces</p>
+                            <p className="text-sm font-aumovio text-black/80 dark:text-white/80">{copy.transparencySection}</p>
+                            <p className="text-xs text-grey-400 dark:text-grey-500 mt-1">{copy.transparencyDescription}</p>
                         </div>
                         <Toggle checked={transparency} onChange={setTransparency} size="md" color="accent" />
                     </div>
@@ -285,14 +293,14 @@ export default function PersonalizeModal({ open, onClose }: { open: boolean; onC
 
                 {/* Right column: accent palette */}
                 <div className="w-80 shrink-0 px-5 py-5 border-l border-grey-200 dark:border-grey-700 bg-grey-50/50 dark:bg-white/2">
-                    <SectionLabel>Accent colour</SectionLabel>
-                    <PaletteGrid activePalette={palette} customColor={customColor} isDark={isDark} onSelect={setPalette} onCustomColor={setCustomColor} />
-                    <ActivePaletteInfo activePalette={palette} customColor={customColor} isDark={isDark} />
+                    <SectionLabel>{copy.accentSection}</SectionLabel>
+                    <PaletteGrid activePalette={palette} customColor={customColor} isDark={isDark} onSelect={setPalette} onCustomColor={setCustomColor} paletteNames={copy.paletteNames} darkPreviewLabels={copy.darkPreviewLabels} />
+                    <ActivePaletteInfo activePalette={palette} customColor={customColor} isDark={isDark} paletteNames={copy.paletteNames} darkPreviewLabels={copy.darkPreviewLabels} darkPaletteLabel={copy.darkPaletteLabel} />
 
                     {palette === "custom" && (
                         <div className="mt-4 pt-4 border-t border-grey-200 dark:border-grey-700">
-                            <ColorPicker value={customColor || "#ff4208"} onChange={setCustomColor} presets={CUSTOM_PRESETS} label="Pick your colour" />
-                            <p className="mt-3 text-[11px] leading-snug text-grey-400 dark:text-grey-500">The full 5-colour scheme and a matching dark theme are generated automatically from your colour.</p>
+                            <ColorPicker value={customColor || "#ff4208"} onChange={setCustomColor} presets={CUSTOM_PRESETS} label={copy.pickColor} />
+                            <p className="mt-3 text-[11px] leading-snug text-grey-400 dark:text-grey-500">{copy.customColorHelp}</p>
                         </div>
                     )}
                 </div>

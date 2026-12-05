@@ -13,8 +13,8 @@ schema and functional checks to sections B and D.
 - [ ] **A1 — `.env` is present on the host and is the production one.**
       The backend reads `.env` and only `.env`. `server.ts` and `src/config/database.ts` both
       hardcode that name — nothing loads `.env.production`, which is a *reference copy* you deploy
-      **as** `.env`. (Vite auto-loads `.env.production` for the frontend; the backend does not. Same
-      filename, different rule.)
+      **as** `.env`. (Next.js auto-loads `.env.production` for the frontend build; the backend does not.
+      Same filename, different rule.)
       For the compiled exe the file must sit **next to the .exe**, not in the working directory — a
       Windows service can start with cwd anywhere.
 
@@ -107,7 +107,7 @@ schema and functional checks to sections B and D.
       ```
 
       The test suite asserts these against the Express app directly; only this check sees what a
-      proxy in front of Node actually forwards.
+      proxy in front of the server actually forwards.
 
 - [ ] **C4 — an error response carries no stack trace.** Hit any 404 under `/api/v1/` and confirm
       the body is the generic `{ status, code, message, error }` shape. This is the observable

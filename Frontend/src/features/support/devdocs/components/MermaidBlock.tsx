@@ -47,6 +47,7 @@ import { useCallback, useEffect, useId, useRef, useState, type PointerEvent } fr
 import { LuHand, LuMaximize, LuZoomIn, LuZoomOut } from "react-icons/lu";
 import { useTheme } from "@/contexts/theme/useTheme";
 import { Spinner } from "@/components/ui/Spinner";
+import type { DevDocsText } from "@/features/support/devdocs/i18n/en-US";
 
 /** Module-scoped so the ~1 MB import is paid once per session, not per diagram. */
 let _mermaidPromise: Promise<MermaidApi> | null = null;
@@ -91,9 +92,11 @@ function loadMermaid(): Promise<MermaidApi> {
 export interface MermaidBlockProps {
     /** The raw body of the ```mermaid fence. */
     code: string;
+    /** Localized labels for Mermaid rendering controls and states. */
+    copy: DevDocsText["mermaid"];
 }
 
-export default function MermaidBlock({ code }: MermaidBlockProps) {
+export default function MermaidBlock({ code, copy }: MermaidBlockProps) {
     const { isDark } = useTheme();
     const reactId = useId();
     // Mermaid needs a DOM-id-safe string; useId contains colons.
@@ -258,7 +261,7 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
     if (fresh && result.failed) {
         return (
             <div className="my-4">
-                <p className="text-xs mb-1 text-black/50 dark:text-white/50">This diagram could not be rendered. Its source is shown instead.</p>
+                <p className="text-xs mb-1 text-black/50 dark:text-white/50">{copy.renderError}</p>
                 <pre className="p-3 overflow-x-auto text-xs rounded-lg bg-grey-100 dark:bg-(--bg-surface-3) text-black/80 dark:text-white/80">
                     <code>{code}</code>
                 </pre>
@@ -273,7 +276,7 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
         return (
             <div className="flex items-center gap-2 my-4 p-4 rounded-lg bg-grey-100 dark:bg-(--bg-surface-3)">
                 <Spinner size="sm" />
-                <span className="text-xs text-black/60 dark:text-white/60">Rendering diagram…</span>
+                <span className="text-xs text-black/60 dark:text-white/60">{copy.rendering}</span>
             </div>
         );
     }
@@ -285,16 +288,16 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
             {/* Always present rather than revealed on hover: a touch screen has
                 no hover, and a control nobody can find is not a control. */}
             <div className="absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-lg p-0.5 border bg-grey-100/90 border-grey-300/60 dark:bg-(--bg-surface-3)/90 dark:border-white/10 backdrop-blur">
-                <button type="button" onClick={togglePan} aria-label={panMode ? "Disable pan mode" : "Enable pan mode"} aria-pressed={panMode} title={panMode ? "Pan mode on — drag to move" : "Pan mode off"} className={`${ctrl} ${panMode ? "bg-(--accent-icon)/20 text-(--accent-foreground)" : ""}`}>
+                <button type="button" onClick={togglePan} aria-label={panMode ? copy.disablePan : copy.enablePan} aria-pressed={panMode} title={panMode ? copy.panModeOnTitle : copy.panModeOffTitle} className={`${ctrl} ${panMode ? "bg-(--accent-icon)/20 text-(--accent-foreground)" : ""}`}>
                     <LuHand size={15} />
                 </button>
-                <button type="button" onClick={() => zoom(-ZOOM_STEP)} disabled={viewFor.scale <= ZOOM_MIN} aria-label="Zoom out" title="Zoom out" className={ctrl}>
+                <button type="button" onClick={() => zoom(-ZOOM_STEP)} disabled={viewFor.scale <= ZOOM_MIN} aria-label={copy.zoomOut} title={copy.zoomOut} className={ctrl}>
                     <LuZoomOut size={15} />
                 </button>
-                <button type="button" onClick={() => zoom(ZOOM_STEP)} disabled={viewFor.scale >= ZOOM_MAX} aria-label="Zoom in" title="Zoom in" className={ctrl}>
+                <button type="button" onClick={() => zoom(ZOOM_STEP)} disabled={viewFor.scale >= ZOOM_MAX} aria-label={copy.zoomIn} title={copy.zoomIn} className={ctrl}>
                     <LuZoomIn size={15} />
                 </button>
-                <button type="button" onClick={reset} disabled={viewFor.scale === 1 && viewFor.x === 0 && viewFor.y === 0} aria-label="Reset zoom and position" title="Reset" className={ctrl}>
+                <button type="button" onClick={reset} disabled={viewFor.scale === 1 && viewFor.x === 0 && viewFor.y === 0} aria-label={copy.resetView} title={copy.resetTitle} className={ctrl}>
                     <LuMaximize size={15} />
                 </button>
             </div>
@@ -306,7 +309,7 @@ export default function MermaidBlock({ code }: MermaidBlockProps) {
             <div className={panMode ? "overflow-hidden touch-none" : "overflow-x-auto"} style={panMode ? { cursor: dragging ? "grabbing" : "grab" } : undefined} onPointerDown={onPointerDown} onPointerMove={onPointerMove} onPointerUp={endDrag} onPointerCancel={endDrag}>
                 <div
                     role="img"
-                    aria-label="Diagram"
+                    aria-label={copy.diagram}
                     style={{
                         transform: `translate(${viewFor.x}px, ${viewFor.y}px) scale(${viewFor.scale})`,
                         transformOrigin: "top left",

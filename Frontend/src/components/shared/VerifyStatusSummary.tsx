@@ -14,6 +14,7 @@
 import { useMemo } from "react";
 import { ANIMATE_ENTER_UP, staggerDelay } from "@/assets/styles/pre-set-styles";
 import { isConflictStatus } from "@/components/shared/verifyStatus";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 /**
  * Canonical render order — chips always appear in this sequence regardless of the
@@ -55,6 +56,7 @@ export interface VerifyStatusSummaryProps {
 }
 
 export function VerifyStatusSummary({ rows = [], statuses = ["Create", "Update", "Retain", "Conflict"] }: VerifyStatusSummaryProps) {
+    const dict = useDictionary();
     const { counts, excluded } = useMemo(() => {
         const c: Record<CountedStatus, number> = { Create: 0, Update: 0, Retain: 0, Conflict: 0, Pending: 0 };
         let ex = 0;
@@ -77,7 +79,7 @@ export function VerifyStatusSummary({ rows = [], statuses = ["Create", "Update",
         <div className="flex flex-wrap gap-3">
             {chips.map(({ key, count }, i) => (
                 <div key={key} className={`px-4 py-2 rounded-xl text-sm font-aumovio-bold ${CHIP_COLORS[key]} ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
-                    {count} {key}
+                    {count} {dict.verifyStatus.summary[key]}
                 </div>
             ))}
         </div>

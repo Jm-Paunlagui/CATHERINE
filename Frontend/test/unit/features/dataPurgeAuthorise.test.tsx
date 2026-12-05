@@ -1,9 +1,11 @@
-import { act, render, renderHook, screen, waitFor } from "@testing-library/react";
+import { act, renderHook, screen, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 import { dataPurgeApi } from "@/features/systemadmin/datapurge/datapurge.api";
 import { useDataPurge } from "@/features/systemadmin/datapurge/datapurge.hook";
 import { PurgeStepperModal } from "@/features/systemadmin/datapurge/components/PurgeStepperModal";
+import enUS from "@/features/systemadmin/i18n/en-US";
+import { renderWithProviders } from "../../helpers/renderWithProviders";
 
 vi.mock("@/features/systemadmin/datapurge/datapurge.api", () => ({
     dataPurgeApi: {
@@ -25,7 +27,7 @@ describe("Data Purge authorization errors", () => {
                 data: { code: 401, message: "Incorrect admin password.", requestId: "req-123" },
             },
         });
-        const { result } = renderHook(() => useDataPurge());
+        const { result } = renderHook(() => useDataPurge(enUS.dataPurge.messages));
         await waitFor(() => expect(result.current.scopesLoading).toBe(false));
         act(() => {
             result.current.setAdminPassword("wrong-password");
@@ -48,7 +50,7 @@ describe("Data Purge authorization errors", () => {
 
     it("shows a useful fallback when the request has no server response", async () => {
         vi.mocked(dataPurgeApi.authorise).mockRejectedValue(new Error("Network Error"));
-        const { result } = renderHook(() => useDataPurge());
+        const { result } = renderHook(() => useDataPurge(enUS.dataPurge.messages));
         await waitFor(() => expect(result.current.scopesLoading).toBe(false));
         act(() => result.current.setAdminPassword("password"));
 
@@ -56,8 +58,8 @@ describe("Data Purge authorization errors", () => {
             await result.current.handleAuthorise();
         });
 
-        expect(result.current.authoriseError?.message).toBe("Unable to verify your password. Please try again.");
-        render(<PurgeStepperModal hook={{ ...result.current, purgeModalOpen: true, purgeStep: 3 }} />);
+        expect(result.current.authoriseError?.message).toBe(enUS.dataPurge.messages.authorisationFailed);
+        renderWithProviders(<PurgeStepperModal hook={{ ...result.current, purgeModalOpen: true, purgeStep: 3 }} text={enUS.dataPurge.components} />, { withVersion: false });
         expect(screen.getByText("Password could not be verified.")).toBeInTheDocument();
         expect(screen.queryByText("That password doesn't match our records.")).not.toBeInTheDocument();
     });

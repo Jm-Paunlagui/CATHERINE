@@ -17,6 +17,7 @@
 import { faBan, faRedoAlt } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 /**
  * Per-row Exclude / Restore toggle button for Excel upload Step 2 verify tables.
@@ -59,14 +60,15 @@ export interface ExcludeRestoreButtonProps {
 }
 
 export function ExcludeRestoreButton({ excluded, onToggle, status, excludableStatuses = ["Create", "Update", "Conflict"] }: ExcludeRestoreButtonProps) {
+    const copy = useDictionary().excelUploadStepper.excludeRestore;
     if (!excludableStatuses.includes(status)) {
         return null;
     }
 
     return (
-        <button type="button" onClick={() => onToggle()} aria-label={excluded ? "Restore row" : "Exclude row"} className={["flex items-center gap-1 px-2 py-1 rounded-md text-xs font-aumovio-bold", TRANSITION_COLORS, excluded ? "text-success-400 hover:bg-success-100/20 dark:hover:bg-success-400/10" : "text-danger-400 hover:bg-danger-100/20 dark:hover:bg-danger-400/10"].join(" ")}>
+        <button type="button" onClick={() => onToggle()} aria-label={excluded ? copy.restoreRow : copy.excludeRow} className={["flex items-center gap-1 px-2 py-1 rounded-md text-xs font-aumovio-bold", TRANSITION_COLORS, excluded ? "text-success-400 hover:bg-success-100/20 dark:hover:bg-success-400/10" : "text-danger-400 hover:bg-danger-100/20 dark:hover:bg-danger-400/10"].join(" ")}>
             <FontAwesomeIcon icon={excluded ? faRedoAlt : faBan} className="text-xs" />
-            {excluded ? "Restore" : "Exclude"}
+            {excluded ? copy.restore : copy.exclude}
         </button>
     );
 }

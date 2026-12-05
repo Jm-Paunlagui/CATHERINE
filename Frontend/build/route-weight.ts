@@ -8,7 +8,7 @@
  *  - index.html bytes and the route's own *.txt RSC files
  *
  * Pure node/bun (no process.env, like csp-origin.ts) so it is unit-testable.
- * CLI: bun build/route-weight.ts [--out <dir=out>] [--locale <en-US>] [--json <file>]
+ * CLI: bun build/route-weight.ts [--out <dir=out>] [--locale <en>] [--json <file>]
  */
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import path from "node:path";
@@ -120,7 +120,7 @@ function arg(argv: readonly string[], name: string, fallback: string): string {
 
 function main(argv: readonly string[]): void {
     const outDir = path.resolve(arg(argv, "--out", "out"));
-    const locale = arg(argv, "--locale", "en-US");
+    const locale = arg(argv, "--locale", "en");
     const jsonFile = arg(argv, "--json", "");
     const rows = measureAll(outDir, locale);
     console.log(toMarkdownTable(rows));

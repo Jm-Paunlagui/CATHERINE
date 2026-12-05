@@ -8,7 +8,7 @@ import { LOCALES, localizePath, splitLocalePath } from "@/i18n/config";
 import { hrefForLocale } from "@/components/ui/LocaleSwitcher";
 
 const BASE = "https://app.local";
-const HOSTILE = ["/de//evil.com/", "/de///evil.com", "/de/\\evil.com", "/de/\\\\evil.com/", "/de//\\evil.com", "//evil.com", "/\\evil.com", "/en-US//evil.com/x?y=1"];
+const HOSTILE = ["/de//evil.com/", "/de///evil.com", "/de/\\evil.com", "/de/\\\\evil.com/", "/de//\\evil.com", "//evil.com", "/\\evil.com", "/en//evil.com/x?y=1"];
 
 describe("open redirect via locale switcher", () => {
     it("splitLocalePath collapses leading slashes after the locale", () => {
@@ -37,6 +37,6 @@ describe("open redirect via locale switcher", () => {
 
     it("a normal path still round-trips", () => {
         expect(hrefForLocale("/about/help", "?category=x", "de")).toBe("/de/about/help/?category=x");
-        expect(hrefForLocale("/", "", "en-PH")).toBe("/en-PH/");
+        expect(hrefForLocale("/", "", "en")).toBe("/en/");
     });
 });

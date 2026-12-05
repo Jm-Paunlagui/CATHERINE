@@ -1,8 +1,8 @@
 # Error Handling & the HTTP Status Contract — Technical Documentation
 
 > **Scope:** how a failure becomes a status code on the server, an envelope on the wire, and a screen in the browser — and the single rule that decides whether that screen replaces the page or stays inside the feature.
-> **Source:** `Frontend/` (React 19 + Vite SPA) and `Backend/` (Node.js + Express v5 API).
-> **Generated:** 2026-09-04. **Authority:** the code. Where `CLAUDE.md` or a JSDoc block disagrees with the code, the code wins and the disagreement is recorded in [§6.10](#610-known-documentation-drift).
+> **Source:** `Frontend/` (Next.js 16 App Router, static export, React 19, TypeScript) and `Backend/` (Bun + Express v5, TypeScript).
+> **Generated:** 2026-09-04; paths and frontend sections re-checked 2026-12-04. Backend classification tables were not re-verified. **Authority:** the code. Where `CLAUDE.md` or a JSDoc block disagrees with the code, the code wins and the disagreement is recorded in [§6.10](#610-known-documentation-drift).
 > **Rendering:** the ```mermaid fences below render in GitHub, GitLab, Obsidian and VS Code preview. A plain Markdown→PDF path prints them as code — pre-render with `bunx @mermaid-js/mermaid-cli` if you need a PDF.
 
 ---
@@ -13,7 +13,7 @@ Every failure in this template funnels through one server-side classifier and co
 
 On the browser side one Axios interceptor sees every one of those envelopes, and one function decides what the UI does with it. **That decision — takeover vs inline — is the point of this document.**
 
-A *takeover* replaces the whole document with a full-page error screen. It is right when the current view genuinely cannot continue: the session is gone, the whole client is being throttled, or the origin is not answering. It is catastrophically wrong for everything else, because `window.location.replace` is a full document load — router state, component state and any half-typed form are destroyed. A backend uses `401`, `403`, `409`, `422` and `423` for *business-rule* failures ("you may not perform this action", "that password doesn't match", "this record is already closed"), and hard-navigating on those loses the user's work to show them what is, semantically, a validation message. So those statuses are deliberately **not** takeovers, and the takeover set is kept small, explicit and conditional.
+A *takeover* replaces the whole document with a full-page error screen. It is right when the current view genuinely cannot continue: the session is gone, the whole client is being throttled, or the origin is not answering. It is catastrophically wrong for everything else, because `window.location.replace` is a full document load: router state, component state and any half-typed form are destroyed. A backend uses `401`, `403`, `409`, `422` and `423` for *business-rule* failures ("you may not perform this action", "that password doesn't match", "this record is already closed"), and hard-navigating on those loses the user's work to show them what is, semantically, a validation message. So those statuses are deliberately **not** takeovers, and the takeover set is kept small, explicit and conditional.
 
 ---
 
@@ -81,7 +81,7 @@ sequenceDiagram
     C->>C: error.requestId = data.requestId ?? headers['x-request-id']
     C->>C: plan = resolveStatusHandling(status, {url, errorType, hasEnvelope})
     alt plan.endsSession
-        C->>C: AuthMiddleware.signout(); CsrfMiddleware.clearToken()
+        C->>C: AuthService.signout(); CsrfService.clearToken()
     end
     alt plan.mode === "takeover"
         C->>C: stashErrorPagePayload({code,title,message,requestId,retryAfter})
@@ -123,14 +123,14 @@ The ladder is ordered by specificity, and the last rung is the one that protects
 sequenceDiagram
     autonumber
     participant I as "HttpClient interceptor"
-    participant SS as "sessionStorage (utils/storage.js)"
+    participant SS as "sessionStorage (utils/storage.ts)"
     participant B as "Browser"
     participant P as "Error page (ClientErrorResponses)"
 
     I->>SS: stashErrorPagePayload({code,title,message,requestId,retryAfter})
     Note over SS: key "app.errorPage.payload" — never throws;<br/>a private-mode browser losing the message must not<br/>escalate into losing the error page too
     I->>B: window.location.replace(plan.route)
-    Note over B: FULL document load — React Router state does NOT survive
+    Note over B: FULL document load — router state does NOT survive
     B->>P: mount error screen
     P->>SS: consumeErrorPagePayload() in a lazy useState initialiser
     SS-->>P: payload, then REMOVE the key and memoise the result
@@ -153,7 +153,7 @@ flowchart LR
     end
     subgraph Routed["Reached by routing, not by the interceptor"]
         N1["/unauthorized (401) — ProtectedRoute denial"]
-        N2["/page-not-found (404) — router catch-all"]
+        N2["/page-not-found (404) — explicit navigate()"]
         N3["/bad-request (400) — explicit navigate()"]
         N4["/signature-mismatch (422) — explicit navigate()"]
     end
@@ -164,11 +164,11 @@ flowchart LR
     end
     subgraph Render["Render-time crash, no HTTP involved"]
         E1["ErrorBoundary — POST /client/errors, shows the returned Request ID"]
-        E2["RouteErrorBoundary (App.jsx) — stale lazy-chunk auto-reload, once per tab"]
+        E2["app/[lang]/error.tsx — route segment boundary, reloads once on a stale chunk"]
     end
 ```
 
-Eight full-page screens exist, but only four are ever reached by the response interceptor. `ERROR_PAGE_ROUTES` (`httpStatus.js:106`) lists all eight; `TAKEOVER_ROUTE_BY_STATUS` (line 135) is the smaller set the interceptor navigates to. The presence of a key in the first does **not** imply automatic navigation.
+Eight full-page screens exist, but only four are ever reached by the response interceptor. `ERROR_PAGE_ROUTES` (`httpStatus.ts`) lists all eight; `TAKEOVER_ROUTE_BY_STATUS` is the smaller set the interceptor navigates to. The presence of a key in the first does **not** imply automatic navigation.
 
 ---
 
@@ -178,19 +178,20 @@ Eight full-page screens exist, but only four are ever reached by the response in
 
 | File | Responsibility |
 | --- | --- |
-| `Frontend/src/constants/httpStatus.js` | The single source of truth. `HTTP_STATUS_TITLES`, `getStatusTitle`, `ERROR_PAGE_ROUTES`, `TAKEOVER_ROUTE_BY_STATUS`, `CONDITIONAL_TAKEOVER_STATUSES`, `OUTAGE_ERROR_TYPES`, `SESSION_ENDING_STATUSES`, `STATUS_SEVERITY`, `getStatusSeverity`, `SELF_HANDLED_ENDPOINTS`, `isSelfHandledEndpoint`, `resolveStatusHandling`. |
-| `Frontend/src/middleware/HttpClient.js` | The response interceptor — attaches `error.requestId`, applies the plan, performs session teardown and hard navigation, and owns the one-shot CSRF retry. |
-| `Frontend/src/utils/storage.js` | `ERROR_PAGE_PAYLOAD_KEY`, `stashErrorPagePayload`, `consumeErrorPagePayload`, `resetErrorPagePayloadCache`. Deliberately **not** inside `HttpClient` — importing `HttpClient` from an error view would pull Axios and its module-scope singleton into the one bundle that must stay loadable when the API is unreachable. |
-| `Frontend/src/views/errors/ClientErrorResponses.jsx` | All eight full-page screens plus the shared `ErrorLayout` and the `useErrorOverrides` resolver. ~3 900 lines, the vast majority decorative SVG. |
-| `Frontend/src/components/feedback/ApiErrorAlert.jsx` | The inline renderer for an error envelope: title, message, `details[]` as a field list, `hint` in italics, and a metadata footer of `code · type` plus the Request ID. |
-| `Frontend/src/components/feedback/RequestIdTag.jsx` | The one click-to-copy Request ID implementation, shared by `ApiErrorAlert`, `ErrorBoundary` and the error screens. Renders `null` when the id is falsy, so callers never wrap it in a conditional. Owns layout and behaviour only — colour/size come from `className`. |
-| `Frontend/src/components/ui/toast.utils.js` | `extractApiError(err, fallbackMsg)` — normalises an Axios error into the `ApiErrorAlert` shape — and the `toast` façade over `react-toastify`. |
-| `Frontend/src/components/feedback/ErrorBoundary.jsx` | Catches render errors, ships them to `POST /client/errors` via `clientLogger`, and displays whichever Request ID it can get. |
-| `Frontend/src/App.jsx` | Routes the eight error pages (lines 262-269) and defines `RouteErrorBoundary` for stale-lazy-chunk failures. |
+| `Frontend/src/constants/httpStatus.ts` | The single source of truth. `HTTP_STATUS_TITLES`, `getStatusTitle`, `ERROR_PAGE_ROUTES`, `TAKEOVER_ROUTE_BY_STATUS`, `CONDITIONAL_TAKEOVER_STATUSES`, `OUTAGE_ERROR_TYPES`, `SESSION_ENDING_STATUSES`, `STATUS_SEVERITY`, `getStatusSeverity`, `SELF_HANDLED_ENDPOINTS`, `isSelfHandledEndpoint`, `resolveStatusHandling`. |
+| `Frontend/src/lib/http/HttpClient.ts` | The response interceptor — attaches `error.requestId`, applies the plan, performs session teardown and hard navigation, and owns the one-shot CSRF retry. |
+| `Frontend/src/utils/storage.ts` | `ERROR_PAGE_PAYLOAD_KEY`, `stashErrorPagePayload`, `consumeErrorPagePayload`, `resetErrorPagePayloadCache`. Deliberately **not** inside `HttpClient` — importing `HttpClient` from an error view would pull Axios and its module-scope singleton into the one bundle that must stay loadable when the API is unreachable. |
+| `Frontend/src/views/errors/ClientErrorResponses.tsx` | All eight full-page screens plus the shared `ErrorLayout` and the `useErrorOverrides` resolver. ~3 900 lines, the vast majority decorative SVG. |
+| `Frontend/src/components/feedback/ApiErrorAlert.tsx` | The inline renderer for an error envelope: title, message, `details[]` as a field list, `hint` in italics, and a metadata footer of `code · type` plus the Request ID. |
+| `Frontend/src/components/feedback/RequestIdTag.tsx` | The one click-to-copy Request ID implementation, shared by `ApiErrorAlert`, `ErrorBoundary` and the error screens. Renders `null` when the id is falsy, so callers never wrap it in a conditional. Owns layout and behaviour only — colour/size come from `className`. |
+| `Frontend/src/components/ui/toast.utils.ts` | `extractApiError(err, fallbackMsg)` — normalises an Axios error into the `ApiErrorAlert` shape — and the `toast` façade over `react-toastify`. |
+| `Frontend/src/components/feedback/ErrorBoundary.tsx` | Catches render errors, ships them to `POST /client/errors` via `clientLogger`, and displays whichever Request ID it can get. |
+| `Frontend/src/app/[lang]/<route>/page.tsx` | One static page per error route, rendered through `views/errors/ErrorRoute.page.tsx`. |
+| `Frontend/src/app/[lang]/error.tsx`, `app/global-not-found.tsx` | The route-segment error boundary, and the static `404.html` for any missing path. |
 
 ### 3.2 The status catalogue
 
-`HTTP_STATUS_TITLES` in `httpStatus.js:48` carries **22 entries**, byte-identical to `HTTP_STATUS_TITLES` in `Backend/src/constants/responses/index.ts:20`:
+`HTTP_STATUS_TITLES` in `httpStatus.ts` carries **22 entries**, byte-identical to `HTTP_STATUS_TITLES` in `Backend/src/constants/responses/index.ts`:
 
 | | Codes |
 | --- | --- |
@@ -198,7 +199,7 @@ Eight full-page screens exist, but only four are ever reached by the response in
 | 4xx | 400 Bad Request · 401 Unauthorized Access · 403 Forbidden Access · 404 Not Found · 405 Method Not Allowed · 408 Request Timeout · 409 Conflict Detected · 410 Gone Permanently · 413 Payload Too Large · 422 Unprocessable Entity · 423 Locked Resource · 428 Precondition Required · 429 Too Many Requests · 440 Session Timeout · 498 Invalid Token |
 | 5xx | 500 Internal Server Error · 502 Bad Gateway · 503 Service Unavailable · 504 Gateway Timeout · 507 Insufficient Storage · 523 Origin Unreachable |
 
-The backend's `HTTP_STATUS` object (`Backend/src/constants/index.ts:21`) declares **26** codes — the same 22 plus `200`, `201`, `202` and `204`, which have no title because `sendSuccess` carries no `title` field at all.
+The backend's `HTTP_STATUS` object (`Backend/src/constants/index.ts`) declares **26** codes — the same 22 plus `200`, `201`, `202` and `204`, which have no title because `sendSuccess` carries no `title` field at all.
 
 `getStatusTitle` falls back by category and is identical on both sides, so an offline-generated title can never disagree with a server-generated one:
 
@@ -214,7 +215,7 @@ The frontend map exists as a **fallback** for responses that never reached the s
 
 ### 3.3 Severity
 
-`STATUS_SEVERITY` (`httpStatus.js:194`) maps 21 codes to an `<Alert variant>`. The choices that matter:
+`STATUS_SEVERITY` (`httpStatus.ts`) maps 21 codes to an `<Alert variant>`. The choices that matter:
 
 | Codes | Severity | Why |
 | --- | --- | --- |
@@ -227,20 +228,20 @@ The frontend map exists as a **fallback** for responses that never reached the s
 
 ### 3.4 The response interceptor, step by step
 
-`Frontend/src/middleware/HttpClient.js:99-189`:
+`Frontend/src/lib/http/HttpClient.ts`:
 
 1. **Attach the correlation id** — `error.requestId = data.requestId ?? headers['x-request-id'] ?? null`, so every catch block can display it without parsing headers.
 2. **Resolve the plan** from `resolveStatusHandling(status, { url, errorType: data?.error?.type ?? null, hasEnvelope: data?.status === "error" })`.
-3. **Session teardown** if `plan.endsSession`: `AuthMiddleware.signout()` + `CsrfMiddleware.clearToken()`.
-4. **Takeover** if `plan.mode === "takeover"`: stash the payload (including `retryAfter`, pulled from `error.details[].field === "retryAfter"` or the `Retry-After` header, **for 429 only**), then `window.location.replace(plan.route)`, then still reject so any local `finally` runs.
+3. **Session teardown** if `plan.endsSession`: `AuthService.signout()` + `CsrfService.clearToken()`.
+4. **Takeover** if `plan.mode === "takeover"`: stash the payload (including `retryAfter`, pulled from `error.details[].field === "retryAfter"` or the `Retry-After` header, **for 429 only**), then `hardReplace(plan.route)` (from `lib/navigation/hard`, which adds the locale prefix), then still reject so any local `finally` runs.
 5. **Invariant guard**: `if (plan.endsSession) return Promise.reject(error);`. Today every session-ending status also has a takeover route, so this line is unreachable. It stands so that adding a session-ending status *without* a route can never fall through into the retry below — re-sending a request whose credential the server has just rejected is never the right move.
-6. **CSRF retry**: on a `403` whose `data.code` is in `CSRF_ERROR_CODES`, for a mutating method, once only (`originalRequest._retry`), after `CsrfMiddleware.forceRefresh()`.
+6. **CSRF retry**: on a `403` whose `data.code` is in `CSRF_ERROR_CODES`, for a mutating method, once only (`originalRequest._retry`), after `CsrfService.forceRefresh()`.
 
 `_navigate(url)` is factored out as its own one-line method purely so tests can stub the single side effect a jsdom environment cannot perform — `window.location` is not assignable there.
 
 ### 3.5 `useErrorOverrides` — how an error page gets the server's words
 
-`ClientErrorResponses.jsx:157`. Priority, highest first:
+`ClientErrorResponses.tsx`. Priority, highest first:
 
 1. `location.state.title` / `.subtitle` — an explicit caller override.
 2. `location.state._serverError.title` / `.message` — the server, arriving via a **soft** navigation (`ProtectedRoute` passes the envelope as `<Navigate state={{ _serverError }}>`).
@@ -260,9 +261,9 @@ The countdown never fires a request of its own — an automatic retry is exactly
 
 A render crash has no envelope and no status. `ErrorBoundary` still produces a Request ID from one of two sources: `error.requestId`, if the crash came from an error the interceptor had already tagged; otherwise the id returned by `clientLogger.error()`, which POSTs the crash to `/api/v1/client/errors` and reads the `requestId` off *that* response.
 
-`POST /client/errors` is auth-gated (`Backend/src/routes/client.route.ts:22`) so anonymous traffic cannot pollute the log stream — which means a render crash on the sign-in screen is **not** forwarded, and the dev-only `console.error` in `clientLogger.js` is the only local signal. The dev-only `<pre>` in the fallback prints `error.message`, never the stack.
+`POST /client/errors` is auth-gated (`Backend/src/routes/client.route.ts`) so anonymous traffic cannot pollute the log stream — which means a render crash on the sign-in screen is **not** forwarded, and the dev-only `console.error` in `clientLogger.ts` is the only local signal. The dev-only `<pre>` in the fallback prints `error.message`, never the stack.
 
-`App.jsx` adds a second, narrower boundary: `RouteErrorBoundary` sits inside the `<Suspense>` and catches stale dynamic-import failures (a new deploy rotated the hashed chunk filenames after this tab loaded `index.html`). It auto-reloads **once per tab session**, guarded by a `sessionStorage` key, so a genuinely broken deploy cannot trap the tab in a reload loop.
+A second boundary sits at the route level: `app/[lang]/error.tsx` keeps the shell mounted while a page crashes and offers `reset()`. A stale chunk (a new deploy rotated the hashed filenames after this tab loaded) is handled by `utils/staleChunkReload.ts`, called from `error.tsx`, `ErrorBoundary` and the global error listeners: it reloads at most once per 60 seconds, guarded by a `sessionStorage` key, so a broken deploy cannot trap the tab in a reload loop.
 
 ---
 
@@ -270,7 +271,7 @@ A render crash has no envelope and no status. `ErrorBoundary` still produces a R
 
 ### 4.1 `AppError`
 
-`Backend/src/constants/errors/index.ts:13`. A thin `Error` subclass with four additions:
+`Backend/src/constants/errors/index.ts`. A thin `Error` subclass with four additions:
 
 ```js
 this.name = opts.type || "AppError";   // becomes error.type on the wire
@@ -282,7 +283,7 @@ this.hint = opts.hint;                 // one line of guidance
 
 `isOperational` is what separates "a failure we anticipated and classified" from "a crash". Only the former passes its own message through to the client unchanged.
 
-The message strings themselves live in the same file as frozen constant groups — `AUTH_ERRORS`, `VALIDATION_ERRORS`, `GENERAL_ERRORS`, `ADMIN_ERRORS`, `METRICS_ERRORS`, `AUDIT_LOG_ERRORS`, `CHANGELOG_ERRORS`, `NOTIFICATION_ERRORS`. The three-bucket rule is stated at the top of `constants/responses/index.js`: response helpers and success strings live in `responses/`, thrown error strings in `errors/`, log-line templates in `messages/`.
+The message strings themselves live in the same file as frozen constant groups — `AUTH_ERRORS`, `VALIDATION_ERRORS`, `GENERAL_ERRORS`, `ADMIN_ERRORS`, `METRICS_ERRORS`, `AUDIT_LOG_ERRORS`, `CHANGELOG_ERRORS`, `NOTIFICATION_ERRORS`. The three-bucket rule is stated at the top of `constants/responses/index.ts`: response helpers and success strings live in `responses/`, thrown error strings in `errors/`, log-line templates in `messages/`.
 
 ### 4.2 `catchAsync`
 
@@ -366,21 +367,21 @@ The response body is built inline and is the authoritative error shape:
 
 | Map | File | Entries | Default when the code is unknown |
 | --- | --- | --- | --- |
-| `ORA_MAP` | `errorHandling/OraCode.js` | 66 status-carrying entries, verified against Oracle's official error help | `500` / `"A database error occurred."` |
-| `NJS_MAP` | `errorHandling/NjsCode.js` | 5 (`NJS-040`, `500`, `501`, `503`, `510`) | `503` / `"A database connection error occurred."` |
-| `TRANSIENT_STRING_PATTERNS` | `errorHandling/NjsCode.js` | 1 — `/timed out getting connection/i` → `504 DatabaseTimeoutError` | — |
+| `ORA_MAP` | `errorHandling/OraCode.ts` | 66 status-carrying entries, verified against Oracle's official error help | `500` / `"A database error occurred."` |
+| `NJS_MAP` | `errorHandling/NjsCode.ts` | 5 (`NJS-040`, `500`, `501`, `503`, `510`) | `503` / `"A database connection error occurred."` |
+| `TRANSIENT_STRING_PATTERNS` | `errorHandling/NjsCode.ts` | 1 — `/timed out getting connection/i` → `504 DatabaseTimeoutError` | — |
 
 `ORA_MAP` spans `400`, `401`, `403`, `404`, `408`, `409`, `422`, `423`, `500`, `503`, `504`, `507`. The `NJS-` map exists because driver-level failures — pool exhaustion, a connection closed at the client — never carry an `ORA-` code and used to fall through to a generic 500. The string-pattern rung catches the one adapter-level race that carries neither code.
 
-The `type` each classifier stamps is exactly what the frontend keys its conditional takeover on: `DatabaseError` from the ORA path, `DatabaseUnavailableError` from the NJS path, `DatabaseTimeoutError` from the string path. Renaming one silently disables the outage screen — which is why `httpStatusCatalog.test.js:268` pins the name.
+The `type` each classifier stamps is exactly what the frontend keys its conditional takeover on: `DatabaseError` from the ORA path, `DatabaseUnavailableError` from the NJS path, `DatabaseTimeoutError` from the string path. Renaming one silently disables the outage screen — which is why `httpStatusCatalog.test.ts` pins the name.
 
 ### 4.6 Middleware that builds its own envelope
 
 Two places emit an error body without going through `handle`, because they short-circuit before the route:
 
-**`RateLimiterMiddleware`** (`security/RateLimiterMiddleware.js:80` and `:232`) sets a `Retry-After` header and returns a hand-built body that **does** conform to the envelope — `status`, `code`, `title: getStatusTitle(429)`, `message`, `error: { type: "RateLimitExceeded", details: [{ field: "retryAfter", issue: "<n> seconds" }] }`. `requestId` is supplied by the traceability wrapper. The `authRateLimiter` instance overrides `onLimit` with its own message but keeps the same shape.
+**`RateLimiterMiddleware`** (`security/RateLimiterMiddleware.ts`) sets a `Retry-After` header and returns a hand-built body that **does** conform to the envelope — `status`, `code`, `title: getStatusTitle(429)`, `message`, `error: { type: "RateLimitExceeded", details: [{ field: "retryAfter", issue: "<n> seconds" }] }`. `requestId` is supplied by the traceability wrapper. The `authRateLimiter` instance overrides `onLimit` with its own message but keeps the same shape.
 
-**`CsrfMiddleware`** (`security/CsrfMiddleware.js:85`, `:141`, `:245`) does **not** conform. Its bodies are `{ success: boolean, message, code: "<STRING>", error }`:
+**`CsrfMiddleware`** (`security/CsrfMiddleware.ts`) does **not** conform. Its bodies are `{ success: boolean, message, code: "<STRING>", error }`:
 
 | Situation | Status | Body |
 | --- | --- | --- |
@@ -400,9 +401,9 @@ This is the documented exception to the envelope, and it has a real downstream c
 | `410 Gone` | An upstream proxy/CDN can inject it. |
 | `498 Invalid Token` | The frontend renders a dedicated page for it and treats it as session-ending. **The backend never sends it** — `AuthMiddleware` maps a tampered token to `403`, not `498`. |
 | `523 Origin Unreachable` | Cloudflare-style edge failure — injected before any request reaches this server. |
-| `207 Multi-Status` | Produced by `BatchGuard.httpStatusFor` (`utils/resilience/BatchGuard.js:224`) for a partially-successful guarded batch write. The machinery exists; no shipped route returns it today. |
+| `207 Multi-Status` | Produced by `BatchGuard.httpStatusFor` (`utils/resilience/BatchGuard.ts`) for a partially-successful guarded batch write. The machinery exists; no shipped route returns it today. |
 
-That `498` is unreachable server-side is worth internalising: the `/invalid-token` screen and the 498 branch in `AuthMiddleware.isAuth` are defence for a status only an edge component could produce.
+That `498` is unreachable server-side is worth internalising: the `/invalid-token` screen and the 498 branch in `AuthService.isAuth` are defence for a status only an edge component could produce.
 
 ---
 
@@ -420,7 +421,7 @@ That `498` is unreachable server-side is worth internalising: the `/invalid-toke
 }
 ```
 
-`data` may be `null`, an object, or an array. There is **no `title` on a success response** — `httpStatusCatalog.test.js:367` asserts it stays undefined.
+`data` may be `null`, an object, or an array. There is **no `title` on a success response** — `httpStatusCatalog.test.ts` asserts it stays undefined.
 
 ### 5.2 The error envelope
 
@@ -483,7 +484,7 @@ That `498` is unreachable server-side is worth internalising: the `/invalid-toke
 
 ### 5.4 The eight full-page routes
 
-`Frontend/src/App.jsx:262-269`:
+Each route is `Frontend/src/app/[lang]/<route>/page.tsx`:
 
 | Route | Code | Reached by |
 | --- | --- | --- |
@@ -491,12 +492,12 @@ That `498` is unreachable server-side is worth internalising: the `/invalid-toke
 | `/bad-request` | 400 | explicit `navigate()` |
 | `/login-timeout` | 440 | interceptor takeover (hard nav) |
 | `/invalid-token` | 498 | interceptor takeover (hard nav) |
-| `/page-not-found` | 404 | router catch-all `path="*"` |
+| `/page-not-found` | 404 | explicit `navigate()`; a URL that matches no file gets `out/404.html` from `global-not-found.tsx` |
 | `/service-is-currently-unavailable` | 523 | interceptor takeover for 502/503/504/523 (hard nav) |
 | `/signature-mismatch` | 422 | explicit `navigate()` |
 | `/too-many-requests` | 429 | interceptor takeover (hard nav) |
 
-All eight are listed in `BARE_ROUTES` (`App.jsx:63`), so no navbar, sidebar, breadcrumb, footer or session-warning modal renders on them.
+All eight are listed in `BARE_ROUTES` (`config/routes.ts`), so no navbar, sidebar, breadcrumb, footer or session-warning modal renders on them.
 
 ### 5.5 Worked examples
 
@@ -569,13 +570,13 @@ The id itself is a Snowflake: `{timestamp13}-{machine4}-{seq4}`, time-sortable, 
 | Emitter | Condition |
 | --- | --- |
 | `ErrorHandlerMiddleware.handle:49` | `process.env.NODE_ENV === "development"` |
-| `constants/responses/index.js:106` (`sendError`) | `process.env.NODE_ENV !== "production"` **and** `opts.stack` was passed |
+| `constants/responses/index.ts` (`sendError`) | `process.env.NODE_ENV !== "production"` **and** `opts.stack` was passed |
 
-The global handler is the stricter of the two: only literal `development` gets a stack. `sendError` would also emit one under `NODE_ENV=test` or an unset `NODE_ENV`. In practice the exposure is nil because no caller passes `opts.stack`, but the two conditions should be reconciled rather than left to coincidence. `httpStatusCatalog.test.js:355` pins only the production case.
+The global handler is the stricter of the two: only literal `development` gets a stack. `sendError` would also emit one under `NODE_ENV=test` or an unset `NODE_ENV`. In practice the exposure is nil because no caller passes `opts.stack`, but the two conditions should be reconciled rather than left to coincidence. `httpStatusCatalog.test.ts` pins only the production case.
 
 ### 6.4 `getStatusTitle` is duplicated, not shared, and that is deliberate
 
-The frontend cannot import from the backend, so the map and the fallback ladder exist twice. What keeps them honest is `Backend/test/unit/constants/httpStatusCatalog.test.js`, which does a **repo-wide source scan** of `Backend/src`: it parses every `new AppError(msg, <status>, …)` and every `res.status(<n>)`, resolves `HTTP_STATUS.KEY` references, and fails if any emitted status is outside the catalogue or any emitted 4xx/5xx lacks a title. It also pins the number of *runtime-computed* status sites at ≤ 1 — the known one being `AuthMiddleware`'s JWT branch — so a second, unreviewed dynamic site cannot appear unnoticed.
+The frontend cannot import from the backend, so the map and the fallback ladder exist twice. What keeps them honest is `Backend/test/unit/constants/httpStatusCatalog.test.ts`, which does a **repo-wide source scan** of `Backend/src`: it parses every `new AppError(msg, <status>, …)` and every `res.status(<n>)`, resolves `HTTP_STATUS.KEY` references, and fails if any emitted status is outside the catalogue or any emitted 4xx/5xx lacks a title. It also pins the number of *runtime-computed* status sites at ≤ 1 — the known one being `AuthMiddleware`'s JWT branch — so a second, unreviewed dynamic site cannot appear unnoticed.
 
 The scan is one-directional. There is **no test asserting the frontend's copy of the map matches the backend's** — see §8.
 
@@ -587,10 +588,10 @@ So rung 3 is currently dead code — and if a future code path ever did let a ra
 
 ### 6.6 The CSRF shape is the one hole in the envelope
 
-A CSRF rejection carries `code: "CSRF_TOKEN_INVALID"` — a **string** where the envelope promises a number. That is intentional and load-bearing for the retry (`HttpClient.js:111` reads `data.code` and matches it against `CSRF_ERROR_CODES`), but it has a knock-on effect when the retry does not resolve the failure and the error reaches a feature's catch block:
+A CSRF rejection carries `code: "CSRF_TOKEN_INVALID"` — a **string** where the envelope promises a number. That is intentional and load-bearing for the retry (`HttpClient.ts` reads `data.code` and matches it against `CSRF_ERROR_CODES`), but it has a knock-on effect when the retry does not resolve the failure and the error reaches a feature's catch block:
 
 ```js
-// toast.utils.js:28-37
+// toast.utils.ts
 const code = data?.code ?? err?.response?.status ?? null;   // → "CSRF_TOKEN_INVALID"
 title:    data?.title ?? getStatusTitle(code)               // → "Error"
 severity: getStatusSeverity(code)                           // → "info"
@@ -598,7 +599,7 @@ severity: getStatusSeverity(code)                           // → "info"
 
 `getStatusSeverity("CSRF_TOKEN_INVALID")` finds no table entry, and the string comparisons `>= 500` / `>= 400` are both false, so it falls through to `info`. A CSRF failure therefore renders as a **blue, informational** alert titled **"Error"** with the code shown as `CSRF_TOKEN_INVALID` — not as the `danger`-toned "Forbidden Access" a 403 should produce.
 
-`resolveStatusHandling` is unaffected (`403` has no takeover route either way), so this is a presentation defect, not a routing one. The clean fix is for `CsrfMiddleware` to emit the standard envelope with a numeric `code: 403` and move the string discriminator into `error.type`; the frontend allow-list would move with it.
+`resolveStatusHandling` is unaffected (`403` has no takeover route either way), so this is a presentation defect, not a routing one. The clean fix is for the backend `CsrfMiddleware` to emit the standard envelope with a numeric `code: 403` and move the string discriminator into `error.type`; the frontend allow-list would move with it.
 
 ### 6.7 `error.details` carries two incompatible `retryAfter` formats
 
@@ -608,7 +609,7 @@ severity: getStatusSeverity(code)                           // → "info"
 | `AuthService.login` account lockout | `"30"` |
 | `Retry-After` header | `252` |
 
-Every frontend consumer already copes — `auth.hook.js:80` and `parseRetrySeconds` both use `parseInt`, which stops at the first non-digit — and `ClientErrorResponses.jsx:3237` documents the inconsistency in a warning comment. It is nonetheless a contract wart: `details[].issue` is typed as free text, so a consumer that reached for `Number()` would silently get the 60-second fallback.
+Every frontend consumer already copes — `auth.hook.ts` and `parseRetrySeconds` both use `parseInt`, which stops at the first non-digit — and `ClientErrorResponses.tsx` documents the inconsistency in a warning comment. It is nonetheless a contract wart: `details[].issue` is typed as free text, so a consumer that reached for `Number()` would silently get the 60-second fallback.
 
 ### 6.8 The response-body capture has two exemptions and a cap
 
@@ -624,20 +625,19 @@ Three classes reach a catch block with `error.response === undefined`:
 | DNS / network failure | same | same |
 | CSRF bootstrap failure | rejected by the **request** interceptor with `new Error("CSRF token required but unavailable")` | the request never leaves the browser; there is no `error.response` at all |
 
-The CSRF `fetch` calls have their own 10-second `AbortSignal.timeout` for a reason spelled out in the source: `fetch` has **no** default timeout, so a backend that accepts the TCP connection but never responds leaves the promise pending forever — it neither resolves nor rejects, the retry/backoff loop never fires, and `main.jsx`'s CSRF gate is stranded on a loading screen permanently, because it only leaves that state on `isInitialized` or `error` and a pending promise produces neither.
+The CSRF `fetch` calls have their own 10-second `AbortSignal.timeout` for a reason spelled out in the source: `fetch` has **no** default timeout, so a backend that accepts the TCP connection but never responds leaves the promise pending forever — it neither resolves nor rejects, the retry/backoff loop never fires, and anything awaiting the token (`ensureTokenReady()`, `AuthService.isAuth()`) would wait with it. The pages themselves still render, because there is no CSRF render gate.
 
 ### 6.10 Known documentation drift
 
+Rows 3, 5 and 8 of the 2026-09-04 list are resolved and were removed.
+
 | # | Location | Says | Code actually does |
 | --- | --- | --- | --- |
-| 1 | `Backend/src/constants/responses/index.ts:70` | `@returns {{ status, code, message, data }}` for `sendSuccess` | Returns **five** keys — `requestId` sits between `message` and `data`. The JSDoc is stale. |
-| 2 | `Backend/src/constants/responses/index.ts:93` | `sendError`'s `@param` for `opts` documents `type`, `details`, `hint`, `stack` | The body also reads `opts.requestId` (line 101), which is undocumented. |
-| 3 | `Backend/src/constants/index.ts:15` | the contract test is `test/unit/constants/httpStatusContract.test.js` | The file is `test/unit/constants/httpStatusCatalog.test.js`. |
+| 1 | `Backend/src/constants/responses/index.ts` | `@returns {{ status, code, message, data }}` for `sendSuccess` | Returns **five** keys — `requestId` sits between `message` and `data`. The JSDoc is stale. |
+| 2 | `Backend/src/constants/responses/index.ts` | `sendError`'s `@param` for `opts` documents `type`, `details`, `hint`, `stack` | The body also reads `opts.requestId` (line 101), which is undocumented. |
 | 4 | `Frontend/CLAUDE.md` §13.4 | `resolveStatusHandling(status, type)` | The second parameter is a **context object** `{ url, errorType, hasEnvelope }` (a bare string is accepted and treated as `{ url }`). Passing an error *type* as the second argument would be read as a URL. |
-| 5 | `Frontend/CLAUDE.md` §13.4 | `440 → /session-expired` | The route is `/login-timeout` (`ERROR_PAGE_ROUTES[440]`, `App.jsx:264`). No `/session-expired` route exists. |
 | 6 | `Frontend/CLAUDE.md` §13.4 | lists `CSRF_ERROR_CODES` alongside `SELF_HANDLED_ENDPOINTS` as an input to the inline decision | `CSRF_ERROR_CODES` lives in `HttpClient` and drives only the one-shot retry. `resolveStatusHandling` never sees it. |
-| 7 | `Frontend/src/constants/httpStatus.js:301` | the `@example` for a business 502 names a feature endpoint path | That path does not exist in this template — a leftover from the source project. The example is still *behaviourally* correct. |
-| 8 | `Frontend/src/components/feedback/RequestIdTag.jsx:11` | "`EmailFailureModal`" is one of the three call sites | No such component exists under `Frontend/src`. The live call sites are `ApiErrorAlert`, `ErrorBoundary` and `ClientErrorResponses`. |
+| 7 | `Frontend/src/constants/httpStatus.ts` | the `@example` for a business 502 names a feature endpoint path | That path does not exist in this template — a leftover from the source project. The example is still *behaviourally* correct. |
 
 ---
 
@@ -653,11 +653,11 @@ The CSRF `fetch` calls have their own 10-second `AbortSignal.timeout` for a reas
 | Secrets and PII redacted from every log line | `TraceabilityMiddleware.SENSITIVE_PATTERNS` — `password`, `token`, `secret`, `apikey`, `auth`, `otp`, `pin`, `cvv`, `ssn`, `privatekey`, `creditcard`, plus `email`, names, `phone`, `address`, `dob` | CWE-532, CWE-359 |
 | Non-enumerating auth errors | unknown username and wrong password share one 401 message | CWE-204 |
 | Bounded response capture | SSE exempt, 64 KiB cap on the audit body buffer | CWE-400, CWE-770 |
-| Bounded reload on a stale deploy | `RouteErrorBoundary` auto-reloads once per tab, `sessionStorage`-guarded | CWE-835 |
+| Bounded reload on a stale deploy | `reloadOnceForStaleChunk` reloads at most once per 60 s, `sessionStorage`-guarded | CWE-835 |
 | No auto-retry against a rate limit | the takeover branch runs before the retry branch; the 429 countdown fires no request | CWE-770 |
 | Storage failures cannot escalate | `stashErrorPagePayload` wraps every storage call in `safe()` — a private-mode browser loses the *message*, never the error page | availability |
 | Error ingestion is auth-gated | `POST /client/errors` requires a valid token, so anonymous traffic cannot flood the log stream | CWE-770 |
-| Error-page bundle stays loadable offline | the payload helpers live in `utils/storage.js`, not `HttpClient`, so the error views never pull Axios and its module-scope singleton | availability |
+| Error-page bundle stays loadable offline | the payload helpers live in `utils/storage.ts`, not `HttpClient`, so the error views never pull Axios and its module-scope singleton | availability |
 | No unhandled rejections | `catchAsync` covers both async rejection and pre-`await` synchronous throw | CWE-248 |
 
 ### 7.2 Residual risks
@@ -677,67 +677,65 @@ Evidence is cited, not executed — every entry is marked **not run** unless sta
 
 > **Q:** Does every error response actually carry the four contract fields?
 > **A:** Yes.
-> **Evidence:** `Backend/test/server/integration/error-handling.test.js:23` — *"every error response has status, code, message, error fields"* — and `:28` — *"error.type is always a string"*. _Status: not run._
+> **Evidence:** `Backend/test/server/integration/error-handling.test.ts` — *"every error response has status, code, message, error fields"* — — *"error.type is always a string"*. _Status: not run._
 
 > **Q:** Does an unknown route produce a 404 JSON envelope rather than a 405 or an HTML page?
 > **A:** Yes, for every method.
-> **Evidence:** `error-handling.test.js:7` — *"GET unknown path returns 404 JSON with error shape"* — and `:15` — *"POST unknown path returns 404 not 405"*. _Status: not run._
+> **Evidence:** `error-handling.test.ts` — *"GET unknown path returns 404 JSON with error shape"* — — *"POST unknown path returns 404 not 405"*. _Status: not run._
 
 > **Q:** Can a status code be emitted that the catalogue does not know about?
 > **A:** No — a repo-wide source scan fails the build if one appears.
-> **Evidence:** `Backend/test/unit/constants/httpStatusCatalog.test.js:316` — *"emits no status outside the catalogue"* — parses every `new AppError(...)` and `res.status(...)` in `Backend/src`, resolving `HTTP_STATUS.KEY` references. `:325` additionally requires every emitted 4xx/5xx to have a title, and `:311` guards against the scanner silently breaking by asserting it finds > 50 files and > 100 emission sites. _Status: not run._
+> **Evidence:** `Backend/test/unit/constants/httpStatusCatalog.test.ts`: *"emits no status outside the catalogue"* parses every `new AppError(...)` and `res.status(...)` in `Backend/src`, resolving `HTTP_STATUS.KEY` references. Companion cases require every emitted 4xx/5xx to have a title, and guard against the scanner silently breaking by asserting that it finds > 50 files and > 100 emission sites. _Status: not run._
 
 > **Q:** Is `title` really auto-derived, and identical to the catalogue on every code?
 > **A:** Yes.
-> **Evidence:** `httpStatusCatalog.test.js:345` — *"stamps the catalogue title onto every error envelope"* — loops all 22 titles through `sendError` and asserts `body.title === HTTP_STATUS_TITLES[code]` plus `body.status === "error"` and `body.error.type === "AppError"`. `:224` asserts `getStatusTitle` agrees with the map for every entry, and `:232` pins the category fallbacks (451 → "Client Error", 599 → "Server Error", 302 → "Redirect", 0 → "Error"). _Status: not run._
+> **Evidence:** `httpStatusCatalog.test.ts`: *"stamps the catalogue title onto every error envelope"* loops all 22 titles through `sendError` and asserts `body.title === HTTP_STATUS_TITLES[code]` plus `body.status === "error"` and `body.error.type === "AppError"`. Further cases assert that `getStatusTitle` agrees with the map for every entry and pin the category fallbacks (451 → "Client Error", 599 → "Server Error", 302 → "Redirect", 0 → "Error"). _Status: not run._
 
 > **Q:** Does a success envelope ever carry a `title`?
 > **A:** No.
-> **Evidence:** `httpStatusCatalog.test.js:367` — *"keeps success envelopes title-free"* asserts `body.title` is `undefined` and `body.code` is 201. _Status: not run._
+> **Evidence:** `httpStatusCatalog.test.ts` — *"keeps success envelopes title-free"* asserts `body.title` is `undefined` and `body.code` is 201. _Status: not run._
 
 > **Q:** Can a stack trace leak in production?
 > **A:** Not through `sendError`.
-> **Evidence:** `httpStatusCatalog.test.js:355` — *"never leaks a stack in production"* — sets `NODE_ENV=production`, passes `opts.stack: "SECRET TRACE"`, and asserts both `body.error.stack === undefined` and that the serialised body does not contain the marker. **⚠ The global handler's own `isDev` branch is not covered by this test** — it is a different condition (`=== "development"` rather than `!== "production"`). _Status: not run._
+> **Evidence:** `httpStatusCatalog.test.ts` — *"never leaks a stack in production"* — sets `NODE_ENV=production`, passes `opts.stack: "SECRET TRACE"`, and asserts both `body.error.stack === undefined` and that the serialised body does not contain the marker. **⚠ The global handler's own `isDev` branch is not covered by this test** — it is a different condition (`=== "development"` rather than `!== "production"`). _Status: not run._
 
 > **Q:** Is the outage-type contract between the two sides actually pinned, or is it a convention?
 > **A:** It is pinned from the backend side.
-> **Evidence:** `httpStatusCatalog.test.js:268` — *"labels driver-level failures with an outage type the frontend can key on"* — asserts `TRANSIENT_STRING_PATTERNS` still produces `"DatabaseTimeoutError"`, with a comment naming `OUTAGE_ERROR_TYPES` as the reason. `:278` — *"never maps an ORA code to 502"* — protects the rule that 502 is reserved for service-level failures that must stay inline. `:294` — *"maps every ORA 503/504 to a connectivity or availability failure"* — regex-checks every such entry so a future business error parked on 503 cannot silently start taking the page over. _Status: not run._
+> **Evidence:** `httpStatusCatalog.test.ts` — *"labels driver-level failures with an outage type the frontend can key on"* — asserts `TRANSIENT_STRING_PATTERNS` still produces `"DatabaseTimeoutError"`, with a comment naming `OUTAGE_ERROR_TYPES` as the reason. A second case, *"never maps an ORA code to 502"* — protects the rule that 502 is reserved for service-level failures that must stay inline. A third, *"maps every ORA 503/504 to a connectivity or availability failure"* — regex-checks every such entry so a future business error parked on 503 cannot silently start taking the page over. _Status: not run._
 
 > **Q:** Are all ORA / NJS / transient statuses inside the catalogue?
 > **A:** Yes.
-> **Evidence:** `httpStatusCatalog.test.js:241`, `:250`, `:259` — one test per map. _Status: not run._
+> **Evidence:** `httpStatusCatalog.test.ts` — one test per map. _Status: not run._
 
 > **Q:** Does `catchAsync` catch a *synchronous* throw before the first `await`?
 > **A:** Yes — the `Promise.resolve(...)` alone would not.
-> **Evidence:** `Backend/test/server/unit/utils/catchAsync.test.js` exists and covers the wrapper. **⚠ I have not read its individual assertions**, so I cannot state which of the two paths it pins. _Status: not run._
+> **Evidence:** `Backend/test/server/unit/utils/catchAsync.test.ts` exists and covers the wrapper. **⚠ I have not read its individual assertions**, so I cannot state which of the two paths it pins. _Status: not run._
 
 > **Q:** Does the NJS classifier map driver errors correctly?
 > **A:** Covered.
-> **Evidence:** `Backend/test/server/unit/middleware/errorHandlerNjs.test.js` is dedicated to that rung. _Status: not run._
+> **Evidence:** `Backend/test/server/unit/middleware/errorHandlerNjs.test.ts` is dedicated to that rung. _Status: not run._
 
 > **Q:** Does `resolveStatusHandling` return `inline` for a business 502 and `takeover` for an outage 503?
-> **A:** By the code, yes — the conditional branch at `httpStatus.js:315` is unambiguous.
-> **Evidence:** **⚠ No test covers this.** The only frontend test file outside `node_modules` is `Frontend/test/unit/money.test.js`. The single most important decision function in the frontend error path is unverified.
-> *Proposed:* a pure unit suite over `resolveStatusHandling` — one case per row of the §5.3 table, plus the four conditional permutations (outage type / business type / no envelope / self-handled), plus `440` on `auth/login` asserting `endsSession: true` **and** `mode: "takeover"` (self-handling must not suppress a session teardown). It needs no DOM and no mocks. _Status: not run._
+> **A:** By the code, yes: the conditional branch in `httpStatus.ts` is unambiguous.
+> **Evidence:** `Frontend/test/unit/constants/httpStatus.test.ts` and `Frontend/test/unit/middleware/httpClientStatusHandling.test.ts`. _Status: not run, and not reviewed case by case._
 
-> **Q:** Do the frontend and backend title maps actually match byte-for-byte?
-> **A:** They do today — I compared `Frontend/src/constants/httpStatus.js:48-74` against `Backend/src/constants/responses/index.ts:20-46` and all 22 entries are identical.
-> **Evidence:** **⚠ No automated test enforces this.** `httpStatusCatalog.test.js` scans only `Backend/src`; its file header calls itself "the backend half of the status-code contract", and the frontend half was never written. The comment at `Backend/src/constants/index.ts:12-16` claims a contract test fails when the three places disagree — it does not, and it names a filename that does not exist (§6.10 #3).
-> *Proposed:* a frontend test that reads the backend file, extracts the object literal, and deep-equals it against the imported `HTTP_STATUS_TITLES` — a cross-repo read is acceptable in a monorepo and is the only thing that would make the "single source of truth" claim true. _Status: not run._
+> **Q:** Do the frontend and backend title maps match byte for byte?
+> **A:** Yes, and a test enforces it.
+> **Evidence:** `Frontend/test/unit/constants/httpStatus.test.ts`: *"mirrors the backend's HTTP_STATUS_TITLES exactly, code for code and string for string"* reads the backend source and compares. _Status: not run._
 
 > **Q:** Does the sessionStorage hand-off survive a hard navigation, and is it read exactly once?
 > **A:** By the code, yes — read-once against storage, memoised per document, and `resetErrorPagePayloadCache` exists purely so tests can run many navigations in one document.
-> **Evidence:** **⚠ No test covers this**, despite `resetErrorPagePayloadCache` being documented as existing *for tests* (`utils/storage.js:126-135`) — a test helper with no test. _Status: not run._
+> **Evidence:** `Frontend/test/unit/views/useErrorOverrides.test.tsx` covers the resolver. _Status: not run, and not reviewed case by case._
 
 > **Q:** Does `ErrorBoundary` display a Request ID for a pure render crash?
 > **A:** By the code, yes, via `clientLogger.error(...)`'s returned id.
-> **Evidence:** **⚠ No test covers this.** _Status: not run._
+> **Evidence:** `Frontend/test/reliability/error-boundary.test.tsx`. _Status: not run, and not reviewed case by case._
 
 ### Coverage summary
 
 **Test-backed (backend):** the four-field error contract, the 404 catch-all shape, catalogue completeness enforced by a repo-wide source scan, `title` derivation across all 22 codes, the title-free success envelope, production stack suppression through `sendError`, the ORA/NJS/transient status membership, the ORA→502 prohibition and the ORA 503/504 availability rule, and the outage-type names the frontend keys on.
 
-**Gaps:** (a) **the entire frontend half is untested** — `resolveStatusHandling`, the interceptor's takeover/session-teardown branches, `extractApiError`, `useErrorOverrides`, the payload hand-off and `ErrorBoundary` all have zero coverage, and the two most consequential drift items in §6.10 (#4 and #5) live in prose describing exactly those functions; (b) there is no cross-side test that the two title maps agree, so the "single source of truth" is currently a convention plus a one-directional scan; (c) the global handler's `isDev` stack branch is not covered, and its condition differs from the one that *is* covered; (d) `resetErrorPagePayloadCache` is a test affordance with no test using it.
+**Gaps (re-checked 2026-12-04 by file name only):** the frontend half now has suites (`Frontend/test/unit/constants/httpStatus.test.ts`, `test/unit/middleware/httpClientStatusHandling.test.ts`, `test/unit/views/useErrorOverrides.test.tsx`, `test/reliability/error-boundary.test.tsx`, `test/unit/utils/staleChunkReload.test.tsx`); they were not run or reviewed case by case. Backend gaps recorded on 2026-09-04 were not re-checked: no cross-side test that the two title maps agree, and no coverage of the global handler's `isDev` stack branch.
 
 ---
 

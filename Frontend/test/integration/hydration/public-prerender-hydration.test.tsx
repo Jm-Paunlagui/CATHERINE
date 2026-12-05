@@ -16,7 +16,8 @@ import LoginPage from "@/features/auth/Login.page";
 import HelpPage from "@/features/support/help/Help.page";
 import ProtectedRoute from "@/components/routing/ProtectedRoute";
 import DashboardView from "@/features/dashboard/Dashboard.view";
-import { getAllDictionaries } from "@/i18n/dictionaries";
+import dashboardText from "@/features/dashboard/i18n/en-US";
+import { getAllDictionaries, getDictionary } from "@/i18n/dictionaries";
 import { MemoryNavigationProvider } from "@/lib/navigation";
 import { useLayout } from "@/contexts/layout/LayoutContext";
 import { ALL_ROLES } from "@/types/auth";
@@ -85,10 +86,10 @@ describe("public prerender → hydration (no mismatch)", () => {
         expect(active.recoverable.length + active.consoleErrors.filter((m) => HYDRATION_RE.test(m)).length).toBeGreaterThan(0);
     });
 
-    it("/en-US/home/ HomePage", async () => {
-        const element = appTree(<HomePage lang="en-US" />, { locale: "en-US", url: "/en-US/home/" });
+    it("/en/home/ HomePage", async () => {
+        const element = appTree(<HomePage lang="en" />, { locale: "en", url: "/en/home/" });
         const html = renderServerHtml(element);
-        active = await hydrateInJsdom(html, element, { url: "/en-US/home/", seed: { local: SEED_LOCAL } });
+        active = await hydrateInJsdom(html, element, { url: "/en/home/", seed: { local: SEED_LOCAL } });
         expectClean(active);
         expect(active.document.documentElement.dataset.theme).toBe("dark");
     });
@@ -125,17 +126,21 @@ describe("public prerender → hydration (no mismatch)", () => {
     it("/de/dashboard/ protected layout prerenders only the loading screen", async () => {
         const element = appTree(
             <ProtectedRoute role={ALL_ROLES}>
-                <DashboardView />
+                <DashboardView text={dashboardText} />
             </ProtectedRoute>,
             { locale: "de", url: "/de/dashboard/" },
         );
         const html = renderServerHtml(element);
-        expect(html).toContain("Keeping");
+        // First loading phrase is deterministic (identity order) and localised.
+        const phrase = getDictionary("de").sharedControls.loadingScreen.titles[0]!;
+        expect(html).toContain(phrase.prefix);
+        expect(html).toContain(`>${phrase.highlight}</span>`);
+        expect(html).not.toContain(dashboardText.quickAccess);
         active = await hydrateInJsdom(html, element, { url: "/de/dashboard/", seed: { local: SEED_LOCAL } });
         expectClean(active);
     });
 
-    it("404 at /de/nope/ prerenders en-US and turns German after hydration", async () => {
+    it("404 at /de/nope/ prerenders English and turns German after hydration", async () => {
         const dictionaries = getAllDictionaries();
         const element = (
             <MemoryNavigationProvider initialEntries={["/de/nope/"]}>
@@ -145,7 +150,7 @@ describe("public prerender → hydration (no mismatch)", () => {
             </MemoryNavigationProvider>
         );
         const html = renderServerHtml(element);
-        expect(html).toContain(dictionaries["en-US"].errors[404].title);
+        expect(html).toContain(dictionaries["en"].errors[404].title);
         active = await hydrateInJsdom(html, element, { url: "/de/nope/", seed: { local: SEED_LOCAL } });
         expectClean(active);
         expect(active.document.body.textContent).toContain(dictionaries.de.errors[404].title);

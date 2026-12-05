@@ -19,6 +19,8 @@ import { ANIMATE_FADE_IN_UP, ANIMATE_SHAKE, TITLE_COLOR_TEXT, TRANSITION_COLORS 
 import Alert from "@/components/ui/Alert";
 import Button from "@/components/ui/Button";
 import type { ExcelPrecisionWarning } from "@/utils/excelUtils";
+import { useDictionary } from "@/i18n/LocaleProvider";
+import { formatText } from "@/i18n/format";
 
 /**
  * Step 1 dropzone component for any 3-step Excel upload stepper.
@@ -114,9 +116,16 @@ export function ExcelStepDropzone({
     onDownloadTemplate,
     formatFileSize,
     requiredHeaders = [],
-    dropzoneLabel = "Drag & drop your Excel file here",
-    proceedLabel = "Proceed to Verify Data",
+    dropzoneLabel,
+    proceedLabel,
 }: ExcelStepDropzoneProps) {
+    const copy = useDictionary().excelUploadStepper;
+    const resolvedDropzoneLabel = dropzoneLabel ?? copy.dropzone.dropzoneLabel;
+    const resolvedProceedLabel = proceedLabel ?? copy.dropzone.proceedLabel;
+    const rowsRead = formatText(parsedRows.length === 1 ? copy.dropzone.rowsReadOne : copy.dropzone.rowsReadMany, { count: parsedRows.length });
+    const duplicateCount = parsedDuplicates?.length ?? 0;
+    const duplicatesDetected = formatText(duplicateCount === 1 ? copy.dropzone.duplicatesDetectedOne : copy.dropzone.duplicatesDetectedMany, { count: duplicateCount });
+    const precisionWarningTitle = formatText(parseWarnings.length === 1 ? copy.dropzone.precisionWarningTitleOne : copy.dropzone.precisionWarningTitleMany, { count: parseWarnings.length });
     const onDrop = useCallback(
         (accepted: File[]) => {
             const f = accepted[0];
@@ -144,16 +153,16 @@ export function ExcelStepDropzone({
             <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-400/10 border border-blue-400/30 flex items-start gap-3">
                 <FontAwesomeIcon icon={faFileExcel} className="text-(--blue-foreground) text-xl mt-1 shrink-0" />
                 <div className="flex-1 min-w-0">
-                    <p className="font-aumovio-bold text-(--blue-foreground) mb-1">Required Excel Columns</p>
+                    <p className="font-aumovio-bold text-(--blue-foreground) mb-1">{copy.dropzone.requiredColumns}</p>
                     {requiredHeaders.length > 0 && (
                         <p className="text-sm text-(--blue-foreground)">
-                            Your file must contain: <span className="font-aumovio-bold font-mono">{requiredHeaders.join(", ")}</span>
+                            {copy.dropzone.mustContain} <span className="font-aumovio-bold font-mono">{requiredHeaders.join(", ")}</span>
                         </p>
                     )}
                     <div className="mt-2">
                         <Button size="xs" variant="ghost" onClick={onDownloadTemplate} type="button">
                             <FontAwesomeIcon icon={faFileExcel} className="mr-1" />
-                            Download Sample Template
+                            {copy.dropzone.downloadTemplate}
                         </Button>
                     </div>
                 </div>
@@ -163,7 +172,7 @@ export function ExcelStepDropzone({
             <div
                 {...getRootProps()}
                 onAnimationEnd={onShakingEnd}
-                aria-label="File upload area"
+                aria-label={copy.dropzone.fileUploadArea}
                 className={`border-2 border-dashed rounded-xl p-16 text-center cursor-pointer select-none
                     ${TRANSITION_COLORS}
                     ${shaking ? `${ANIMATE_SHAKE} border-danger-400 bg-danger-100/10 dark:bg-danger-400/5` : ""}
@@ -176,14 +185,14 @@ export function ExcelStepDropzone({
                         <CloudArrowUpIcon className={`w-8 h-8 ${isDragActive ? "text-(--accent-icon)" : "text-grey-400"} ${TRANSITION_COLORS}`} />
                     </div>
                     {isDragActive ? (
-                        <p className="text-lg font-aumovio-bold text-(--accent-foreground)">Drop your Excel file here...</p>
+                        <p className="text-lg font-aumovio-bold text-(--accent-foreground)">{copy.dropzone.dropActive}</p>
                     ) : (
                         <div className="space-y-1">
-                            <p className={`text-lg ${TITLE_COLOR_TEXT}`}>{dropzoneLabel}</p>
+                            <p className={`text-lg ${TITLE_COLOR_TEXT}`}>{resolvedDropzoneLabel}</p>
                             <p className="text-black/50 dark:text-white/50">
-                                or <span className="text-(--accent-foreground) font-aumovio-bold hover:underline">click to select</span>
+                                {copy.dropzone.or} <span className="text-(--accent-foreground) font-aumovio-bold hover:underline">{copy.dropzone.clickToSelect}</span>
                             </p>
-                            <p className="text-black/40 dark:text-white/40 text-sm">Supports .xlsx and .xls · Max {formatFileSize(maxFileSize)}</p>
+                            <p className="text-black/40 dark:text-white/40 text-sm">{formatText(copy.dropzone.supports, { size: formatFileSize(maxFileSize) })}</p>
                         </div>
                     )}
                 </div>
@@ -204,7 +213,7 @@ export function ExcelStepDropzone({
                     <div className="flex-1 min-w-0">
                         <p className="font-aumovio-bold text-black/85 dark:text-white/85 truncate">{uploadFile.name}</p>
                         <p className="text-sm text-black/50 dark:text-white/50 mt-1">
-                            {formatFileSize(uploadFile.size)} · Modified: {new Date(uploadFile.lastModified).toLocaleString()}
+                            {formatFileSize(uploadFile.size)} · {copy.dropzone.modified}: {new Date(uploadFile.lastModified).toLocaleString()}
                         </p>
 
                         {parseError && (
@@ -216,7 +225,7 @@ export function ExcelStepDropzone({
 
                         {headersMissing.length > 0 && (
                             <div className="mt-2 p-3 bg-danger-100 dark:bg-danger-400/10 rounded border border-danger-400/30">
-                                <p className="text-sm font-aumovio-bold text-(--danger-foreground)">Missing required columns:</p>
+                                <p className="text-sm font-aumovio-bold text-(--danger-foreground)">{copy.dropzone.missingColumns}</p>
                                 <p className="text-sm text-(--danger-foreground)">{headersMissing.join(", ")}</p>
                             </div>
                         )}
@@ -225,8 +234,8 @@ export function ExcelStepDropzone({
                             <div className="mt-2 flex items-center gap-2">
                                 <FontAwesomeIcon icon={hasDuplicates ? faExclamationTriangle : faCheckCircle} className={hasDuplicates ? "text-(--warn-icon)" : "text-(--success-icon)"} />
                                 <span className={`text-sm font-aumovio-bold ${hasDuplicates ? "text-(--warn-foreground)" : "text-(--success-foreground)"}`}>
-                                    {parsedRows.length} row{parsedRows.length !== 1 ? "s" : ""} read
-                                    {hasDuplicates ? ` · ${parsedDuplicates?.length ?? 0} duplicate value${parsedDuplicates.length !== 1 ? "s" : ""} detected` : " · no duplicates found"}
+                                    {rowsRead}
+                                    {hasDuplicates ? ` · ${duplicatesDetected}` : ` · ${copy.dropzone.noDuplicates}`}
                                 </span>
                             </div>
                         )}
@@ -234,7 +243,7 @@ export function ExcelStepDropzone({
                         {!parseError && !headersMissing.length && parsedRows.length === 0 && !fileError && uploadFile && (
                             <div className="mt-2 flex items-center gap-2">
                                 <FontAwesomeIcon icon={faCheckCircle} className="text-(--success-icon)" />
-                                <span className="text-sm font-aumovio-bold text-(--success-foreground)">File ready for verification</span>
+                                <span className="text-sm font-aumovio-bold text-(--success-foreground)">{copy.dropzone.fileReady}</span>
                             </div>
                         )}
                     </div>
@@ -244,7 +253,7 @@ export function ExcelStepDropzone({
                             onRemoveFile();
                         }}
                         type="button"
-                        aria-label="Remove file"
+                        aria-label={copy.dropzone.removeFile}
                         className={`text-grey-400 hover:text-(--danger-icon) ${TRANSITION_COLORS} p-1 rounded`}
                     >
                         <FontAwesomeIcon icon={faXmark} className="text-lg" />
@@ -255,15 +264,15 @@ export function ExcelStepDropzone({
             {/* Precision warnings — non-blocking. The server-side guard is authoritative;
                 this only helps the user fix the file before it gets rejected at /verify. */}
             {parseWarnings.length > 0 && !parseError && !headersMissing.length && (
-                <Alert variant="warning" title={`${parseWarnings.length} value${parseWarnings.length !== 1 ? "s" : ""} may have lost precision`}>
+                <Alert variant="warning" title={precisionWarningTitle}>
                     <ul className="text-sm space-y-1 mt-1">
                         {parseWarnings.slice(0, 5).map((w, i) => (
                             <li key={`${w.rowNumber}-${w.column}-${i}`}>
-                                Row {w.rowNumber} — <span className="font-aumovio-bold font-mono">{w.column}</span>: {w.issue}
+                                {formatText(copy.dropzone.precisionWarningRow, { row: w.rowNumber, column: w.column, issue: w.issue })}
                             </li>
                         ))}
                     </ul>
-                    {parseWarnings.length > 5 && <p className="text-xs mt-1 opacity-80">+ {parseWarnings.length - 5} more</p>}
+                    {parseWarnings.length > 5 && <p className="text-xs mt-1 opacity-80">{formatText(copy.dropzone.moreWarnings, { count: parseWarnings.length - 5 })}</p>}
                 </Alert>
             )}
 
@@ -274,15 +283,15 @@ export function ExcelStepDropzone({
                         <FontAwesomeIcon icon={faExclamationTriangle} className="text-(--warn-foreground) text-lg shrink-0 mt-1" />
                         <div className="flex-1 min-w-0">
                             <p className="font-aumovio-bold text-(--warn-foreground) mb-1">
-                                {parsedDuplicates.length} duplicate value{parsedDuplicates.length !== 1 ? "s" : ""} found in file
+                                {formatText(parsedDuplicates.length === 1 ? copy.dropzone.duplicateHeadingOne : copy.dropzone.duplicateHeadingMany, { count: parsedDuplicates.length })}
                             </p>
-                            <p className="text-sm text-(--warn-foreground) mb-3">The rows below share the same value for a field that must be unique. Please review and correct the file before uploading — you cannot proceed until all duplicates are resolved.</p>
+                            <p className="text-sm text-(--warn-foreground) mb-3">{copy.dropzone.duplicateInstructions}</p>
                             <div className="space-y-2 max-h-44 overflow-y-auto pr-1">
                                 {parsedDuplicates.map(({ field, value, rowIndices }) => (
                                     <div key={`${field}-${value}`} className="flex items-start gap-2 text-sm text-(--warn-foreground)">
                                         <FontAwesomeIcon icon={faExclamationCircle} className="text-xs mt-1 shrink-0 opacity-70" />
                                         <span>
-                                            Rows <span className="font-aumovio-bold">{rowIndices.map((i) => i + 1).join(", ")}</span> share the same <span className="font-aumovio-bold font-mono">{field}</span>: <span className="font-mono bg-warn-100 dark:bg-warn-400/10 px-1 py-1 rounded text-base">{String(value)}</span>
+                                            {formatText(copy.dropzone.duplicateRows, { rows: rowIndices.map((i) => i + 1).join(", "), field, value: String(value) })}
                                         </span>
                                     </div>
                                 ))}
@@ -297,7 +306,7 @@ export function ExcelStepDropzone({
                 <div className="flex justify-end">
                     <Button variant="primary" onClick={onProceed} disabled={!canProceed || verifying} loading={verifying} type="button" size="md">
                         {!verifying && <FontAwesomeIcon icon={faCheck} />}
-                        {verifying ? "Verifying..." : proceedLabel}
+                        {verifying ? copy.dropzone.verifying : resolvedProceedLabel}
                     </Button>
                 </div>
             )}

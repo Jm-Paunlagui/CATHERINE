@@ -13,13 +13,14 @@
 import { Input } from "@/components/forms/Input";
 import { Select } from "@/components/forms/Select";
 import type { UseIntegrityResult } from "@/features/systemadmin/integrity/integrity.hook";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 const humanise = (key: string): string =>
     String(key)
         .replace(/([a-z])([A-Z])/g, "$1 $2")
         .replace(/^./, (c) => c.toUpperCase());
 
-export function ScopeFilters({ hook }: { hook: UseIntegrityResult }) {
+export function ScopeFilters({ hook, text }: { hook: UseIntegrityResult; text: SystemAdminText["integrity"] }) {
     const enumKeys = hook.enumKeys ?? [];
     const textKeys = hook.textFilterKeys ?? [];
     if (!hook.hasDateFilter && enumKeys.length === 0 && textKeys.length === 0) return null;
@@ -28,8 +29,8 @@ export function ScopeFilters({ hook }: { hook: UseIntegrityResult }) {
         <div className="flex flex-wrap items-end gap-3">
             {hook.hasDateFilter && (
                 <>
-                    <Input label="From" name="integrityFrom" type="date" value={hook.filters.from ?? ""} onChange={(e) => hook.setFilter("from", e.target.value)} size="md" />
-                    <Input label="To" name="integrityTo" type="date" value={hook.filters.to ?? ""} onChange={(e) => hook.setFilter("to", e.target.value)} size="md" />
+                    <Input label={text.ui.from} name="integrityFrom" type="date" value={hook.filters.from ?? ""} onChange={(e) => hook.setFilter("from", e.target.value)} size="md" />
+                    <Input label={text.ui.to} name="integrityTo" type="date" value={hook.filters.to ?? ""} onChange={(e) => hook.setFilter("to", e.target.value)} size="md" />
                 </>
             )}
 

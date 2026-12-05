@@ -15,8 +15,7 @@ const text = {
     },
     hero: {
         kicker: "Database Connection",
-        titleLead: "Connect",
-        titleSuffix: "to your database",
+        title: "Connect {product} to your database",
         summary: "The backend has a small, pluggable data layer: a **connection registry**, a lazy **pool-managing adapter**, and an optional **MongoDB-style ORM** (the Oracle-Mongo-Wrapper). The example ships **one** connection — but you can register as many as you need.",
         badges: ["OracleDB", "node-oracledb (Thick)", "Connection Pooling", "Bind-variable safe", "Optional ORM"],
     },
@@ -69,7 +68,7 @@ const text = {
             withConnection: { name: "withConnection(name, cb)", value: "Acquire → run async (conn) => result → release." },
             withTransaction: { name: "withTransaction(name, cb)", value: "Same as withConnection, wrapped in BEGIN / COMMIT / ROLLBACK." },
             withBatchConnection: { name: "withBatchConnection(name, ops[])", value: "Run an array of operations on one shared connection; returns per-op { success, result/error, index }." },
-            getPoolStats: { name: "getPoolStats()", value: "Monitoring snapshot — open/in-use connections, queue length, utilisation, recommendation." },
+            getPoolStats: { name: "getPoolStats()", value: "Monitoring snapshot — open/in-use connections, queue length, utilization, recommendation." },
             poolHealth: { name: "isPoolHealthy(name) / getHealthMetrics()", value: "Health probe used by the /health route and observability dashboard." },
             executeOptions: { name: "oracledb · OUT_FORMAT_OBJECT", value: "The raw driver and the object out-format constant, for pure-SQL queries (see below)." },
         },
@@ -92,7 +91,7 @@ const text = {
         sqlIntro: "Import the config and run raw SQL through `withConnection`. Pass values as **bind variables** — never string-concatenate input.",
         codeTitle: "A backend service",
         bindTitle: "Always bind, never concatenate (CWE-89)",
-        bindText: "Both styles parameterise values. Never build SQL by string concatenation with user input — the wrapper does this for you; in pure SQL you must pass a binds object as shown.",
+        bindText: "Both styles parameterize values. Never build SQL by string concatenation with user input — the wrapper does this for you; in pure SQL you must pass a binds object as shown.",
     },
     transactions: {
         title: "Transactions",

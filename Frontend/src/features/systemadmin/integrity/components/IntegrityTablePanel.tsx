@@ -26,15 +26,17 @@ import type { UseIntegrityResult } from "@/features/systemadmin/integrity/integr
 import { formatDateTime } from "@/utils/formatters";
 import ScopeFilters from "@/features/systemadmin/integrity/components/ScopeFilters";
 import IntegrityBadge from "@/features/systemadmin/integrity/components/shared/IntegrityBadge";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
-const INTEGRITY_COLUMN: TableColumn<IntegrityRow> = {
-    key: "integrity",
-    label: "Integrity",
-    render: (row) => <IntegrityBadge integrity={row.integrity} />,
-};
-
-export function IntegrityTablePanel({ hook }: { hook: UseIntegrityResult }) {
-    const columns = [...hook.columns, INTEGRITY_COLUMN];
+export function IntegrityTablePanel({ hook, text }: { hook: UseIntegrityResult; text: SystemAdminText["integrity"] }) {
+    const columns = [
+        ...hook.columns,
+        {
+            key: "integrity",
+            label: text.ui.integrity,
+            render: (row: IntegrityRow) => <IntegrityBadge integrity={row.integrity} text={text} />,
+        },
+    ];
     const isTamperMode = hook.mode === "tamper";
 
     // Tamper mode: hook.total IS the scope-wide tampered count. Browse mode:
@@ -47,19 +49,19 @@ export function IntegrityTablePanel({ hook }: { hook: UseIntegrityResult }) {
 
     return (
         <div className={`flex flex-col gap-4 ${ANIMATE_PAGE_ENTER}`}>
-            <ScopeFilters hook={hook} />
+            <ScopeFilters hook={hook} text={text} />
 
             {/* ── Controls row: mode toggle · live indicator · re-scan ── */}
             <div className="flex flex-wrap items-center gap-x-6 gap-y-3">
-                <Toggle label="Show all rows" checked={hook.mode === "all"} onChange={(checked: boolean) => hook.setMode(checked ? "all" : "tamper")} />
+                <Toggle label={text.ui.showAllRows} checked={hook.mode === "all"} onChange={(checked: boolean) => hook.setMode(checked ? "all" : "tamper")} />
 
                 {hook.activeIsLive && (
                     <div className="flex items-center gap-2 text-xs">
                         <span className={`inline-block w-2 h-2 rounded-full ${hook.isLive ? "bg-success-400 animate-pulse" : "bg-grey-400"}`} />
-                        <span className="text-black/60 dark:text-white/60">{hook.isLive ? "Live" : "Offline"}</span>
+                        <span className="text-black/60 dark:text-white/60">{hook.isLive ? text.ui.live : text.ui.offline}</span>
                         {hook.liveNewCount > 0 && (
                             <button type="button" onClick={hook.loadLiveUpdates} className="text-(--accent-foreground) font-aumovio-bold hover:underline">
-                                {hook.liveNewCount} new — load
+                                {text.ui.newLoad.replace("{count}", String(hook.liveNewCount))}
                             </button>
                         )}
                     </div>
@@ -68,37 +70,39 @@ export function IntegrityTablePanel({ hook }: { hook: UseIntegrityResult }) {
                 <div className="ml-auto flex items-center gap-3">
                     {isTamperMode && hook.scannedAt && (
                         <span className="text-xs text-black/50 dark:text-white/50">
-                            Scanned {formatDateTime(hook.scannedAt)} · {hook.rowsScanned} rows
+                            {text.ui.scannedRows.replace("{date}", formatDateTime(hook.scannedAt)).replace("{count}", String(hook.rowsScanned))}
                         </span>
                     )}
                     {/* Export follows the mode toggle, so the file matches the screen. */}
                     <ExportButtons exporting={hook.exporting} disabled={hook.loading || hook.rescanning} onExport={hook.handleExportRows} />
                     <Button variant="primary" size="sm" onClick={hook.rescan} disabled={hook.rescanning || hook.loading}>
                         <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${hook.rescanning ? "animate-spin" : ""}`} />
-                        Re-scan
+                        {text.ui.rescan}
                     </Button>
                 </div>
             </div>
 
             {isTamperMode && hook.truncated && (
-                <Alert variant="warning" title="Partial scan">
-                    The scan hit its row cap before finishing. Narrow the scope (e.g. the date range) for a complete tamper result.
+                <Alert variant="warning" title={text.ui.partialScan}>
+                    {text.ui.partialScanBody}
                 </Alert>
             )}
 
             {hook.dataError && (
-                <Alert variant="danger" title="Failed to load integrity data">
+                <Alert variant="danger" title={text.ui.loadFailedTitle}>
                     {hook.dataError.message}
                 </Alert>
             )}
 
             {!hook.dataError && bannerCount > 0 && (
-                <Alert variant="danger" title={`${bannerCount} tampered row${bannerCount === 1 ? "" : "s"} detected`}>
-                    HMAC verification failed for {bannerCount === 1 ? "this row" : "these rows"} {bannerIsScopeWide ? "in the current scope" : "on this page"}. Investigate before trusting downstream figures.
+                <Alert variant="danger" title={(bannerCount === 1 ? text.ui.tamperedRowsTitleOne : text.ui.tamperedRowsTitleMany).replace("{count}", String(bannerCount))}>
+                    {text.ui.tamperedRowBody
+                        .replace("{subject}", bannerCount === 1 ? text.ui.thisRow : text.ui.theseRows)
+                        .replace("{scope}", bannerIsScopeWide ? text.ui.currentScope : text.ui.currentPage)}
                 </Alert>
             )}
 
-            <Table columns={columns} data={hook.rows} loading={hook.loading} emptyText={hook.dataError ? "Unable to load rows — see error above." : isTamperMode ? "No tampered rows — all verified ✓" : "No rows in scope."} striped />
+            <Table columns={columns} data={hook.rows} loading={hook.loading} emptyText={hook.dataError ? text.ui.rowsLoadFailed : isTamperMode ? text.ui.noTamperedRows : text.ui.noRowsInScope} striped />
 
             {(hook.totalPages > 1 || hook.total > hook.limit) && (
                 <div className="flex justify-end">

@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 
 import MiraOrmPage from "@/features/other/miraorm/MiraOrm.page";
 import { getMiraOrmText } from "@/features/other/miraorm/i18n";
+import { getDictionary } from "@/i18n/dictionaries";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
 function keyShape(value: unknown): unknown {
@@ -15,10 +16,10 @@ function keyShape(value: unknown): unknown {
 
 describe("Mira ORM page locales", () => {
     it("preserves source copy, rich formatting, method identifiers, sample bodies and section IDs", () => {
-        const text = getMiraOrmText("en-US");
-        expect(text.hero.summary).toBe("Mira is CATHERINE's built-in **MongoDB-style Oracle ORM** — the `oracle-mongo-wrapper`. You write familiar JavaScript; Mira generates parameterised Oracle SQL. Same query model from a one-line `findOne` all the way to recursive CTEs and window functions.");
+        const text = getMiraOrmText("en");
+        expect(text.hero.summary).toBe("Mira is CATHERINE's built-in **MongoDB-style Oracle ORM** — the `oracle-mongo-wrapper`. You write familiar JavaScript; Mira generates parameterized Oracle SQL. Same query model from a one-line `findOne` all the way to recursive CTEs and window functions.");
 
-        const { container } = renderWithProviders(<MiraOrmPage lang="en-US" />, { withVersion: false });
+        const { container } = renderWithProviders(<MiraOrmPage lang="en" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Mira ORM" })).toBeInTheDocument();
         expect(container.querySelector("header strong")).toHaveTextContent("MongoDB-style Oracle ORM");
         expect(container.querySelector("header code")).toHaveTextContent("oracle-mongo-wrapper");
@@ -48,18 +49,33 @@ const admin = await users.findOne({ USERNAME: "admin" }); // → bound WHERE cla
         expect(screen.getByText("ORA-01789", { selector: "code" })).toBeInTheDocument();
     });
 
-    it("keeps all locale modules structurally aligned and renders German copy", () => {
-        const enUS = getMiraOrmText("en-US");
-        const enPH = getMiraOrmText("en-PH");
-        const de = getMiraOrmText("de");
-        expect(keyShape(enPH)).toEqual(keyShape(enUS));
-        expect(keyShape(de)).toEqual(keyShape(enUS));
-        expect(enPH).toEqual(enUS);
+    it.each(["it", "es", "fr", "de"] as const)("renders translated %s copy with the English structure, identifiers and code samples intact", (locale) => {
+        const english = getMiraOrmText("en");
+        const text = getMiraOrmText(locale);
+        expect(keyShape(text)).toEqual(keyShape(english));
+        expect(text.hero.summary).not.toBe(english.hero.summary);
+        expect(text.sections).not.toEqual(english.sections);
 
-        renderWithProviders(<MiraOrmPage lang="de" />, { locale: "de", withVersion: false });
+        const structure = (lang: "en" | typeof locale) => {
+            const { container, unmount } = renderWithProviders(<MiraOrmPage lang={lang} />, { locale: lang, withVersion: false });
+            const result = {
+                code: [...container.querySelectorAll("pre code")].map((block) => block.textContent),
+                sectionIds: [...container.querySelectorAll("section[id]")].map((section) => section.id),
+                links: [...container.querySelectorAll("a[href]")].map((link) => link.getAttribute("href")!.replace(new RegExp(`^/${lang}/`), "/")),
+            };
+            unmount();
+            return result;
+        };
+        const source = structure("en");
+        expect(source.code.length).toBeGreaterThan(0);
+        expect(source.sectionIds.length).toBeGreaterThan(0);
+        expect(structure(locale)).toEqual(source);
+
+        const dict = getDictionary(locale);
+        renderWithProviders(<MiraOrmPage lang={locale} />, { locale, withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "Mira ORM" })).toBeInTheDocument();
-        expect(screen.getByRole("heading", { level: 2, name: "Warum ich Mira verwende" })).toBeInTheDocument();
-        expect(screen.getByRole("navigation", { name: "Auf dieser Seite" })).toBeInTheDocument();
-        expect(screen.getByRole("link", { name: /Datenbankverbindung/ })).toHaveAttribute("href", "/de/about/database-connection/");
+        expect(screen.getByRole("heading", { level: 2, name: text.why.title })).toBeInTheDocument();
+        expect(screen.getByRole("navigation", { name: dict.docs.onThisPage })).toBeInTheDocument();
+        expect(screen.getAllByRole("link").map((link) => link.getAttribute("href"))).toContain(`/${locale}/about/database-connection/`);
     });
 });

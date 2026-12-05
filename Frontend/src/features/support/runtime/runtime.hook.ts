@@ -7,16 +7,17 @@
 
 import { useSystemMap, type SystemMapData, type UseSystemMapConfig, type UseSystemMapResult } from "@/components/shared/systemMap";
 import { runtimeApi } from "@/features/support/runtime/runtime.api";
+import type { RuntimeText } from "@/features/support/runtime/i18n/en-US";
 
-const CONFIG: UseSystemMapConfig = {
+const config = (text: RuntimeText["hook"]): UseSystemMapConfig => ({
     cacheKey: "architecture/runtime",
     fetchMap: () => runtimeApi.getMap().then((r) => (r.data?.data ?? null) as SystemMapData), // envelope always carries the map; null kept for identical fallback behaviour
     downloadName: "runtime.json",
-    forbiddenMessage: "The runtime map is available to Super Admins only.",
-    loadErrorMessage: "Failed to load the runtime map.",
-};
+    forbiddenMessage: text.forbidden,
+    loadErrorMessage: text.loadError,
+});
 
 /** @returns the shared system-map hook result, configured for Runtime */
-export const useRuntime = (): UseSystemMapResult => useSystemMap(CONFIG);
+export const useRuntime = (text: RuntimeText["hook"]): UseSystemMapResult => useSystemMap(config(text));
 
 export default useRuntime;

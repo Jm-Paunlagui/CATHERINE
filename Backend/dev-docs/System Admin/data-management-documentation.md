@@ -195,7 +195,8 @@ sequenceDiagram
 | `FidelityNoticePanel.tsx` | Fidelity notes and `tablesGettingNewPks` |
 | `PurgeReportPanel.tsx` | Per-table result for purge (`deletedCount`) or restore (`insertedCount`, `hashesResigned`) |
 | `TamperedRestoreAlert.tsx` | Danger alert when `tamperedRowsRestoredUnsigned > 0` |
-| `shared/purgeGroupMeta.ts` | `GROUP_META` labels: `T_` "Core & Admin", `SERVER_` "Server Alerts" (presentational only) |
+
+Group labels and descriptions (`T_` "Core & Admin", `SERVER_` "Server Alerts", presentational only) come from the localised copy in `Frontend/src/features/systemadmin/i18n/` (`purgeScopeSelector.groups`).
 
 ### 3.4 Hook behaviour worth knowing
 
@@ -299,7 +300,7 @@ There is no database table for backup state. The index is rebuilt from each arch
    - `canonicalTimestampColumns` — signed TIMESTAMP columns, usually omitted.
 4. **Externally-owned tables** that must never be touched go on `NEVER_PURGE`, never in `PURGE_TABLES`.
 5. **Trigger-stamped immutable timestamps** go in `IMMUTABLE_TIMESTAMP_COLUMNS[table]` so preview and manifest disclose the loss.
-6. **Frontend label:** add the group to `GROUP_META` in `Frontend/src/features/systemadmin/datapurge/components/shared/purgeGroupMeta.ts`. Unlabelled groups fall back to the raw key.
+6. **Frontend label:** add the group to `purgeScopeSelector.groups` in each locale file under `Frontend/src/features/systemadmin/i18n/`, and to the `groupMeta` maps in `PurgeScopeSelector.tsx` and `PurgeStepperModal.tsx`. Unlabelled groups fall back to the raw key.
 7. **Restart and check.** A registry mistake throws at `require()` time. `GET /scopes` then lists the table with its live count.
 
 Never register `T_SERVER_BACKUP_TOKEN_CONSUMED_DEV` or `T_SERVER_BACKUP_DELETE_VOTE_DEV`. Purging them would erase replay protection and pending votes (see the headers of `backup-token.model.ts` and `backup-vote.model.ts`).

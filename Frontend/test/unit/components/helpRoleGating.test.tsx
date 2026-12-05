@@ -141,9 +141,9 @@ describe("Help Assistant launcher — rendered for every template role", () => {
     it.each(TEMPLATE_ROLES)("renders the FAB for a %s session on an ordinary route", async (role) => {
         loginAs(role);
         render(
-            <LocaleProvider locale="en-US" dict={getDictionary("en-US")}>
+            <LocaleProvider locale="en" dict={getDictionary("en")}>
                 <MemoryNavigationProvider initialEntries={["/home"]}>
-                    <HelpArticlesProvider value={getHelpArticles("en-US")}>
+                    <HelpArticlesProvider value={getHelpArticles("en")}>
                         <div id="root">
                             <HelpAssistant />
                         </div>

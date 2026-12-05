@@ -9,7 +9,7 @@
 > `constants/{authTokens,authRateLimits,clusterIpc}.ts`, `middleware/authentication/*`,
 > `middleware/security/authRateLimiters.ts`, `utils/auth/*`, `sql/01_schema.sql` and, on the frontend,
 > `features/auth/*`, `lib/http/HttpClient.ts`, `lib/auth/AuthService.ts` (formerly
-> `middleware/authentication/AuthMiddleware.js`) and `components/forms/Input.tsx`. No test was run for this revision; see §8 for what each answer rests on.
+> `middleware/authentication/AuthMiddleware.ts`) and `components/forms/Input.tsx`. No test was run for this revision; see §8 for what each answer rests on.
 >
 > **Key facts.** Two credential tables, checked admin-first: `T_ADMINS_DEV` (`AdminModel`, roles
 > `SUPER_ADMIN` / `ADMIN` / `USER`, tamper-evident `SYSSIGNATURE`) and `T_USERS_DEV` (`UserModel`, always
@@ -371,7 +371,7 @@ the change-password `currentPassword`, `newPassword` and `confirmPassword` field
 the hook writes the session hints and `navigate()`s (to an explicit deep-link `redirectPath`, else the role
 landing route from `getLandingPath`, or the forced `/auth/change-password` when
 `user.requiresPasswordChange` is set). `ProtectedRoute`s elsewhere call
-`AuthMiddleware.isAuth()`, which validates the session against `GET /auth/me`.
+`AuthService.isAuth()`, which validates the session against `GET /auth/me`.
 
 ---
 
@@ -638,7 +638,7 @@ from `T_ADMINS_DEV` (cached 30 s):
 }
 ```
 
-Used by `AuthMiddleware.isAuth()` to confirm the session. `440 SessionRevokedError` when the token's session
+Used by `AuthService.isAuth()` to confirm the session. `440 SessionRevokedError` when the token's session
 was ended by a sign-out, a password change/reset, an admin-management action or refresh-token reuse; the same
 answer comes from every authenticated route.
 
@@ -826,8 +826,8 @@ returns `498`.)
 admin create and admin Reset Password fail at the insert. With `DEMO_MODE=true` all three live in the
 in-memory demo store instead.
 
-**Concurrency guards on the client.** `AuthMiddleware.isAuth()` de-dupes concurrent verifies via a single
-pending promise and a 5-minute in-memory cache; `CsrfMiddleware` guards init/refresh/fetch with promise
+**Concurrency guards on the client.** `AuthService.isAuth()` de-dupes concurrent verifies via a single
+pending promise and a 5-minute in-memory cache; `CsrfService` guards init/refresh/fetch with promise
 locks and auto-refreshes the token ~10 s before expiry. On a 440/498 from `/auth/me`, `isAuth()` returns a
 never-resolving promise so `ProtectedRoute` keeps the spinner while `HttpClient` performs the hard redirect.
 

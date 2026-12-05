@@ -7,16 +7,17 @@
 
 import { useSystemMap, type SystemMapData, type UseSystemMapConfig, type UseSystemMapResult } from "@/components/shared/systemMap";
 import { architectureApi } from "@/features/support/architecture/architecture.api";
+import type { ArchitectureText } from "@/features/support/architecture/i18n/en-US";
 
-const CONFIG: UseSystemMapConfig = {
+const config = (text: ArchitectureText["hook"]): UseSystemMapConfig => ({
     cacheKey: "architecture/map",
     fetchMap: () => architectureApi.getMap().then((r) => (r.data?.data ?? null) as SystemMapData), // envelope always carries the map; null kept for identical fallback behaviour
     downloadName: "architecture.json",
-    forbiddenMessage: "The architecture map is available to Super Admins only.",
-    loadErrorMessage: "Failed to load the architecture map.",
-};
+    forbiddenMessage: text.forbidden,
+    loadErrorMessage: text.loadError,
+});
 
 /** @returns the shared system-map hook result, configured for Architecture */
-export const useArchitecture = (): UseSystemMapResult => useSystemMap(CONFIG);
+export const useArchitecture = (text: ArchitectureText["hook"]): UseSystemMapResult => useSystemMap(config(text));
 
 export default useArchitecture;

@@ -5,7 +5,7 @@
  *
  * NextNavigationProvider → ThemeProvider → NotFoundScreen. No Suspense: the provider reads no
  * search params and ThemeProvider reads no browser APIs while rendering, so the 404 prerenders
- * real markup. No CSRF, no layout, no version fetch. All three dictionaries arrive as props
+ * real markup. No CSRF, no layout, no version fetch. All five dictionaries arrive as props
  * (the locale is only known on the client).
  */
 import type { ReactElement } from "react";

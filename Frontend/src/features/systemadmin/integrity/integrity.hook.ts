@@ -21,6 +21,7 @@ import type { ExportFormat } from "@/components/shared/ExportButtons";
 import type { TableColumn } from "@/components/ui/Table";
 import { integrityApi } from "@/features/systemadmin/integrity/integrity.api";
 import type { IntegrityEnumOptions, IntegrityPage, IntegrityParams, IntegrityRow, IntegrityTableConfig } from "@/features/systemadmin/integrity/integrity.api";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 const PAGE_SIZE_OPTIONS = [25, 50, 100, 200];
 
@@ -99,9 +100,10 @@ function buildKey(table: string, mode: IntegrityMode, filters: IntegrityFilters,
 }
 
 /**
+ * @param messages - Locale-specific local fallback and notification copy.
  * @returns the Integrity Center hook
  */
-export const useIntegrity = (): UseIntegrityResult => {
+export const useIntegrity = (messages: SystemAdminText["integrity"]["messages"]): UseIntegrityResult => {
     // ── Tables catalog (static — drives tabs + filter visibility) ──
     const { data: catalog, loading: catalogLoading } = useRequest<IntegrityTableConfig[]>("integrity/tables", () => integrityApi.getTables().then((r) => r.data?.data?.tables ?? []), { staleTime: 600_000 });
     const tables = useMemo(() => catalog ?? [], [catalog]);
@@ -171,7 +173,7 @@ export const useIntegrity = (): UseIntegrityResult => {
         { staleTime: 0 },
     );
     // A fetch failure must never fall through to the "all verified" empty text.
-    const dataError = dataFetchError ? extractApiError(dataFetchError, "Failed to load integrity data.") : null;
+    const dataError = dataFetchError ? extractApiError(dataFetchError, messages.loadFailed) : null;
 
     const rows = useMemo(() => data?.rows ?? [], [data]);
     const total = data?.total ?? 0;
@@ -192,13 +194,13 @@ export const useIntegrity = (): UseIntegrityResult => {
             await integrityApi.rescan(activeTab, { ...filters, limit });
             if (cacheKey) invalidateCache(cacheKey);
             await refetch();
-            toast.success("Re-scan complete.");
+            toast.success(messages.rescanCompleted);
         } catch (err) {
-            setApiError(extractApiError(err, "Re-scan failed."));
+            setApiError(extractApiError(err, messages.rescanFailed));
         } finally {
             setRescanning(false);
         }
-    }, [activeTab, filters, limit, cacheKey, refetch]);
+    }, [activeTab, filters, limit, cacheKey, refetch, messages]);
 
     // ── SSE live-tail (tables registered with `live: true`) ──
     const esRef = useRef<EventSource | null>(null);
@@ -282,7 +284,7 @@ export const useIntegrity = (): UseIntegrityResult => {
                 const exportRows = payload.rows ?? [];
 
                 if (!exportRows.length) {
-                    toast.warning(mode === "tamper" ? "No tampered rows to export in the current scope." : "No rows to export in the current scope.");
+                    toast.warning(mode === "tamper" ? messages.noTamperedRows : messages.noRows);
                     return;
                 }
 
@@ -297,20 +299,20 @@ export const useIntegrity = (): UseIntegrityResult => {
                 });
 
                 if (payload.truncated) {
-                    toast.warning(`Export capped at ${exportRows.length.toLocaleString()} of ${Number(payload.total).toLocaleString()} rows. Narrow the scope to export the rest.`);
+                    toast.warning(messages.exportCapped.replace("{exported}", exportRows.length.toLocaleString()).replace("{total}", Number(payload.total).toLocaleString()));
                 } else if (payload.sweepTruncated) {
-                    toast.warning("The tamper sweep was truncated — rows beyond the scan limit are not represented in this file.");
+                    toast.warning(messages.exportTruncated);
                 } else {
-                    toast.success(`Integrity rows exported as ${format === "csv" ? "CSV" : "Excel"}.`);
+                    toast.success(messages.exportCompleted.replace("{format}", format === "csv" ? "CSV" : "Excel"));
                 }
             } catch (err) {
                 // `.message`: toast.error renders its argument as a React child.
-                toast.error(extractApiError(err, "Failed to export the integrity rows.").message);
+                toast.error(extractApiError(err, messages.exportFailed).message);
             } finally {
                 setExporting(false);
             }
         },
-        [activeTab, filters, mode],
+        [activeTab, filters, mode, messages],
     );
 
     return {

@@ -3,12 +3,25 @@
  * skips layout-less elements). jsdom has no layout, so getClientRects is stubbed per test.
  */
 import { render, screen } from "@testing-library/react";
+import type { ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 import { Modal } from "@/components/ui/Modal";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { rectList } from "@test/helpers/domRects";
 import { present } from "@test/helpers/present";
+
+function LocaleWrapper({ children }: { children: ReactNode }) {
+    return (
+        <LocaleProvider locale="en" dict={getDictionary("en")}>
+            {children}
+        </LocaleProvider>
+    );
+}
+
+const renderWithLocale = (ui: ReactNode) => render(ui, { wrapper: LocaleWrapper });
 
 beforeEach(() => {
     vi.spyOn(Element.prototype, "getClientRects").mockImplementation(function (this: Element) {
@@ -22,7 +35,7 @@ afterEach(() => {
 describe("F9 — Tab trap ignores elements with no layout box", () => {
     it("wraps from the last VISIBLE control even when a collapsed control follows it", async () => {
         const user = userEvent.setup();
-        render(
+        renderWithLocale(
             <Modal open onClose={() => {}} title="T">
                 <button>visible</button>
                 <button data-collapsed="">collapsed</button>
@@ -35,7 +48,7 @@ describe("F9 — Tab trap ignores elements with no layout box", () => {
 
     it("Shift+Tab from the first control wraps to the last visible one", async () => {
         const user = userEvent.setup();
-        render(
+        renderWithLocale(
             <Modal open onClose={() => {}} title="T">
                 <button>visible</button>
                 <button data-collapsed="">collapsed</button>
@@ -52,7 +65,7 @@ describe("F8 — return focus never lands on an inert/disconnected target", () =
         document.body.innerHTML = `<div id="anc" tabindex="0"><button id="op">op</button></div>`;
         const op = present(document.getElementById("op"), "#op");
         op.focus();
-        const { rerender } = render(
+        const { rerender } = renderWithLocale(
             <Modal open onClose={() => {}} title="T">
                 <p>x</p>
             </Modal>,
@@ -72,7 +85,7 @@ describe("F8 — return focus never lands on an inert/disconnected target", () =
         document.body.innerHTML = `<button id="op">op</button>`;
         const op = present(document.getElementById("op"), "#op");
         op.focus();
-        const { rerender } = render(
+        const { rerender } = renderWithLocale(
             <Modal open onClose={() => {}} title="T">
                 <p>x</p>
             </Modal>,

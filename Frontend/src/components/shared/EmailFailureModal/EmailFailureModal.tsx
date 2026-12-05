@@ -32,15 +32,17 @@ import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import { Modal } from "@/components/ui/Modal";
 import { Divider } from "@/components/ui/typography/Divider";
+import { useDictionary } from "@/i18n/LocaleProvider";
+import { formatText } from "@/i18n/format";
 
 /**
  * One undelivered email: subject, recipient, whatever template fields the
  * payload carried, and the per-recipient cause.
  * @param {{ item: { subject?: string, recipient?: string, cause?: string, emailPayload?: object } }} props
  */
-function FailedEmailCard({ item }: { item: EmailFailureItem }) {
+function FailedEmailCard({ item, copy }: { item: EmailFailureItem; copy: ReturnType<typeof useDictionary>["emailFailure"] }) {
     const payload: Record<string, unknown> = item.emailPayload && typeof item.emailPayload === "object" ? (item.emailPayload as Record<string, unknown>) : {};
-    const subject = typeof item.subject === "string" ? item.subject : typeof payload.subject === "string" ? payload.subject : "Email notification";
+    const subject = typeof item.subject === "string" ? item.subject : typeof payload.subject === "string" ? payload.subject : copy.defaultSubject;
     const entries = Object.entries(payload).filter(([k, v]) => k !== "subject" && v != null && v !== "" && !(Array.isArray(v) && v.length === 0));
 
     return (
@@ -49,18 +51,18 @@ function FailedEmailCard({ item }: { item: EmailFailureItem }) {
             <div className="p-6 md:p-8">
                 <div className="flex items-center justify-between gap-3 border-b border-grey-200 dark:border-grey-700 pb-3 mb-4">
                     <span className="text-sm font-aumovio-bold text-black/80 dark:text-white/80">AUMOVIO</span>
-                    <span className="text-[10px] uppercase tracking-widest text-black/40 dark:text-white/35 shrink-0">Email notification</span>
+                    <span className="text-[10px] uppercase tracking-widest text-black/40 dark:text-white/35 shrink-0">{copy.cardLabel}</span>
                 </div>
 
                 <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/85 mb-1">{subject}</p>
                 {item.recipient && (
                     <p className="text-xs text-black/45 dark:text-white/40 mb-3">
-                        Recipient: <span className="font-aumovio-bold text-black/70 dark:text-white/60">{item.recipient}</span>
+                        {copy.recipientLabel}: <span className="font-aumovio-bold text-black/70 dark:text-white/60">{item.recipient}</span>
                     </p>
                 )}
 
                 {entries.length === 0 ? (
-                    <p className="text-sm text-black/45 dark:text-white/40 mb-4">The email&apos;s template fields were not attached to the response — capture the recipient and cause below.</p>
+                    <p className="text-sm text-black/45 dark:text-white/40 mb-4">{copy.missingTemplateFields}</p>
                 ) : (
                     <dl className="divide-y divide-grey-100 dark:divide-grey-800 text-sm mb-4">
                         {entries.map(([k, v]) => (
@@ -105,18 +107,22 @@ export interface EmailFailureModalProps {
 }
 
 export function EmailFailureModal({ open, smtpCause, items = [], requestId = null, onDismiss }: EmailFailureModalProps) {
+    const dict = useDictionary();
+    const copy = dict.emailFailure;
     const list = Array.isArray(items) ? items : [];
     const count = list.length;
+    const recipientCount = formatText(count === 1 ? copy.recipientCountOne : copy.recipientCountMany, { count });
+    const warning = formatText(copy.warning, { cause: smtpCause || copy.unknownSmtpError });
 
     return (
         <Modal
             open={open}
             onClose={() => {}}
             size="2xl"
-            ariaLabel="Email delivery failed"
+            ariaLabel={copy.modalAriaLabel}
             footer={
                 <Button variant="primary" onClick={onDismiss}>
-                    I&apos;ve captured this — dismiss
+                    {copy.confirmButton}
                 </Button>
             }
         >
@@ -127,26 +133,26 @@ export function EmailFailureModal({ open, smtpCause, items = [], requestId = nul
                         <FontAwesomeIcon icon={faTriangleExclamation} className="text-(--danger-icon) text-lg" />
                     </div>
                     <div className="min-w-0">
-                        <h2 className="text-base font-aumovio-bold text-black/85 dark:text-white/90">Email delivery failed</h2>
+                        <h2 className="text-base font-aumovio-bold text-black/85 dark:text-white/90">{copy.heading}</h2>
                         <p className="text-xs text-black/50 dark:text-white/45 mt-1">
-                            {count} recipient{count !== 1 ? "s" : ""} did not receive this notification.
+                            {recipientCount}
                         </p>
                         <RequestIdTag requestId={requestId} className="mt-1 text-[11px] text-black/45 dark:text-white/40 hover:text-(--accent-foreground)" />
                     </div>
                 </div>
 
-                <Alert variant="warning" title="Not delivered">
-                    Email delivery failed — SMTP error: {smtpCause || "unknown SMTP error"}. Screenshot this content before dismissing; it was NOT emailed.
+                <Alert variant="warning" title={copy.warningTitle}>
+                    {warning}
                 </Alert>
 
                 {count === 0 ? (
-                    <p className="text-sm text-center text-black/45 dark:text-white/40 py-6">No failed-delivery details were provided.</p>
+                    <p className="text-sm text-center text-black/45 dark:text-white/40 py-6">{copy.emptyState}</p>
                 ) : (
                     <div className="max-h-[55vh] overflow-y-auto hide-scrollbar pr-1">
                         {list.map((item, i) => (
                             <div key={item.recipient ?? i}>
                                 {i > 0 && <Divider spacing="md" />}
-                                <FailedEmailCard item={item} />
+                                <FailedEmailCard item={item} copy={copy} />
                             </div>
                         ))}
                     </div>

@@ -12,16 +12,26 @@
  * jsdom applies no CSS. A test that skipped them would leave the actual
  * requirement ("make it theme aware") unverified.
  *
- * `render` is used directly rather than `renderWithProviders`: Avatar reads no
- * context and fires no request, so wrapping it in the app provider chain would
- * make every case here depend on the CSRF/changelog handlers for nothing.
+ * The small local wrapper supplies only LocaleProvider; these tests do not need
+ * the CSRF/changelog handlers from the full app provider chain.
  */
 
-import { render, screen, within } from "@testing-library/react";
+import { render as testingLibraryRender, screen, within } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { describe, expect, it } from "vitest";
 
 import { Avatar, type AvatarIndicator, type AvatarProps } from "@/components/ui/Avatar";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { present } from "@test/helpers/present";
+
+function render(ui: ReactElement) {
+    return testingLibraryRender(
+        <LocaleProvider locale="en" dict={getDictionary("en")}>
+            {ui}
+        </LocaleProvider>,
+    );
+}
 
 describe("Avatar — indicator badge", () => {
     it("renders nothing extra when no indicator is passed", () => {

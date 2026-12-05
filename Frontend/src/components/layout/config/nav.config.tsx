@@ -103,7 +103,7 @@ const SUPPORT_GROUP: NavGroupConfig = {
     label: "Support",
     color: "grey",
     items: [
-        { name: "Getting Started", href: "/about/getting-started", icon: icon(LuCircleHelp), description: "Set-up walkthrough and where to go next" },
+        { name: "Getting Started", href: "/about/getting-started", icon: icon(LuCircleHelp), description: "Setup walkthrough and where to go next" },
         { name: "Help Center", href: "/about/help", icon: icon(LuCircleHelp), description: "Searchable answers about accounts, sessions, logging, and more" },
     ],
 };

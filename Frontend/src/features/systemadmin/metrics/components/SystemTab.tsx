@@ -7,11 +7,12 @@ import { ANIMATE_ENTER_UP, staggerDelay } from "@/assets/styles/pre-set-styles";
 import Card from "@/components/ui/Card";
 import Progress from "@/components/ui/Progress";
 import { PILL_BASE, getCpuStyle, getHandlesStyle, getHeapPctStyle, getLagStyle, textCls } from "@/features/systemadmin/metrics/metricsStyles";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /**
  * @param {{ hook: UseMetricsResult }} props
  */
-export default function SystemTab({ hook }: { hook: UseMetricsResult }) {
+export default function SystemTab({ hook, text }: { hook: UseMetricsResult; text: SystemAdminText["logsManagement"]["metrics"]["ui"]["system"] }) {
     const { snapshot, snapshotLoading, snapshotError, formatBytes } = hook;
 
     if (snapshotLoading) {
@@ -31,7 +32,7 @@ export default function SystemTab({ hook }: { hook: UseMetricsResult }) {
     }
 
     if (snapshotError || !snapshot) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">System metrics unavailable. Ensure you have the required access level.</div>;
+        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.unavailable}</div>;
     }
 
     const { system } = snapshot;
@@ -50,66 +51,66 @@ export default function SystemTab({ hook }: { hook: UseMetricsResult }) {
     const heapProgressVariant = heapPct >= 90 ? "danger" : heapPct >= 75 ? "warning" : "success";
 
     const lagStyle = getLagStyle(system.eventLoopLag);
-    const lagLabel = system.eventLoopLag >= 100 ? "Elevated" : system.eventLoopLag >= 10 ? "Moderate" : "Normal";
+    const lagLabel = system.eventLoopLag >= 100 ? text.elevated : system.eventLoopLag >= 10 ? text.moderate : text.normal;
 
     const statCards = [
         {
-            title: "Heap Memory",
+            title: text.heapMemory,
             content: (
                 <div className="space-y-3">
                     <div className="flex justify-between text-sm">
-                        <span className="text-grey-600 dark:text-grey-400">Used / Limit</span>
+                        <span className="text-grey-600 dark:text-grey-400">{text.usedLimit}</span>
                         <span className={`font-semibold ${textCls(getHeapPctStyle(heapPct))}`}>
                             {formatBytes(heapUsed)} / {formatBytes(heapLimit)}
                         </span>
                     </div>
                     <Progress value={heapPct} max={100} variant={heapProgressVariant} size="md" label />
                     <p className="text-xs text-grey-400 dark:text-grey-500">
-                        Committed: {formatBytes(heapTotal)} ({committedPct}% filled) &bull; RSS: {formatBytes(system.memory.rss)} &bull; External: {formatBytes(system.memory.external)}
+                        {text.committed.replace("{bytes}", formatBytes(heapTotal)).replace("{percent}", String(committedPct)).replace("{rss}", formatBytes(system.memory.rss)).replace("{external}", formatBytes(system.memory.external))}
                     </p>
                 </div>
             ),
         },
         {
-            title: "Event-Loop Lag",
+            title: text.eventLoopLag,
             content: (
                 <div className="space-y-3">
                     <div className="flex items-center gap-3">
                         <span className={`text-3xl font-bold ${textCls(lagStyle)}`}>{system.eventLoopLag}ms</span>
                         <span className={`${PILL_BASE} ${lagStyle}`}>{lagLabel}</span>
                     </div>
-                    <p className="text-xs text-grey-400 dark:text-grey-500">Measured via setImmediate probe (EMA smoothed). Elevated lag (&gt;100ms) indicates blocking synchronous work on the main thread.</p>
+                    <p className="text-xs text-grey-400 dark:text-grey-500">{text.lagMeasured}</p>
                 </div>
             ),
         },
         {
-            title: "Active Handles & Requests",
+            title: text.activeHandlesRequests,
             content: (
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Handles</p>
-                        <p className={`text-2xl font-bold mt-1 ${textCls(getHandlesStyle(system.handles))}`}>{system.handles >= 0 ? system.handles : "N/A"}</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.handles}</p>
+                        <p className={`text-2xl font-bold mt-1 ${textCls(getHandlesStyle(system.handles))}`}>{system.handles >= 0 ? system.handles : text.unavailableValue}</p>
                     </div>
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Requests</p>
-                        <p className={`text-2xl font-bold mt-1 ${textCls(getHandlesStyle(system.requests))}`}>{system.requests >= 0 ? system.requests : "N/A"}</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.requests}</p>
+                        <p className={`text-2xl font-bold mt-1 ${textCls(getHandlesStyle(system.requests))}`}>{system.requests >= 0 ? system.requests : text.unavailableValue}</p>
                     </div>
                 </div>
             ),
         },
         {
-            title: "CPU Usage (last 10s)",
+            title: text.cpuUsage,
             content: (
                 <div className="grid grid-cols-2 gap-4">
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">User</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.user}</p>
                         <p className={`text-2xl font-bold mt-1 ${textCls(getCpuStyle(system.cpu.user))}`}>{system.cpu.user}ms</p>
                     </div>
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">System</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.system}</p>
                         <p className={`text-2xl font-bold mt-1 ${textCls(getCpuStyle(system.cpu.system))}`}>{system.cpu.system}ms</p>
                     </div>
-                    <p className="col-span-2 text-xs text-grey-400 dark:text-grey-500">Delta since previous 10s polling interval.</p>
+                    <p className="col-span-2 text-xs text-grey-400 dark:text-grey-500">{text.pollingDelta}</p>
                 </div>
             ),
         },
@@ -145,59 +146,59 @@ export default function SystemTab({ hook }: { hook: UseMetricsResult }) {
             {/* Memory leak detector — post-major-GC live-set trend */}
             <Card className={`bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 rounded-2xl ${ANIMATE_ENTER_UP} ${staggerDelay(4)}`}>
                 <div className="flex items-center justify-between mb-3">
-                    <h3 className="text-sm font-semibold text-grey-600 dark:text-grey-400">Memory Trend (Leak Detector)</h3>
-                    <span className={`${PILL_BASE} ${leakSuspected ? "bg-danger-400/15 text-(--danger-foreground-400)" : trendInsufficient ? "bg-grey-400/15 text-grey-400" : "bg-success-400/15 text-(--success-foreground-400)"}`}>{leakSuspected ? "Leak Suspected" : trendInsufficient ? "Gathering Data" : "Stable"}</span>
+                    <h3 className="text-sm font-semibold text-grey-600 dark:text-grey-400">{text.memoryTrend}</h3>
+                    <span className={`${PILL_BASE} ${leakSuspected ? "bg-danger-400/15 text-(--danger-foreground-400)" : trendInsufficient ? "bg-grey-400/15 text-grey-400" : "bg-success-400/15 text-(--success-foreground-400)"}`}>{leakSuspected ? text.leakStatus : trendInsufficient ? text.gatheringStatus : text.stableStatus}</span>
                 </div>
                 <div className="grid grid-cols-3 gap-4">
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Post-GC Growth</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.postGcGrowth}</p>
                         <p className={`text-2xl font-bold mt-1 ${leakSuspected ? "text-(--danger-foreground)" : "text-grey-800 dark:text-white"}`}>
                             {trendMbPerMin >= 0 ? "+" : ""}
                             {trendMbPerMin.toFixed(2)} MB/min
                         </p>
                     </div>
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Observed</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.observed}</p>
                         <p className="text-2xl font-bold text-grey-800 dark:text-white mt-1">{trendWindowMin}m</p>
                     </div>
                     <div>
-                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Major-GC Baselines</p>
+                        <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.majorGcBaselines}</p>
                         <p className="text-2xl font-bold text-grey-800 dark:text-white mt-1">{trend.sampleCount ?? 0}</p>
                     </div>
                 </div>
                 <p className="text-xs text-grey-400 dark:text-grey-500 mt-3">
-                    Measures the heap left over <em>after</em> each major garbage collection — the live set. A flat or falling line is healthy; a sustained rise means GC can no longer reclaim memory (a leak). Needs several major GCs over ~5 min before it can judge.
+                    {text.growthExplanation}
                 </p>
             </Card>
 
             {/* GC stats — supplementary row */}
             {gcCollections > 0 && (
                 <Card className={`bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 rounded-2xl ${ANIMATE_ENTER_UP} ${staggerDelay(5)}`}>
-                    <h3 className="text-sm font-semibold text-grey-600 dark:text-grey-400 mb-3">Garbage Collection (perf_hooks)</h3>
+                    <h3 className="text-sm font-semibold text-grey-600 dark:text-grey-400 mb-3">{text.garbageCollection}</h3>
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                         <div>
-                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Overhead</p>
+                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.overhead}</p>
                             <p className={`text-2xl font-bold mt-1 ${gcOverheadStyle}`}>{gcOverhead}%</p>
                         </div>
                         <div>
-                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Major</p>
+                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.major}</p>
                             <p className="text-2xl font-bold text-grey-800 dark:text-white mt-1">{gcMajor}</p>
                         </div>
                         <div>
-                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Minor</p>
+                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.minor}</p>
                             <p className="text-2xl font-bold text-grey-800 dark:text-white mt-1">{gcMinor}</p>
                         </div>
                         <div>
-                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Avg Pause</p>
+                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.averagePause}</p>
                             <p className="text-2xl font-bold text-grey-800 dark:text-white mt-1">{(gcRecent.avgPauseMs ?? 0).toFixed(1)}ms</p>
                         </div>
                         <div>
-                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">Max Pause</p>
+                            <p className="text-xs text-grey-500 dark:text-grey-400 uppercase tracking-wide">{text.maxPause}</p>
                             <p className="text-2xl font-bold text-grey-800 dark:text-white mt-1">{(gcRecent.maxPauseMs ?? 0).toFixed(1)}ms</p>
                         </div>
                     </div>
                     <p className="text-xs text-grey-400 dark:text-grey-500 mt-3">
-                        Overhead = share of wall-clock time spent paused in GC over the last 10s (healthy &lt; 2%). Frequent <strong>minor</strong> collections are normal; rising <strong>major</strong> frequency with climbing overhead signals heap pressure. Total pause since start: {gcPauseMs}ms across {gcCollections} collections.
+                        {text.gcExplanationBefore}<strong>{text.minor.toLowerCase()}</strong>{text.gcExplanationMiddle}<strong>{text.major.toLowerCase()}</strong>{text.gcExplanationAfter.replace("{pause}", String(gcPauseMs)).replace("{count}", String(gcCollections))}
                     </p>
                 </Card>
             )}

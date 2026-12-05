@@ -3,10 +3,12 @@ import "server-only";
 import type { Locale } from "@/i18n/config";
 
 import de from "./de";
-import enPH from "./en-PH";
 import enUS, { type HomeText } from "./en-US";
+import es from "./es";
+import fr from "./fr";
+import it from "./it";
 
-const TEXT: Readonly<Record<Locale, HomeText>> = { "en-US": enUS, "en-PH": enPH, de };
+const TEXT: Readonly<Record<Locale, HomeText>> = { en: enUS, it, es, fr, de };
 
 export type { HomeText };
 

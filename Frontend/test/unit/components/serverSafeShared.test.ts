@@ -14,11 +14,16 @@ import { describe, expect, it } from "vitest";
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const SRC = path.resolve(HERE, "../../../src");
 
-const SERVER_SAFE = ["components/shared/DocsPage/Callout.tsx", "components/shared/DocsPage/DefRow.tsx", "components/shared/DocsPage/WhereToGoNext.tsx", "components/ui/Badge.tsx", "components/ui/Card.tsx", "components/ui/Stepper.tsx", "components/ui/Timeline.tsx", "components/ui/Progress.tsx", "components/ui/Skeleton.tsx", "components/ui/Spinner.tsx", "components/ui/VersionBadge.tsx"];
+const SERVER_SAFE = ["components/shared/DocsPage/Callout.tsx", "components/shared/DocsPage/DefRow.tsx", "components/shared/DocsPage/WhereToGoNext.tsx", "components/ui/Card.tsx", "components/ui/Stepper.tsx", "components/ui/Timeline.tsx", "components/ui/Skeleton.tsx", "components/ui/Spinner.tsx"];
 
 const TYPOGRAPHY_DIR = path.join(SRC, "components/ui/typography");
 
-const CLIENT_LEAVES = ["components/shared/DocsPage/DocShell.tsx", "components/shared/DocsPage/CodeBlock.tsx", "components/ui/Tabs.tsx", "components/ui/Accordion.tsx", "components/ui/Banner.tsx"];
+/**
+ * These shared controls consume LocaleProvider via useDictionary() for
+ * accessible/display copy. React context hooks are client-only, so keep them
+ * in the client-leaf contract instead of pretending they remain server-safe.
+ */
+const CLIENT_LEAVES = ["components/shared/DocsPage/DocShell.tsx", "components/shared/DocsPage/CodeBlock.tsx", "components/ui/Tabs.tsx", "components/ui/Accordion.tsx", "components/ui/Banner.tsx", "components/ui/Badge.tsx", "components/ui/Progress.tsx", "components/ui/VersionBadge.tsx"];
 
 function read(abs: string): string {
     return fs.readFileSync(abs, "utf8");

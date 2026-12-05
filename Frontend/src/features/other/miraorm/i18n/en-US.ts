@@ -18,7 +18,7 @@ const text = {
     },
     hero: {
         kicker: "Getting Started",
-        summary: "Mira is CATHERINE's built-in **MongoDB-style Oracle ORM** — the `oracle-mongo-wrapper`. You write familiar JavaScript; Mira generates parameterised Oracle SQL. Same query model from a one-line `findOne` all the way to recursive CTEs and window functions.",
+        summary: "Mira is CATHERINE's built-in **MongoDB-style Oracle ORM** — the `oracle-mongo-wrapper`. You write familiar JavaScript; Mira generates parameterized Oracle SQL. Same query model from a one-line `findOne` all the way to recursive CTEs and window functions.",
         badges: {
             mongo: "MongoDB-style",
             bind: "Bind-safe by default",
@@ -33,7 +33,7 @@ const text = {
         title: "Why I Reach for Mira",
         intro: "A quick pitch, dev to dev — why this beats hand-writing SQL for most of the app:",
         cards: {
-            injection: { title: "Injection-safe by default", body: "Every value flows through parseFilter / parseUpdate as a bind variable. You can't forget to parameterise — the wrapper does it for you (CWE-89)." },
+            injection: { title: "Injection-safe by default", body: "Every value flows through parseFilter / parseUpdate as a bind variable. You can't forget to parameterize — the wrapper does it for you (CWE-89)." },
             intent: { title: "Less code, more intent", body: "findOne({ USERNAME }) reads like the requirement. No string building, no manual bind bookkeeping, no result-shape plumbing." },
             model: { title: "One model, all the way up", body: "The same chainable API scales from CRUD to aggregation pipelines, joins, window functions, and recursive CTEs." },
             escape: { title: "Escape hatch, always", body: "Need a hand-tuned query? Drop to raw SQL through the same connection pools any time — Mira never traps you." },
@@ -50,7 +50,7 @@ const text = {
             analytics: { title: "Analytics", body: "Window functions (RANK, LAG, running SUM…), CTEs, recursive CTEs, CONNECT BY, PIVOT / UNPIVOT, ROLLUP / CUBE." },
             schema: { title: "Schema & permissions", body: "OracleSchema for DDL (tables, columns, constraints, sequences, views) and OracleDCL for GRANT / REVOKE." },
             transactions: { title: "Transactions", body: "Transaction with savepoints, bulkWrite, MERGE / UPSERT — all-or-nothing with automatic commit/rollback." },
-            performance: { title: "Performance tools", body: "createPerformance(): explainPlan, table stats, materialised views; .explain() to see generated SQL." },
+            performance: { title: "Performance tools", body: "createPerformance(): explainPlan, table stats, materialized views; .explain() to see generated SQL." },
         },
         calloutTitle: "This page is a tour, not the full reference",
         callout: "The complete operator reference lives in the `@paunlagui/mira` README (`Backend/node_modules/@paunlagui/mira/README.md`). Below are representative, runnable examples for each area.",
@@ -114,7 +114,7 @@ const text = {
             miraPro: {
                 title: "Mira ORM — strengths",
                 points: {
-                    bind: "Bind variables automatic — injection-safe without effort",
+                    bind: "Automatic bind variables — injection-safe without effort",
                     boilerplate: "Far less boilerplate for CRUD and aggregation",
                     composable: "Readable, composable, lazy query building",
                     model: "One mental model from simple to analytic queries",
@@ -155,8 +155,8 @@ const text = {
     bestPractices: {
         title: "Best Practices",
         items: {
-            bind: { title: "Let Mira bind — never interpolate", body: "Values flow through parseFilter / parseUpdate as binds. The only documented raw exception is PIVOT IN, which sanitises quotes — never user input." },
-            lookup: { title: "Add select on a sharing $lookup", body: "When the joined table shares a column name, list the right-side columns to dodge ORA-00918." },
+            bind: { title: "Let Mira bind — never interpolate", body: "Values flow through parseFilter / parseUpdate as binds. The only documented raw exception is PIVOT IN, which sanitizes quotes — never pass it user input." },
+            lookup: { title: "Add select on a column-sharing $lookup", body: "When the joined table shares a column name, list the right-side columns to dodge ORA-00918." },
             lazy: { title: "Respect laziness", body: "Build with find(), then call exactly one terminal. Don't chain after .toArray() / .next()." },
             project: { title: "Project what you need", body: "Use .project({...}) / $project to fetch only the columns you use — smaller result sets, faster queries." },
             batch: { title: "Batch to avoid N+1", body: "Use $in, insertMany, or bulkUpdateByKeys instead of looping single-row calls." },

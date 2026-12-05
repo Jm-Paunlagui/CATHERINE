@@ -43,6 +43,8 @@ export default defineConfig({
             reporter: ["text", "html"],
             include: ["src/**/*.{ts,tsx}"],
             exclude: ["src/app/**/page.tsx", "src/assets/**", "src/i18n/dictionaries/**"],
+            // Floors just under the measured figures, so coverage cannot slip. Raise them as it grows.
+            thresholds: { statements: 70, branches: 60, functions: 69, lines: 73 },
         },
     },
 });

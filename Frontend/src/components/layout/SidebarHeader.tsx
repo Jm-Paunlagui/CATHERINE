@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * SidebarHeader.tsx — Top header bar for sidebar layout mode (Aumovio Design System v3.1)
  *
@@ -25,17 +27,13 @@ import { VersionBadge } from "@/components/ui/VersionBadge";
 import { useAccessibleMenu } from "@/components/ui/useAccessibleMenu";
 import { canSeeVersion } from "@/components/layout/config/nav.config";
 import { useNav } from "@/components/layout/config/useNav";
+import { useDictionary } from "@/i18n/LocaleProvider";
+import { formatText } from "@/i18n/format";
 
 const APP_DISPLAY_NAME = process.env.NEXT_PUBLIC_APP_NAME || null;
 const CHANGELOG_HREF = "/about/changelog";
 
 // ── Role helpers (shared with Navbar) ─────────────────────────────────────────
-function resolveRoleLabel(role: string | null | undefined): string {
-    if (role === "SUPER_ADMIN") return "Super ADMIN";
-    if (role === "ADMIN") return "ADMIN";
-    return "USER";
-}
-
 function resolveRoleBadgeVariant(role: string | null | undefined): "purple" | "orange" | "grey" {
     if (role === "SUPER_ADMIN") return "purple";
     if (role === "ADMIN") return "orange";
@@ -43,14 +41,15 @@ function resolveRoleBadgeVariant(role: string | null | undefined): "purple" | "o
 }
 
 export default function SidebarHeader() {
+    const dict = useDictionary();
     const { version, stage } = useVersion();
     const { user, isLoading, profileItems, profileOpen, closeProfile } = useNav();
     const [personalizeOpen, setPersonalizeOpen] = useState(false);
-    const { open: profileMenuOpen, rootRef: profileMenuRootRef, triggerRef: profileMenuTriggerRef, triggerProps: profileMenuTriggerProps, panelProps: profileMenuPanelProps } = useAccessibleMenu("Profile actions");
+    const { open: profileMenuOpen, rootRef: profileMenuRootRef, triggerRef: profileMenuTriggerRef, triggerProps: profileMenuTriggerProps, panelProps: profileMenuPanelProps } = useAccessibleMenu(dict.sharedControls.profileActions);
 
     const isAuth = Boolean(user) && !isLoading;
     const userName = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : "";
-    const roleLabel = resolveRoleLabel(user?.role);
+    const roleLabel = user?.role === "SUPER_ADMIN" ? dict.common.roleLabels.superAdmin : user?.role === "ADMIN" ? dict.common.roleLabels.admin : dict.common.roleLabels.user;
     const roleBadge = resolveRoleBadgeVariant(user?.role);
     const showVersion = canSeeVersion(user?.role);
 
@@ -119,10 +118,10 @@ export default function SidebarHeader() {
                     <LocaleSwitcher tone="chrome" />
                     <ThemeToggle size="sm" tone="chrome" />
                     {/* Personalize button — white on desktop gradient */}
-                    <Tooltip content="Personalize" placement="bottom" delay={200}>
+                    <Tooltip content={dict.sharedControls.personalize} placement="bottom" delay={200}>
                         <button
                             onClick={() => setPersonalizeOpen(true)}
-                            aria-label="Personalize"
+                            aria-label={dict.sharedControls.personalize}
                             className={`p-2 border rounded-lg
                                 max-lg:border-transparent max-lg:text-grey-500 dark:max-lg:text-grey-400 max-lg:hover:text-(--text-accent) max-lg:hover:bg-(--nav-hover-bg) max-lg:hover:border-(--accent)/20
                                 lg:text-(--chrome-to-text) lg:bg-(--chrome-to-glass-bg) lg:border-(--chrome-to-glass-border) lg:hover:bg-(--chrome-to-hover-bg) lg:hover:text-(--chrome-to-hover-text)
@@ -138,7 +137,7 @@ export default function SidebarHeader() {
                             <button
                                 {...profileMenuTriggerProps}
                                 ref={profileMenuTriggerRef}
-                                aria-label={userName ? `${userName} profile actions` : "Profile actions"}
+                                aria-label={userName ? formatText(dict.sharedControls.profileActionsForUser, { name: userName }) : dict.sharedControls.profileActions}
                                 className={`rounded-full ${TRANSITION_SPRING} hover:ring-2 hover:ring-(--accent)/40 lg:hover:ring-(--chrome-to-ring) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50 lg:focus-visible:ring-(--chrome-to-ring)`}
                             >
                                 <Avatar name={userName} size="sm" bordered />
@@ -151,7 +150,7 @@ export default function SidebarHeader() {
                                         <div className="flex items-center gap-3">
                                             <Avatar name={userName} size="sm" />
                                             <div className="min-w-0">
-                                                <p className="text-sm font-aumovio-bold text-(--text-primary) truncate">{userName || "USER"}</p>
+                                                <p className="text-sm font-aumovio-bold text-(--text-primary) truncate">{userName || dict.common.roleLabels.user}</p>
                                                 <Badge variant={roleBadge} size="xs" pill>
                                                     {roleLabel}
                                                 </Badge>

@@ -51,7 +51,7 @@ const wrapperFor = (locale: Locale) =>
     };
 
 /** Render the hook logged in as a tier-0 USER and wait until the role resolves. */
-async function renderReady(locale: Locale = "en-US") {
+async function renderReady(locale: Locale = "en") {
     loginAs("USER");
     const view = renderHook(() => useHelpAssistant(), { wrapper: wrapperFor(locale) });
     await waitFor(() => expect(view.result.current.isReady).toBe(true));

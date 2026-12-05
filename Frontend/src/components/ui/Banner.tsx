@@ -22,6 +22,7 @@ import { MegaphoneIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useState, type ReactNode } from "react";
 import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_OPACITY } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const BANNERS = {
     // "info" is a solid fill of the secondary/purple accent family (swapped by
@@ -86,7 +87,8 @@ export interface BannerProps {
     tone?: "status";
 }
 
-export function Banner({ variant = "promo", sticky = false, dismissible = true, onDismiss, actions = [], icon: Icon, children, contained = true, className = "", iconClassName = "", dismissLabel = "Dismiss banner", tone }: BannerProps) {
+export function Banner({ variant = "promo", sticky = false, dismissible = true, onDismiss, actions = [], icon: Icon, children, contained = true, className = "", iconClassName = "", dismissLabel, tone }: BannerProps) {
+    const dict = useDictionary();
     const [visible, setVisible] = useState(true);
     if (!visible) return null;
 
@@ -121,7 +123,7 @@ export function Banner({ variant = "promo", sticky = false, dismissible = true, 
                             ),
                         )}
                         {dismissible && (
-                            <button onClick={dismiss} aria-label={dismissLabel} className={`${TRANSITION_OPACITY} opacity-80 hover:opacity-100`}>
+                            <button onClick={dismiss} aria-label={dismissLabel ?? dict.sharedControls.dismiss} className={`${TRANSITION_OPACITY} opacity-80 hover:opacity-100`}>
                                 <XMarkIcon className="w-4 h-4" />
                             </button>
                         )}

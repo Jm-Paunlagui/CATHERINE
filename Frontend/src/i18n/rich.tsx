@@ -1,4 +1,16 @@
-import type { ReactNode } from "react";
+import { Fragment, type ReactNode } from "react";
+
+/**
+ * Puts React nodes into the `{name}` slots of a translated template, so each locale decides the word
+ * order. Unknown tokens stay as text; nothing is parsed as HTML (CWE-79). O(n).
+ */
+export function fillSlots(template: string, slots: Readonly<Record<string, ReactNode>>): ReactNode {
+    // The capture group keeps the tokens: odd indexes are slot names.
+    return template.split(/\{(\w+)\}/).map((part, index) => {
+        if (index % 2 === 0) return part;
+        return <Fragment key={index}>{Object.hasOwn(slots, part) ? slots[part] : `{${part}}`}</Fragment>;
+    });
+}
 
 /**
  * Render `**bold**` and `` `code` `` tokens without parsing HTML or nesting tokens.

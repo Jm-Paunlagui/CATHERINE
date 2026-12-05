@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Navbar.tsx — Responsive top navigation bar (Aumovio Design System v3.0)
  *
@@ -28,17 +30,13 @@ import { VersionBadge } from "@/components/ui/VersionBadge";
 import { useAccessibleMenu } from "@/components/ui/useAccessibleMenu";
 import { canSeeVersion } from "@/components/layout/config/nav.config";
 import { useNav } from "@/components/layout/config/useNav";
+import { useDictionary } from "@/i18n/LocaleProvider";
+import { formatText } from "@/i18n/format";
 import type { NavGroupConfig } from "@/i18n/nav";
 
 const APP_DISPLAY_NAME = process.env.NEXT_PUBLIC_APP_NAME || null;
 
 // ── Role helpers ──────────────────────────────────────────────────────────────
-function resolveRoleLabel(role: string | null | undefined): string {
-    if (role === "SUPER_ADMIN") return "Super ADMIN";
-    if (role === "ADMIN") return "ADMIN";
-    return "USER";
-}
-
 function resolveRoleBadgeVariant(role: string | null | undefined): "purple" | "orange" | "grey" {
     if (role === "SUPER_ADMIN") return "purple";
     if (role === "ADMIN") return "orange";
@@ -147,12 +145,13 @@ function DropdownGroup({ group, isLoading }: { group: NavGroupConfig; isLoading:
 
 // ── Main Navbar ───────────────────────────────────────────────────────────────
 export default function Navbar() {
+    const dict = useDictionary();
     const { user, isLoading, navGroups, profileItems, authFlatLinks, publicLinks, profileOpen, closeProfile } = useNav();
     const { version, stage } = useVersion();
     const [personalizeOpen, setPersonalizeOpen] = useState(false);
     const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
     const mobileMenuButtonRef = useRef<HTMLButtonElement>(null);
-    const { open: profileMenuOpen, rootRef: profileMenuRootRef, triggerRef: profileMenuTriggerRef, triggerProps: profileMenuTriggerProps, panelProps: profileMenuPanelProps } = useAccessibleMenu("Profile actions");
+    const { open: profileMenuOpen, rootRef: profileMenuRootRef, triggerRef: profileMenuTriggerRef, triggerProps: profileMenuTriggerProps, panelProps: profileMenuPanelProps } = useAccessibleMenu(dict.sharedControls.profileActions);
     const [isScrolled, setIsScrolled] = useState(false);
     const { pathname } = useLocation();
 
@@ -191,20 +190,20 @@ export default function Navbar() {
     const userName = user ? `${user.firstName ?? ""} ${user.lastName ?? ""}`.trim() : "";
     const userRole = user?.role ?? null;
     const userDivision = typeof user?.segmentDesc === "string" ? user.segmentDesc : "";
-    const roleLabel = resolveRoleLabel(userRole);
+    const roleLabel = userRole === "SUPER_ADMIN" ? dict.common.roleLabels.superAdmin : userRole === "ADMIN" ? dict.common.roleLabels.admin : dict.common.roleLabels.user;
     const roleBadge = resolveRoleBadgeVariant(userRole);
 
     // Flat link bar: loading skeleton | authenticated flat links | public links
     const navigationLinks = useMemo((): NavBarLink[] => {
-        if (isLoading) return [{ name: "Loading…", href: "#", isLoading: true }];
+        if (isLoading) return [{ name: dict.common.loading, href: "#", isLoading: true }];
         if (user) return authFlatLinks.map((item) => ({ ...item, current: isActive(item.href) }));
         return publicLinks.map((item) => ({ ...item, current: isActive(item.href) }));
-    }, [isLoading, user, authFlatLinks, publicLinks, isActive]);
+    }, [isLoading, user, authFlatLinks, publicLinks, isActive, dict.common.loading]);
 
     return (
         <>
             <nav
-                aria-label="Primary navigation"
+                aria-label={dict.sharedControls.primaryNavigation}
                 className={`
                 sticky top-0 z-50 w-full font-aumovio
                 ${MAIN_OVERLAY_COLOR_BG}
@@ -252,7 +251,7 @@ export default function Navbar() {
                                 {navigationLinks.map((item, i) =>
                                     item.isLoading ? (
                                         <div key={`loading-${i}`} className={`${SECONDARY_COLOR_TEXT} animate-pulse ${MAIN_PULSE_COLOR_BG} px-3 py-2 rounded-lg text-sm`}>
-                                            <span className={`inline-block w-20 bg-(--accent-subtle) rounded animate-pulse text-transparent ${DELAY_1}`}>Loading…</span>
+                                            <span className={`inline-block w-20 bg-(--accent-subtle) rounded animate-pulse text-transparent ${DELAY_1}`}>{dict.common.loading}</span>
                                         </div>
                                     ) : (
                                         <NavItem key={item.name} item={item} />
@@ -270,7 +269,7 @@ export default function Navbar() {
                         <div className="flex items-center gap-2">
                             <LocaleSwitcher tone="nav" />
                             <ThemeToggle size="sm" tone="nav" />
-                            <button onClick={() => setPersonalizeOpen(true)} aria-label="Personalize" title="Personalize" className={`p-2 border border-transparent rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--nav-active-text) hover:bg-(--nav-hover-bg) hover:border-(--accent)/20 ${TRANSITION_COLORS}`}>
+                            <button onClick={() => setPersonalizeOpen(true)} aria-label={dict.sharedControls.personalize} title={dict.sharedControls.personalize} className={`p-2 border border-transparent rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--nav-active-text) hover:bg-(--nav-hover-bg) hover:border-(--accent)/20 ${TRANSITION_COLORS}`}>
                                 <PaintBrushIcon className="w-4 h-4" />
                             </button>
 
@@ -280,7 +279,7 @@ export default function Navbar() {
                                     <button
                                         {...profileMenuTriggerProps}
                                         ref={profileMenuTriggerRef}
-                                        aria-label={userName ? `${userName} profile actions` : "Profile actions"}
+                                        aria-label={userName ? formatText(dict.sharedControls.profileActionsForUser, { name: userName }) : dict.sharedControls.profileActions}
                                         disabled={isLoading}
                                         className={`
                                                 focus-visible:outline-none
@@ -361,7 +360,7 @@ export default function Navbar() {
                             <button
                                 ref={mobileMenuButtonRef}
                                 type="button"
-                                aria-label={mobileMenuOpen ? "Close main menu" : "Open main menu"}
+                                aria-label={mobileMenuOpen ? dict.sharedControls.closeMainMenu : dict.sharedControls.openMainMenu}
                                 aria-expanded={mobileMenuOpen}
                                 aria-controls="mobile-navigation"
                                 onClick={() => setMobileMenuOpen((open) => !open)}
@@ -373,7 +372,7 @@ export default function Navbar() {
                                         hover:text-(--nav-active-text)
                                     `}
                             >
-                                <span className="sr-only">{mobileMenuOpen ? "Close main menu" : "Open main menu"}</span>
+                                <span className="sr-only">{mobileMenuOpen ? dict.sharedControls.closeMainMenu : dict.sharedControls.openMainMenu}</span>
                                 {mobileMenuOpen ? <XMarkIcon aria-hidden="true" className="w-5 h-5" /> : <Bars3Icon aria-hidden="true" className="w-5 h-5" />}
                             </button>
                         </div>
@@ -447,7 +446,7 @@ export default function Navbar() {
                             {/* Mobile Account section */}
                             {user && profileItems.filter((i) => !i.divider).length > 0 && (
                                 <div className="pt-3 border-t border-grey-100 dark:border-grey-800">
-                                    <p className="px-3 pb-1 text-[10px] font-aumovio-bold uppercase tracking-widest text-grey-400">Account</p>
+                                    <p className="px-3 pb-1 text-[10px] font-aumovio-bold uppercase tracking-widest text-grey-400">{dict.sharedControls.account}</p>
                                     {profileItems
                                         .filter((item) => !item.divider)
                                         .map((item) => {
@@ -491,7 +490,7 @@ export default function Navbar() {
                                     className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-aumovio text-left ${TRANSITION_COLORS} text-grey-600 dark:text-grey-400 hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
                                 >
                                     <PaintBrushIcon className="w-4 h-4 shrink-0" />
-                                    Personalize
+                                    {dict.sharedControls.personalize}
                                 </button>
                             </div>
 

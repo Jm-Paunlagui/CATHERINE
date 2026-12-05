@@ -13,10 +13,10 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../.
 
 describe("CORS Setup page locales", () => {
     it("preserves source copy, formatted phrases and code sample bodies", () => {
-        const text = getCORSSetupText("en-US");
+        const text = getCORSSetupText("en");
         expect(text.hero.summary).toBe("CATHERINE binds to **all network interfaces** by default — so you reach it at your machine's **LAN IP**, not `localhost`. This page shows how to wire the frontend, the API base URL, and the backend's `CORS_ORIGINS` so the browser is allowed to talk to the API.");
 
-        const { container } = renderWithProviders(<CORSSetupPage lang="en-US" />, { withVersion: false });
+        const { container } = renderWithProviders(<CORSSetupPage lang="en" />, { withVersion: false });
         expect(screen.getByRole("heading", { level: 1, name: "CORS Setup" })).toBeInTheDocument();
         expect(container.querySelector("header strong")).toHaveTextContent("all network interfaces");
         expect(container.querySelector("header code")).toHaveTextContent("localhost");
@@ -33,7 +33,7 @@ describe("CORS Setup page locales", () => {
     it("renders translated German headings, rail labels and visible copy", () => {
         renderWithProviders(<CORSSetupPage lang="de" />, { locale: "de", withVersion: false });
 
-        expect(screen.getByRole("heading", { level: 1, name: "CORS Einrichtung" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { level: 1, name: "CORS-Einrichtung" })).toBeInTheDocument();
         expect(screen.getByRole("heading", { level: 2, name: "Verwenden Sie Ihre LAN-IP statt localhost" })).toBeInTheDocument();
         expect(screen.getByRole("navigation", { name: "Auf dieser Seite" })).toBeInTheDocument();
         expect(screen.getByRole("link", { name: /Erste Schritte/ })).toHaveAttribute("href", "/de/about/getting-started/");

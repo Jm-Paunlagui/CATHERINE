@@ -1,18 +1,23 @@
 /**
  * serverStatusBanner.test.jsx — copy, variants, live-region semantics, non-dismissable.
  */
-import { act, cleanup, render, screen } from "@testing-library/react";
+import { act, cleanup, render as testingLibraryRender, screen } from "@testing-library/react";
+import type { ReactElement } from "react";
 import { MemoryNavigationProvider } from "@/lib/navigation";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { ServerStatusBanner, SERVER_STATUS_MESSAGES, SERVER_BANNER_EXIT_MS } from "@/components/shared/serverStatus";
+import { ServerStatusBanner, SERVER_BANNER_EXIT_MS } from "@/components/shared/serverStatus";
 import { _resetServerLockForTests } from "@/components/shared/serverStatus/useServerLock";
+import { getDictionary } from "@/i18n/dictionaries";
+import { LocaleProvider } from "@/i18n/LocaleProvider";
 import { SERVER_DANGER_AFTER_MS, SERVER_RECOVERED_MS, SERVER_SHOW_AFTER_MS, SERVER_STATUS_KIND as K, _resetServerStatusForTests, reportServerStatus } from "@/utils/serverStatus";
 import type { ServerStatusKind, ServerStatusMeta } from "@/utils/serverStatus";
 import { present } from "@test/helpers/present";
 import { server } from "@test/helpers/msw/server";
 import { http, HttpResponse } from "msw";
 import { apiUrl } from "@test/helpers/msw/api";
+
+const SERVER_STATUS_MESSAGES = getDictionary("en").serverStatus;
 
 beforeEach(() => {
     _resetServerStatusForTests();
@@ -27,6 +32,14 @@ afterEach(() => {
 });
 
 const emit = (kind: ServerStatusKind, meta?: ServerStatusMeta): void => act(() => reportServerStatus(kind, meta));
+
+function render(ui: ReactElement) {
+    return testingLibraryRender(
+        <LocaleProvider locale="en" dict={getDictionary("en")}>
+            {ui}
+        </LocaleProvider>,
+    );
+}
 
 describe("<ServerStatusBanner>", () => {
     it("always mounts an empty polite, atomic live region when idle", () => {
@@ -82,6 +95,11 @@ describe("<ServerStatusBanner>", () => {
 
     it("copy is exactly the specified strings", () => {
         expect(SERVER_STATUS_MESSAGES).toEqual({
+            redirectingIn: "Redirecting in {countdown}",
+            secondsUnit: "s",
+            redirectingNow: "Redirecting…",
+            noticeMinute: "You will be redirected in about a minute.",
+            noticeShortly: "You will be redirected shortly.",
             restarting: "The server is restarting. We'll reconnect automatically. Please wait before saving.",
             unavailable: "Can't reach the server. Retrying…",
             // Shown while an OUTAGE episode (the 523 page) is unavailable.

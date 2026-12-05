@@ -26,13 +26,10 @@ import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import { NAV_GROUPS } from "@/components/layout/config/nav.config";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { useDashboard } from "@/features/dashboard/dashboard.hook";
+import type { DashboardText } from "@/features/dashboard/i18n/en-US";
 import type { Role } from "@/types/auth";
-
-const ROLE_LABELS: Readonly<Record<Role, string>> = {
-    SUPER_ADMIN: "Super Administrator",
-    ADMIN: "Administrator",
-    USER: "User",
-};
+import { useDictionary } from "@/i18n/LocaleProvider";
+import { translateGroup } from "@/i18n/nav";
 
 // Map nav-group accent colours → dashboard card icon colour + tint, keeping the
 // dashboard palette aligned with the sidebar group accents (60/30/10 rule).
@@ -89,12 +86,12 @@ function isFontAwesomeIcon(icon: ShortcutCardData["icon"]): icon is IconDefiniti
  * @param groupColor - Nav group accent key (e.g. "orange").
  * @returns Card descriptor.
  */
-function navItemToCard(it: NavItemLike, groupColor: string | undefined): ShortcutCardData {
+function navItemToCard(it: NavItemLike, groupColor: string | undefined, defaultDescription: string): ShortcutCardData {
     const palette = (GROUP_COLOR as Record<string, GroupPalette | undefined>)[groupColor ?? ""] ?? DEFAULT_GROUP_COLOR;
     return {
         icon: it.icon ?? null,
         label: it.name,
-        desc: it.description || "Open this feature.",
+        desc: it.description || defaultDescription,
         path: it.href,
         ...palette,
     };
@@ -110,23 +107,24 @@ function navItemToCard(it: NavItemLike, groupColor: string | undefined): Shortcu
  * @returns Card descriptors. `href`+`external` = new tab; `path` = SPA nav.
  * @example buildShortcuts("USER") // Reference + Support nav items, then Change Password
  */
-function buildShortcuts(role: string): ShortcutCardData[] {
+function buildShortcuts(role: string, text: DashboardText, navDictionary: ReturnType<typeof useDictionary>): ShortcutCardData[] {
     const cards: ShortcutCardData[] = [];
     const seen = new Set<string>();
 
-    for (const group of NAV_GROUPS[role as Role] ?? []) {
+    for (const untranslatedGroup of NAV_GROUPS[role as Role] ?? []) {
+        const group = translateGroup(untranslatedGroup, navDictionary);
         for (const it of group.items) {
             if (seen.has(it.href)) continue;
             seen.add(it.href);
-            cards.push(navItemToCard(it, group.color));
+            cards.push(navItemToCard(it, group.color, text.shortcut.defaultDescription));
         }
     }
 
     if (role) {
         cards.push({
             icon: faUserLock,
-            label: "Change Password",
-            desc: "Update your account password.",
+            label: text.shortcut.changePassword,
+            desc: text.shortcut.changePasswordDescription,
             path: "/auth/change-password",
             ...GROUP_COLOR.purple,
         });
@@ -165,16 +163,17 @@ function ShortcutCard({ item, index }: { item: ShortcutCardData; index: number }
     );
 }
 
-function DashboardContent() {
+function DashboardContent({ text }: { text: DashboardText }) {
     const { user, loading } = useDashboard();
     const navigate = useNavigate();
+    const dict = useDictionary();
 
     const role = user?.role ?? "";
     const firstName = user?.firstName ?? "";
     const lastName = user?.lastName ?? "";
-    const fullName = [firstName, lastName].filter(Boolean).join(" ") || "there";
+    const fullName = [firstName, lastName].filter(Boolean).join(" ");
 
-    const shortcuts = buildShortcuts(role);
+    const shortcuts = buildShortcuts(role, text, dict);
 
     if (loading) {
         return (
@@ -197,14 +196,14 @@ function DashboardContent() {
             {/* Greeting */}
             <div className={`${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
                 <h1 className={`text-3xl font-extrabold ${TITLE_COLOR_TEXT}`}>
-                    Welcome back, <span className={GRADIENT_COLOR_TEXT}>{fullName}</span>
+                    {fullName ? <>{text.greetingLead}<span className={GRADIENT_COLOR_TEXT}>{fullName}</span></> : text.greetingFallback}
                 </h1>
-                <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{ROLE_LABELS[role as Role] ?? role} · CATHERINE Template</p>
+                <p className={`mt-1 text-sm ${BASE_COLOR_TEXT} opacity-75`}>{text.roleLabels[role as Role] ?? role} · {text.productLine}</p>
             </div>
 
             {/* Quick-access shortcuts */}
             <div className={`${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
-                <h2 className={`text-base font-semibold mb-4 ${TITLE_COLOR_TEXT}`}>Quick Access</h2>
+                <h2 className={`text-base font-semibold mb-4 ${TITLE_COLOR_TEXT}`}>{text.quickAccess}</h2>
                 {shortcuts.length > 0 ? (
                     <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
                         {shortcuts.map((item, i) => (
@@ -213,7 +212,7 @@ function DashboardContent() {
                     </div>
                 ) : (
                     <div className={`text-center py-12 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
-                        <p className={`${BASE_COLOR_TEXT} opacity-60`}>No features are assigned to your role yet.</p>
+                        <p className={`${BASE_COLOR_TEXT} opacity-60`}>{text.noFeatures}</p>
                     </div>
                 )}
             </div>
@@ -222,17 +221,17 @@ function DashboardContent() {
             <div className={`flex justify-end ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_200}`}>
                 <button onClick={() => navigate("/user/logout")} className={`flex items-center gap-2 text-sm ${BASE_COLOR_TEXT} opacity-50 hover:opacity-100 ${TRANSITION_SPRING}`}>
                     <FontAwesomeIcon icon={faRightFromBracket} />
-                    Sign out
+                    {dict.common.signOut}
                 </button>
             </div>
         </div>
     );
 }
 
-export default function Dashboard() {
+export default function Dashboard({ text }: { text: DashboardText }) {
     return (
         <ErrorBoundary>
-            <DashboardContent />
+            <DashboardContent text={text} />
         </ErrorBoundary>
     );
 }

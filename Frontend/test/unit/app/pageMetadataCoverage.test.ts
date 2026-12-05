@@ -45,6 +45,6 @@ describe("page metadata coverage", () => {
 
     it("registered routes equal meta.pages keys", () => {
         const routes = pageFiles.map((f) => CALL.exec(sources[f] ?? "")?.[1] ?? "").sort();
-        expect(routes).toEqual(Object.keys(getDictionary("en-US").meta.pages).sort());
+        expect(routes).toEqual(Object.keys(getDictionary("en").meta.pages).sort());
     });
 });

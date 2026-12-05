@@ -1,5 +1,5 @@
 /**
- * Root layout for every localised route: /en-US/…, /en-PH/…, /de/…
+ * Root layout for every localised route: /en/…, /it/…, /es/…, /fr/…, /de/…
  *
  * Server component. Pre-renders once per locale (generateStaticParams) and
  * rejects any other segment (dynamicParams = false → 404 in dev, absent from

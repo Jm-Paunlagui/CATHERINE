@@ -1,40 +1,41 @@
 /** ⚠ Machine-drafted German — needs native speaker review before release. */
+/** German copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-de.md); human native sign-off pending. */
 const de = {
     tooManyRequests: {
         countdown: {
             tryAgain: "Sie können es erneut versuchen",
-            tryAgainIn: "Sie können es erneut versuchen in",
+            tryAgainIn: "Erneuter Versuch möglich in",
             ready: "Bereit",
             tryAgainAction: "Erneut versuchen",
-            pleaseWait: "Bitte warten — {time}",
+            pleaseWait: "Bitte warten – {time}",
         },
         waiting: {
             title: "Während Sie warten:",
-            avoidRefreshing: "Aktualisieren Sie die Seite nicht — jeder Versuch verlängert die Wartezeit",
-            closeDuplicateTabs: "Schließen Sie doppelte App-Tabs",
-            reportFrequency: "Falls dies erneut auftritt, informieren Sie die IT, wie oft es passiert",
+            avoidRefreshing: "Aktualisieren Sie die Seite nicht – jeder Versuch verlängert die Wartezeit",
+            closeDuplicateTabs: "Schließen Sie doppelt geöffnete Tabs der App",
+            reportFrequency: "Wenn dies wiederholt auftritt, teilen Sie der IT mit, wie oft es vorkommt",
         },
     },
     serviceUnavailable: {
         kicker: "Der Server macht ein Nickerchen.",
         availableTitle: "Dienst verfügbar",
-        availableLead: "Der Server ist zurück. Sie müssen nichts weiter tun.",
+        availableLead: "Der Server ist wieder da. Sie müssen nichts weiter tun.",
         downLabel: "Fehler",
         availableLabel: "Status",
         checkAgain: "Erneut prüfen",
         continueLabel: "Dort fortfahren, wo Sie aufgehört haben",
         tryAnyway: "Trotzdem versuchen",
-        returnsTo: "Sie kehren zu {path} zurück",
-        incidentNoteTitle: "Falls dies weiterhin passiert, notieren Sie:",
+        returnsTo: "Führt Sie zurück zu {path}",
+        incidentNoteTitle: "Falls dies wiederholt auftritt, notieren Sie:",
         incidentDetails: {
             time: "Den Zeitpunkt des Vorfalls",
-            activity: "Was Sie gerade gemacht haben",
-            messages: "Angezeigte Fehlermeldungen",
+            activity: "Was Sie gerade getan haben",
+            messages: "Alle angezeigten Fehlermeldungen",
         },
         status: {
             checking: {
                 cardTitle: "Server wird geprüft…",
-                cardBody: "Der Server wird gefragt, ob er erreichbar ist. Sie müssen die Seite nicht aktualisieren.",
+                cardBody: "Wir fragen beim Server nach, ob er wach ist. Sie müssen die Seite nicht aktualisieren.",
                 live: "Es wird geprüft, ob der Dienst wieder verfügbar ist.",
             },
             unavailable: {
@@ -44,12 +45,12 @@ const de = {
             },
             database: {
                 cardTitle: "Die Datenbank antwortet nicht",
-                cardBody: "Der Server ist erreichbar, aber die Datenbankverbindung ist nicht verfügbar. Wir prüfen weiter.",
+                cardBody: "Der Server läuft, erreicht aber seine Datenbank nicht. Wir prüfen weiter.",
                 live: "Datenbank nicht verfügbar. Automatische Wiederholung.",
             },
             databaseDanger: {
                 cardTitle: "Die Datenbank antwortet weiterhin nicht",
-                cardBody: "Wir versuchen es weiter. Wenn dies länger als einige Minuten dauert, wenden Sie sich an die Systemadministration und nennen Sie die untenstehende Request-ID.",
+                cardBody: "Wir versuchen es weiter. Wenn dies länger als einige Minuten dauert, wenden Sie sich an die Systemadministration und nennen Sie die unten angezeigte Anfrage-ID.",
                 live: "Datenbank weiterhin nicht verfügbar. Wir versuchen es erneut. Wenden Sie sich bei anhaltendem Problem an die Systemadministration.",
             },
             restarting: {
@@ -59,7 +60,7 @@ const de = {
             },
             danger: {
                 cardTitle: "Weiterhin nicht verfügbar",
-                cardBody: "Wir versuchen es weiter. Wenn dies länger als einige Minuten dauert, wenden Sie sich an die Systemadministration und nennen Sie die untenstehende Request-ID.",
+                cardBody: "Wir versuchen es weiter. Wenn dies länger als einige Minuten dauert, wenden Sie sich an die Systemadministration und nennen Sie die unten angezeigte Anfrage-ID.",
                 live: "Dienst weiterhin nicht verfügbar. Wir versuchen es erneut. Wenden Sie sich bei anhaltendem Problem an die Systemadministration.",
             },
             offline: {
@@ -69,7 +70,7 @@ const de = {
             },
             available: {
                 cardTitle: "Wieder online um {time}",
-                cardBody: "Ausfallzeit: {downFor}. Sie können fortfahren, wo Sie aufgehört haben.",
+                cardBody: "Ausfallzeit: {downFor}. Machen Sie dort weiter, wo Sie aufgehört haben.",
                 live: "Dienst verfügbar. Sie können fortfahren.",
             },
         },
@@ -81,6 +82,13 @@ const de = {
             lessThanAMinute: "weniger als eine Minute",
             minutes: "{minutes} Min.",
         },
+    },
+    signatureMismatch: {
+        commonCausesTitle: "Häufige Ursachen:",
+        payloadModified: "Die Nutzdaten wurden nach dem Signieren verändert",
+        signingKeyMismatch: "Abweichender oder rotierter Signaturschlüssel",
+        expiredOrReusedToken: "Erneute Übermittlung mit einem abgelaufenen oder bereits verwendeten Token",
+        bodyFieldMismatch: "Fehlende oder zusätzliche Felder im Anfragetext",
     },
 } as const;
 

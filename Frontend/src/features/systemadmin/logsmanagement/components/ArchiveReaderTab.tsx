@@ -22,6 +22,8 @@ import Tooltip from "@/components/ui/Tooltip";
 import { buildPageSizeOptions } from "@/utils/pagination";
 import RequestLogsModal from "@/features/systemadmin/logsmanagement/components/RequestLogsModal";
 import type { ArchiveRow, UseArchiveReaderResult } from "@/features/systemadmin/logsmanagement/archiveReader.hook";
+import enUS from "@/features/systemadmin/i18n/en-US";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 // ─── Colour maps (aligned with AuditLogTable) ──────────────────────────────────
 
@@ -71,18 +73,6 @@ function statusCodeStyle(code: unknown): string {
 }
 
 // ─── Table columns ─────────────────────────────────────────────────────────────
-
-const COLUMNS = [
-    { key: "CREATED_AT", label: "Date" },
-    { key: "REQUEST_ID", label: "Request ID" },
-    { key: "USERNAME", label: "User" },
-    { key: "METHOD", label: "Method" },
-    { key: "ENDPOINT", label: "Endpoint" },
-    { key: "CLIENT_IP", label: "Client IP" },
-    { key: "RESPONSE_TIME_MS", label: "Resp. Time" },
-    { key: "STATUS_CODE", label: "Status" },
-    { key: "__view", label: "" },
-];
 
 function renderCell(row: ArchiveRow, col: { key: string }): ReactNode {
     switch (col.key) {
@@ -147,11 +137,12 @@ interface FileSlotCardProps {
     loading: boolean;
     error: string;
     summary: string;
+    removeLabel: string;
     onFile: (file: File) => void;
     onClear: () => void;
 }
 
-function FileSlotCard({ icon, title, description, accept, fileName, loading, error, summary, onFile, onClear }: FileSlotCardProps) {
+function FileSlotCard({ icon, title, description, accept, fileName, loading, error, summary, removeLabel, onFile, onClear }: FileSlotCardProps) {
     const SlotIcon = icon;
     return (
         <Card className="bg-(--bg-surface) dark:bg-(--bg-surface-2)">
@@ -171,7 +162,7 @@ function FileSlotCard({ icon, title, description, accept, fileName, loading, err
                     </div>
                     <Button variant="ghost" size="sm" onClick={onClear}>
                         <XMarkIcon className="w-4 h-4 mr-1" />
-                        Remove
+                        {removeLabel}
                     </Button>
                 </div>
             ) : (
@@ -189,8 +180,20 @@ function FileSlotCard({ icon, title, description, accept, fileName, loading, err
  * Archive Reader tab body.
  * @param props.hook - the useArchiveReader hook
  */
-export default function ArchiveReaderTab({ hook }: { hook: UseArchiveReaderResult }) {
+export default function ArchiveReaderTab({ hook, text }: { hook: UseArchiveReaderResult; text?: SystemAdminText["logsManagement"] }) {
+    const copy = (text ?? enUS.logsManagement).archiveReaderUi;
     const bothLoaded = hook.excelRows.length > 0 && hook.logLines.length > 0;
+    const columns = [
+        { key: "CREATED_AT", label: copy.columns.date },
+        { key: "REQUEST_ID", label: copy.columns.requestId },
+        { key: "USERNAME", label: copy.columns.user },
+        { key: "METHOD", label: copy.columns.method },
+        { key: "ENDPOINT", label: copy.columns.endpoint },
+        { key: "CLIENT_IP", label: copy.columns.clientIp },
+        { key: "RESPONSE_TIME_MS", label: copy.columns.responseTime },
+        { key: "STATUS_CODE", label: copy.columns.status },
+        { key: "__view", label: "" },
+    ];
     // Client-side pagination over the loaded (and search-filtered) rows — all
     // of them already sit in memory, so no server clamp applies here.
     const pageSizeOptions = useMemo(() => buildPageSizeOptions(hook.filteredCount), [hook.filteredCount]);
@@ -201,25 +204,27 @@ export default function ArchiveReaderTab({ hook }: { hook: UseArchiveReaderResul
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
                 <FileSlotCard
                     icon={DocumentChartBarIcon}
-                    title="Audit Excel Export"
-                    description="The .xlsx exported from Log Retention → Export Excel (sheet “Audit Records”). Parsed locally — nothing is uploaded."
+                    title={copy.auditExportTitle}
+                    description={copy.auditExportDescription}
                     accept=".xlsx"
                     fileName={hook.excelFileName}
                     loading={hook.excelLoading}
                     error={hook.excelError}
-                    summary={`${hook.excelRows.length} audit record(s) loaded`}
+                    summary={copy.auditRecordsLoaded.replace("{count}", String(hook.excelRows.length))}
+                    removeLabel={copy.remove}
                     onFile={hook.handleExcelFile}
                     onClear={hook.clearExcel}
                 />
                 <FileSlotCard
                     icon={ArchiveBoxIcon}
-                    title="Server Logs ZIP Export"
-                    description="The .zip exported from Log Retention → Export Logs (entries YYYY/MM/DD/level.log). Parsed locally — nothing is uploaded."
+                    title={copy.serverLogsExportTitle}
+                    description={copy.serverLogsExportDescription}
                     accept=".zip"
                     fileName={hook.zipFileName}
                     loading={hook.zipLoading}
                     error={hook.zipError}
-                    summary={`${hook.logLines.length} log line(s) from ${hook.zipFileCount} file(s)`}
+                    summary={copy.logLinesLoaded.replace("{count}", String(hook.logLines.length)).replace("{files}", String(hook.zipFileCount))}
+                    removeLabel={copy.remove}
                     onFile={hook.handleZipFile}
                     onClear={hook.clearZip}
                 />
@@ -230,28 +235,28 @@ export default function ArchiveReaderTab({ hook }: { hook: UseArchiveReaderResul
                 <Card className="bg-(--bg-surface) dark:bg-(--bg-surface-2) overflow-hidden">
                     <div className="pb-4 border-b border-grey-100 dark:border-white/10 flex items-end gap-3">
                         <div className="flex-1 min-w-0">
-                            <SearchInput placeholder="Request ID, Username, Endpoint, Client IP…" value={hook.search} onChange={hook.handleSearchChange} debounce={300} />
+                            <SearchInput placeholder={text?.ui.archiveSearchPlaceholder} value={hook.search} onChange={hook.handleSearchChange} debounce={300} />
                         </div>
                         <p className="text-xs text-grey-400 dark:text-white/40 whitespace-nowrap pb-3">
-                            {hook.filteredCount} of {hook.excelRows.length} record(s)
+                            {copy.recordCount.replace("{filtered}", String(hook.filteredCount)).replace("{total}", String(hook.excelRows.length))}
                         </p>
                     </div>
 
-                    {!bothLoaded && <p className="mt-4 text-xs text-(--warn-foreground)">Load the server-logs ZIP to enable per-row trace inspection.</p>}
+                    {!bothLoaded && <p className="mt-4 text-xs text-(--warn-foreground)">{copy.loadLogsForTrace}</p>}
 
                     {hook.pageRows.length === 0 ? (
-                        <div className="py-16 text-center text-sm text-grey-400 dark:text-white/40">No records match the current search.</div>
+                        <div className="py-16 text-center text-sm text-grey-400 dark:text-white/40">{copy.noSearchMatches}</div>
                     ) : (
                         <div className="overflow-x-auto mt-4">
                             <Table
-                                columns={COLUMNS.map((col): TableColumn<ArchiveRow & { id: number }> => ({
+                                columns={columns.map((col): TableColumn<ArchiveRow & { id: number }> => ({
                                     key: col.key,
                                     label: col.label,
                                     render:
                                         col.key === "__view"
                                             ? (row) => (
                                                   <Button variant="ghost" size="sm" disabled={hook.logLines.length === 0} onClick={() => hook.handleViewRow(row)} className="text-xs px-2 py-1">
-                                                      Trace
+                                                      {copy.trace}
                                                   </Button>
                                               )
                                             : (row) => renderCell(row, col),
@@ -272,10 +277,10 @@ export default function ArchiveReaderTab({ hook }: { hook: UseArchiveReaderResul
                 </Card>
             )}
 
-            {hook.excelRows.length === 0 && !hook.excelLoading && <div className="text-center py-10 text-sm text-grey-400 dark:text-white/40">Load the audit Excel export to browse archived records.</div>}
+            {hook.excelRows.length === 0 && !hook.excelLoading && <div className="text-center py-10 text-sm text-grey-400 dark:text-white/40">{copy.loadAuditToBrowse}</div>}
 
             {/* Offline trace modal — Export hidden (no backend in this tab) */}
-            <RequestLogsModal hook={hook.modalHook} offline />
+            <RequestLogsModal hook={hook.modalHook} offline text={text ?? enUS.logsManagement} />
         </div>
     );
 }

@@ -1,8 +1,8 @@
 # Caching — Technical Documentation
 
 > **Scope:** the backend cache subsystem (`Backend/src/middleware/cache/`) — the named-store registry, the read-through / invalidate Express middleware, deterministic key building, cross-worker invalidation over cluster IPC, and single-flight stampede protection — plus the small, deliberately independent caches on the frontend (the `useRequest` TTL cache, the version context cache, and the auth-verify cache).
-> **Source:** `Backend/` (Node.js + Express v5 API) and `Frontend/` (React 19 + Vite SPA). Core is `Backend/src/middleware/cache/`; the frontend caches are `Frontend/src/hooks/useRequest.js`, `Frontend/src/contexts/version/VersionContext.jsx`, and `Frontend/src/middleware/authentication/AuthMiddleware.js`.
-> **Generated:** 2026-09-04. **Authority:** the code. Where `CLAUDE.md`, a JSDoc block or a source comment disagrees with the code, the code wins and the disagreement is recorded in [§7.4](#74-known-documentation-drift).
+> **Source:** `Backend/` (Bun + Express v5, TypeScript) and `Frontend/` (Next.js 16 App Router, static export, React 19). Core is `Backend/src/middleware/cache/` and `Backend/src/config/cacheStores.ts`; the frontend caches are `Frontend/src/hooks/useRequest.ts`, `Frontend/src/contexts/version/VersionContext.tsx`, and `Frontend/src/lib/auth/AuthService.ts`.
+> **Generated:** 2026-09-04; paths, store registration and frontend caches re-checked 2026-12-04. **Authority:** the code. Where `CLAUDE.md`, a JSDoc block or a source comment disagrees with the code, the code wins and the disagreement is recorded in [§7.4](#74-known-documentation-drift).
 > **Rendering:** the ```mermaid fences below render in GitHub, GitLab, Obsidian and VS Code preview. A plain Markdown→PDF path prints them as code — pre-render with `bunx @mermaid-js/mermaid-cli` if you need a PDF.
 
 ---
@@ -11,7 +11,7 @@
 
 The backend cache is an **in-process** cache. Every store wraps one `node-cache` instance; there is no Redis, no external cache tier. That single fact drives the whole design: a value cached by the worker that handled a read lives only in that worker's heap, so the hard problem the subsystem solves is not *storage* but *invalidation* — making sure that when one request mutates data, no worker (this one or a sibling under clustering) keeps serving the stale copy.
 
-The subsystem is six classes behind one barrel (`middleware/cache/index.js`):
+The subsystem is six classes behind one barrel (`middleware/cache/index.ts`):
 
 - **`CacheStore`** — the lowest-level building block: one named `node-cache` instance with `get`/`set`/`del`/`delByPattern`/`delWhere`/`flush`/`getOrSet`, structured logging, and stats. You never instantiate it directly.
 - **`CacheRegistry`** (singleton `registry`) — a service-locator that creates and resolves stores by name. Registering a name twice throws; resolving an unknown name throws — both to turn a silent misconfiguration into a loud one.
@@ -20,9 +20,9 @@ The subsystem is six classes behind one barrel (`middleware/cache/index.js`):
 - **`SingleFlight`** — domain-agnostic in-flight call coalescing (the Go `singleflight` pattern), used by `CacheStore.getOrSet` and, in a parallel form, by `CacheMiddleware.read`.
 - **`ClusterCacheSync`** — relays every local *invalidation* to sibling cluster workers over the Node.js cluster IPC channel, so a write handled on worker 1 does not leave workers 2..N serving stale data until TTL.
 
-Stores are registered once at startup in `app.js` (`registry.registerAll({...})`) and resolved by name wherever they are used. As shipped, three stores exist — `adminList`, `auditLog`, `authProfile` — and two route files use them (`admin-management.route.js`, `audit-log.route.js`); `IdempotencyMiddleware` and `LoginLockoutMiddleware` reach for the cache primitives directly for their own purposes.
+Stores are registered once at startup in `config/cacheStores.ts` (`registry.registerAll({...})`), a side-effect module that `app.ts` imports above the routes, and resolved by name wherever they are used. As shipped, four stores exist (`adminList`, `auditLog`, `authProfile`, `integrity`); route files such as `admin-management.route.ts`, `audit-log.route.ts`, and `integrity.route.ts` use them; `IdempotencyMiddleware` and `LoginLockoutMiddleware` reach for the cache primitives directly for their own purposes.
 
-The frontend has **no equivalent shared cache subsystem** — and deliberately so. It has three small, independent, purpose-built caches: `useRequest`'s module-scoped TTL cache with in-flight dedup, the version context's `sessionStorage`-backed version cache, and the auth middleware's 5-minute verify cache. None of them talk to each other.
+The frontend has **no equivalent shared cache subsystem** — and deliberately so. It has three small, independent, purpose-built caches: `useRequest`'s module-scoped TTL cache with in-flight dedup, the version context's `sessionStorage`-backed version cache, and `AuthService`'s 5-minute session cache. None of them talk to each other.
 
 ---
 
@@ -32,13 +32,13 @@ The frontend has **no equivalent shared cache subsystem** — and deliberately s
 
 ```mermaid
 flowchart TD
-    subgraph BOOT["Startup — app.js"]
-        REG["registry.registerAll({ adminList, auditLog, authProfile })"]
+    subgraph BOOT["Startup — config/cacheStores.ts"]
+        REG["registry.registerAll({ adminList, auditLog, authProfile, integrity })"]
         IW["ClusterCacheSync.initWorker(registry)"]
     end
 
     subgraph LIB["middleware/cache"]
-        IDX["index.js — barrel"]
+        IDX["index.ts — barrel"]
         REGC["CacheRegistry (singleton)"]
         STORE["CacheStore — node-cache wrapper"]
         KB["CacheKeyBuilder — deterministic keys"]
@@ -48,10 +48,10 @@ flowchart TD
     end
 
     subgraph USERS["Consumers"]
-        R1["routes/admin-management.route.js"]
-        R2["routes/audit-log.route.js"]
-        IDEM["security/IdempotencyMiddleware.js"]
-        LOCK["authentication/LoginLockoutMiddleware.js"]
+        R1["routes/admin-management.route.ts"]
+        R2["routes/audit-log.route.ts"]
+        IDEM["security/IdempotencyMiddleware.ts"]
+        LOCK["authentication/LoginLockoutMiddleware.ts"]
     end
 
     NC[("node-cache (in-process heap)")]
@@ -165,13 +165,14 @@ One `CacheStore` wraps one `node-cache`. Options: `ttl` (seconds, `0` = never ex
 
 `registry` is a module-level singleton. `register(name, options)` throws if the name already exists; `resolve(name)` throws (listing the known names) if it does not; `registerAll(map)` registers a batch; `has(name)` tests membership; `flushAll` / `flush(name)` / `statsAll` operate globally.
 
-Registered once in `app.js`:
+Registered once in `config/cacheStores.ts`:
 
-| Store | `ttl` | `checkPeriod` | `maxKeys` | Purpose (from the `app.js` comments) |
+| Store | `ttl` | `checkPeriod` | `maxKeys` | Purpose (from the `cacheStores.ts` comments) |
 | --- | --- | --- | --- | --- |
 | `adminList` | 600 s | 120 s | 50 | Small admin list; mutates only on admin CRUD; hard 50-key ceiling. |
 | `auditLog` | 120 s | 30 s | 200 | Continuously-growing security telemetry; short TTL avoids stale telemetry while cutting Oracle pressure from admin polling. |
 | `authProfile` | 30 s | 15 s | 10000 | Per-user `/auth/me` profile; fires on every page focus; 30 s staleness is harmless (role/active changes apply on next refresh). |
+| `integrity` | 180 | 60 | 500 | Per-(table, scope) tamper-sweep results for the Integrity Center; Re-scan invalidates the exact key. |
 
 A copier adds project stores under the marked "Add project-specific cache stores below" block. `IdempotencyMiddleware` lazily registers its own store on first use (`registry.register(this._storeName, { ttl })`) rather than at boot.
 
@@ -199,7 +200,7 @@ Two call styles: fluent (`CacheKeyBuilder.of("users").param("id", id).build()`) 
 | `invalidateOnFinish(store, keyFn, [opts])` | response `finish` event | The success response is **not JSON** — a file/streamed download (`workbook.xlsx.write(res)`), `res.send(buffer)`, `res.sendFile`. `res.json` never runs for those, so plain `invalidate` would silently skip. `finish` fires for both JSON and streams, so it is safe anywhere `invalidate` is. Register it **before** the controller. |
 | `invalidateWhere(store, predicateFn)` | 2xx JSON response | Delete every key matching a predicate (via `delWhere`). |
 
-The template's `admin-management.route.js` reads the admin list from `adminList` (`CacheKeyBuilder.build("adminList")`) and invalidates it with `usePattern` on every CRUD route. `audit-log.route.js` caches `/stats` (and the list / per-request views) keyed by date range, and invalidates the `auditLog` pattern on its one mutation — while its **binary export** routes are deliberately *not* cached (caching a binary stream would corrupt the response and waste memory per key).
+The template's `admin-management.route.ts` reads the admin list from `adminList` (`CacheKeyBuilder.build("adminList")`) and invalidates it with `usePattern` on every CRUD route. `audit-log.route.ts` caches `/stats` (and the list / per-request views) keyed by date range, and invalidates the `auditLog` pattern on its one mutation — while its **binary export** routes are deliberately *not* cached (caching a binary stream would corrupt the response and waste memory per key).
 
 ---
 
@@ -207,7 +208,7 @@ The template's `admin-management.route.js` reads the admin list from `adminList`
 
 ### 7.1 `ClusterCacheSync` — cross-worker invalidation
 
-Wired at both ends: the primary relays messages (`initPrimary`, in `server.ts`) and each worker applies relayed operations (`initWorker(registry)`, in `app.js`, called **after** `registerAll` so every relayed store name resolves). It is a **no-op outside a cluster worker** — `broadcast` returns early when `process.send` is unavailable, so single-process mode carries zero overhead. A `_applyingRemote` re-entrancy guard stops a relayed operation from re-broadcasting (no message storms). IPC failures are swallowed — the worst case is one worker serving stale data until TTL, exactly the situation without sync. The `_cluster`/`_send`/`_canSend` indirections exist so unit tests can substitute fakes.
+Wired at both ends: the primary relays messages (`initPrimary`, in `server.ts`) and each worker applies relayed operations (`initWorker(registry)`, in `config/cacheStores.ts`, called **after** `registerAll` so every relayed store name resolves). It is a **no-op outside a cluster worker** — `broadcast` returns early when `process.send` is unavailable, so single-process mode carries zero overhead. A `_applyingRemote` re-entrancy guard stops a relayed operation from re-broadcasting (no message storms). IPC failures are swallowed — the worst case is one worker serving stale data until TTL, exactly the situation without sync. The `_cluster`/`_send`/`_canSend` indirections exist so unit tests can substitute fakes.
 
 ### 7.2 Frontend caches (independent, purpose-built)
 
@@ -216,16 +217,16 @@ flowchart LR
     subgraph FE["Frontend caches — no shared subsystem"]
         UR["useRequest — module-scoped Map<br/>TTL (default 30s) + in-flight dedup<br/>MAX 200 keys, oldest evicted"]
         VC["VersionContext — sessionStorage 'app_ver'<br/>+ module-scoped cachedVersion"]
-        AM["AuthMiddleware — 5-min verify cache<br/>dedups concurrent /verify"]
+        AM["AuthService — 5-min session cache<br/>dedups concurrent auth/me"]
     end
     UR -->|"invalidateCache(key)"| UR
-    VC -->|"public GET /changelog[0].version"| VC
+    VC -->|"public GET changelog/public/latest"| VC
     AM -->|"isAuth()"| AM
 ```
 
-- **`useRequest`** (`Frontend/src/hooks/useRequest.js`) — a request-dedup + TTL cache hook. The in-flight map and resolved cache are **module-scoped singletons**, so any number of components mounting the same key share one network call and one cached result. Default `staleTime` 30 s; opt-in `refetchOnFocus`; a passing `key = null` disables the request; the cache is bounded at `MAX_CACHE_SIZE = 200` with oldest-entry eviction; `invalidateCache(key)` (or `invalidateCache()` for all) busts it from outside a component.
-- **`VersionContext`** (`Frontend/src/contexts/version/VersionContext.jsx`) — resolves the app version from the newest Version-History entry via the **public** `GET /api/v1/changelog`, so the badge is correct on the login screen too. It caches the resolved version in `sessionStorage` (`app_ver`) and a module-scoped `cachedVersion`, so a refresh shows the real version immediately instead of flashing the build-time fallback; an `initFiredRef` survives React Strict Mode's double-mount so only one request fires. Falls back to `config/appVersion.js` on network failure.
-- **`AuthMiddleware`** (`Frontend/src/middleware/authentication/AuthMiddleware.js`) — caches the `/verify` result for 5 minutes and deduplicates concurrent verify calls.
+- **`useRequest`** (`Frontend/src/hooks/useRequest.ts`) — a request-dedup + TTL cache hook. The in-flight map and resolved cache are **module-scoped singletons**, so any number of components mounting the same key share one network call and one cached result. Default `staleTime` 30 s; opt-in `refetchOnFocus`; a passing `key = null` disables the request; the cache is bounded at `MAX_CACHE_SIZE = 200` with oldest-entry eviction; `invalidateCache(key)` (or `invalidateCache()` for all) busts it from outside a component.
+- **`VersionContext`** (`Frontend/src/contexts/version/VersionContext.tsx`) — resolves the app version from the newest Version-History entry via the **public** `GET /api/v1/changelog/public/latest` (falling back to `changelog/public` on an older API), so the badge is correct on the login screen too. It caches the resolved version in `sessionStorage` (`app_ver`) and a module-scoped `cachedVersion`, so a refresh shows the real version immediately instead of flashing the build-time fallback; an `initFiredRef` survives React Strict Mode's double-mount so only one request fires. Falls back to `config/appVersion.ts` on network failure.
+- **`AuthService`** (`Frontend/src/lib/auth/AuthService.ts`) — caches the `GET auth/me` result for 5 minutes and deduplicates concurrent calls.
 
 These do not participate in the backend registry, `ClusterCacheSync`, or `CacheKeyBuilder`; they are separate mechanisms that happen to share the word "cache".
 
@@ -235,7 +236,7 @@ These do not participate in the backend registry, `ClusterCacheSync`, or `CacheK
 | --- | --- | --- | --- |
 | `ENABLE_CLUSTERING` | no | `false` | When `true`, the app runs multiple workers, so `ClusterCacheSync` becomes active and relays invalidations across them. Off ⇒ every cache method's broadcast is a no-op. |
 
-Store TTLs, `checkPeriod`, and `maxKeys` are **constructor options passed in `app.js`**, not environment variables — there is no `CACHE_TTL`-style global env var (mirrors the note in `Backend/.env.example` for the idempotency window: TTL is a constructor option, documented for discoverability, not a tunable env var).
+Store TTLs, `checkPeriod`, and `maxKeys` are **options passed in `config/cacheStores.ts`**, not environment variables — there is no `CACHE_TTL`-style global env var (mirrors the note in `Backend/.env.example` for the idempotency window: TTL is a constructor option, documented for discoverability, not a tunable env var).
 
 ### 7.4 Known documentation drift
 
@@ -243,10 +244,10 @@ The code is the authority. These are places where prose disagrees with it.
 
 | # | Location | Says | Code actually does |
 | --- | --- | --- | --- |
-| 1 | `Backend/src/middleware/cache/index.ts:12` (barrel header) | `CacheMiddleware — Express middleware factory (read / invalidate / invalidateWhere)` | The class also exports **`invalidateOnFinish`** (`CacheMiddleware.js:275`), which the header omits. It is the correct tool for non-JSON/streamed success responses, so the omission understates the API. |
-| 2 | `Backend/src/middleware/cache/CacheMiddleware.ts:187-189` (JSDoc for `invalidate`) | "For pattern-based invalidation, call `store.delByPattern(pattern)` inside a custom middleware — **or** pass `{ usePattern: true }`" | Accurate, but the surrounding usage example at `:19-40` and `index.js:31-40` shows `invalidate(usersStore, () => null, { usePattern: true })` returning `null` — with `usePattern` a `null` return is a **no-op** (the `target == null` guard fires first), so the `{ usePattern: true }` on that example line has no effect. Cosmetic; the pattern only does anything when the `keyFn` returns a substring. |
-| 3 | `Backend/src/middleware/cache/ClusterCacheSync.ts:8-16`, `CacheStore.js` comments | Comments refer to "a financial system" / "stale financial data" as the reason invalidation must cross workers | This is a **template**, not a financial product. The invariant (stale reads across workers are a correctness bug, not a perf trade-off) is correct and portable; the "financial" framing is inherited vocabulary that does not describe CATHERINE itself. Recorded so a copier does not infer a finance domain that isn't there. |
-| 4 | `Backend/src/middleware/cache/CacheRegistry.ts:20-22`, `index.js:19-24` (usage examples) | Examples register stores named `sessions`, `users`, `reports`, `tokens` | The stores actually registered in `app.js:80-102` are `adminList`, `auditLog`, `authProfile`. The example names are illustrative and do not exist at runtime — `registry.resolve("users")` would throw `store "users" is not registered`. |
+| 1 | `Backend/src/middleware/cache/index.ts` (barrel header) | `CacheMiddleware — Express middleware factory (read / invalidate / invalidateWhere)` | The class also exports **`invalidateOnFinish`** (`CacheMiddleware.ts`), which the header omits. It is the correct tool for non-JSON/streamed success responses, so the omission understates the API. |
+| 2 | `Backend/src/middleware/cache/CacheMiddleware.ts` (JSDoc for `invalidate`) | "For pattern-based invalidation, call `store.delByPattern(pattern)` inside a custom middleware — **or** pass `{ usePattern: true }`" | Accurate, but the surrounding usage example at `:19-40` and `index.ts` shows `invalidate(usersStore, () => null, { usePattern: true })` returning `null` — with `usePattern` a `null` return is a **no-op** (the `target == null` guard fires first), so the `{ usePattern: true }` on that example line has no effect. Cosmetic; the pattern only does anything when the `keyFn` returns a substring. |
+| 3 | `Backend/src/middleware/cache/ClusterCacheSync.ts`, `CacheStore.ts` comments | Comments refer to "a financial system" / "stale financial data" as the reason invalidation must cross workers | This is a **template**, not a financial product. The invariant (stale reads across workers are a correctness bug, not a perf trade-off) is correct and portable; the "financial" framing is inherited vocabulary that does not describe CATHERINE itself. Recorded so a copier does not infer a finance domain that isn't there. |
+| 4 | `Backend/src/middleware/cache/CacheRegistry.ts`, `index.ts` (usage examples) | Examples register stores named `sessions`, `users`, `reports`, `tokens` | The stores actually registered (in `config/cacheStores.ts`) are `adminList`, `auditLog`, `authProfile`, `integrity`. The example names are illustrative and do not exist at runtime — `registry.resolve("users")` would throw `store "users" is not registered`. |
 
 ---
 
@@ -279,19 +280,19 @@ The code is the authority. These are places where prose disagrees with it.
 Evidence is cited, not executed — every entry is marked **not run** unless stated otherwise. Backend suites are Vitest (`bun run test` → `vitest run`).
 
 > **Q:** Are error responses ever cached?
-> **A:** No — `read` only `store.set`s when `res.statusCode` is 2xx. **Evidence:** `CacheMiddleware.js:165-171`. _Status: not run._
+> **A:** No — `read` only `store.set`s when `res.statusCode` is 2xx. **Evidence:** `CacheMiddleware.ts`. _Status: not run._
 
 > **Q:** Do concurrent misses on one key run the controller more than once?
-> **A:** No (with `coalesce`, the default) — the first request is the leader, the rest await its flight and serve the cached value (`X-Cache: COALESCED`). **Evidence:** `CacheMiddleware.js:121-157`; `SingleFlight.js:36-45`. _Status: not run._
+> **A:** No (with `coalesce`, the default) — the first request is the leader, the rest await its flight and serve the cached value (`X-Cache: COALESCED`). **Evidence:** `CacheMiddleware.ts`; `SingleFlight.ts`. _Status: not run._
 
 > **Q:** Does a follower recover if the leader fails to populate the key?
-> **A:** Yes — it re-checks the cache, finds it empty, and runs the controller itself. **Evidence:** `CacheMiddleware.js:130-138`. _Status: not run._
+> **A:** Yes — it re-checks the cache, finds it empty, and runs the controller itself. **Evidence:** `CacheMiddleware.ts`. _Status: not run._
 
 > **Q:** Are invalidations propagated across cluster workers?
-> **A:** Yes when clustering is on — `del`/`delByPattern` replayed as-is, `delWhere`/`flush` replayed as a store flush; a no-op single-process. **Evidence:** `ClusterCacheSync.js:33-114`; `CacheStore.js:92,131,149`. _Status: not run._
+> **A:** Yes when clustering is on — `del`/`delByPattern` replayed as-is, `delWhere`/`flush` replayed as a store flush; a no-op single-process. **Evidence:** `ClusterCacheSync.ts`; `CacheStore.ts`. _Status: not run._
 
 > **Q:** Can the same store name be registered twice by mistake?
-> **A:** No — `register` throws. **Evidence:** `CacheRegistry.js:52-58`. _Status: not run._
+> **A:** No — `register` throws. **Evidence:** `CacheRegistry.ts`. _Status: not run._
 
 > **Q:** Is the frontend `useRequest` cache bounded?
-> **A:** Yes — `MAX_CACHE_SIZE = 200`, oldest entry evicted on overflow. **Evidence:** `Frontend/src/hooks/useRequest.js:74-87`. _Status: not run._
+> **A:** Yes — `MAX_CACHE_SIZE = 200`, oldest entry evicted on overflow. **Evidence:** `Frontend/src/hooks/useRequest.ts`. _Status: not run._

@@ -20,8 +20,8 @@ Production-grade Node.js Express API template. Class-based OOP architecture, cle
 - Standardized API response shape (`sendSuccess` / `sendError`)
 - Structured AppError class with operational error handling
 - Global error handler — all errors funnel through one place
-- Winston-style custom logger with daily file rotation, microsecond precision, and no truncation
-- Request traceability (unique `X-Request-Id` per request via `nanoid`)
+- Winston-style custom logger with daily file rotation, millisecond precision, and no truncation
+- Request traceability (unique `X-Request-ID` per request, a Snowflake id)
 - Response time tracking with slow-response detection
 - Graceful shutdown with pool cleanup
 - OracleDB dual-pool pattern on Mira (`@paunlagui/mira`): health monitor, circuit breaker, bounded calls and retry
@@ -206,7 +206,7 @@ module.exports = UserService;
 
 ### The `messages/` Namespace — Breakdown
 
-Original `messages.js` was single large file mixing Oracle pool and Oracle wrapper messages. Now split by concern:
+The original `messages.js` was a single large file mixing Oracle pool and Oracle wrapper messages. Now split by concern:
 
 ```
 constants/messages/
@@ -1109,7 +1109,7 @@ Compiled-exe rules:
 
 ## TypeScript
 
-`server.ts`, every file under `src/` and every CLI tool under `scripts/` are TypeScript ES modules (`import`/`export`), type-checked under `strict`. Bun runs them directly; `tsc` only type-checks (`noEmit`). `test/` is still CommonJS JavaScript and loads `src` with `require()`. A script that reads `.env` imports `src/config/bootEnv.ts` first (rule 7); `__dirname` is `import.meta.dir` and the run-as-main check is `import.meta.main`.
+`server.ts`, every file under `src/` and every CLI tool under `scripts/` are TypeScript ES modules (`import`/`export`), type-checked under `strict`. Bun runs them directly; `tsc` only type-checks (`noEmit`). `test/` is TypeScript too (`tsconfig.test.json`), and many suites still load `src` with `require()`. A script that reads `.env` imports `src/config/bootEnv.ts` first (rule 7); `__dirname` is `import.meta.dir` and the run-as-main check is `import.meta.main`.
 
 ```bash
 bun run typecheck   # tsc -p . — must stay at zero errors
@@ -1183,7 +1183,7 @@ OPTISv2 backend at `D:\Web\OPTISv2\OPITS-BE` used as reference for advanced patt
 | Exponential backoff on pool init (3 retries)                             | ✅ Implemented                               |
 | Security filter (scanner/traversal blocking)                             | ✅ Implemented                               |
 | Machine identifier in logs (hostname + IP)                               | ✅ Implemented                               |
-| Request ID middleware (nanoid, `X-Request-Id`)                           | ✅ Implemented                               |
+| Request ID middleware (Snowflake, `X-Request-ID`)                        | ✅ Implemented                               |
 | Response time tracking + slow detection                                  | ✅ Implemented                               |
 | Clustering support (master/worker, configurable)                         | ✅ Implemented                               |
 | Advanced CORS (VPN, WFH, corporate, local)                               | ✅ Implemented                               |

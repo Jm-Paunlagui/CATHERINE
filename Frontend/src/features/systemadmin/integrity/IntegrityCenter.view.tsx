@@ -16,25 +16,26 @@ import Alert from "@/components/ui/Alert";
 import { Tabs } from "@/components/ui/Tabs";
 import IntegrityTablePanel from "@/features/systemadmin/integrity/components/IntegrityTablePanel";
 import { useIntegrity } from "@/features/systemadmin/integrity/integrity.hook";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
-function IntegrityCenterView() {
-    const hook = useIntegrity();
+function IntegrityCenterView({ text }: { text: SystemAdminText["integrity"] }) {
+    const hook = useIntegrity(text.messages);
 
     // Same panel instance for every tab — Tabs renders only the active one.
-    const tabs = hook.tabs.map((t) => ({ id: t.id, label: t.label, content: <IntegrityTablePanel hook={hook} /> }));
+    const tabs = hook.tabs.map((t) => ({ id: t.id, label: t.label, content: <IntegrityTablePanel hook={hook} text={text} /> }));
 
     return (
         <div className={`p-6 flex flex-col gap-4 h-full ${ANIMATE_PAGE_ENTER}`}>
             <div className="flex flex-col gap-1">
-                <h1 className="text-xl font-aumovio-bold text-black dark:text-white tracking-tight">Data Integrity</h1>
-                <p className="text-sm text-black/60 dark:text-white/60 mt-1">Per-table HMAC tamper monitoring for every registered table. Tampered-only by default; switch to Show all rows for the full scoped data with per-row verdicts. Live tables stream new rows.</p>
+                <h1 className="text-xl font-aumovio-bold text-black dark:text-white tracking-tight">{text.title}</h1>
+                <p className="text-sm text-black/60 dark:text-white/60 mt-1">{text.description}</p>
             </div>
 
             <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} />
 
             {!hook.catalogLoading && tabs.length === 0 ? (
-                <Alert variant="info" title="No tables registered">
-                    Register a table in the backend integrity registry (Backend/src/models/integrity.model.ts) to monitor it here.
+                <Alert variant="info" title={text.noTablesTitle}>
+                    {text.noTablesBody}
                 </Alert>
             ) : (
                 <Tabs tabs={tabs} activeTab={hook.activeTab ?? undefined} onChange={hook.handleTabChange} variant="pill" size="md" />
@@ -46,10 +47,10 @@ function IntegrityCenterView() {
 /**
  * Public default export — wraps the view in an ErrorBoundary.
  */
-export default function IntegrityCenterViewWrapped() {
+export default function IntegrityCenterViewWrapped({ text }: { text: SystemAdminText["integrity"] }) {
     return (
         <ErrorBoundary>
-            <IntegrityCenterView />
+            <IntegrityCenterView text={text} />
         </ErrorBoundary>
     );
 }

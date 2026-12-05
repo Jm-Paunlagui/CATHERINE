@@ -1,0 +1,52 @@
+/** Dev Docs viewer copy, frozen English source contract. Corpus text is API-owned. */
+const text = {
+    title: "Developer Documentation",
+    subtitle: "Internal architecture reference. Administrators only.",
+    loadError: "Could not load documentation",
+    freshness: {
+        current: "Current",
+        currentTip: "Updated {docDate}, at or after the code it describes.",
+        suspect: "Check against code",
+        suspectTip: "Last updated {docDate}, but the code it describes changed on {sourceDate}. It may still be accurate — verify before relying on it.",
+        unknown: "Age unknown",
+        unknownTip: "No commit history available for this document or the code it describes.",
+        staleAlertTitle: "This document may be behind the code",
+        staleAlert: "Last updated {docDate}; the code it describes changed on {sourceDate}. Verify against the source before relying on it.",
+    },
+    loading: "Loading document…",
+    onThisPage: "On this page",
+    selectDocument: "Select a document to begin.",
+    mermaid: {
+        renderError: "This diagram could not be rendered. Its source is shown instead.",
+        rendering: "Rendering diagram…",
+        enablePan: "Enable pan mode",
+        disablePan: "Disable pan mode",
+        panModeOnTitle: "Pan mode on — drag to move",
+        panModeOffTitle: "Pan mode off",
+        zoomOut: "Zoom out",
+        zoomIn: "Zoom in",
+        resetView: "Reset zoom and position",
+        resetTitle: "Reset",
+        diagram: "Diagram",
+    },
+    index: {
+        ariaLabel: "Developer documentation index",
+        title: "Documentation",
+        documentOne: "{count} document",
+        documentMany: "{count} documents",
+        sectionOne: "{count} section",
+        sectionMany: "{count} sections",
+        tally: "{documents} across {sections}",
+        searchPlaceholder: "Search documentation",
+        clearSearch: "Clear search",
+        loading: "Loading documentation index…",
+        noMatches: "No matches.",
+        matchOne: "{count} match",
+        matchMany: "{count} matches",
+        firstResults: "first {count}",
+        freshnessTip: "This document may be behind the code it describes",
+    },
+};
+
+export type DevDocsText = typeof text;
+export default text;

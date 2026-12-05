@@ -18,24 +18,10 @@ import Pagination from "@/components/ui/Pagination";
 import { Table, type TableColumn } from "@/components/ui/Table";
 import { buildPageSizeOptions } from "@/utils/pagination";
 import { PILL_BASE, getAlertSeverityStyle } from "@/features/systemadmin/metrics/metricsStyles";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /** Server-side clamp — ServerAlertLogModel.findPage's MAX_PAGE_LIMIT. */
 const ALERT_HISTORY_MAX_PAGE_SIZE = 200;
-
-const SEVERITY_OPTIONS = [
-    { value: "", label: "All Severities" },
-    { value: "WARNING", label: "Warning" },
-    { value: "CRITICAL", label: "Critical" },
-    { value: "RESOLVED", label: "Resolved" },
-];
-
-const TRANSITION_LABELS: Record<string, string> = {
-    FIRED: "Fired",
-    ESCALATED: "Escalated",
-    RENOTIFIED: "Re-notified",
-    RECOVERED: "Recovered",
-    SUPPRESSED: "Suppressed",
-};
 
 const EMAIL_STATUS_STYLE: Record<string, string> = {
     SENT: "bg-success-400/15 text-(--success-foreground-400)",
@@ -47,8 +33,15 @@ const EMAIL_STATUS_STYLE: Record<string, string> = {
 /**
  * @param {{ hook: UseMetricsResult }} props
  */
-export default function AlertHistoryTab({ hook }: { hook: UseMetricsResult }) {
+export default function AlertHistoryTab({ hook, text }: { hook: UseMetricsResult; text: SystemAdminText["logsManagement"]["metrics"]["ui"]["alertHistory"] }) {
     const [expandedId, setExpandedId] = useState<AlertHistoryRow["ID"] | null>(null);
+    const severityOptions = [
+        { value: "", label: text.allSeverities },
+        { value: "WARNING", label: text.warning },
+        { value: "CRITICAL", label: text.critical },
+        { value: "RESOLVED", label: text.resolved },
+    ];
+    const transitionLabels = text.transitions;
 
     const rows = hook.alertHistoryData?.data?.rows ?? [];
     const total = hook.alertHistoryData?.data?.total ?? 0;
@@ -64,38 +57,38 @@ export default function AlertHistoryTab({ hook }: { hook: UseMetricsResult }) {
     }, [total, hook.historyLimit]);
 
     const columns: TableColumn<AlertHistoryRow & { id: AlertHistoryRow["ID"] }>[] = [
-        { key: "CREATED_AT", label: "Created", render: (row) => <span className="text-xs font-mono">{row.CREATED_AT ? new Date(row.CREATED_AT).toLocaleString() : "—"}</span> },
-        { key: "SEVERITY", label: "Severity", render: (row) => <span className={`${PILL_BASE} ${getAlertSeverityStyle(row.SEVERITY)}`}>{row.SEVERITY}</span> },
+        { key: "CREATED_AT", label: text.created, render: (row) => <span className="text-xs font-mono">{row.CREATED_AT ? new Date(row.CREATED_AT).toLocaleString() : "—"}</span> },
+        { key: "SEVERITY", label: text.severity, render: (row) => <span className={`${PILL_BASE} ${getAlertSeverityStyle(row.SEVERITY)}`}>{row.SEVERITY}</span> },
         {
             key: "RULE",
-            label: "Rule",
+            label: text.rule,
             render: (row) => (
-                <button type="button" onClick={() => setExpandedId((cur) => (cur === row.id ? null : row.id))} className="font-mono text-xs text-left hover:text-(--accent-foreground) transition-colors" title={expandedId === row.id ? "Click to collapse" : "Click to expand details"}>
+                <button type="button" onClick={() => setExpandedId((cur) => (cur === row.id ? null : row.id))} className="font-mono text-xs text-left hover:text-(--accent-foreground) transition-colors" title={expandedId === row.id ? text.clickCollapse : text.clickExpand}>
                     {row.RULE}
                 </button>
             ),
         },
-        { key: "TRANSITION", label: "Transition", render: (row) => <span className="text-xs">{TRANSITION_LABELS[row.TRANSITION] ?? row.TRANSITION}</span> },
-        { key: "CHANNEL", label: "Channel", render: (row) => <span className="font-mono text-xs text-grey-500 dark:text-white/50">{row.CHANNEL}</span> },
-        { key: "EMAIL_STATUS", label: "Email", render: (row) => <span className={`inline-flex items-center text-xs font-semibold px-2 py-1 rounded-full border border-current/20 ${EMAIL_STATUS_STYLE[row.EMAIL_STATUS] ?? "bg-grey-100/20 text-grey-400"}`}>{row.EMAIL_STATUS}</span> },
-        { key: "VALUE_NUM", label: "Value", render: (row) => <span className="text-xs">{row.VALUE_NUM ?? "—"}</span> },
+        { key: "TRANSITION", label: text.transition, render: (row) => <span className="text-xs">{transitionLabels[row.TRANSITION as keyof typeof transitionLabels] ?? row.TRANSITION}</span> },
+        { key: "CHANNEL", label: text.channel, render: (row) => <span className="font-mono text-xs text-grey-500 dark:text-white/50">{row.CHANNEL}</span> },
+        { key: "EMAIL_STATUS", label: text.email, render: (row) => <span className={`inline-flex items-center text-xs font-semibold px-2 py-1 rounded-full border border-current/20 ${EMAIL_STATUS_STYLE[row.EMAIL_STATUS] ?? "bg-grey-100/20 text-grey-400"}`}>{row.EMAIL_STATUS}</span> },
+        { key: "VALUE_NUM", label: text.value, render: (row) => <span className="text-xs">{row.VALUE_NUM ?? "—"}</span> },
     ];
 
     return (
         <div className="mt-6 space-y-4">
             {/* Filters */}
             <div className="flex flex-wrap gap-3 items-end">
-                <Select label="Severity" options={SEVERITY_OPTIONS} value={hook.historyFilters.severity} onChange={(v) => hook.handleHistoryFilterChange("severity", v)} className="w-44" />
+                <Select label={text.severity} options={severityOptions} value={hook.historyFilters.severity} onChange={(v) => hook.handleHistoryFilterChange("severity", v)} className="w-44" />
                 <div className="flex flex-col gap-1">
-                    <p className="text-xs font-medium text-grey-500 dark:text-white/50">From</p>
+                    <p className="text-xs font-medium text-grey-500 dark:text-white/50">{text.from}</p>
                     <Datepicker value={hook.historyFilters.from ? parseISO(hook.historyFilters.from) : null} onChange={(v) => hook.handleHistoryFilterChange("from", v ? format(v, "yyyy-MM-dd") : "")} />
                 </div>
                 <div className="flex flex-col gap-1">
-                    <p className="text-xs font-medium text-grey-500 dark:text-white/50">To</p>
+                    <p className="text-xs font-medium text-grey-500 dark:text-white/50">{text.to}</p>
                     <Datepicker value={hook.historyFilters.to ? parseISO(hook.historyFilters.to) : null} onChange={(v) => hook.handleHistoryFilterChange("to", v ? format(v, "yyyy-MM-dd") : "")} />
                 </div>
                 <div className="flex-1 min-w-55">
-                    <SearchInput placeholder="Rule name…" value={hook.historyFilters.rule} onChange={(v) => hook.handleHistoryFilterChange("rule", v)} debounce={400} />
+                    <SearchInput placeholder={text.rulePlaceholder} value={hook.historyFilters.rule} onChange={(v) => hook.handleHistoryFilterChange("rule", v)} debounce={400} />
                 </div>
             </div>
 
@@ -106,7 +99,7 @@ export default function AlertHistoryTab({ hook }: { hook: UseMetricsResult }) {
                     ))}
                 </div>
             ) : hook.alertHistoryError ? (
-                <Alert variant="danger" title="Failed to load alert history">
+                <Alert variant="danger" title={text.loadFailed}>
                     {hook.alertHistoryErrorMessage}
                 </Alert>
             ) : (
@@ -122,7 +115,7 @@ export default function AlertHistoryTab({ hook }: { hook: UseMetricsResult }) {
                             <tr>
                                 <td colSpan={columns.length} className="p-4 bg-grey-50 dark:bg-white/5">
                                     {row.DESCRIPTION && <p className="text-xs text-black/70 dark:text-white/70 mb-2">{row.DESCRIPTION}</p>}
-                                    <pre className="text-xs font-mono whitespace-pre-wrap break-all text-grey-500 dark:text-white/50 bg-grey-100 dark:bg-white/5 rounded-lg p-2">{row.DETAILS ? JSON.stringify(row.DETAILS, null, 2) : "No details recorded."}</pre>
+                                    <pre className="text-xs font-mono whitespace-pre-wrap break-all text-grey-500 dark:text-white/50 bg-grey-100 dark:bg-white/5 rounded-lg p-2">{row.DETAILS ? JSON.stringify(row.DETAILS, null, 2) : text.noDetails}</pre>
                                     {row.EMAIL_ERROR && <p className="text-xs text-(--danger-foreground) mt-2">{row.EMAIL_ERROR}</p>}
                                 </td>
                             </tr>

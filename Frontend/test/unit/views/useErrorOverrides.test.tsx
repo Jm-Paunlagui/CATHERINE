@@ -51,7 +51,7 @@ const PAGES: ErrorPageEntry[] = [
 
 /** Renders a screen with optional router state, mimicking a soft navigation. */
 function renderPage(Component: ComponentType<ErrorPageProps>, props: ErrorPageProps = {}, state?: unknown) {
-    return renderWithProviders(<Component {...props} serviceText={props.serviceText ?? getErrorServiceText("en-US")} />, {
+    return renderWithProviders(<Component {...props} serviceText={props.serviceText ?? getErrorServiceText("en")} />, {
         initialEntries: [{ pathname: "/err", state }],
     });
 }
@@ -324,7 +324,7 @@ describe("useErrorOverrides — ACCURATE: the right message, once", () => {
         stashErrorPagePayload({ code: 429, title: "Stable", message: "Stays put.", requestId: null, retryAfter: "90" });
 
         const { rerender } = renderPage(TooManyRequests);
-        rerender(<TooManyRequests serviceText={getErrorServiceText("en-US")} />);
+        rerender(<TooManyRequests serviceText={getErrorServiceText("en")} />);
 
         // Read in the render body instead of a lazy initialiser, the payload
         // would be consumed on the first render and gone on the next.

@@ -9,7 +9,7 @@ import { fileURLToPath } from "node:url";
 import { beforeAll, describe, expect, it } from "vitest";
 
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../out");
-const LOCALES = ["en-US", "en-PH", "de"] as const;
+const LOCALES = ["en", "it", "es", "fr", "de"] as const;
 const AXIOS_SENTINEL = "ERR_BAD_OPTION_VALUE";
 
 function walk(dir: string): string[] {

@@ -112,11 +112,11 @@ export interface RenderWithProvidersOptions extends Omit<RenderOptions, "wrapper
     layout?: "top" | "sidebar";
     withVersion?: boolean;
     withToasts?: boolean;
-    /** Active locale for LocaleProvider (default "en-US"). */
+    /** Active locale for LocaleProvider (default "en"). */
     locale?: Locale;
 }
 
-export function renderWithProviders(ui: ReactElement, { route = "/", initialEntries, layout, withVersion = true, withToasts = true, locale = "en-US", ...renderOptions }: RenderWithProvidersOptions = {}): RenderResult {
+export function renderWithProviders(ui: ReactElement, { route = "/", initialEntries, layout, withVersion = true, withToasts = true, locale = "en", ...renderOptions }: RenderWithProvidersOptions = {}): RenderResult {
     if (layout === "top" || layout === "sidebar") {
         try {
             localStorage.setItem(LAYOUT_KEY, layout);

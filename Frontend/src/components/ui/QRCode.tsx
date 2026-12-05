@@ -34,6 +34,8 @@ import appMark from "@/assets/img/android-chrome-192x192.png";
 import Button from "@/components/ui/Button";
 import { assetSrc } from "@/components/ui/assetSrc";
 import { buildQrModel, type QrErrorLevel, type QrModel } from "@/components/ui/qr/qrGeometry";
+import { formatText } from "@/i18n/format";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 /** Centre-logo source: a URL string or a bundler image import (`null` disables the logo). */
 export type QrLogo = string | StaticImageData | null;
@@ -139,6 +141,7 @@ export interface QRCodeProps {
  * @returns {JSX.Element}
  */
 export function QRCode({ value = "", size = 160, level = "M", bgColor = "#FFFFFF", fgColor = "#000000", eyeColor, logo = QR_DEFAULT_LOGO, logoSize, logoScale = 0.24, margin = 2, smoothness = 0.5, downloadable = false, title, className = "" }: QRCodeProps) {
+    const dict = useDictionary();
     const ref = useRef<HTMLDivElement>(null);
     const logoUrl = logo ? assetSrc(logo) : null;
     // Legacy prop bridge: callers used to pass an absolute px logo size.
@@ -185,7 +188,7 @@ export function QRCode({ value = "", size = 160, level = "M", bgColor = "#FFFFFF
             {title && <p className="text-sm font-aumovio-bold text-black/70 dark:text-white/70">{title}</p>}
             <div ref={ref} className={`p-3 bg-white border shadow-lg rounded-2xl border-grey-200 dark:border-grey-700 ${className}`}>
                 {model ? (
-                    <svg width={size} height={size} viewBox={`0 0 ${model.total} ${model.total}`} role="img" aria-label={title ? `QR code — ${title}` : "QR code"} shapeRendering="geometricPrecision">
+                    <svg width={size} height={size} viewBox={`0 0 ${model.total} ${model.total}`} role="img" aria-label={title ? formatText(dict.sharedControls.qrCodeNamed, { title }) : dict.sharedControls.qrCode} shapeRendering="geometricPrecision">
                         <rect width={model.total} height={model.total} rx={1.5} fill={bgColor} />
                         <path d={model.dataPath} fill={fgColor} />
                         <path d={model.eyeRingPath} fill={eyeColor ?? fgColor} fillRule="evenodd" />
@@ -198,14 +201,14 @@ export function QRCode({ value = "", size = 160, level = "M", bgColor = "#FFFFFF
                         )}
                     </svg>
                 ) : (
-                    <div style={{ width: size, height: size }} className="flex items-center justify-center text-[10px] text-grey-400" role="img" aria-label="QR code unavailable">
-                        QR unavailable
+                    <div style={{ width: size, height: size }} className="flex items-center justify-center text-[10px] text-grey-400" role="img" aria-label={dict.sharedControls.qrUnavailable}>
+                        {dict.sharedControls.qrUnavailable}
                     </div>
                 )}
             </div>
             {downloadable && (
                 <Button variant="ghost" size="sm" leftIcon={ArrowDownTrayIcon} onClick={download}>
-                    Download SVG
+                    {dict.sharedControls.downloadSvg}
                 </Button>
             )}
         </div>
@@ -263,6 +266,7 @@ function getContext2d(canvas: HTMLCanvasElement): CanvasRenderingContext2D | nul
  * @returns {JSX.Element}
  */
 export function QrCanvas({ value = "", size = 200, level = "M", bgColor = "#FFFFFF", fgColor = "#000000", logo = QR_DEFAULT_LOGO, logoScale = 0.24, margin = 2, smoothness = 0.5, className = "", ref }: QrCanvasProps) {
+    const dict = useDictionary();
     const innerRef = useRef<HTMLCanvasElement | null>(null);
     const model = useQrModel(value, { level, margin, smoothness, logo, logoScale });
     const logoUrl = logo ? assetSrc(logo) : null;
@@ -339,7 +343,7 @@ export function QrCanvas({ value = "", size = 200, level = "M", bgColor = "#FFFF
         else if (ref) ref.current = node;
     };
 
-    return <canvas ref={setRefs} className={className} aria-label="QR code" role="img" />;
+    return <canvas ref={setRefs} className={className} aria-label={dict.sharedControls.qrCode} role="img" />;
 }
 
 export default QRCode;

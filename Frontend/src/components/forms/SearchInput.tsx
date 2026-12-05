@@ -1,7 +1,10 @@
+"use client";
+
 // (See full SearchBar in SearchBar.tsx — this is the standalone form version)
 import { MagnifyingGlassIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { useCallback, useEffect, useRef, useState, type ChangeEvent, type KeyboardEvent } from "react";
 import { FIELD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 /** How long after the last keystroke the AI comet keeps running before it fades
  *  out. Long enough that continuous typing never flickers, short enough that the
@@ -26,7 +29,8 @@ export interface SearchInputProps {
     comet?: boolean;
 }
 
-export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Search…", clearLabel = "Clear search", disabled = false, loading = false, suggestions = [], onSuggestionSelect, debounce = 0, size = "md", comet = true }: SearchInputProps) {
+export function SearchInput({ value = "", onChange, onSubmit, placeholder, clearLabel, disabled = false, loading = false, suggestions = [], onSuggestionSelect, debounce = 0, size = "md", comet = true }: SearchInputProps) {
+    const dict = useDictionary();
     const [local, setLocal] = useState(value);
     const [showSug, setShowSug] = useState(false);
     const timer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
@@ -114,7 +118,7 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Sea
                     }
                 }}
                 onBlur={() => setTimeout(() => setShowSug(false), 150)}
-                placeholder={placeholder}
+                placeholder={placeholder ?? dict.sharedControls.searchPlaceholder}
                 disabled={disabled}
                 className={`w-full rounded-xl border font-aumovio
           bg-white dark:bg-(--bg-surface-2) text-black/85 dark:text-(--text-primary) placeholder-grey-400
@@ -133,7 +137,7 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder = "Sea
                     local && (
                         <button
                             type="button"
-                            aria-label={clearLabel}
+                            aria-label={clearLabel ?? dict.sharedControls.clearSearch}
                             onClick={() => {
                                 setLocal("");
                                 onChange?.("");

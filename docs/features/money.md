@@ -1,8 +1,8 @@
 # Money & Currency — Technical Documentation
 
 > **Scope:** the template's money *capability* — the exact-decimal `Money` value type, the ISO 4217 currency registry, the fixed storage/display scales, the config-driven base currency, the string wire format, the money-safe fetch fence, effective-dated FX rates, and money-aware presentation on both surfaces. This is a **capability, not a product**: there is no stored-balance account, no ledger, no finance screen — only the parts a downstream project builds a money domain on top of.
-> **Source:** `Backend/` (Node.js + Express v5 API) and `Frontend/` (React 19 + Vite SPA). Core is `Backend/src/utils/money.ts`, `Backend/src/constants/currencies.ts`, `Backend/src/services/FxRateService.ts`, `Backend/src/config/adapters/oracle.ts`; the presentation mirror is `Frontend/src/constants/currencies.js` and `Frontend/src/components/shared/money.js`.
-> **Generated:** 2026-09-04. **Authority:** the code. Where `CLAUDE.md`, a JSDoc block, a source comment or a reference-view claim disagrees with the code, the code wins and the disagreement is recorded in [§7.5](#75-known-documentation-drift).
+> **Source:** `Backend/` (Bun + Express v5, TypeScript) and `Frontend/` (Next.js 16 App Router, static export, React 19). Core is `Backend/src/utils/money.ts`, `Backend/src/constants/currencies.ts`, `Backend/src/services/FxRateService.ts`, and the Mira package (`@paunlagui/mira`) for the fetch fence; the presentation mirror is `Frontend/src/constants/currencies.ts` and `Frontend/src/components/shared/money.ts`.
+> **Generated:** 2026-09-04; the read path (now Mira) and paths re-checked 2026-12-04. **Authority:** the code. Where `CLAUDE.md`, a JSDoc block, a source comment or a reference-view claim disagrees with the code, the code wins and the disagreement is recorded in [§7.5](#75-known-documentation-drift).
 > **Rendering:** the ```mermaid fences below render in GitHub, GitLab, Obsidian and VS Code preview. A plain Markdown→PDF path prints them as code — pre-render with `bunx @mermaid-js/mermaid-cli` if you need a PDF.
 
 ---
@@ -13,14 +13,14 @@ A JavaScript `Number` is an IEEE-754 double, and money is exactly the kind of va
 
 Four facts hold everywhere money exists in the template, and every rule below is a consequence of one of them:
 
-1. **Storage scale is always 4.** A posted amount lives in `NUMBER(19,4)` — 15 integer digits, 4 decimals — for *every* currency, so two money columns are always summable and comparable without knowing a per-currency scale (`money.js:56` `STORAGE_SCALE = 4`). A rate is a different value type at `NUMBER(19,8)` (`FxRateService.js` `RATE_SCALE = 8`) and is never itself a posting.
-2. **There is no currency column on a money row.** The base currency every stored amount is denominated in is a single **system fact** held in configuration (`MONEY_BASE_CURRENCY`), never a column, and a change to it is a new time-keyed epoch rather than a restatement of history (`bootGuard.js` `validateMoneyConfig`, IAS 21 prospective treatment).
-3. **Money crosses the wire as a fixed-scale string, never a JSON number.** `Money.toStorage()` emits `"1500.0000"`, and `Money.toJSON()` returns exactly that string (`money.js`). Serialising money as a JSON number would re-round it through a double at the transport layer no matter how exact the arithmetic was.
-4. **`displayScale` is presentation only.** Each registry entry carries a `displayScale` (0 for JPY/KRW, 2 for most, 3 for KWD/BHD/OMR) that decides how many places a formatter *shows* — it never governs storage and never rounds the stored value (`constants/currencies.js`). A currency that displays fewer places than are stored is formatted, not rounded; the exact value is still there behind the presentation.
+1. **Storage scale is always 4.** A posted amount lives in `NUMBER(19,4)` — 15 integer digits, 4 decimals — for *every* currency, so two money columns are always summable and comparable without knowing a per-currency scale (`money.ts` `STORAGE_SCALE = 4`). A rate is a different value type at `NUMBER(19,8)` (`FxRateService.ts` `RATE_SCALE = 8`) and is never itself a posting.
+2. **There is no currency column on a money row.** The base currency every stored amount is denominated in is a single **system fact** held in configuration (`MONEY_BASE_CURRENCY`), never a column, and a change to it is a new time-keyed epoch rather than a restatement of history (`bootGuard.ts` `validateMoneyConfig`, IAS 21 prospective treatment).
+3. **Money crosses the wire as a fixed-scale string, never a JSON number.** `Money.toStorage()` emits `"1500.0000"`, and `Money.toJSON()` returns exactly that string (`money.ts`). Serialising money as a JSON number would re-round it through a double at the transport layer no matter how exact the arithmetic was.
+4. **`displayScale` is presentation only.** Each registry entry carries a `displayScale` (0 for JPY/KRW, 2 for most, 3 for KWD/BHD/OMR) that decides how many places a formatter *shows* — it never governs storage and never rounds the stored value (`constants/currencies.ts`). A currency that displays fewer places than are stored is formatted, not rounded; the exact value is still there behind the presentation.
 
-The read path is protected by a fence in the driver adapter. node-oracledb returns a `NUMBER` as a double by default, so `moneySafeFetchTypeHandler` (`config/adapters/oracle.js`) asks the driver to hand back any `NUMBER` with `scale > 0` as a **string** — money and rate columns become exact strings, while scale-0 IDs and counts keep their ergonomic numeric type. The legacy `convertTypes`/`rowToDoc` helpers in the oracle-mongo-wrapper are deliberately **fenced** so they never coerce a decimal string back into a double and undo that protection (`oracle-mongo-wrapper/utils.js`).
+The read path is protected by a fence in the driver. node-oracledb returns a `NUMBER` as a double by default, so Mira (`@paunlagui/mira`) installs `moneySafeFetchTypeHandler` driver-wide when the driver initialises: any `NUMBER` with `scale > 0` comes back as a **string**, so money and rate columns are exact strings, while scale-0 IDs and counts keep their numeric type. Mira's `convertTypes`/`rowToDoc` helpers are also **fenced** so they never coerce a decimal string back into a double.
 
-The whole capability is **inert until a copier configures it.** With `MONEY_BASE_CURRENCY` unset the boot-guard is a no-op, no money tables are assumed, and `FxRateService` throws a clear `503` rather than querying a table that does not exist. CATHERINE declares no scaled `NUMBER` column in its shipped schema, so the fetch fence is dormant until a copier creates the first money column — at which point it activates automatically.
+The whole capability is **inert until a copier configures it.** With `MONEY_BASE_CURRENCY` unset the boot-guard is a no-op, no money tables are assumed, and `FxRateService` throws a clear `503` rather than querying a table that does not exist. CATHERINE declares no scaled `NUMBER` column in its shipped schema, so the fetch fence has nothing to act on until a copier creates the first money column.
 
 ---
 
@@ -31,20 +31,20 @@ The whole capability is **inert until a copier configures it.** With `MONEY_BASE
 ```mermaid
 flowchart TD
     subgraph BE["Backend"]
-        MJS["utils/money.js<br/>Money — BigInt coefficient + scale"]
-        CUR["constants/currencies.js<br/>ISO 4217 registry"]
-        FX["services/FxRateService.js<br/>effective-dated rates (scale 8)"]
-        SF["utils/integrity/signedFields.js<br/>canonicalMoney → toStorage()"]
-        XL["utils/excelFormat.js<br/>symbol-free MONEY_FMT"]
-        BG["config/bootGuard.js<br/>validateMoneyConfig"]
-        ORA["config/adapters/oracle.js<br/>moneySafeFetchTypeHandler"]
-        UTL["oracle-mongo-wrapper/utils.js<br/>convertTypes — FENCED"]
+        MJS["utils/money.ts<br/>Money — BigInt coefficient + scale"]
+        CUR["constants/currencies.ts<br/>ISO 4217 registry"]
+        FX["services/FxRateService.ts<br/>effective-dated rates (scale 8)"]
+        SF["utils/integrity/signedFields.ts<br/>canonicalMoney → toStorage()"]
+        XL["utils/excelFormat.ts<br/>symbol-free MONEY_FMT"]
+        BG["config/bootGuard.ts<br/>validateMoneyConfig"]
+        ORA["@paunlagui/mira<br/>moneySafeFetchTypeHandler (driver-wide)"]
+        UTL["@paunlagui/mira<br/>convertTypes — FENCED"]
     end
 
     subgraph FE["Frontend"]
-        FCUR["constants/currencies.js<br/>presentation mirror"]
-        FMT["components/shared/money.js<br/>formatMoney / formatPeso"]
-        VIEW["features/other/money/Money.view.jsx<br/>reference documentation page"]
+        FCUR["constants/currencies.ts<br/>presentation mirror"]
+        FMT["components/shared/money.ts<br/>formatMoney / formatPeso"]
+        VIEW["features/other/money/Money.page.tsx<br/>reference documentation page"]
         CHART["components/charts/*<br/>currency-formatter tick/tooltip"]
     end
 
@@ -66,7 +66,7 @@ flowchart TD
     WIRE --> FMT
 ```
 
-The two `currencies.js` files are a **deliberate mirror**. The frontend never persists money and never talks to Oracle, so it only needs the presentation facts — codes, display scales, symbols, locales. A currency added on the backend must be added to the frontend copy too, or `formatMoney` throws on a code the API can legitimately return (`Frontend/src/constants/currencies.js` header).
+The two `currencies.ts` files are a **deliberate mirror**. The frontend never persists money and never talks to Oracle, so it only needs the presentation facts — codes, display scales, symbols, locales. A currency added on the backend must be added to the frontend copy too, or `formatMoney` throws on a code the API can legitimately return (`Frontend/src/constants/currencies.ts` header).
 
 ### 2.2 A posted amount, write to read to screen
 
@@ -74,8 +74,8 @@ The two `currencies.js` files are a **deliberate mirror**. The frontend never pe
 sequenceDiagram
     autonumber
     participant SVC as "Service (copier's money domain)"
-    participant M as "Money (money.js)"
-    participant UP as "parseUpdate (oracle-mongo-wrapper)"
+    participant M as "Money (money.ts)"
+    participant UP as "parseUpdate (Mira)"
     participant O as "Oracle NUMBER(19,4)"
     participant FTH as "moneySafeFetchTypeHandler"
     participant API as "res.json"
@@ -185,7 +185,7 @@ The template ships the **rate table shape, this service, and a documented adapte
 - **Scale 8.** A rate lives in `NUMBER(19,8)` (`RATE_SCALE = 8`) — more precision than a posted amount, and never itself a posting. It is read back as a string via the fetch fence, never a double.
 - **The non-base side only.** A rate row carries `CURRENCY_CODE` (the non-base currency); the base side is the system fact `MONEY_BASE_CURRENCY`, never a column.
 - **Append-only, effective-dated.** `rateAsOf(currencyCode, asOf)` resolves the newest effective window that still covers `asOf` — so a historical figure converts with the rate effective on *its own* date, and inserting a newer rate never changes a past report (rule 4, IAS 21). A correction closes the current window (`EFFECTIVE_TO`) and opens a new one; `recordRate` never updates a row in place.
-- **Inert by default.** The table is named by `MONEY_FX_TABLE`. Unset and not in demo mode, `rateAsOf`/`recordRate` throw `ConfigurationError` (503). Under `DEMO_MODE=true` the service resolves against an in-memory fixture (`models/demo/demoStore.js`), so the whole conversion path is exercisable with zero schema.
+- **Inert by default.** The table is named by `MONEY_FX_TABLE`. Unset and not in demo mode, `rateAsOf`/`recordRate` throw `ConfigurationError` (503). Under `DEMO_MODE=true` the service resolves against an in-memory fixture (`models/demo/demoStore.ts`), so the whole conversion path is exercisable with zero schema.
 - **`recordRate` guards input:** an unknown currency throws `ValidationError` (400); a rate that is not a fixed-scale numeric *string* throws `ValidationError` (400) — never a JS number.
 
 A copier who wants a provider implements an adapter shaped `async fetchRate(currencyCode, asOf): Promise<{ rate: string, source: string, retrievedAt: Date }>`, schedules it (node-cron is already a dependency), and calls `FxRateService.recordRate(...)` with the result so the row lands append-only with its audit fields. The service never calls an adapter itself.
@@ -194,7 +194,7 @@ A copier who wants a provider implements an adapter shaped `async fetchRate(curr
 
 ## 6. Money at the boundaries
 
-### 6.1 The fetch fence — `config/adapters/oracle.js`
+### 6.1 The fetch fence — Mira
 
 `moneySafeFetchTypeHandler(metaData)` returns `{ type: oracledb.STRING }` for any column where `metaData.dbType === DB_TYPE_NUMBER && metaData.scale > 0`, and `undefined` (default handling) otherwise. Selection is on **scale derived from the schema**, not a column allow-list, so:
 
@@ -202,21 +202,21 @@ A copier who wants a provider implements an adapter shaped `async fetchRate(curr
 - rate → `NUMBER(19,8)` → scale 8 → returned as string ✓
 - IDs, counts, `STATUS_CODE` → `NUMBER` scale 0 → left as JS numbers ✓
 
-It is placed on the frozen `EXECUTE_OPTIONS` object in the adapter. See [§7.5](#75-known-documentation-drift) for how this handler is actually reached on the live read path.
+Mira assigns it to `oracledb.fetchTypeHandler` when the driver initialises, so collection methods and raw `conn.execute` calls both get it. `Backend/test/unit/moneyFetchTypeHandler.test.ts` asserts this. One exception is documented by the package: numbers inside `$push` / `$addToSet` arrays are JS numbers.
 
-### 6.2 The fence in the wrapper — `oracle-mongo-wrapper/utils.js`
+### 6.2 The `convertTypes` fence — Mira
 
-`convertTypes` (aliased `rowToDoc`) coerces numeric-looking strings back to numbers so `{ age: "25" }` becomes `{ age: 25 }`. It is **fenced**: any string containing a decimal point, exponent, or sign+fraction is left as a string, and only pure-integer strings that are safe integers are converted. `Number("50000.50")` is a double, which would silently re-round a value the fetch fence handed back as an exact string — the fence stops that. The helper is exported for API compatibility but called nowhere on the live read path.
+`convertTypes` (aliased `rowToDoc`) coerces numeric-looking strings back to numbers so `{ age: "25" }` becomes `{ age: 25 }`. It is **fenced**: a string containing a decimal point stays a string, and only pure-integer strings that are safe integers are converted (`Backend/test/unit/convertTypesFence.test.ts`).
 
-### 6.3 Row signing — `utils/integrity/signedFields.js`
+### 6.3 Row signing — `utils/integrity/signedFields.ts`
 
 An HMAC only verifies when signer and verifier build a byte-identical field object, and JS interpolation drops trailing zeros on a `Number` (`1500.00 → "1500"`). So `canonicalMoney(v)` runs every field *named* as a money field through `Money.from(String(v)).toStorage()` before signing, and `null`/`undefined`/`""` canonicalise to `"0.0000"` — a missing money field is an exact zero, not an absent one. (Row signing's full treatment lives in the logging/integrity documentation; this is only the money seam.)
 
-### 6.4 Export — `utils/excelFormat.js`
+### 6.4 Export — `utils/excelFormat.ts`
 
 One presentation layer for every ExcelJS workbook. `MONEY_FMT` (`"#,##0.00;[Red]-#,##0.00"`) is deliberately **symbol-free**, because currency is not hard-coded in this template; `makeMoneyFmt("$")` builds a symbol-prefixed format when a copier's money domain has a single known currency. The rule is: never write a raw `Date` or hand-roll a money format string per service.
 
-### 6.5 Frontend presentation — `Frontend/src/components/shared/money.js`
+### 6.5 Frontend presentation — `Frontend/src/components/shared/money.ts`
 
 `formatMoney(value, currencyCode, opts)` renders any registered ISO 4217 code at its own display scale via `Intl.NumberFormat`, accepting the fixed-scale string directly (the canonical wire form) and coercing to a `Number` only at the display boundary. `getCurrency` throws on an unknown code — a formatter must never guess a scale. Non-finite input (`NaN`, `Infinity`, `null`, a non-numeric string) falls back to `opts.nullText` (default a zero rendered in the target currency), so the screen never shows `$NaN` or `¥∞` — a missing figure and an unusable one read the same to a human. `formatPeso(value, nullText)` is the legacy single-currency helper kept for un-migrated callers; prefer `formatMoney(value, "PHP")`.
 
@@ -228,7 +228,7 @@ Chart components (`AreaChart`, `BarChart`, `DonutChart`, `LineChart`) take a cur
 
 ### 7.1 Environment variables this capability depends on
 
-All are **optional** — with `MONEY_BASE_CURRENCY` unset the money boot-guard is a no-op and no money tables are assumed (`Backend/.env.example` "Money" section; `bootGuard.js` `validateMoneyConfig`).
+All are **optional** — with `MONEY_BASE_CURRENCY` unset the money boot-guard is a no-op and no money tables are assumed (`Backend/.env.example` "Money" section; `bootGuard.ts` `validateMoneyConfig`).
 
 | Variable | Required | Default | Effect |
 | --- | --- | --- | --- |
@@ -261,14 +261,11 @@ No stored-balance account, no ledger table, no finance UI group, no FX provider 
 
 ### 7.5 Known documentation drift
 
-The code is the authority. These are places where prose, a comment, or a claim disagrees with it.
+The code is the authority. These are places where prose, a comment, or a claim disagrees with it. Rows 2-4 of the 2026-09-04 list are resolved and were removed: Mira now installs the fetch handler driver-wide, the vendored wrapper is gone, and `MONEY_ALLOW_BASE_CHANGE` no longer appears in `.env.example`.
 
 | # | Location | Says | Code actually does |
 | --- | --- | --- | --- |
-| 1 | Documentation brief / general "money facts" | Registry `displayScale` for each currency **equals** `Intl.NumberFormat().resolvedOptions().maximumFractionDigits` | `Backend/src/constants/currencies.ts:60-79` and `Frontend/src/constants/currencies.js:38-56` set `displayScale` as **hardcoded literals** on each entry. Nothing computes it from `Intl.NumberFormat(...).resolvedOptions()`; the file does not even reference `resolvedOptions`/`maximumFractionDigits` (only a passing mention of `Intl.NumberFormat` in the header comment at `:26`). The literals *happen to match* ISO 4217 minor units, but the equality is a maintenance convention, not something the code derives or enforces. |
-| 2 | `Backend/src/config/adapters/oracle.ts:198-238` (comment), `Backend/src/services/FxRateService.ts:35`, `Frontend/src/features/other/money/Money.view.jsx:169` | The adapter's `moneySafeFetchTypeHandler` protects "the read side too" as if it were active on the wrapper's read path | The handler is defined and placed on the frozen `EXECUTE_OPTIONS`, but the oracle-mongo-wrapper read path passes its own options and `oracledb.fetchTypeHandler` is never set globally — so on today's schema the handler is **not actually reached** by wrapper reads. It is inert by design (CATHERINE has no scaled `NUMBER` column), but "the read side is exact too" overstates the *current* wiring. Cross-referenced in [`oracle-mongo-wrapper.md`](./oracle-mongo-wrapper.md) §6.9 and its drift row 6. **Escalation:** whether to wire `EXECUTE_OPTIONS` into the wrapper (or set the handler globally) is a backend/Oracle-adapter decision — flagged, not fixed here. |
-| 3 | `Backend/src/utils/oracle-mongo-wrapper/utils.ts:78-84` | `convertTypes`/`rowToDoc` are "exported for API compatibility but called nowhere" and marked lava-flow for deletion | Accurate as documentation of dead code, but recorded here because the fence's protection is only *latent*: if a copier does adopt the helper on the read path, the decimal-point fence is what keeps money safe. Not a contradiction — a standing caveat. |
-| 4 | `Backend/.env.example:448` | Lists both `MONEY_ALLOW_BASE_CHANGE` and `MONEY_BASE_CURRENCY_MIGRATION` as the migration acknowledgement | `bootGuard.js:117` reads **only** `MONEY_BASE_CURRENCY_MIGRATION`. `MONEY_ALLOW_BASE_CHANGE` is named in the `.env.example` prose but is **not read anywhere in the code** — setting it has no effect. |
+| 1 | Documentation brief / general "money facts" | Registry `displayScale` for each currency **equals** `Intl.NumberFormat().resolvedOptions().maximumFractionDigits` | `Backend/src/constants/currencies.ts` and `Frontend/src/constants/currencies.ts` set `displayScale` as **hardcoded literals** on each entry. Nothing computes it from `Intl.NumberFormat(...).resolvedOptions()`; the file does not even reference `resolvedOptions`/`maximumFractionDigits` (only a passing mention of `Intl.NumberFormat` in the header comment at `:26`). The literals *happen to match* ISO 4217 minor units, but the equality is a maintenance convention, not something the code derives or enforces. |
 
 ---
 
@@ -278,7 +275,7 @@ The code is the authority. These are places where prose, a comment, or a claim d
 
 | Control | Implementation | Class addressed |
 | --- | --- | --- |
-| Currency codes are ASCII-only, symbols never persisted | `constants/currencies.js` persists `code` only; symbols are presentation | CWE-20 (charset corruption), data-integrity |
+| Currency codes are ASCII-only, symbols never persisted | `constants/currencies.ts` persists `code` only; symbols are presentation | CWE-20 (charset corruption), data-integrity |
 | Reject-don't-round at every input | `Money.from` rejects a JS number/NaN/Infinity; `toStorage` throws on >4 decimals; `allocate` refuses fractional weights | CWE-682 (incorrect calculation), silent value substitution |
 | Rate input is a validated string | `recordRate` rejects a non-string / non-numeric rate and an unknown currency | CWE-20 |
 | Base-currency change is gated | `validateMoneyConfig` refuses an in-place base change with ledgers present unless explicitly acknowledged | data-integrity / audit (IAS 21) |
@@ -288,7 +285,7 @@ The code is the authority. These are places where prose, a comment, or a claim d
 
 ### 8.2 Residual risks and things to know before shipping
 
-1. **The fetch fence is dormant until wired.** On the current schema no wrapper read passes through `moneySafeFetchTypeHandler` (drift row 2). The moment a copier adds a `NUMBER(19,4)` money column they must confirm the handler actually runs on that read path — either by wiring `EXECUTE_OPTIONS` into the wrapper or setting `oracledb.fetchTypeHandler` globally — or an exact string will silently arrive as a rounded double. This is the single highest-value verification a money copier must do. **Owner: backend/Oracle-adapter.**
+1. **The fetch fence covers fetched columns, not every number.** Numbers inside `$push` / `$addToSet` arrays are JS numbers, and a value computed in application code is only as exact as its inputs. Verify the first money column end to end.
 2. **`displayScale` is a hand-maintained mirror.** Two registries (backend + frontend) carry the same literals; they drift independently. A currency added on one side but not the other makes `formatMoney` throw on a code the API returns (frontend header states this). Keep them in lock-step.
 3. **Rate rows are only as auditable as the copier's write path.** `recordRate` records `SET_BY`, `SOURCE`, `RETRIEVED_AT` — but nothing forces a copier's provider adapter to populate them honestly. A silent overwrite (an `UPDATE` instead of the append-only close-and-open) would rewrite history; the append-only rule is a discipline the code encourages, not one it can enforce on a raw table.
 4. **`format`/`formatMoney` use `Number()` at the display boundary.** This is deliberate and safe (nothing is stored from it), but a copier must never feed that display `Number` back into arithmetic or storage.
@@ -300,19 +297,19 @@ The code is the authority. These are places where prose, a comment, or a claim d
 Evidence is cited, not executed — every entry is marked **not run** unless stated otherwise. Backend suites are Vitest (`bun run test` → `vitest run`).
 
 > **Q:** Does exact addition avoid the classic double error?
-> **A:** Yes. `Money.from("0.1").add(Money.from("0.2")).toStorage() === "0.3000"` exactly (BigInt coefficients, no double). **Evidence:** `Backend/src/utils/money.ts` `add`/`_align`; asserted in the reference view example (`Money.view.jsx:110`). _Status: not run._
+> **A:** Yes. `Money.from("0.1").add(Money.from("0.2")).toStorage() === "0.3000"` exactly (BigInt coefficients, no double). **Evidence:** `Backend/src/utils/money.ts` `add`/`_align`; asserted in the reference view example (`Money.page.tsx`). _Status: not run._
 
 > **Q:** Can a JavaScript number ever become a stored money value?
-> **A:** No. `Money.from` throws `MoneyError` on a `number`; `toStorage` binds a string; the fetch fence reads back a string. **Evidence:** `money.js:124-131` (reject number), `:test` for the `/^[+-]?\d+(\.\d+)?$/` guard. _Status: not run._
+> **A:** No. `Money.from` throws `MoneyError` on a `number`; `toStorage` binds a string; the fetch fence reads back a string. **Evidence:** `money.ts` (reject number), `:test` for the `/^[+-]?\d+(\.\d+)?$/` guard. _Status: not run._
 
 > **Q:** Does storing a >4-decimal value truncate silently?
-> **A:** No — `toStorage()` throws `ValidationError` (400) unless the extra digits are exactly zero. **Evidence:** `money.js` `toStorage` factor check. _Status: not run._
+> **A:** No — `toStorage()` throws `ValidationError` (400) unless the extra digits are exactly zero. **Evidence:** `money.ts` `toStorage` factor check. _Status: not run._
 
 > **Q:** Do allocated parts always sum to the original?
-> **A:** Yes — largest-remainder distribution at scale 4, verifiable with `Money.assertBalanced`. **Evidence:** `money.js` `allocate` + `assertBalanced`. _Status: not run._
+> **A:** Yes — largest-remainder distribution at scale 4, verifiable with `Money.assertBalanced`. **Evidence:** `money.ts` `allocate` + `assertBalanced`. _Status: not run._
 
 > **Q:** Is money exact on the read side today?
-> **A:** The **type** is exact once it holds a string; whether the string arrives depends on the fetch fence being on the read path, which on the shipped schema it is **not** (drift row 2). **Evidence:** `oracle.js` `EXECUTE_OPTIONS` vs the wrapper's own options; [`oracle-mongo-wrapper.md`](./oracle-mongo-wrapper.md) §6.9. _Status: not run._
+> **A:** Yes for fetched `NUMBER` columns with a scale greater than 0: Mira installs the fetch handler driver-wide. The shipped schema has no such column. **Evidence:** `Backend/test/unit/moneyFetchTypeHandler.test.ts`. _Status: not run._
 
 > **Q:** Does a base-currency change with ledgers present start clean?
-> **A:** It is **refused** unless acknowledged. **Evidence:** `bootGuard.js:110-125` `validateMoneyConfig`. _Status: not run._
+> **A:** It is **refused** unless acknowledged. **Evidence:** `bootGuard.ts` `validateMoneyConfig`. _Status: not run._

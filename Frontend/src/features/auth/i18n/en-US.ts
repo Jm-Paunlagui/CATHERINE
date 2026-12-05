@@ -49,6 +49,32 @@ const text = {
         loginFailed: "We couldn't sign you in. Please try again.",
         logoutSuccess: "Signed out",
     },
+    changePassword: {
+        title: "Change Your Password",
+        temporarySubtitle: "You signed in with the temporary password we emailed you. Set your own password to continue{expirySuffix}.",
+        temporaryExpirySuffix: " — the temporary one stops working on {expiresAt}",
+        defaultSubtitle: "You are using a temporary default password. Please set a secure password to protect your account.",
+        standardSubtitle: "Please create a new password. It must meet all the requirements shown below.",
+        currentPassword: "Current Password",
+        temporaryPasswordPlaceholder: "Your temporary password",
+        currentPasswordPlaceholder: "Current password",
+        newPassword: "New Password",
+        newPasswordPlaceholder: "Choose a strong password",
+        confirmNewPassword: "Confirm New Password",
+        confirmPasswordPlaceholder: "Repeat new password",
+        submit: "Change Password",
+        submitting: "Changing Password…",
+        validation: {
+            currentRequired: "Current password is required.",
+            newRequired: "New password is required.",
+            confirmRequired: "Please confirm your new password.",
+            mismatch: "Passwords do not match.",
+            requirements: "Please ensure your new password meets all requirements.",
+            mustDiffer: "New password must be different from your current password.",
+        },
+        updated: "Your password has been updated.",
+        updateFailed: "Failed to change password.",
+    },
 };
 
 export type AuthText = typeof text;

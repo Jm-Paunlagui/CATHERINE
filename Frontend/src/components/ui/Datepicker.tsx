@@ -13,11 +13,13 @@
  */
 import { CalendarDaysIcon, ChevronLeftIcon, ChevronRightIcon, XMarkIcon } from "@heroicons/react/24/outline";
 import { addMonths, eachDayOfInterval, endOfMonth, endOfWeek, format, isAfter, isBefore, isSameDay, isSameMonth, isToday, startOfMonth, startOfWeek, subMonths } from "date-fns";
+import { de, enUS, es, fr, it } from "date-fns/locale";
 import { useEffect, useRef, useState, type ReactNode, type SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN } from "@/assets/styles/pre-set-styles";
+import { useDictionary, useLocale } from "@/i18n/LocaleProvider";
 
-const DAYS = ["Su", "Mo", "Tu", "We", "Th", "Fr", "Sa"];
+const DATE_LOCALES = { en: enUS, it, es, fr, de } as const;
 
 export interface DatepickerProps {
     value?: Date | null;
@@ -33,7 +35,10 @@ export interface DatepickerProps {
     error?: ReactNode;
 }
 
-export function Datepicker({ value = null, onChange, placeholder = "Select date", label, minDate, maxDate, disabled = false, error = null }: DatepickerProps) {
+export function Datepicker({ value = null, onChange, placeholder: placeholderOverride, label, minDate, maxDate, disabled = false, error = null }: DatepickerProps) {
+    const dict = useDictionary();
+    const locale = DATE_LOCALES[useLocale()];
+    const placeholder = placeholderOverride ?? dict.sharedControls.selectDate;
     const [open, setOpen] = useState(false);
     const [viewDate, setViewDate] = useState(value ?? new Date());
     const [dropdownPos, setDropdownPos] = useState({ top: 0, left: 0 });
@@ -75,9 +80,10 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
     }
 
     const days = eachDayOfInterval({
-        start: startOfWeek(startOfMonth(viewDate)),
-        end: endOfWeek(endOfMonth(viewDate)),
+        start: startOfWeek(startOfMonth(viewDate), { weekStartsOn: 0 }),
+        end: endOfWeek(endOfMonth(viewDate), { weekStartsOn: 0 }),
     });
+    const daysOfWeek = Array.from({ length: 7 }, (_, index) => format(new Date(2023, 0, index + 1), "EEE", { locale }));
 
     const isDisabled = (d: Date) => (minDate && isBefore(d, minDate)) || (maxDate && isAfter(d, maxDate));
 
@@ -112,11 +118,11 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
                 </span>
 
                 {/* Value / placeholder */}
-                <span className={`flex-1 truncate ${value ? "text-black/85 dark:text-white/90 font-aumovio-bold" : "text-grey-400"}`}>{value ? format(value, "MMMM dd, yyyy") : placeholder}</span>
+                <span className={`flex-1 truncate ${value ? "text-black/85 dark:text-white/90 font-aumovio-bold" : "text-grey-400"}`}>{value ? format(value, "PPP", { locale }) : placeholder}</span>
 
                 {/* Clear button — only when a value is selected */}
                 {value && !disabled && (
-                    <span role="button" tabIndex={0} onClick={handleClear} onKeyDown={(e) => e.key === "Enter" && handleClear(e)} className="shrink-0 p-0.5 rounded-md text-grey-400 hover:text-(--danger-icon) hover:bg-danger-400/10 transition-colors duration-150" aria-label="Clear date">
+                    <span role="button" tabIndex={0} onClick={handleClear} onKeyDown={(e) => e.key === "Enter" && handleClear(e)} className="shrink-0 p-0.5 rounded-md text-grey-400 hover:text-(--danger-icon) hover:bg-danger-400/10 transition-colors duration-150" aria-label={dict.sharedControls.clearDate}>
                         <XMarkIcon className="w-3.5 h-3.5" />
                     </span>
                 )}
@@ -137,16 +143,16 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
                         {/* ── Month/Year header ── */}
                         <div className="px-4 pt-4 pb-3 bg-linear-to-br from-orange-400/8 via-orange-400/5 to-purple-400/5 dark:from-orange-400/12 dark:via-orange-400/6 dark:to-purple-400/8 border-b border-grey-200/60 dark:border-grey-700/50">
                             <div className="flex items-center justify-between">
-                                <button onClick={() => setViewDate(subMonths(viewDate, 1))} className="p-2 rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-orange-400/10 dark:hover:bg-orange-400/15 transition-all duration-150 active:scale-90" aria-label="Previous month">
+                                <button onClick={() => setViewDate(subMonths(viewDate, 1))} className="p-2 rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-orange-400/10 dark:hover:bg-orange-400/15 transition-all duration-150 active:scale-90" aria-label={dict.sharedControls.previousMonth}>
                                     <ChevronLeftIcon className="w-4 h-4" />
                                 </button>
 
                                 <div className="text-center">
-                                    <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/90 leading-none">{format(viewDate, "MMMM")}</p>
+                                    <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/90 leading-none">{format(viewDate, "MMMM", { locale })}</p>
                                     <p className="text-xs text-(--accent-foreground) font-aumovio-bold mt-1 leading-none">{format(viewDate, "yyyy")}</p>
                                 </div>
 
-                                <button onClick={() => setViewDate(addMonths(viewDate, 1))} className="p-2 rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-orange-400/10 dark:hover:bg-orange-400/15 transition-all duration-150 active:scale-90" aria-label="Next month">
+                                <button onClick={() => setViewDate(addMonths(viewDate, 1))} className="p-2 rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-orange-400/10 dark:hover:bg-orange-400/15 transition-all duration-150 active:scale-90" aria-label={dict.sharedControls.nextMonth}>
                                     <ChevronRightIcon className="w-4 h-4" />
                                 </button>
                             </div>
@@ -155,7 +161,7 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
                         <div className="px-3 pt-3 pb-2">
                             {/* Day-of-week labels */}
                             <div className="grid grid-cols-7 mb-1">
-                                {DAYS.map((d) => (
+                                {daysOfWeek.map((d) => (
                                     <span key={d} className="py-1 text-[10px] text-center font-aumovio-bold tracking-widest text-grey-400 dark:text-grey-500 uppercase">
                                         {d}
                                     </span>
@@ -180,7 +186,7 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
                                                 }
                                             }}
                                             disabled={dis}
-                                            aria-label={format(day, "MMMM d, yyyy")}
+                                            aria-label={format(day, "PPP", { locale })}
                                             aria-pressed={!!selected}
                                             className={[
                                                 "relative h-8 w-8 mx-auto flex items-center justify-center rounded-lg text-xs transition-all duration-150",
@@ -207,7 +213,7 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
                                 }}
                                 className="text-xs text-grey-400 hover:text-(--danger-icon) font-aumovio transition-colors duration-150"
                             >
-                                Clear
+                                {dict.sharedControls.clearDate}
                             </button>
                             <button
                                 onClick={() => {
@@ -218,7 +224,7 @@ export function Datepicker({ value = null, onChange, placeholder = "Select date"
                                 }}
                                 className="text-xs text-(--accent-foreground) hover:opacity-70 font-aumovio-bold transition-opacity duration-150"
                             >
-                                Today
+                                {dict.sharedControls.today}
                             </button>
                         </div>
                     </div>,

@@ -24,6 +24,7 @@ import remarkGfm from "remark-gfm";
 import rehypeHighlight from "rehype-highlight";
 import MermaidBlock from "@/features/support/devdocs/components/MermaidBlock";
 import { slugify } from "@/features/support/devdocs/devdocsToc";
+import type { DevDocsText } from "@/features/support/devdocs/i18n/en-US";
 // Token-based highlight.js colours that follow [data-theme]. See the file
 // header there for why this is not one of highlight.js's prebuilt themes.
 import "@/features/support/devdocs/devdocs-syntax.css";
@@ -45,9 +46,11 @@ function toText(node: ReactNode): string {
 export interface MarkdownDocProps {
     /** Raw markdown from the server. */
     markdown?: string | null;
+    /** Localized labels for Mermaid rendering controls and states. */
+    mermaidCopy: DevDocsText["mermaid"];
 }
 
-export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
+export default function MarkdownDoc({ markdown, mermaidCopy }: MarkdownDocProps) {
     const heading = useCallback((depth: 1 | 2 | 3 | 4 | 5 | 6) => {
         const Tag: ElementType = `h${depth}`;
         const sizes: Record<number, string> = {
@@ -87,7 +90,7 @@ export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
             code({ className, children, node: _node, ...rest }: ComponentPropsWithoutRef<"code"> & { node?: unknown }) {
                 const language = /language-(\w+)/.exec(className ?? "")?.[1];
                 if (language === "mermaid") {
-                    return <MermaidBlock code={String(children).replace(/\n$/, "")} />;
+                    return <MermaidBlock code={String(children).replace(/\n$/, "")} copy={mermaidCopy} />;
                 }
                 return (
                     <code className={className} {...rest}>
@@ -143,7 +146,7 @@ export default function MarkdownDoc({ markdown }: MarkdownDocProps) {
                 );
             },
         }),
-        [heading],
+        [heading, mermaidCopy],
     );
 
     return (

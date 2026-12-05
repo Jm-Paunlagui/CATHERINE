@@ -1,4 +1,5 @@
 /** ⚠ Machine-drafted German — needs native review before release. */
+/** German copy reviewed against en-US source (AI localization review 2026-12-04, sources: docs/i18n/glossary-de.md); human native sign-off pending. */
 import type { ChangelogText } from "./en-US";
 
 const de: ChangelogText = {
@@ -28,7 +29,7 @@ const de: ChangelogText = {
         version: "Version",
         title: "Titel",
         message: "Nachricht",
-        whatChanged: "Was hat sich geändert",
+        whatChanged: "Was sich geändert hat",
         hintLead: "Ein Punkt pro Zeile. Rücken Sie verschachtelte Punkte mit ",
         hintEmphasis: "2 Leerzeichen",
         hintTail: " ein, um Unterpunkte zu erstellen.",
@@ -42,11 +43,11 @@ const de: ChangelogText = {
         heading: "Versionshinweise",
         releaseOne: "{count} Release",
         releaseMany: "{count} Releases",
-        dateOne: "{count} Datum",
-        dateMany: "{count} Daten",
-        tally: "{releases} an {dates}",
+        dateOne: "{count} Tag",
+        dateMany: "{count} Tage",
+        tally: "{releases} verteilt auf {dates}",
         searchPlaceholder: "Datum oder Version suchen…",
-        noMatch: "Kein Datum passt zu „{query}“.",
+        noMatch: "Kein Datum entspricht „{query}“.",
     },
     panel: {
         by: "Von:",
@@ -66,15 +67,15 @@ const de: ChangelogText = {
         heading: "Release-Steuerung",
         noRelease: "Kein Release in Arbeit",
         ga: "GA",
-        promote: "Befördern zu {stage}",
-        cut: "{version} als Stable schneiden",
+        promote: "Hochstufen auf {stage}",
+        cut: "{version} als Stable freigeben",
         openNext: "Nächsten Zyklus öffnen:",
         patch: "Patch",
         minor: "Minor",
         major: "Major",
-        hintNoCycle: "Kein Zyklus in Arbeit — öffnen Sie einen, um Änderungen zu erfassen. Jede Aktion öffnet einen Eintrag, den Sie vor dem Schreiben prüfen.",
-        hintRc: "Release Candidate — prüfen und bei Bereitschaft zu Stable schneiden. Ein neuer Fix ist einfach ein neuer Eintrag auf rc.",
-        hintDefault: "Befördern, sobald diese Stufe bereit ist. Jede Aktion öffnet einen vorausgefüllten Eintrag, den Sie vor dem Speichern prüfen.",
+        hintNoCycle: "Kein Zyklus in Arbeit – öffnen Sie einen, um Änderungen zu erfassen. Jede Aktion öffnet einen Eintrag, den Sie vor dem Schreiben prüfen.",
+        hintRc: "Release Candidate – prüfen und bei Bereitschaft als Stable freigeben. Ein neuer Fix ist einfach ein neuer Eintrag im RC.",
+        hintDefault: "Hochstufen, sobald diese Stufe bereit ist. Jede Aktion öffnet einen vorausgefüllten Eintrag, den Sie vor dem Speichern prüfen.",
     },
     hook: {
         loadFailed: "Der Versionsverlauf konnte nicht geladen werden.",

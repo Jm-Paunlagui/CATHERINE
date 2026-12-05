@@ -3,10 +3,12 @@ import "server-only";
 import type { Locale } from "@/i18n/config";
 
 import de from "./de";
-import enPH from "./en-PH";
 import enUS, { type MoneyText } from "./en-US";
+import es from "./es";
+import fr from "./fr";
+import it from "./it";
 
-const TEXT: Readonly<Record<Locale, MoneyText>> = { "en-US": enUS, "en-PH": enPH, de };
+const TEXT: Readonly<Record<Locale, MoneyText>> = { en: enUS, it, es, fr, de };
 
 export type { MoneyText };
 

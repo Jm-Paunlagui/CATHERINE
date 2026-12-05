@@ -3,7 +3,7 @@
  *
  * nav.config.tsx stays the single source of ROUTES (href, icon, colour, role
  * grouping); the dictionary owns WORDING, keyed by href (items) and by the
- * group's en-US label (groups). A missing key falls back to the config's own
+ * group's English label (groups). A missing key falls back to the config's own
  * English text, so a new nav entry renders before it is translated.
  */
 import type { ReactNode } from "react";

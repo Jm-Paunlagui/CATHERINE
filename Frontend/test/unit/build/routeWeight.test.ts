@@ -40,10 +40,10 @@ describe("measureRoute", () => {
         writeChunk("_next/static/chunks/a.js", a);
         writeChunk("_next/static/chunks/b.js", b);
         const html = '<html><head><script src="/_next/static/chunks/a.js" async=""></script></head><body>' + '<script src="/_next/static/chunks/b.js?dpl=1" async=""></script>' + '<script src="/_next/static/chunks/a.js" async=""></script>' + '<script>self.__next_f.push([1,"x"])</script><script></script></body></html>';
-        writeRoute("en-US", "home", html, { "index.txt": "12345", "__next._tree.txt": "123" });
-        writeRoute("en-US", "ignored", "<html></html>", { "x.bin": "zzzz" });
+        writeRoute("en", "home", html, { "index.txt": "12345", "__next._tree.txt": "123" });
+        writeRoute("en", "ignored", "<html></html>", { "x.bin": "zzzz" });
 
-        const w = measureRoute(out, "en-US", "home");
+        const w = measureRoute(out, "en", "home");
         expect(w.scripts).toBe(2);
         expect(w.jsRaw).toBe(a.length + b.length);
         expect(w.jsGzip).toBe(gzipSync(Buffer.from(a)).length + gzipSync(Buffer.from(b)).length);
@@ -51,7 +51,7 @@ describe("measureRoute", () => {
         expect(w.inlineBytes).toBe('self.__next_f.push([1,"x"])'.length);
         expect(w.htmlBytes).toBe(Buffer.byteLength(html));
         expect(w.rscTxtBytes).toBe(8);
-        expect(w).toMatchObject({ locale: "en-US", route: "home" });
+        expect(w).toMatchObject({ locale: "en", route: "home" });
     });
 
     it("jsGzipModern excludes noModule-only chunks; jsGzip still counts them", () => {
@@ -62,18 +62,18 @@ describe("measureRoute", () => {
         writeChunk("_next/static/chunks/polyfills.js", poly);
         writeChunk("_next/static/chunks/both.js", both);
         const html = '<html><body><script src="/_next/static/chunks/polyfills.js" noModule=""></script>' + '<script src="/_next/static/chunks/app.js" async=""></script>' + '<script nomodule src="/_next/static/chunks/both.js"></script>' + '<script src="/_next/static/chunks/both.js" async=""></script></body></html>';
-        writeRoute("en-US", "auth", html);
+        writeRoute("en", "auth", html);
 
         const gz = (s: string) => gzipSync(Buffer.from(s)).length;
-        const w = measureRoute(out, "en-US", "auth");
+        const w = measureRoute(out, "en", "auth");
         expect(w.scripts).toBe(3);
         expect(w.jsGzip).toBe(gz(app) + gz(poly) + gz(both));
         expect(w.jsGzipModern).toBe(gz(app) + gz(both));
     });
 
     it("throws a stale-out hint when a referenced chunk is missing", () => {
-        writeRoute("en-US", "home", '<script src="/_next/static/chunks/gone.js"></script>');
-        expect(() => measureRoute(out, "en-US", "home")).toThrow("route-weight: /_next/static/chunks/gone.js missing — out/ is stale, run bun run build");
+        writeRoute("en", "home", '<script src="/_next/static/chunks/gone.js"></script>');
+        expect(() => measureRoute(out, "en", "home")).toThrow("route-weight: /_next/static/chunks/gone.js missing — out/ is stale, run bun run build");
     });
 });
 
@@ -85,7 +85,7 @@ describe("PUBLIC_ROUTES / table", () => {
     });
 
     it("renders one markdown row per measurement", () => {
-        const row = { locale: "en-US", route: CONTROL_ROUTE, scripts: 1, jsRaw: 2, jsGzip: 3, jsGzipModern: 3, inlineScripts: 4, inlineBytes: 5, htmlBytes: 6, rscTxtBytes: 7 };
+        const row = { locale: "en", route: CONTROL_ROUTE, scripts: 1, jsRaw: 2, jsGzip: 3, jsGzipModern: 3, inlineScripts: 4, inlineBytes: 5, htmlBytes: 6, rscTxtBytes: 7 };
         const lines = toMarkdownTable([row]).split("\n");
         expect(lines).toHaveLength(3);
         expect(lines[2]).toContain("dashboard (protected control)");

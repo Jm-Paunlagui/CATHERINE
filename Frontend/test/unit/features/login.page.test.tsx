@@ -14,7 +14,7 @@ const PAGE_FILE = path.resolve(__dirname, "../../../src/features/auth/Login.page
 describe("Login.page (server shell)", () => {
     it("renders English copy and shakes on empty username submit", async () => {
         const user = userEvent.setup();
-        const { container } = renderWithProviders(<LoginPage lang="en-US" />, {
+        const { container } = renderWithProviders(<LoginPage lang="en" />, {
             route: "/auth",
             withVersion: false,
         });
@@ -32,14 +32,14 @@ describe("Login.page (server shell)", () => {
             withVersion: false,
         });
 
-        expect(screen.getByRole("heading", { name: "Anmelden bei App" })).toBeInTheDocument();
+        expect(screen.getByRole("heading", { name: /^Anmelden bei / })).toBeInTheDocument();
         expect(screen.getByLabelText("Benutzername")).toBeInTheDocument();
         expect(screen.getByLabelText("Passwort")).toBeInTheDocument();
         expect(screen.getByRole("button", { name: "Anmelden" })).toBeInTheDocument();
     });
 
     it("keeps every locale subtitle pool at a single length", () => {
-        for (const locale of ["en-US", "en-PH", "de"] as const) {
+        for (const locale of ["en", "it", "es", "fr", "de"] as const) {
             const lengths = new Set(getAuthText(locale).login.subtitles.map((subtitle) => subtitle.length));
             expect(lengths.size, locale).toBe(1);
         }

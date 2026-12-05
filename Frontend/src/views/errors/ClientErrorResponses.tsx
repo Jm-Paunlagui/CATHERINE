@@ -599,7 +599,8 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
    400 — Bad Request
    ══════════════════════════════════════════════════════════════════════════════ */
 export function BadRequest({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
-    const { title, subtitle, requestId, stored } = useErrorOverrides("You said what now?", "The request arrived garbled beyond comprehension. Even the server looked twice.", titleProp, subtitleProp, 400);
+    const errors = useDictionary().errors;
+    const { title, subtitle, requestId, stored } = useErrorOverrides(errors[400].title, errors[400].subtitle, titleProp, subtitleProp, 400);
     const { homeHref } = useSmartHome(stored?.returnTo);
     return (
         <ErrorLayout
@@ -607,7 +608,7 @@ export function BadRequest({ title: titleProp, subtitle: subtitleProp, cta: ctaP
             title={title}
             subtitle={subtitle}
             linkTo={homeHref}
-            linkLabel={ctaProp ?? "Start fresh"}
+            linkLabel={ctaProp ?? errors[400].cta}
             caption={caption}
             accentClass="text-(--warn-foreground)"
             bgClass="bg-gradient-to-br from-white via-warn-50/30 to-yellow-50/20 dark:from-[var(--bg-surface)] dark:via-[var(--bg-surface-2)] dark:to-[var(--bg-surface)]"
@@ -623,7 +624,8 @@ export function BadRequest({ title: titleProp, subtitle: subtitleProp, cta: ctaP
    401 — Unauthorized
    ══════════════════════════════════════════════════════════════════════════════ */
 export function Unauthorized({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
-    const { title, subtitle, requestId, stored } = useErrorOverrides("Access denied.", "You don't have clearance for this zone. Credentials, please.", titleProp, subtitleProp, 401);
+    const errors = useDictionary().errors;
+    const { title, subtitle, requestId, stored } = useErrorOverrides(errors[401].title, errors[401].subtitle, titleProp, subtitleProp, 401);
     const { homeHref } = useSmartHome(stored?.returnTo);
     return (
         <ErrorLayout
@@ -631,7 +633,7 @@ export function Unauthorized({ title: titleProp, subtitle: subtitleProp, cta: ct
             title={title}
             subtitle={subtitle}
             linkTo={homeHref}
-            linkLabel={ctaProp ?? "Return to safety"}
+            linkLabel={ctaProp ?? errors[401].cta}
             caption={caption}
             accentClass="text-(--secondary-foreground)"
             bgClass="bg-gradient-to-br from-white via-purple-50/20 to-white dark:from-[var(--bg-surface)] dark:via-purple-950/30 dark:to-[var(--bg-surface)]"
@@ -647,7 +649,8 @@ export function Unauthorized({ title: titleProp, subtitle: subtitleProp, cta: ct
    404 — Page Not Found
    ══════════════════════════════════════════════════════════════════════════════ */
 export function PageNotFound({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
-    const { title, subtitle, requestId, stored } = useErrorOverrides("Lost in the void.", "This page packed its bags and went exploring. We have no idea where it ended up.", titleProp, subtitleProp, 404);
+    const errors = useDictionary().errors;
+    const { title, subtitle, requestId, stored } = useErrorOverrides(errors[404].title, errors[404].subtitle, titleProp, subtitleProp, 404);
     const { homeHref } = useSmartHome(stored?.returnTo);
     return (
         <ErrorLayout
@@ -655,7 +658,7 @@ export function PageNotFound({ title: titleProp, subtitle: subtitleProp, cta: ct
             title={title}
             subtitle={subtitle}
             linkTo={homeHref}
-            linkLabel={ctaProp ?? "Beam me home"}
+            linkLabel={ctaProp ?? errors[404].cta}
             caption={caption}
             accentClass="text-(--blue-foreground)"
             bgClass="bg-gradient-to-br from-white via-blue-50/20 to-white dark:from-[#06080F] dark:via-[#0a1020] dark:to-[#06080F]"
@@ -671,7 +674,8 @@ export function PageNotFound({ title: titleProp, subtitle: subtitleProp, cta: ct
    440 — Login Timeout
    ══════════════════════════════════════════════════════════════════════════════ */
 export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
-    const { title, subtitle, requestId } = useErrorOverrides("Time stole your session.", "You were gone a little too long. Your session slipped away while you were distracted.", titleProp, subtitleProp, 440);
+    const errors = useDictionary().errors;
+    const { title, subtitle, requestId } = useErrorOverrides(errors[440].title, errors[440].subtitle, titleProp, subtitleProp, 440);
 
     useEffect(() => {
         if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENV !== "development") AuthService.signout();
@@ -684,7 +688,7 @@ export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp, cta: ct
             title={title}
             subtitle={subtitle}
             linkTo="/auth"
-            linkLabel={ctaProp ?? "Sign in again"}
+            linkLabel={ctaProp ?? errors[440].cta}
             caption={caption}
             accentClass="text-(--accent-foreground)"
             bgClass="bg-gradient-to-br from-white via-orange-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#180a00] dark:to-[var(--bg-surface)]"
@@ -700,7 +704,8 @@ export function LoginTimeOut({ title: titleProp, subtitle: subtitleProp, cta: ct
    498 — Invalid Token
    ══════════════════════════════════════════════════════════════════════════════ */
 export function InvalidToken({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
-    const { title, subtitle, requestId } = useErrorOverrides("Token corrupted.", "Your access token arrived in pieces. Someone's been tampering — or time ate it.", titleProp, subtitleProp, 498);
+    const errors = useDictionary().errors;
+    const { title, subtitle, requestId } = useErrorOverrides(errors[498].title, errors[498].subtitle, titleProp, subtitleProp, 498);
 
     useEffect(() => {
         if (process.env.NODE_ENV === "production" || process.env.NEXT_PUBLIC_ENV !== "development") AuthService.signout();
@@ -713,7 +718,7 @@ export function InvalidToken({ title: titleProp, subtitle: subtitleProp, cta: ct
             title={title}
             subtitle={subtitle}
             linkTo="/auth"
-            linkLabel={ctaProp ?? "Get a fresh token"}
+            linkLabel={ctaProp ?? errors[498].cta}
             caption={caption}
             accentClass="text-(--danger-foreground)"
             bgClass="bg-gradient-to-br from-white via-danger-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#160606] dark:to-[var(--bg-surface)]"
@@ -1091,11 +1096,13 @@ function ServiceUnavailableIllustration({ status = "checking", attempt = 0 }: { 
 /* ══════════════════════════════════════════════════════════════════════════════
    422 — Unprocessable Entity (Signature Mismatch)
    ══════════════════════════════════════════════════════════════════════════════ */
-export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art }: ErrorPageProps = {}) {
+export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, cta: ctaProp, caption, art, serviceText: serviceTextProp }: ErrorPageProps = {}) {
+    const errors = useDictionary().errors;
+    const pageCopy = serviceTextProp?.signatureMismatch;
     // Brought onto the shared resolver so all eight screens behave identically.
     // It was the only page that hardcoded its copy outright, which meant a
     // server that explained WHICH signature failed had no way to say so.
-    const { title, subtitle, requestId, stored } = useErrorOverrides("The seal has been broken.", "Your request arrived intact — but the signature doesn't match. The payload may have been altered in transit, or the wrong signing key was used.", titleProp, subtitleProp, 422);
+    const { title, subtitle, requestId, stored } = useErrorOverrides(errors[422].title, errors[422].subtitle, titleProp, subtitleProp, 422);
     const { homeHref } = useSmartHome(stored?.returnTo);
 
     return (
@@ -1104,7 +1111,7 @@ export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, ct
             title={title}
             subtitle={subtitle}
             linkTo={homeHref}
-            linkLabel={ctaProp ?? "Start over"}
+            linkLabel={ctaProp ?? errors[422].cta}
             caption={caption}
             accentClass="text-(--accent-foreground)"
             bgClass="bg-gradient-to-br from-white via-orange-50/20 to-white dark:from-[var(--bg-surface)] dark:via-[#180a00] dark:to-[var(--bg-surface)]"
@@ -1113,15 +1120,17 @@ export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, ct
             leftDecor={art?.left}
             rightDecor={art?.right}
         >
-            <div className="p-4 mt-2 text-sm text-left border bg-white/60 dark:bg-white/5 border-(--accent)/20 rounded-xl text-grey-600 dark:text-grey-400 font-aumovio space-y-1">
-                <p className="font-aumovio-bold text-black/70 dark:text-white/70 mb-2">Common causes:</p>
-                <ul className="space-y-1 list-disc list-inside">
-                    <li>Payload was modified after signing</li>
-                    <li>Signing key mismatch or rotation</li>
-                    <li>Replay with an expired or reused token</li>
-                    <li>Missing or extra fields in the body</li>
-                </ul>
-            </div>
+            {pageCopy && (
+                <div className="p-4 mt-2 text-sm text-left border bg-white/60 dark:bg-white/5 border-(--accent)/20 rounded-xl text-grey-600 dark:text-grey-400 font-aumovio space-y-1">
+                    <p className="font-aumovio-bold text-black/70 dark:text-white/70 mb-2">{pageCopy.commonCausesTitle}</p>
+                    <ul className="space-y-1 list-disc list-inside">
+                        <li>{pageCopy.payloadModified}</li>
+                        <li>{pageCopy.signingKeyMismatch}</li>
+                        <li>{pageCopy.expiredOrReusedToken}</li>
+                        <li>{pageCopy.bodyFieldMismatch}</li>
+                    </ul>
+                </div>
+            )}
         </ErrorLayout>
     );
 }

@@ -13,15 +13,14 @@ import Badge from "@/components/ui/Badge";
 import Button from "@/components/ui/Button";
 import Card from "@/components/ui/Card";
 import Skeleton from "@/components/ui/Skeleton";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
-const CHANNEL_LABELS: Record<string, string> = {
-    "server-critical-notification": "Critical",
-    "server-dependencies-notification": "Dependencies",
-    "server-red-metrics-notification": "Red Metrics",
-    "server-system-notification": "System",
-};
-
-const CHANNEL_OPTIONS = Object.entries(CHANNEL_LABELS).map(([value, label]) => ({ value, label }));
+const CHANNEL_LABEL_KEYS = {
+    "server-critical-notification": "critical",
+    "server-dependencies-notification": "dependencies",
+    "server-red-metrics-notification": "redMetrics",
+    "server-system-notification": "system",
+} as const;
 
 function smtpStatusVariant(status: string | undefined): "green" | "warning" | "red" | "grey" {
     switch (status) {
@@ -39,9 +38,11 @@ function smtpStatusVariant(status: string | undefined): "green" | "warning" | "r
 /**
  * @param {{ hook: UseMetricsResult }} props
  */
-export default function NotificationStatusPanel({ hook }: { hook: UseMetricsResult }) {
+export default function NotificationStatusPanel({ hook, text }: { hook: UseMetricsResult; text: SystemAdminText["logsManagement"]["metrics"]["ui"]["notifications"] }) {
     const status = hook.notificationStatus;
     const smtp = hook.snapshot?.dependencies?.smtp;
+    const channelLabels = Object.fromEntries(Object.entries(CHANNEL_LABEL_KEYS).map(([key, labelKey]) => [key, text.channels[labelKey]]));
+    const channelOptions = Object.entries(channelLabels).map(([value, label]) => ({ value, label }));
 
     if (hook.notificationStatusLoading) {
         // Mirror the loaded card: a title row followed by the 4-across grid of
@@ -72,13 +73,13 @@ export default function NotificationStatusPanel({ hook }: { hook: UseMetricsResu
         <Card className={`bg-(--bg-surface) dark:bg-(--bg-surface-2) p-4 space-y-4 ${ANIMATE_ENTER_UP} ${ANIM_DELAY_0} overflow-visible`}>
             <div className="flex items-center justify-between flex-wrap gap-2 mb-2">
                 <div className="flex items-center gap-2">
-                    <h3 className="text-md font-aumovio-bold text-black/80 dark:text-white/80">Server Email Notifications</h3>
+                    <h3 className="text-md font-aumovio-bold text-black/80 dark:text-white/80">{text.heading}</h3>
                     <Badge variant={status.enabled ? "green" : "grey"} size="sm">
-                        {status.enabled ? "Enabled" : "Disabled"}
+                        {status.enabled ? text.enabled : text.disabled}
                     </Badge>
                     {smtp && (
                         <Badge variant={smtpStatusVariant(smtp.status)} size="sm">
-                            SMTP {smtp.status ?? "unknown"}
+                            SMTP {smtp.status ?? text.unknownStatus}
                         </Badge>
                     )}
                 </div>
@@ -86,9 +87,9 @@ export default function NotificationStatusPanel({ hook }: { hook: UseMetricsResu
                 {/* Test-send control — SUPER_ADMIN only */}
                 {hook.isSuperAdmin && (
                     <div className="flex items-end gap-2">
-                        <Select label="Channel" options={CHANNEL_OPTIONS} value={hook.testSendChannel} onChange={hook.setTestSendChannel} placeholder="Choose a channel" className="w-44" />
+                        <Select label={text.channel} options={channelOptions} value={hook.testSendChannel} onChange={hook.setTestSendChannel} placeholder={text.chooseChannel} className="w-44" />
                         <Button variant="outline" size="md" loading={hook.testSendLoading} disabled={!hook.testSendChannel} onClick={hook.sendTestNotification}>
-                            Send Test
+                            {text.sendTest}
                         </Button>
                     </div>
                 )}
@@ -98,8 +99,8 @@ export default function NotificationStatusPanel({ hook }: { hook: UseMetricsResu
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {Object.entries(status.recipients ?? {}).map(([channel, emails]) => (
                     <div key={channel} className="rounded-lg border border-(--color-card-surface-border) dark:border-white/10 p-3">
-                        <p className="text-xs font-aumovio-bold text-grey-500 dark:text-white/50">{CHANNEL_LABELS[channel] ?? channel}</p>
-                        <p className="text-xs font-mono text-black/70 dark:text-white/70 mt-1 break-all">{emails.length > 0 ? emails.join(", ") : "No recipients configured"}</p>
+                        <p className="text-xs font-aumovio-bold text-grey-500 dark:text-white/50">{channelLabels[channel] ?? channel}</p>
+                        <p className="text-xs font-mono text-black/70 dark:text-white/70 mt-1 break-all">{emails.length > 0 ? emails.join(", ") : text.noRecipients}</p>
                     </div>
                 ))}
             </div>
@@ -107,12 +108,12 @@ export default function NotificationStatusPanel({ hook }: { hook: UseMetricsResu
             {/* Recent sends mini-list */}
             {status.recentSends && status.recentSends.length > 0 && (
                 <div>
-                    <p className="text-xs font-aumovio-bold text-grey-500 dark:text-white/50 mb-1.5 uppercase tracking-wide">Recent Sends</p>
+                    <p className="text-xs font-aumovio-bold text-grey-500 dark:text-white/50 mb-1.5 uppercase tracking-wide">{text.recentSends}</p>
                     <ul className="space-y-1">
                         {status.recentSends.slice(0, 5).map((s, i) => (
                             <li key={s.notificationId ?? i} className="flex items-center gap-2 text-xs">
-                                <span className={s.sent ? "text-(--success-foreground)" : "text-(--danger-foreground)"}>{s.sent ? "Sent" : "Failed"}</span>
-                                <span className="font-mono text-grey-500 dark:text-white/50">{CHANNEL_LABELS[s.channel] ?? s.channel}</span>
+                                <span className={s.sent ? "text-(--success-foreground)" : "text-(--danger-foreground)"}>{s.sent ? text.sent : text.failed}</span>
+                                <span className="font-mono text-grey-500 dark:text-white/50">{channelLabels[s.channel] ?? s.channel}</span>
                                 <span className="text-black/70 dark:text-white/70 truncate">{s.headline}</span>
                                 {s.at && <span className="ml-auto text-grey-400 dark:text-white/40">{new Date(s.at).toLocaleString()}</span>}
                             </li>

@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Avatar — USER profile image or initials fallback.
  *
@@ -21,6 +23,7 @@
  */
 import type { ReactNode } from "react";
 import { HOVER_SCALE } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const SIZES = {
     xs: { wrap: "w-6 h-6", text: "text-xs", dot: "w-1.5 h-1.5", badge: "w-3 h-3 text-[6px]", ring: "ring-1" },
@@ -141,6 +144,7 @@ export interface AvatarProps {
 }
 
 export function Avatar({ src, name = "", size = "md", shape = "circle", status, indicator, indicatorPosition = "bottom-left", bordered = false, stacked = false }: AvatarProps) {
+    const dict = useDictionary();
     const sz = SIZES[size] ?? SIZES.md;
     const initials = getInitials(name);
     const color = getColor(name);
@@ -151,7 +155,7 @@ export function Avatar({ src, name = "", size = "md", shape = "circle", status, 
             {src ? (
                 <img
                     src={src}
-                    alt={name || "Avatar"}
+                    alt={name || dict.sharedControls.avatar}
                     className={`${sz.wrap} ${radius} object-cover
             ${bordered ? "ring-2 ring-white dark:ring-(--bg-surface-2)" : ""}`}
                 />

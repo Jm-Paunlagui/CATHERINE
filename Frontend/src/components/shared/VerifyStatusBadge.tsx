@@ -42,7 +42,8 @@
 import { faBan, faCheckCircle, faClock, faExclamationTriangle, faPencil, faPlus } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import Badge from "@/components/ui/Badge";
-import { CONFLICT_SUBTYPE_LABELS } from "@/components/shared/verifyStatus";
+import { isConflictStatus } from "@/components/shared/verifyStatus";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 /**
  * @component VerifyStatusBadge
@@ -67,11 +68,12 @@ export interface VerifyStatusBadgeProps {
 }
 
 export function VerifyStatusBadge({ status, excluded, conflictReason, reason }: VerifyStatusBadgeProps) {
+    const dict = useDictionary();
     if (excluded) {
         return (
             <Badge variant="grey" size="sm" pill>
                 <FontAwesomeIcon icon={faBan} className="mr-1" />
-                Excluded
+                {dict.verifyStatus.badge.excluded}
             </Badge>
         );
     }
@@ -80,7 +82,7 @@ export function VerifyStatusBadge({ status, excluded, conflictReason, reason }: 
         return (
             <Badge variant="green" size="sm" pill>
                 <FontAwesomeIcon icon={faPlus} className="mr-1" />
-                Create
+                {dict.verifyStatus.badge.create}
             </Badge>
         );
     }
@@ -89,16 +91,16 @@ export function VerifyStatusBadge({ status, excluded, conflictReason, reason }: 
         return (
             <Badge variant="orange" size="sm" pill>
                 <FontAwesomeIcon icon={faPencil} className="mr-1" />
-                Update
+                {dict.verifyStatus.badge.update}
             </Badge>
         );
     }
 
     if (status === "Retain") {
         return (
-            <Badge variant="grey" size="sm" pill title="Already exists in the database — no changes needed, will be skipped on save">
+            <Badge variant="grey" size="sm" pill title={dict.verifyStatus.badge.retainTooltip}>
                 <FontAwesomeIcon icon={faCheckCircle} className="mr-1 text-(--success-icon)" />
-                Retained
+                {dict.verifyStatus.badge.retained}
             </Badge>
         );
     }
@@ -107,20 +109,20 @@ export function VerifyStatusBadge({ status, excluded, conflictReason, reason }: 
         return (
             <Badge variant="blue" size="sm" pill>
                 <FontAwesomeIcon icon={faClock} className="mr-1" />
-                Pending
+                {dict.verifyStatus.badge.pending}
             </Badge>
         );
     }
 
     // Conflict family — one red "Conflict" pill + a visible reason naming the subtype.
-    if (status && status in CONFLICT_SUBTYPE_LABELS) {
-        const detail = CONFLICT_SUBTYPE_LABELS[status] ?? conflictReason ?? reason ?? null;
+    if (status && isConflictStatus(status)) {
+        const detail = dict.verifyStatus.badge.subtypeLabels[status as keyof typeof dict.verifyStatus.badge.subtypeLabels] ?? conflictReason ?? reason ?? null;
         const tooltip = reason ?? conflictReason ?? detail ?? undefined;
         return (
             <span className="inline-flex items-center gap-2 min-w-0">
                 <Badge variant="red" size="sm" pill title={tooltip}>
                     <FontAwesomeIcon icon={faExclamationTriangle} className="mr-1" />
-                    Conflict
+                    {dict.verifyStatus.badge.conflict}
                 </Badge>
                 {detail && (
                     <span className="text-xs text-grey-500 dark:text-grey-400 truncate max-w-[12rem]" title={tooltip}>

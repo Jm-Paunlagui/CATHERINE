@@ -12,6 +12,15 @@ export interface UploadStep {
     description: string;
 }
 
+/** Localised labels and descriptions for the three fixed upload-step entries. */
+export interface UploadStepLabels {
+    uploadLabel: string;
+    uploadDescription: string;
+    verifyLabel: string;
+    verifyDescription: string;
+    completeLabel: string;
+}
+
 /** Minimum row shape the sort/tint helpers read. */
 export interface ClassifiedRowLike {
     status?: string | null;
@@ -31,22 +40,30 @@ export interface IndexedRow<R> {
  * Steps 1 and 2 are identical across all Excel upload features.
  * Only the step-3 description varies by feature (e.g. "Invoices updated").
  *
- * @param {string} completeDescription - Description text for the Complete step.
+ * @param {string} completeDescription - Caller-supplied description for the Complete step.
+ * @param {UploadStepLabels} labels - Localised labels and fixed step descriptions.
  * @returns {Array<{ id: string, label: string, description: string }>}
  *
  * @example
- * const steps = makeUploadSteps('Invoices updated');
+ * const labels = {
+ *   uploadLabel: 'Upload File',
+ *   uploadDescription: 'Select your .xlsx file',
+ *   verifyLabel: 'Verify Data',
+ *   verifyDescription: 'Review DB-classified rows',
+ *   completeLabel: 'Complete',
+ * };
+ * const steps = makeUploadSteps('Invoices updated', labels);
  * // [
- * //   { id: 'upload',   label: 'Upload File',  description: 'Select your .xlsx file' },
- * //   { id: 'verify',   label: 'Verify Data',  description: 'Review DB-classified rows' },
- * //   { id: 'complete', label: 'Complete',     description: 'Invoices updated' },
+ * //   { id: 'upload',   label: labels.uploadLabel, description: labels.uploadDescription },
+ * //   { id: 'verify',   label: labels.verifyLabel, description: labels.verifyDescription },
+ * //   { id: 'complete', label: labels.completeLabel, description: 'Invoices updated' },
  * // ]
  */
-export function makeUploadSteps(completeDescription: string): UploadStep[] {
+export function makeUploadSteps(completeDescription: string, labels: UploadStepLabels): UploadStep[] {
     return [
-        { id: "upload", label: "Upload File", description: "Select your .xlsx file" },
-        { id: "verify", label: "Verify Data", description: "Review DB-classified rows" },
-        { id: "complete", label: "Complete", description: completeDescription },
+        { id: "upload", label: labels.uploadLabel, description: labels.uploadDescription },
+        { id: "verify", label: labels.verifyLabel, description: labels.verifyDescription },
+        { id: "complete", label: labels.completeLabel, description: completeDescription },
     ];
 }
 

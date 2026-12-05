@@ -5,9 +5,9 @@
  */
 import { localizePath, type Locale } from "../src/i18n/config";
 
-export const E2E_LOCALE: Locale = "en-US";
+export const E2E_LOCALE: Locale = "en";
 
-/** "/support/dev-docs?doc=x" → "/en-US/support/dev-docs/?doc=x" */
+/** "/support/dev-docs?doc=x" → "/en/support/dev-docs/?doc=x" */
 export const L = (appPath: string, locale: Locale = E2E_LOCALE): string => localizePath(appPath, locale);
 
 /** Regex for a page URL ending, tolerant of the export's trailing slash: urlEnds("/page-not-found"). */

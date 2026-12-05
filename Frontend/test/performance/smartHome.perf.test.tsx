@@ -89,7 +89,7 @@ describe("P2 — 429 page render budget", () => {
 
         renderWithProviders(
             <Profiler id="429" onRender={() => (commits += 1)}>
-                <TooManyRequests serviceText={getErrorServiceText("en-US")} />
+                <TooManyRequests serviceText={getErrorServiceText("en")} />
             </Profiler>,
             { initialEntries: [ERROR_PAGE_ROUTES[429]], withVersion: false }, // no StrictMode wrapper in renderWithProviders: commits are counted exactly
         );
@@ -189,7 +189,7 @@ describe("P4 — signed-in redirect request cost", () => {
         recordLastLocation("/dashboard", user.userId);
         renderWithProviders(
             <Routes>
-                <Route path="/auth" element={<LoginView text={getAuthText("en-US").login} hookText={getAuthText("en-US").hook} />} />
+                <Route path="/auth" element={<LoginView text={getAuthText("en").login} hookText={getAuthText("en").hook} />} />
                 <Route path="/dashboard" element={<div>Dashboard Page</div>} />
             </Routes>,
             { initialEntries: ["/auth"] },
@@ -208,7 +208,7 @@ describe("P4 — signed-in redirect request cost", () => {
         );
         renderWithProviders(
             <Routes>
-                <Route path="/auth" element={<LoginView text={getAuthText("en-US").login} hookText={getAuthText("en-US").hook} />} />
+                <Route path="/auth" element={<LoginView text={getAuthText("en").login} hookText={getAuthText("en").hook} />} />
             </Routes>,
             { initialEntries: ["/auth"] },
         );

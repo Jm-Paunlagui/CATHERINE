@@ -25,7 +25,7 @@ export default defineConfig({
     ],
     webServer: {
         command: "bunx serve out -l 5174",
-        url: "http://localhost:5174/en-US/home/",
+        url: "http://localhost:5174/en/home/",
         reuseExistingServer: true,
         timeout: 60_000,
     },

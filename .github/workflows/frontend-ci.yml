@@ -1,0 +1,69 @@
+# Frontend gate for pull requests and pushes to main: type-check, lint, the
+# Vitest suite with coverage, the static-export build, checks on the built output and browser
+# tests against it. No backend is needed — the browser tests mock the API.
+name: Frontend CI
+
+on:
+    pull_request:
+        paths:
+            - "Frontend/**"
+            - ".github/workflows/frontend-ci.yml"
+    push:
+        branches: [main]
+        paths:
+            - "Frontend/**"
+            - ".github/workflows/frontend-ci.yml"
+
+permissions:
+    contents: read
+
+concurrency:
+    group: frontend-ci-${{ github.ref }}
+    cancel-in-progress: true
+
+jobs:
+    check:
+        runs-on: ubuntu-latest
+        timeout-minutes: 30
+        defaults:
+            run:
+                working-directory: Frontend
+        steps:
+            - uses: actions/checkout@v4
+
+            - uses: oven-sh/setup-bun@v2
+              with:
+                  bun-version-file: Frontend/package.json
+
+            - name: Install dependencies
+              run: bun install --frozen-lockfile
+
+            # `next typegen` loads next.config.ts, which refuses to run without an
+            # API URL. localhost is exempt from its https-only guard.
+            - name: Type-check
+              run: bun run typecheck
+              env:
+                  NEXT_PUBLIC_API_BASE_URL: http://localhost:2108/api/v1/
+
+            - name: Lint
+              run: bun run lint
+
+            # No NEXT_PUBLIC_* on this step: the unit tests expect the defaults.
+            # The whole suite (every test category) with the coverage thresholds from
+            # the Vitest config; the job fails when coverage drops below them.
+            - name: Test with coverage
+              run: bun run test:coverage
+
+            - name: Build static export
+              run: bun run build
+              env:
+                  NEXT_PUBLIC_API_BASE_URL: http://localhost:2108/api/v1/
+
+            - name: Test built output
+              run: bun run test:built
+
+            - name: Install Chromium
+              run: bunx playwright install --with-deps chromium
+
+            - name: Browser tests
+              run: bun run test:e2e:out

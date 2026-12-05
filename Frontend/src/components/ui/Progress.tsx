@@ -1,3 +1,5 @@
+"use client";
+
 /**
  * Progress — Linear or circular progress indicator.
  *
@@ -12,6 +14,7 @@
  *   radius    — number (for circular, default 36)
  */
 import { TRANSITION_LAZY } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const COLORS = {
     primary: "bg-orange-400",
@@ -53,6 +56,7 @@ export interface ProgressProps {
 }
 
 export function Progress({ value = 0, max = 100, variant = "primary", size = "md", label = false, animated = false, circular = false, radius = 36 }: ProgressProps) {
+    const dict = useDictionary();
     const pct = Math.min(100, Math.max(0, (value / max) * 100));
 
     if (circular) {
@@ -74,7 +78,7 @@ export function Progress({ value = 0, max = 100, variant = "primary", size = "md
         <div className="w-full font-aumovio">
             {label && (
                 <div className="flex justify-between mb-1">
-                    <span className="text-xs text-grey-500 dark:text-grey-400">Progress</span>
+                    <span className="text-xs text-grey-500 dark:text-grey-400">{dict.sharedControls.progress}</span>
                     <span className="text-xs font-aumovio-bold text-black/70 dark:text-white/70">{Math.round(pct)}%</span>
                 </div>
             )}

@@ -36,6 +36,7 @@ import { useNav } from "@/components/layout/config/useNav";
 import type { NavGroupConfig } from "@/i18n/nav";
 import type { IconComponent } from "@/components/ui/types";
 import { sanitizeReturnTo } from "@/utils/returnTo";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const SEPARATORS = {
     slash: <span className="select-none text-grey-400 dark:text-grey-500">/</span>,
@@ -80,15 +81,15 @@ function buildGroupMap(navGroups: NavGroupConfig[]): Record<string, NavGroupConf
  * Build items array from the current pathname, cross-referencing nav groups
  * so group segments become dropdown triggers instead of dead links.
  */
-function buildAutoItems(pathname: string, navGroups: NavGroupConfig[], labels: Readonly<Record<string, string>> = {}, exclude: readonly string[] = []): BreadcrumbItem[] {
+function buildAutoItems(pathname: string, navGroups: NavGroupConfig[], homeLabel: string, labels: Readonly<Record<string, string>> = {}, exclude: readonly string[] = []): BreadcrumbItem[] {
     const segments = pathname.split("/").filter((s) => s && !exclude.includes(s.toLowerCase()));
     const groupMap = buildGroupMap(navGroups);
 
     if (segments.length === 0) {
-        return [{ label: "Home" }];
+        return [{ label: homeLabel }];
     }
 
-    const items: BreadcrumbItem[] = [{ label: "Home", href: "/" }];
+    const items: BreadcrumbItem[] = [{ label: homeLabel, href: "/" }];
 
     segments.forEach((seg, i) => {
         const href = "/" + segments.slice(0, i + 1).join("/");
@@ -166,9 +167,11 @@ export interface BreadcrumbProps {
 }
 
 export function Breadcrumb({ items, auto = false, separator = "chevron", size = "md", homeIcon = true, variant = "inline", labels = {}, exclude = [] }: BreadcrumbProps) {
+    const dict = useDictionary();
     const location = useLocation();
     const { layout, sidebarOpen, toggleSidebar } = useLayout();
     const { navGroups } = useNav();
+    const homeLabel = dict.nav.items["/home"]?.name ?? dict.meta.pages["/home"];
 
     const textSz = size === "sm" ? "text-sm" : "text-base";
     const isBar = variant === "bar";
@@ -180,18 +183,18 @@ export function Breadcrumb({ items, auto = false, separator = "chevron", size = 
     // brand-new array every render; as an external dependency its changing
     // reference would defeat the memoization entirely.
     const displayItems = useMemo(() => {
-        const resolved = auto ? buildAutoItems(location.pathname, navGroups, labels, exclude) : (items ?? []);
+        const resolved = auto ? buildAutoItems(location.pathname, navGroups, homeLabel, labels, exclude) : (items ?? []);
         if (isSidebar && resolved.length > 1) {
             return resolved.slice(1); // drop Home
         }
         return resolved;
-    }, [auto, location.pathname, navGroups, labels, exclude, items, isSidebar]);
+    }, [auto, location.pathname, navGroups, labels, exclude, items, isSidebar, homeLabel]);
 
     const crumbs = (
-        <nav aria-label="Breadcrumb" className={`flex items-center gap-2 flex-wrap font-aumovio ${textSz}`}>
+        <nav aria-label={dict.sharedControls.breadcrumb} className={`flex items-center gap-2 flex-wrap font-aumovio ${textSz}`}>
             {/* Sidebar toggle — only shown in sidebar layout (tablet/mobile) */}
             {isSidebar && (
-                <button onClick={toggleSidebar} aria-label={sidebarOpen ? "Close sidebar" : "Open sidebar"} className={`p-2 -ml-1 mr-1 rounded-lg shrink-0 ${TRANSITION_COLORS} ${isBar ? "text-(--chrome-from-text-muted) hover:text-(--chrome-from-text) hover:bg-(--chrome-from-hover-bg)" : "text-grey-500 hover:text-(--text-accent) hover:bg-(--side-hover-bg)"}`}>
+                <button onClick={toggleSidebar} aria-label={sidebarOpen ? dict.sharedControls.closeSidebar : dict.sharedControls.openSidebar} className={`p-2 -ml-1 mr-1 rounded-lg shrink-0 ${TRANSITION_COLORS} ${isBar ? "text-(--chrome-from-text-muted) hover:text-(--chrome-from-text) hover:bg-(--chrome-from-hover-bg)" : "text-grey-500 hover:text-(--text-accent) hover:bg-(--side-hover-bg)"}`}>
                     {sidebarOpen ? <XMarkIcon className="w-4 h-4" /> : <Bars3Icon className="w-4 h-4" />}
                 </button>
             )}

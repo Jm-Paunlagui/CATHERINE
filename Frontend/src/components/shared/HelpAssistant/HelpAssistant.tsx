@@ -58,6 +58,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { BUTTON_SPRING } from "@/assets/styles/pre-set-styles";
 
 import { useHelpAssistant } from "@/components/shared/HelpAssistant/useHelpAssistant";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 /**
  * The panel (search UI, results, article renderer) is a separate chunk: closed on every first paint, so it
@@ -86,6 +87,7 @@ const COMET_IDLE_MS = 900;
 export function HelpAssistant() {
     const hook = useHelpAssistant();
     const { open, openAssistant, hidden, showHint, dismissHint, loadArticles } = hook;
+    const dict = useDictionary();
 
     // The launcher element, so focus can be RESTORED to it when the panel closes
     // (accessibility: keyboard/AT users are returned to the control they invoked
@@ -183,7 +185,7 @@ export function HelpAssistant() {
                     onMouseLeave={endHover}
                     onFocus={startHover}
                     onBlur={endHover}
-                    aria-label="Open Help Assistant (Ctrl+K)"
+                    aria-label={dict.helpAssistant.launcherAriaLabel}
                     aria-haspopup="dialog"
                     aria-expanded={open}
                     aria-controls="help-assistant-panel"
@@ -200,7 +202,7 @@ export function HelpAssistant() {
                     <span className="fab-icon-box flex items-center justify-center h-14 shrink-0">
                         <QuestionMarkCircleIcon className="w-7 h-7 shrink-0" />
                     </span>
-                    <span className="fab-label text-sm font-semibold leading-none">Need Help?</span>
+                    <span className="fab-label text-sm font-semibold leading-none">{dict.helpAssistant.launcherLabel}</span>
                 </button>
             )}
 

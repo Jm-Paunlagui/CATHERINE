@@ -17,19 +17,42 @@ import { fileURLToPath } from "node:url";
 
 import { beforeAll, describe, expect, it } from "vitest";
 
+import de from "@/features/support/help/i18n/de";
+import enUS, { type HelpText } from "@/features/support/help/i18n/en-US";
+import es from "@/features/support/help/i18n/es";
+import fr from "@/features/support/help/i18n/fr";
+import italian from "@/features/support/help/i18n/it";
+
 const OUT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "../../out");
 
-/** ASCII-safe sentinels, unique to one article answer/question in one locale's copy. */
-const SENTINELS = {
-    "en-US": "each subsequent cycle shortens the number of tries you are allowed",
-    de: "Was passiert, wenn ich zu oft ein falsches Passwort eingebe?",
-} as const;
+const TEXT: Readonly<Record<"en" | "it" | "es" | "fr" | "de", HelpText>> = { en: enUS, it: italian, es, fr, de };
+const LOCALES = ["en", "it", "es", "fr", "de"] as const;
 
-const LOCALE_CASES = [
-    { locale: "en-US", own: SENTINELS["en-US"], foreign: SENTINELS.de },
-    { locale: "en-PH", own: SENTINELS["en-US"], foreign: SENTINELS.de },
-    { locale: "de", own: SENTINELS.de, foreign: SENTINELS["en-US"] },
-] as const;
+/** `question` + `answer` of every article in a locale's source corpus, in order. */
+const sourceArticles = (locale: (typeof LOCALES)[number]) => TEXT[locale].corpus.flatMap((category) => category.articles.map(({ id, question, answer }) => ({ id, question, answer })));
+
+function lockoutQuestion(locale: (typeof LOCALES)[number]): string {
+    const article = sourceArticles(locale).find(({ id }) => id === "lockout-policy");
+    if (!article) throw new Error(`No lockout-policy article for ${locale}`);
+    return article.question;
+}
+
+/**
+ * Longest stretch of a string that reaches the built files byte-for-byte: printable ASCII without
+ * characters that HTML, JSON or a JS minifier may escape.
+ */
+function verbatimRun(text: string): string {
+    return text.split(/[^\x20-\x7E]|["'`&<>\\]/).reduce((best, run) => (run.length > best.length ? run : best), "");
+}
+
+/** One sentinel per locale, taken from the real corpus module so copy edits cannot leave it stale. */
+const SENTINELS = Object.fromEntries(LOCALES.map((locale) => [locale, verbatimRun(lockoutQuestion(locale))])) as Record<(typeof LOCALES)[number], string>;
+
+const LOCALE_CASES = LOCALES.map((locale) => ({
+    locale,
+    own: SENTINELS[locale],
+    foreign: LOCALES.filter((other) => other !== locale).map((other) => SENTINELS[other]),
+}));
 
 /** Number of categories in the corpus (help.data HELP_CATEGORY_META). */
 const CATEGORY_COUNT = 16;
@@ -60,24 +83,35 @@ beforeAll(() => {
 });
 
 describe("Help article corpus — static per-locale JSON", () => {
+    it("has a distinctive sentinel for every locale, found in that locale's corpus only", () => {
+        for (const locale of LOCALES) {
+            expect(SENTINELS[locale].length, `${locale} sentinel too short`).toBeGreaterThanOrEqual(30);
+            const holders = LOCALES.filter((other) => JSON.stringify(TEXT[other].corpus).includes(SENTINELS[locale]));
+            expect(holders, `${locale} sentinel`).toEqual([locale]);
+        }
+    });
+
     it.each(LOCALE_CASES)("out/$locale/help-articles.json is its own locale's corpus", ({ locale, own, foreign }) => {
         const body = readBuilt(`${locale}/help-articles.json`);
-        const json = JSON.parse(body) as { categories?: Array<{ id: string; articles: unknown[] }> };
+        const json = JSON.parse(body) as { categories?: Array<{ id: string; articles: Array<{ id: string; question: string; answer: string }> }> };
         expect(Array.isArray(json.categories)).toBe(true);
         expect(json.categories).toHaveLength(CATEGORY_COUNT);
         for (const category of json.categories ?? []) expect(category.articles.length).toBeGreaterThan(0);
         expect(body).toContain(own);
-        expect(body, "no cross-locale leak").not.toContain(foreign);
+        for (const sentinel of foreign) expect(body, "no cross-locale leak").not.toContain(sentinel);
+        // Every article, not only the sentinel one: a partial fallback to another locale must fail.
+        const emitted = (json.categories ?? []).flatMap((category) => category.articles.map(({ id, question, answer }) => ({ id, question, answer })));
+        expect(emitted).toEqual(sourceArticles(locale));
         // Plain text + structured detail only — no markup ever reaches the wire (CWE-79).
         expect(body).not.toMatch(/<\/?(?:script|style|iframe|div|span|p|a|b|strong|em|code|br|img)\b[^>]*>/i);
     });
 
-    it("emits no help-articles.json outside the three locales", () => {
+    it("emits Help JSON only under the five supported locales", () => {
         const emitted = allFiles
             .map(rel)
             .filter((file) => file.endsWith("help-articles.json"))
             .sort();
-        expect(emitted).toEqual(["de/help-articles.json", "en-PH/help-articles.json", "en-US/help-articles.json"]);
+        expect(emitted).toEqual(["de/help-articles.json", "en/help-articles.json", "es/help-articles.json", "fr/help-articles.json", "it/help-articles.json"]);
     });
 });
 
@@ -85,7 +119,7 @@ describe("Help article corpus — only the Help Center route carries it", () => 
     it.each(LOCALE_CASES)("$locale/about/help/index.html is seeded with its own locale's corpus", ({ locale, own, foreign }) => {
         const html = readBuilt(`${locale}/about/help/index.html`);
         expect(html).toContain(own);
-        expect(html).not.toContain(foreign);
+        for (const sentinel of foreign) expect(html).not.toContain(sentinel);
     });
 
     it("keeps every other route's HTML + RSC payload corpus-free", () => {

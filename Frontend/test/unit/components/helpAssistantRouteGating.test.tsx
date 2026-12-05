@@ -44,9 +44,9 @@ const FAB_LABEL = "Open Help Assistant (Ctrl+K)";
 function renderAt(entry: string) {
     loginAs("USER");
     return render(
-        <LocaleProvider locale="en-US" dict={getDictionary("en-US")}>
+        <LocaleProvider locale="en" dict={getDictionary("en")}>
             <MemoryNavigationProvider initialEntries={[entry]}>
-                <HelpArticlesProvider value={getHelpArticles("en-US")}>
+                <HelpArticlesProvider value={getHelpArticles("en")}>
                     <div id="root">
                         <HelpAssistant />
                     </div>

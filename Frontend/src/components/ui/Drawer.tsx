@@ -28,6 +28,7 @@ import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TRANSITION_BOUNCE, TRANSITION_COLORS, TRANSITION_OPACITY } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const TRANSLATE = {
     left: {
@@ -83,6 +84,7 @@ export interface DrawerProps {
 }
 
 export function Drawer({ open, onClose, side = "right", size = "md", title, backdrop = true, footer, children }: DrawerProps) {
+    const dict = useDictionary();
     const titleId = useId();
     useEffect(() => {
         if (!open) return;
@@ -139,7 +141,7 @@ export function Drawer({ open, onClose, side = "right", size = "md", title, back
                     <button
                         data-lock-exempt=""
                         onClick={onClose}
-                        aria-label="Close drawer"
+                        aria-label={dict.common.close}
                         className={`p-2 rounded-lg text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100
               dark:hover:bg-(--bg-surface-3) ${TRANSITION_COLORS}`}
                     >

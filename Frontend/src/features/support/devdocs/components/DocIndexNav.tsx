@@ -18,6 +18,8 @@ import { SearchInput } from "@/components/forms/SearchInput";
 import { Skeleton } from "@/components/ui/Skeleton";
 import type { DevDocMeta, DevDocSearchHit } from "@/features/support/devdocs/devdocs.api";
 import type { UseDevDocsResult } from "@/features/support/devdocs/devdocs.hook";
+import type { DevDocsText } from "@/features/support/devdocs/i18n/en-US";
+import { formatText } from "@/i18n/format";
 
 /** Skeleton shape: [label width, row widths]. */
 const SKELETON_ROWS: ReadonlyArray<readonly [string, readonly string[]]> = [
@@ -33,7 +35,7 @@ const SKELETON_ROWS: ReadonlyArray<readonly [string, readonly string[]]> = [
  * this is where someone chooses what to read, and "this one may be behind the
  * code" is worth knowing before opening it rather than after.
  */
-function DocRow({ doc, active, onSelect }: { doc: DevDocMeta; active: boolean; onSelect: (id: string) => void }) {
+function DocRow({ doc, active, onSelect, freshnessTip }: { doc: DevDocMeta; active: boolean; onSelect: (id: string) => void; freshnessTip: string }) {
     return (
         <li>
             <button type="button" onClick={() => onSelect(doc.id)} aria-current={active ? "page" : undefined} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
@@ -41,21 +43,21 @@ function DocRow({ doc, active, onSelect }: { doc: DevDocMeta; active: boolean; o
                 <span className="flex-1 min-w-0">
                     <span className={`block text-sm leading-tight truncate ${active ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>{doc.title}</span>
                 </span>
-                {doc.freshness === "SUSPECT" && <span title="This document may be behind the code it describes" className="shrink-0 w-1.5 h-1.5 rounded-full bg-warn-400" />}
+                {doc.freshness === "SUSPECT" && <span title={freshnessTip} className="shrink-0 w-1.5 h-1.5 rounded-full bg-warn-400" />}
             </button>
         </li>
     );
 }
 
 /** Documentation index rail. `hook` is the `useDevDocs()` return value. */
-export function DocIndexNav({ hook }: { hook: UseDevDocsResult }) {
+export function DocIndexNav({ hook, text }: { hook: UseDevDocsResult; text: DevDocsText["index"] }) {
     const { sections, treeLoading, selectedId, setSelectedId, searchRaw, setSearchRaw, searchActive, searchResults, searchTotal, searchTruncated, searchLoading } = hook;
 
     const docCount = sections.reduce((n, s) => n + (s.docs?.length ?? 0), 0);
 
     return (
-        <nav aria-label="Developer documentation index" className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}>
-            <h2 className={`text-sm font-aumovio-bold ${BASE_COLOR_TEXT}`}>Documentation</h2>
+        <nav aria-label={text.ariaLabel} className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}>
+            <h2 className={`text-sm font-aumovio-bold ${BASE_COLOR_TEXT}`}>{text.title}</h2>
             <span className="block mt-1 w-10 h-0.5 rounded-full bg-(--accent-icon)" />
 
             {/* The tally is WITHHELD while loading rather than rendered from an
@@ -68,12 +70,15 @@ export function DocIndexNav({ hook }: { hook: UseDevDocsResult }) {
                 <Skeleton className="mt-2 h-3 w-40" />
             ) : (
                 <p className={`mt-2 text-xs ${BASE_COLOR_TEXT} opacity-50`}>
-                    {docCount} document{docCount === 1 ? "" : "s"} across {sections.length} section{sections.length === 1 ? "" : "s"}
+                    {formatText(text.tally, {
+                        documents: formatText(docCount === 1 ? text.documentOne : text.documentMany, { count: docCount }),
+                        sections: formatText(sections.length === 1 ? text.sectionOne : text.sectionMany, { count: sections.length }),
+                    })}
                 </p>
             )}
 
             <div className="mt-3">
-                <SearchInput value={searchRaw} onChange={setSearchRaw} placeholder="Search documentation" size="sm" disabled={treeLoading} />
+                <SearchInput value={searchRaw} onChange={setSearchRaw} placeholder={text.searchPlaceholder} clearLabel={text.clearSearch} size="sm" disabled={treeLoading} />
             </div>
 
             {/* Measured scrollport, not `100vh` minus a guess at the chrome —
@@ -89,7 +94,7 @@ export function DocIndexNav({ hook }: { hook: UseDevDocsResult }) {
                     // Row widths vary because real titles do; uniform bars are
                     // the tell that a skeleton was drawn rather than derived.
                     <div role="status" aria-live="polite" aria-busy="true" className="space-y-4">
-                        <span className="sr-only">Loading documentation index…</span>
+                        <span className="sr-only">{text.loading}</span>
                         {SKELETON_ROWS.map(([labelW, rows], s) => (
                             <div key={s}>
                                 <Skeleton className={`h-2.5 ${labelW} mb-2 ml-2`} />
@@ -106,14 +111,14 @@ export function DocIndexNav({ hook }: { hook: UseDevDocsResult }) {
                         ))}
                     </div>
                 ) : searchActive ? (
-                    <SearchResults loading={searchLoading} results={searchResults} total={searchTotal} truncated={searchTruncated} onSelect={setSelectedId} />
+                    <SearchResults loading={searchLoading} results={searchResults} total={searchTotal} truncated={searchTruncated} onSelect={setSelectedId} text={text} />
                 ) : (
                     sections.map((section) => (
                         <div key={section.name} className="mb-3">
                             <p className={`px-2 text-[10px] uppercase tracking-wide ${BASE_COLOR_TEXT} opacity-40 mb-1`}>{section.name}</p>
                             <ul className="space-y-0.5">
                                 {(section.docs ?? []).map((doc) => (
-                                    <DocRow key={doc.id} doc={doc} active={doc.id === selectedId} onSelect={setSelectedId} />
+                                    <DocRow key={doc.id} doc={doc} active={doc.id === selectedId} onSelect={setSelectedId} freshnessTip={text.freshnessTip} />
                                 ))}
                             </ul>
                         </div>
@@ -125,7 +130,7 @@ export function DocIndexNav({ hook }: { hook: UseDevDocsResult }) {
 }
 
 /** Search hits. Server-side search, so this renders what came back and nothing more. */
-function SearchResults({ loading, results, total, truncated, onSelect }: { loading: boolean; results: DevDocSearchHit[]; total: number; truncated: boolean; onSelect: (id: string) => void }) {
+function SearchResults({ loading, results, total, truncated, onSelect, text }: { loading: boolean; results: DevDocSearchHit[]; total: number; truncated: boolean; onSelect: (id: string) => void; text: DevDocsText["index"] }) {
     if (loading) {
         return (
             <div className="space-y-2">
@@ -136,13 +141,13 @@ function SearchResults({ loading, results, total, truncated, onSelect }: { loadi
         );
     }
     if (!results.length) {
-        return <p className={`px-2 text-sm ${BASE_COLOR_TEXT} opacity-60`}>No matches.</p>;
+        return <p className={`px-2 text-sm ${BASE_COLOR_TEXT} opacity-60`}>{text.noMatches}</p>;
     }
     return (
         <div>
             <p className={`px-2 text-[10px] uppercase tracking-wide ${BASE_COLOR_TEXT} opacity-40 mb-1`}>
-                {total} match{total === 1 ? "" : "es"}
-                {truncated && ` · first ${results.length}`}
+                {formatText(total === 1 ? text.matchOne : text.matchMany, { count: total })}
+                {truncated && ` · ${formatText(text.firstResults, { count: results.length })}`}
             </p>
             <ul className="space-y-0.5">
                 {results.map((r, i) => (

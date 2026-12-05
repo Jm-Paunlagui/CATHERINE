@@ -14,12 +14,13 @@ import { PILL_BASE, badgeCls, getAvailabilityStyle, getErrorRateStyle, getHeapPc
 import TrafficChartsSection from "@/features/systemadmin/logsmanagement/components/TrafficChartsSection";
 import type { UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 const BADGE_BLUE = "bg-blue-400/10 border-blue-400/20 dark:bg-blue-400/5 dark:border-blue-400/15";
 
 /**
  */
-export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook: UseMetricsResult; logsHook: UseLogsManagementResult }) {
+export default function OverviewPageTab({ metricsHook, logsHook, text }: { metricsHook: UseMetricsResult; logsHook: UseLogsManagementResult; text: SystemAdminText["logsManagement"] }) {
     const { summary, summaryLoading, alerts, formatPct, formatMs, apdex, liveness, readiness } = metricsHook;
     const { trafficSnapshot, trafficSeries, isLive } = logsHook;
 
@@ -58,7 +59,7 @@ export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook
     // Health banner derivation (mirrors the old Overview health rollup)
     const hasHard = alerts.some((a) => a.severity === "critical" || a.severity === "emergency");
     const hasSoft = alerts.some((a) => a.severity === "warning");
-    const healthLabel = hasHard ? "Degraded" : hasSoft ? "Warning" : "Healthy";
+    const healthLabel = hasHard ? text.overview.health.degraded : hasSoft ? text.overview.health.warning : text.overview.health.healthy;
     const healthVariant = hasHard ? "red" : hasSoft ? "warning" : "green";
     const alertCount = summary?.alertCount ?? alerts.length;
 
@@ -75,36 +76,36 @@ export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook
     const signals = [
         {
             icon: BoltIcon,
-            label: "Latency (worst p95)",
+            label: text.overview.signals.latency,
             value: worst ? formatMs(worstP95) : "—",
-            sub: worst ? worst.route : "no traffic yet",
+            sub: worst ? worst.route : text.overview.noTraffic,
             valueCls: textCls(latencyStyle),
             badgeCls: badgeCls(latencyStyle),
             iconCls: iconCls(latencyStyle),
         },
         {
             icon: ArrowsRightLeftIcon,
-            label: "Traffic",
+            label: text.overview.signals.traffic,
             value: reqPerSec != null ? `${Number(reqPerSec).toFixed(1)}/s` : "—",
-            sub: `${totalReqs.toLocaleString()} total requests`,
+            sub: `${totalReqs.toLocaleString()} ${text.overview.totalRequests}`,
             valueCls: "text-(--blue-foreground)",
             badgeCls: BADGE_BLUE,
             iconCls: "text-(--blue-foreground)",
         },
         {
             icon: ExclamationTriangleIcon,
-            label: "Errors (5xx rate)",
+            label: text.overview.signals.errors,
             value: formatPct(errorRate),
-            sub: `${serverErrors} server errors · 4xx ${formatPct(clientErrorRate)}`,
+            sub: `${serverErrors} ${text.overview.serverErrors} · ${text.overview.clientErrors} ${formatPct(clientErrorRate)}`,
             valueCls: textCls(errorStyle),
             badgeCls: badgeCls(errorStyle),
             iconCls: iconCls(errorStyle),
         },
         {
             icon: CpuChipIcon,
-            label: "Saturation (heap)",
+            label: text.overview.signals.saturation,
             value: `${Math.round(heapPct)}%`,
-            sub: `event-loop lag ${elLag}ms`,
+            sub: `${text.overview.eventLoopLag} ${elLag}ms`,
             valueCls: textCls(heapStyle),
             badgeCls: badgeCls(heapStyle),
             iconCls: iconCls(heapStyle),
@@ -119,15 +120,15 @@ export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook
                     <Badge variant={healthVariant} size="md">
                         {healthLabel}
                     </Badge>
-                    <span className="text-sm text-grey-600 dark:text-grey-300 truncate">{alertCount === 0 ? "All systems nominal — no active alerts." : `${alertCount} active alert${alertCount > 1 ? "s" : ""}. See the Metrics ▸ Alerts tab.`}</span>
+                    <span className="text-sm text-grey-600 dark:text-grey-300 truncate">{alertCount === 0 ? text.overview.allSystemsNominal : (alertCount === 1 ? text.overview.activeAlertsOne : text.overview.activeAlertsMany).replace("{count}", String(alertCount))}</span>
                 </div>
                 <div className="flex items-center gap-4 shrink-0 pl-3">
-                    <div className="text-right" title="Apdex — (satisfied + tolerating/2) / total over recent samples (T=500ms).">
-                        <p className="text-[11px] text-grey-400 dark:text-white/40 font-aumovio leading-tight">Apdex</p>
+                    <div className="text-right" title={text.overview.apdexTitle}>
+                        <p className="text-[11px] text-grey-400 dark:text-white/40 font-aumovio leading-tight">{text.overview.apdex}</p>
                         <p className={`text-[19px] font-aumovio-bold leading-tight ${textCls(apdexStyle)}`}>{apdexVal != null ? apdexVal.toFixed(2) : "—"}</p>
                     </div>
-                    <div className="text-right" title="Request availability — success ÷ (success + 5xx). 4xx excluded.">
-                        <p className="text-[11px] text-grey-400 dark:text-white/40 font-aumovio leading-tight">Availability</p>
+                    <div className="text-right" title={text.overview.availabilityTitle}>
+                        <p className="text-[11px] text-grey-400 dark:text-white/40 font-aumovio leading-tight">{text.overview.availability}</p>
                         <p className={`text-[19px] font-aumovio-bold leading-tight ${textCls(availStyle)}`}>{formatPct(availability, 2)}</p>
                     </div>
                 </div>
@@ -151,35 +152,35 @@ export default function OverviewPageTab({ metricsHook, logsHook }: { metricsHook
 
             {/* ── Liveness / readiness strip ─────────────────────────────────── */}
             <div className="flex flex-wrap items-center gap-2">
-                <span className={`${PILL_BASE} ${liveOk ? "bg-success-400/15 text-(--success-foreground-400)" : "bg-danger-400/15 text-(--danger-foreground-400)"}`}>Liveness: {liveOk ? "Live" : "Down"}</span>
-                <span className={`${PILL_BASE} ${readyOk ? "bg-success-400/15 text-(--success-foreground-400)" : "bg-danger-400/15 text-(--danger-foreground-400)"}`}>Readiness: {readyOk ? "Ready" : "Not ready"}</span>
-                <span className="text-xs text-grey-400 dark:text-white/35">See the Health tab for per-dependency detail.</span>
+                <span className={`${PILL_BASE} ${liveOk ? "bg-success-400/15 text-(--success-foreground-400)" : "bg-danger-400/15 text-(--danger-foreground-400)"}`}>{text.overview.liveness}: {liveOk ? text.overview.live : text.overview.down}</span>
+                <span className={`${PILL_BASE} ${readyOk ? "bg-success-400/15 text-(--success-foreground-400)" : "bg-danger-400/15 text-(--danger-foreground-400)"}`}>{text.overview.readiness}: {readyOk ? text.overview.ready : text.overview.notReady}</span>
+                <span className="text-xs text-grey-400 dark:text-white/35">{text.overview.healthTabHelp}</span>
             </div>
 
             {/* ── Live Traffic ───────────────────────────────────────────────── */}
             <section className="space-y-4">
                 <div className="flex items-center gap-2 pb-3 border-b border-black/10 dark:border-white/10">
                     <SignalIcon className="w-4 h-4 text-(--accent-icon) shrink-0" />
-                    <h2 className="text-xs font-aumovio-bold text-black/55 dark:text-white/55 tracking-widest uppercase">Live Traffic</h2>
+                    <h2 className="text-xs font-aumovio-bold text-black/55 dark:text-white/55 tracking-widest uppercase">{text.overview.liveTraffic}</h2>
                     {isLive && (
                         <span className="flex items-center gap-1 text-xs text-(--success-foreground) font-aumovio-bold">
                             <span className="w-1.5 h-1.5 rounded-full bg-success-400 animate-ping" />
                         </span>
                     )}
                 </div>
-                <TrafficChartsSection trafficSnapshot={trafficSnapshot} trafficSeries={trafficSeries} />
+                <TrafficChartsSection trafficSnapshot={trafficSnapshot} trafficSeries={trafficSeries} text={text.trafficCharts} />
             </section>
 
             {/* ── Top slow routes ────────────────────────────────────────────── */}
             {topSlowRoutes.length > 0 && (
                 <div>
-                    <h2 className="text-sm font-semibold text-grey-700 dark:text-grey-300 mb-3">Top 5 Slowest Routes (p95)</h2>
+                    <h2 className="text-sm font-semibold text-grey-700 dark:text-grey-300 mb-3">{text.overview.topSlowRoutes}</h2>
                     <div className="space-y-2">
                         {topSlowRoutes.map((r, i) => (
                             <div key={r.route} className={`flex items-center justify-between p-4 rounded-xl bg-grey-50 dark:bg-white/5 border border-(--color-card-surface-border) dark:border-white/10 ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                                 <span className="text-sm font-mono text-grey-700 dark:text-grey-300 truncate max-w-xs">{r.route}</span>
                                 <div className="flex items-center gap-3 shrink-0 ml-3">
-                                    <span className="text-xs text-grey-500 dark:text-grey-400">{r.count} req</span>
+                                    <span className="text-xs text-grey-500 dark:text-grey-400">{r.count} {text.overview.requestsShort}</span>
                                     <span className={`${PILL_BASE} ${getErrorRateStyle(r.errorRate)}`}>{formatPct(r.errorRate)}</span>
                                     <span className={`${PILL_BASE} ${getLagStyle(r.p95)}`}>p95: {formatMs(r.p95)}</span>
                                 </div>

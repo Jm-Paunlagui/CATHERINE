@@ -47,16 +47,9 @@ import { PermissionFlagsFieldset } from "@/features/systemadmin/adminmanagement/
 import { RevokeAdminModal } from "@/features/systemadmin/adminmanagement/components/RevokeAdminModal";
 import { TempPasswordBadge } from "@/features/systemadmin/adminmanagement/components/TempPasswordBadge";
 import { TemporaryPasswordRecipient } from "@/features/systemadmin/adminmanagement/components/TemporaryPasswordRecipient";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 // ─── Role options for Select ───────────────────────────────────────────────────
-
-const ROLE_OPTIONS: { value: Role; label: string }[] = [
-    { value: "SUPER_ADMIN", label: "Super Admin" },
-    { value: "ADMIN", label: "Admin" },
-    { value: "USER", label: "User" },
-];
-
-const EDIT_ROLE_OPTIONS = ROLE_OPTIONS;
 
 const ROLE_BADGE_VARIANTS: Record<Role, "purple" | "orange" | "cyan"> = {
     SUPER_ADMIN: "purple",
@@ -82,39 +75,39 @@ type RowHandler = (row: AdminRecord) => void;
  * @param onPermissions - null when caller is not SUPER_ADMIN; cluster is still shown read-only
  * @param policy - which actions this caller may take on a row
  */
-function buildColumns(onEdit: RowHandler, onResetPw: RowHandler, onResetSig: RowHandler, onRevoke: RowHandler, onPermissions: RowHandler | null, policy: AccessPolicy): TableColumn<AdminRow>[] {
+function buildColumns(onEdit: RowHandler, onResetPw: RowHandler, onResetSig: RowHandler, onRevoke: RowHandler, onPermissions: RowHandler | null, policy: AccessPolicy, text: SystemAdminText["adminManagement"]["components"]["permissionCluster"], viewText: SystemAdminText["adminManagement"]["view"]): TableColumn<AdminRow>[] {
     return [
         {
             key: "username",
-            label: "Username",
+            label: viewText.columns.username,
             sortable: true,
         },
         {
             key: "name",
-            label: "Name",
-            render: (row) => <span className={row.isActive === "N" ? "opacity-45" : ""}>{row.firstName || row.lastName ? `${row.firstName ?? ""} ${row.lastName ?? ""}`.trim() : <span className="text-grey-400 italic text-xs">No profile name</span>}</span>,
+            label: viewText.columns.name,
+            render: (row) => <span className={row.isActive === "N" ? "opacity-45" : ""}>{row.firstName || row.lastName ? `${row.firstName ?? ""} ${row.lastName ?? ""}`.trim() : <span className="text-grey-400 italic text-xs">{viewText.noProfileName}</span>}</span>,
         },
         {
             key: "role",
-            label: "Role",
+            label: viewText.columns.role,
             render: (row) => (
                 <Badge variant={row.isActive === "N" ? "grey" : (ROLE_BADGE_VARIANTS[row.role] ?? "grey")} pill>
-                    {row.role?.replace("_", " ") ?? "—"}
+                    {row.role ? viewText.roles[row.role] : "—"}
                 </Badge>
             ),
         },
         {
             key: "isActive",
-            label: "Status",
+            label: viewText.columns.status,
             render: (row) => (
                 <div className="flex flex-wrap items-center gap-1.5">
                     {row.isActive === "N" ? (
                         <Badge variant="red" dot>
-                            Inactive
+                            {viewText.inactive}
                         </Badge>
                     ) : (
                         <Badge variant="green" dot>
-                            Active
+                            {viewText.active}
                         </Badge>
                     )}
                     <TempPasswordBadge expiresAt={row.tempPasswordExpiresAt} />
@@ -123,29 +116,29 @@ function buildColumns(onEdit: RowHandler, onResetPw: RowHandler, onResetSig: Row
         },
         {
             key: "permissions",
-            label: "Permissions",
-            render: (row) => <PermissionCluster row={row} onClick={onPermissions ? () => onPermissions(row) : undefined} />,
+            label: viewText.columns.permissions,
+            render: (row) => <PermissionCluster row={row} onClick={onPermissions ? () => onPermissions(row) : undefined} text={text} />,
         },
         {
             key: "signatureValid",
-            label: "Integrity",
+            label: viewText.columns.integrity,
             render: (row) =>
                 row.signatureValid ? (
                     <Badge variant="green" dot>
-                        Valid
+                        {viewText.valid}
                     </Badge>
                 ) : (
                     <Badge variant="red" dot>
-                        Tampered
+                        {viewText.tampered}
                     </Badge>
                 ),
         },
         {
             key: "updatedAt",
-            label: "Last Updated",
+            label: viewText.columns.lastUpdated,
             render: (row) =>
                 row.updatedAt ? (
-                    <Tooltip content={`By: ${row.updatedBy ?? "system"}`} placement="top">
+                    <Tooltip content={viewText.updatedBy.replace("{name}", row.updatedBy ?? "system")} placement="top">
                         <span className="text-xs text-grey-500 dark:text-grey-400 cursor-default">{new Date(row.updatedAt).toLocaleDateString()}</span>
                     </Tooltip>
                 ) : (
@@ -154,8 +147,8 @@ function buildColumns(onEdit: RowHandler, onResetPw: RowHandler, onResetSig: Row
         },
         {
             key: "actions",
-            label: "Actions",
-            render: (row) => <RowActions row={row} policy={policy} label={String(row.username)} onEdit={onEdit} onResetPw={onResetPw} onResetSig={onResetSig} onRevoke={onRevoke} onPermissions={onPermissions} />,
+            label: viewText.columns.actions,
+            render: (row) => <RowActions row={row} policy={policy} label={String(row.username)} onEdit={onEdit} onResetPw={onResetPw} onResetSig={onResetSig} onRevoke={onRevoke} onPermissions={onPermissions} text={viewText} />,
         },
     ];
 }
@@ -171,6 +164,7 @@ interface RowActionsProps {
     onResetSig: RowHandler;
     onRevoke: RowHandler;
     onPermissions: RowHandler | null;
+    text: SystemAdminText["adminManagement"]["view"];
 }
 
 /**
@@ -179,7 +173,7 @@ interface RowActionsProps {
  * Super Admin only. The API enforces the same rules; this only hides what
  * would be refused.
  */
-function RowActions({ row, policy, label, onEdit, onResetPw, onResetSig, onRevoke, onPermissions }: RowActionsProps) {
+function RowActions({ row, policy, label, onEdit, onResetPw, onResetSig, onRevoke, onPermissions, text }: RowActionsProps) {
     const canEdit = policy.canEdit(row);
     const canResetPw = policy.canResetPassword(row);
     const canResetSig = !row.signatureValid && policy.canResetSignature();
@@ -189,11 +183,11 @@ function RowActions({ row, policy, label, onEdit, onResetPw, onResetSig, onRevok
     }
     return (
         <div className="flex items-center gap-2">
-            {canEdit && <Button size="xs" variant="ghost" leftIcon={PencilIcon} onClick={() => onEdit(row)} aria-label={`Edit ${label}`} />}
-            {canResetPw && <Button size="xs" variant="warning" leftIcon={ShieldCheckIcon} onClick={() => onResetPw(row)} aria-label={`Reset password for ${label}`} />}
-            {canResetSig && <Button size="xs" variant="accent" leftIcon={ArrowPathIcon} onClick={() => onResetSig(row)} aria-label={`Reset signature for ${label}`} />}
-            {onPermissions && <Button size="xs" variant="ghost" leftIcon={KeyIcon} onClick={() => onPermissions(row)} aria-label={`Edit permissions for ${label}`} />}
-            {canRevoke && <Button size="xs" variant="danger" leftIcon={TrashIcon} onClick={() => onRevoke(row)} aria-label={`Revoke or delete access for ${label}`} />}
+            {canEdit && <Button size="xs" variant="ghost" leftIcon={PencilIcon} onClick={() => onEdit(row)} aria-label={text.edit.replace("{user}", label)} />}
+            {canResetPw && <Button size="xs" variant="warning" leftIcon={ShieldCheckIcon} onClick={() => onResetPw(row)} aria-label={text.resetPasswordFor.replace("{user}", label)} />}
+            {canResetSig && <Button size="xs" variant="accent" leftIcon={ArrowPathIcon} onClick={() => onResetSig(row)} aria-label={text.resetSignatureFor.replace("{user}", label)} />}
+            {onPermissions && <Button size="xs" variant="ghost" leftIcon={KeyIcon} onClick={() => onPermissions(row)} aria-label={text.editPermissionsFor.replace("{user}", label)} />}
+            {canRevoke && <Button size="xs" variant="danger" leftIcon={TrashIcon} onClick={() => onRevoke(row)} aria-label={text.revokeOrDeleteFor.replace("{user}", label)} />}
         </div>
     );
 }
@@ -210,10 +204,11 @@ interface AccountSearchSectionProps {
     onSelect: (account: AdminSearchAccount) => void;
     onClear: () => void;
     selectedAccount: AdminSearchAccount | null;
+    text: SystemAdminText["adminManagement"]["view"];
 }
 
 /** Account search section used inside the Add Admin modal. */
-function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, searchResults, searchLoading, isDebouncing, onSelect, onClear, selectedAccount }: AccountSearchSectionProps) {
+function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, searchResults, searchLoading, isDebouncing, onSelect, onClear, selectedAccount, text }: AccountSearchSectionProps) {
     return (
         <>
             {!selectedAccount && (
@@ -221,8 +216,8 @@ function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, sea
                     <Input
                         id="adminManagementAccountSearch"
                         name="adminManagementAccountSearch"
-                        label="Search Account"
-                        placeholder="Type username, first or last name…"
+                        label={text.searchAccount}
+                        placeholder={text.searchPlaceholder}
                         value={searchQuery}
                         onChange={(e) => {
                             setSearchQuery(e.target.value);
@@ -232,7 +227,7 @@ function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, sea
                         required
                     />
 
-                    {(searchLoading || (isDebouncing && searchQuery)) && <p className="text-xs text-grey-400 dark:text-grey-500 pl-1">{searchLoading ? "Searching…" : "Typing…"}</p>}
+                    {(searchLoading || (isDebouncing && searchQuery)) && <p className="text-xs text-grey-400 dark:text-grey-500 pl-1">{searchLoading ? text.searching : text.typing}</p>}
 
                     {!searchLoading && !isDebouncing && searchResults.length > 0 && (
                         <ul className="border rounded-xl divide-y divide-grey-100 dark:divide-grey-700 overflow-hidden border-grey-200 dark:border-grey-700 max-h-48 overflow-y-auto">
@@ -243,7 +238,7 @@ function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, sea
                                     </span>
                                     {acct.isAdmin && (
                                         <Badge variant="purple" size="xs">
-                                            Already admin
+                                            {text.alreadyAdmin}
                                         </Badge>
                                     )}
                                 </li>
@@ -251,9 +246,9 @@ function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, sea
                         </ul>
                     )}
 
-                    {!searchLoading && !isDebouncing && debouncedQuery.trim() && searchResults.length === 0 && <p className="text-xs text-black/40 dark:text-white/40 pl-1 italic">No accounts found for "{debouncedQuery.trim()}".</p>}
+                    {!searchLoading && !isDebouncing && debouncedQuery.trim() && searchResults.length === 0 && <p className="text-xs text-black/40 dark:text-white/40 pl-1 italic">{text.noAccountsFound.replace("{query}", debouncedQuery.trim())}</p>}
 
-                    {!searchQuery && <p className="text-xs text-black/40 dark:text-white/40 pl-1">Start typing to search for an account by username, first name, or last name.</p>}
+                    {!searchQuery && <p className="text-xs text-black/40 dark:text-white/40 pl-1">{text.startAccountSearch}</p>}
                 </>
             )}
 
@@ -266,8 +261,8 @@ function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, sea
                         </p>
                         <p className="text-xs text-black/50 dark:text-white/50">{selectedAccount.username}</p>
                     </div>
-                    <Button size="xs" variant="ghost" onClick={onClear} aria-label="Clear selected account">
-                        Change
+                    <Button size="xs" variant="ghost" onClick={onClear} aria-label={text.clearSelectedAccount}>
+                        {text.change}
                     </Button>
                 </div>
             )}
@@ -277,8 +272,13 @@ function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, sea
 
 // ─── View ─────────────────────────────────────────────────────────────────────
 
-function AdminManagementView() {
-    const hook = useAdminManagement();
+function AdminManagementView({ text }: { text: SystemAdminText["adminManagement"] }) {
+    const hook = useAdminManagement(text.messages);
+    const roleOptions: { value: Role; label: string }[] = [
+        { value: "SUPER_ADMIN", label: text.view.roles.SUPER_ADMIN },
+        { value: "ADMIN", label: text.view.roles.ADMIN },
+        { value: "USER", label: text.view.roles.USER },
+    ];
 
     // Trigger search when the debounced query changes while the Add modal is open.
     const { addModalOpen, executeSearch, debouncedQuery } = hook;
@@ -289,9 +289,9 @@ function AdminManagementView() {
     }, [debouncedQuery, addModalOpen, executeSearch]);
 
     const isSuperAdmin = hook.policy.isSuperAdmin;
-    const addRoleOptions = ROLE_OPTIONS.filter((o) => hook.policy.addableRoles.includes(o.value));
+    const addRoleOptions = roleOptions.filter((o) => hook.policy.addableRoles.includes(o.value));
 
-    const columns = buildColumns(hook.openEditModal, hook.openResetPwModal, hook.openResetSigModal, hook.openRevokeModal, isSuperAdmin ? hook.openPermissionsModal : null, hook.policy);
+    const columns = buildColumns(hook.openEditModal, hook.openResetPwModal, hook.openResetSigModal, hook.openRevokeModal, isSuperAdmin ? hook.openPermissionsModal : null, hook.policy, text.components.permissionCluster, text.view);
 
     // Normalise rows so Table's id lookup works.
     // Inactive admins are visually muted via row-level className passed to Table.
@@ -308,19 +308,19 @@ function AdminManagementView() {
         <div className={`p-6 flex flex-col gap-4 h-full ${ANIMATE_PAGE_ENTER}`}>
             {/* ── Header ──────────────────────────────────────────────────── */}
             <div className="flex flex-col gap-1">
-                <h1 className="text-xl font-aumovio-bold text-black dark:text-white tracking-tight">Access Control</h1>
-                <p className="text-sm text-black/60 dark:text-white/60">Manage who has Super Admin, Admin, and User access to this system. Permissions are deny-by-default — grant each capability explicitly.</p>
+                <h1 className="text-xl font-aumovio-bold text-black dark:text-white tracking-tight">{text.title}</h1>
+                <p className="text-sm text-black/60 dark:text-white/60">{text.description}</p>
             </div>
             {/* View-level API error — suppressed while any modal is open (modal renders its own) */}
             {!hook.addModalOpen && !hook.editModalOpen && !hook.resetPwModalOpen && !hook.resetSigModalOpen && !hook.revokeModalOpen && !hook.permissionsModalOpen && <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} />}
             {/* ── Error state ──────────────────────────────────────────────── */}
-            {hook.listError && !hook.listLoading && <div className="p-4 rounded-xl border border-danger-400/30 bg-danger-100 dark:bg-danger-400/10 text-(--danger-foreground) text-sm font-aumovio">Failed to load admin list. Please refresh the page.</div>}
+            {hook.listError && !hook.listLoading && <div className="p-4 rounded-xl border border-danger-400/30 bg-danger-100 dark:bg-danger-400/10 text-(--danger-foreground) text-sm font-aumovio">{text.view.listLoadFailed}</div>}
 
             <div className="flex flex-col gap-4 flex-1 min-h-0">
                 {/* Toolbar */}
                 <div className="flex items-center justify-between gap-3">
                     <div className="flex items-center gap-2">
-                        <span className="text-sm font-aumovio-bold text-black/70 dark:text-white/70">Admin Accounts</span>
+                        <span className="text-sm font-aumovio-bold text-black/70 dark:text-white/70">{text.ui.adminAccounts}</span>
                         {!hook.listLoading && (
                             <Badge variant="grey" pill size="sm">
                                 {hook.admins.length}
@@ -328,20 +328,20 @@ function AdminManagementView() {
                         )}
                     </div>
                     <Button variant="primary" leftIcon={UserPlusIcon} onClick={hook.openAddModal}>
-                        Add Admin
+                        {text.view.addAdmin}
                     </Button>
                 </div>
 
                 {/* Table */}
                 <div className="flex-1 min-h-0 flex flex-col gap-3">
                     {hook.listLoading ? (
-                        <Table columns={columns} data={[]} loading loadingRows={adminPagination.pageSize} emptyText="No admins found. Click 'Add Admin' to create the first one." stickyHeader striped compact />
+                        <Table columns={columns} data={[]} loading loadingRows={adminPagination.pageSize} emptyText={text.view.noAdmins} stickyHeader striped compact />
                     ) : (
                         <>
                             {adminPagination.paginatedItems.map((row, i) => (
                                 <span key={row.id} className={`${ANIMATE_ENTER_UP} ${staggerDelay(i)} ${TRANSITION_SMOOTH} ${HOVER_LIFT_SM} hidden`} />
                             ))}
-                            <Table columns={columns} data={adminPagination.paginatedItems} loading={false} emptyText="No admins found. Click 'Add Admin' to create the first one." stickyHeader striped compact />
+                            <Table columns={columns} data={adminPagination.paginatedItems} loading={false} emptyText={text.view.noAdmins} stickyHeader striped compact />
                             <Pagination page={adminPagination.page} totalPages={adminPagination.totalPages} onChange={adminPagination.goToPage} pageSize={adminPagination.pageSize} pageSizeOptions={adminPageSizeOptions} onPageSizeChange={adminPagination.setPageSize} />
                         </>
                     )}
@@ -354,15 +354,15 @@ function AdminManagementView() {
             <Modal
                 open={hook.addModalOpen}
                 onClose={hook.closeAddModal}
-                title="Add Admin"
+                title={text.view.addAdmin}
                 size={hook.addForm.selectedAccount ? "lg" : "md"}
                 footer={
                     <div className="flex justify-end gap-2">
                         <Button variant="ghost" onClick={hook.closeAddModal} disabled={hook.actionLoading}>
-                            Cancel
+                            {text.view.cancel}
                         </Button>
                         <Button variant="primary" loading={hook.actionLoading} onClick={hook.submitAddAdmin} disabled={!hook.addForm.selectedAccount}>
-                            Create Admin
+                            {text.view.createAdmin}
                         </Button>
                     </div>
                 }
@@ -382,21 +382,22 @@ function AdminManagementView() {
                             hook.setSearchQuery("");
                         }}
                         selectedAccount={hook.addForm.selectedAccount}
+                        text={text.view}
                     />
 
                     {hook.addForm.selectedAccount && (
                         <>
                             {/* Role */}
-                            <Select label="Role" options={addRoleOptions} value={hook.addForm.role} onChange={(v: Role) => hook.handleAddFormChange("role", v)} fixed />
-                            {!isSuperAdmin && <p className="-mt-2 text-xs text-black/50 dark:text-white/50">An Admin can add User accounts. Ask a Super Admin to add other roles.</p>}
+                            <Select label={text.view.role} options={addRoleOptions} value={hook.addForm.role} onChange={(v: Role) => hook.handleAddFormChange("role", v)} fixed />
+                            {!isSuperAdmin && <p className="-mt-2 text-xs text-black/50 dark:text-white/50">{text.view.addRoleRestriction}</p>}
 
                             {/* Temporary password — generated and emailed by the server */}
-                            <TemporaryPasswordRecipient id="addAdminOverrideEmail" emailHint={hook.addForm.selectedAccount.emailHint} needsEmail={hook.addNeedsEmail} value={hook.addForm.overrideEmail} onChange={(v) => hook.handleAddFormChange("overrideEmail", v)} />
+                            <TemporaryPasswordRecipient id="addAdminOverrideEmail" emailHint={hook.addForm.selectedAccount.emailHint} needsEmail={hook.addNeedsEmail} value={hook.addForm.overrideEmail} onChange={(v) => hook.handleAddFormChange("overrideEmail", v)} text={text.components.temporaryPassword} />
 
                             {/* Permission flags — pre-populated with defaults, editable at creation */}
                             <hr className="border-grey-200 dark:border-grey-700" />
-                            <p className="text-xs font-aumovio-bold text-black/60 dark:text-white/50 uppercase tracking-wide">Permission Flags</p>
-                            <PermissionFlagsFieldset form={hook.addForm.flags} onToggle={hook.handleAddFlagToggle} />
+                            <p className="text-xs font-aumovio-bold text-black/60 dark:text-white/50 uppercase tracking-wide">{text.view.permissionFlags}</p>
+                            <PermissionFlagsFieldset form={hook.addForm.flags} onToggle={hook.handleAddFlagToggle} text={text.components.permissionFlags} />
                         </>
                     )}
                 </div>
@@ -408,24 +409,24 @@ function AdminManagementView() {
             <Modal
                 open={hook.editModalOpen}
                 onClose={hook.closeEditModal}
-                title={`Edit Admin — ${hook.targetAdmin?.username ?? ""}`}
+                title={text.view.editAdminTitle.replace("{username}", hook.targetAdmin?.username ?? "")}
                 size="md"
                 footer={
                     <div className="flex justify-end gap-2">
                         <Button variant="ghost" onClick={hook.closeEditModal} disabled={hook.actionLoading}>
-                            Cancel
+                            {text.view.cancel}
                         </Button>
                         <Button variant="primary" loading={hook.actionLoading} onClick={hook.submitEditAdmin}>
-                            Save Changes
+                            {text.view.saveChanges}
                         </Button>
                     </div>
                 }
             >
                 <div className="space-y-4">
                     <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
-                    <Select label="Role" options={EDIT_ROLE_OPTIONS} value={hook.editForm.role} onChange={(v: Role) => hook.handleEditFormChange("role", v)} fixed />
+                    <Select label={text.view.role} options={roleOptions} value={hook.editForm.role} onChange={(v: Role) => hook.handleEditFormChange("role", v)} fixed />
 
-                    <p className="text-xs text-black/50 dark:text-white/50">To replace this account's password, use Reset Password — it emails the holder a temporary one.</p>
+                    <p className="text-xs text-black/50 dark:text-white/50">{text.view.replacePassword}</p>
                 </div>
             </Modal>
 
@@ -435,16 +436,16 @@ function AdminManagementView() {
             <Modal
                 open={hook.resetPwModalOpen}
                 onClose={hook.closeResetPwModal}
-                title="Reset Password"
+                title={text.view.resetPasswordTitle}
                 variant="default"
                 size="sm"
                 footer={
                     <div className="flex justify-end gap-2">
                         <Button variant="ghost" onClick={hook.closeResetPwModal} disabled={hook.actionLoading}>
-                            Cancel
+                            {text.view.cancel}
                         </Button>
                         <Button variant="warning" loading={hook.actionLoading} onClick={hook.confirmResetPassword}>
-                            Send New Password
+                            {text.view.sendNewPassword}
                         </Button>
                     </div>
                 }
@@ -452,9 +453,9 @@ function AdminManagementView() {
                 <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
                 <div className="space-y-4">
                     <p className="text-sm font-aumovio text-black/75 dark:text-white/75">
-                        Email <strong>{hook.targetAdmin?.username}</strong> a new temporary password? Their current password stops working straight away, and they will set a new one when they sign in.
+                        {text.view.resetPasswordPromptBefore}<strong>{hook.targetAdmin?.username}</strong>{text.view.resetPasswordPromptAfter}
                     </p>
-                    <TemporaryPasswordRecipient id="resetPwOverrideEmail" emailHint={hook.targetAdmin?.emailHint} needsEmail={hook.resetNeedsEmail} value={hook.resetPwForm.overrideEmail} onChange={hook.handleResetPwEmailChange} />
+                    <TemporaryPasswordRecipient id="resetPwOverrideEmail" emailHint={hook.targetAdmin?.emailHint} needsEmail={hook.resetNeedsEmail} value={hook.resetPwForm.overrideEmail} onChange={hook.handleResetPwEmailChange} text={text.components.temporaryPassword} />
                 </div>
             </Modal>
 
@@ -464,22 +465,22 @@ function AdminManagementView() {
             <Modal
                 open={hook.resetSigModalOpen}
                 onClose={hook.closeResetSigModal}
-                title="Reset Record Signature"
+                title={text.view.resetSignatureTitle}
                 size="sm"
                 footer={
                     <div className="flex justify-end gap-2">
                         <Button variant="ghost" onClick={hook.closeResetSigModal} disabled={hook.actionLoading}>
-                            Cancel
+                            {text.view.cancel}
                         </Button>
                         <Button variant="accent" loading={hook.actionLoading} onClick={hook.confirmResetSignature}>
-                            Recompute Signature
+                            {text.view.recomputeSignature}
                         </Button>
                     </div>
                 }
             >
                 <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
                 <p className="text-sm font-aumovio text-black/75 dark:text-white/75">
-                    The record for <strong>{hook.targetAdmin?.username}</strong> has a broken integrity signature. This will recompute the signature from the current data. No password or role will be changed.
+                    {text.view.brokenSignaturePromptBefore}<strong>{hook.targetAdmin?.username}</strong>{text.view.brokenSignaturePromptAfter}
                 </p>
             </Modal>
 
@@ -487,7 +488,7 @@ function AdminManagementView() {
                 REVOKE / DELETE FLOW — mandatory backup, Revoke primary,
                 Delete Permanently secondary
             ────────────────────────────────────────────────────────────── */}
-            <RevokeAdminModal hook={hook} />
+            <RevokeAdminModal hook={hook} text={text.components.revoke} />
 
             {/* ──────────────────────────────────────────────────────────────
                 PERMISSIONS MODAL (SUPER_ADMIN only)
@@ -495,30 +496,30 @@ function AdminManagementView() {
             <Modal
                 open={hook.permissionsModalOpen}
                 onClose={hook.closePermissionsModal}
-                title={`Permissions — ${hook.targetAdmin?.username ?? ""}`}
+                title={text.view.permissionsTitle.replace("{username}", hook.targetAdmin?.username ?? "")}
                 size="md"
                 footer={
                     <div className="flex justify-end gap-2">
                         <Button variant="ghost" onClick={hook.closePermissionsModal} disabled={hook.actionLoading}>
-                            Cancel
+                            {text.view.cancel}
                         </Button>
                         <Button variant="primary" loading={hook.actionLoading} onClick={hook.submitPermissions}>
-                            Save Permissions
+                            {text.view.savePermissions}
                         </Button>
                     </div>
                 }
             >
                 <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} className="mb-4" />
-                <PermissionFlagsFieldset form={hook.permissionsForm} onToggle={hook.handlePermissionToggle} showAuditTrail updatedAt={hook.targetAdmin?.updatedAt ?? null} updatedBy={hook.targetAdmin?.updatedBy ?? null} />
+                <PermissionFlagsFieldset form={hook.permissionsForm} onToggle={hook.handlePermissionToggle} showAuditTrail updatedAt={hook.targetAdmin?.updatedAt ?? null} updatedBy={hook.targetAdmin?.updatedBy ?? null} text={text.components.permissionFlags} />
             </Modal>
         </div>
     );
 }
 
-export default function AdminManagementViewWrapped() {
+export default function AdminManagementViewWrapped({ text }: { text: SystemAdminText["adminManagement"] }) {
     return (
         <ErrorBoundary>
-            <AdminManagementView />
+            <AdminManagementView text={text} />
         </ErrorBoundary>
     );
 }

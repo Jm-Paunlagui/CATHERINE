@@ -28,6 +28,7 @@ import { copyToClipboard } from "@/utils/clipboard";
 import { buildPageSizeOptions } from "@/utils/pagination";
 import { SYSTEM_LOG_LEVEL_OPTIONS, type UseLogsManagementResult } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 import type { SystemLogRow } from "@/features/systemadmin/logsmanagement/logsmanagement.api";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
 /** Server-side clamp — AuditLogService.getSystemLogs caps pageSize at 200. */
 const SYSTEM_LOGS_MAX_PAGE_SIZE = 200;
@@ -74,7 +75,7 @@ function rowId(row: SystemLogRow, idx: number): string {
 /**
  * @param props.hook - the useLogsManagement hook
  */
-export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult }) {
+export default function SystemLogsTab({ hook, text }: { hook: UseLogsManagementResult; text: SystemAdminText["logsManagement"]["systemLogs"] }) {
     const [expandedId, setExpandedId] = useState<string | null>(null);
 
     const isToday = hook.sysDate === _today();
@@ -100,17 +101,17 @@ export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult 
     const columns: TableColumn<SystemLogRow & { id: string }>[] = [
         {
             key: "ts",
-            label: "Time",
+            label: text.columns.time,
             render: (row) => <span className="font-mono text-xs whitespace-nowrap">{row.ts ?? "—"}</span>,
         },
         {
             key: "level",
-            label: "Level",
+            label: text.columns.level,
             render: (row) => <span className={`inline-flex items-center text-xs font-semibold px-2 py-1 rounded-full border border-current/20 ${getLevelStyle(row.level)}`}>{row.level ?? "—"}</span>,
         },
         {
             key: "location",
-            label: "Source",
+            label: text.columns.source,
             render: (row) => {
                 const loc = row.location ?? "";
                 if (!loc) return <span className="text-grey-300 dark:text-white/20">—</span>;
@@ -124,12 +125,12 @@ export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult 
         },
         {
             key: "message",
-            label: "Message",
+            label: text.columns.message,
             render: (row) => {
                 const msg = row.message ?? "";
                 const isExpanded = expandedId === row.id;
                 return (
-                    <button type="button" onClick={() => setExpandedId(isExpanded ? null : row.id)} className="text-left font-mono text-xs text-black/75 dark:text-white/75 hover:text-(--accent-foreground) transition-colors max-w-md truncate block" title={isExpanded ? "Click to collapse" : "Click to expand"}>
+                    <button type="button" onClick={() => setExpandedId(isExpanded ? null : row.id)} className="text-left font-mono text-xs text-black/75 dark:text-white/75 hover:text-(--accent-foreground) transition-colors max-w-md truncate block" title={isExpanded ? text.clickCollapse : text.clickExpand}>
                         {msg || "—"}
                     </button>
                 );
@@ -137,20 +138,20 @@ export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult 
         },
         {
             key: "requestId",
-            label: "Request ID",
+            label: text.columns.requestId,
             render: (row) => {
                 const rid = row.requestId ?? "";
                 if (!rid) return <span className="text-grey-300 dark:text-white/20">—</span>;
                 const short = rid.length > 12 ? `…${rid.slice(-8)}` : rid;
                 return (
                     <div className="flex items-center gap-2">
-                        <Tooltip content={`Click to copy: ${rid}`}>
+                        <Tooltip content={text.clickToCopyRequestId.replace("{requestId}", rid)}>
                             <button type="button" onClick={() => copyToClipboard(rid)} className="font-mono text-[11px] text-(--blue-foreground)/80 hover:text-(--blue-foreground) cursor-copy transition-colors" title={rid}>
                                 {short}
                             </button>
                         </Tooltip>
                         <Button variant="ghost" size="sm" onClick={() => hook.handleViewSystemRow(row)} className="text-xs px-2 py-1">
-                            Trace
+                            {text.trace}
                         </Button>
                     </div>
                 );
@@ -163,34 +164,34 @@ export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult 
             {/* ── Filter bar ── */}
             <div className="pb-4 border-b border-grey-100 dark:border-white/10 flex flex-wrap gap-3 items-end">
                 <div className="flex flex-col gap-1">
-                    <p className="text-xs font-medium text-grey-500 dark:text-white/50">Date</p>
+                    <p className="text-xs font-medium text-grey-500 dark:text-white/50">{text.date}</p>
                     <Datepicker value={hook.sysDate ? parseISO(hook.sysDate) : null} onChange={(v) => hook.handleSystemDateChange(v ? format(v, "yyyy-MM-dd") : _today())} />
                 </div>
-                <Select label="Level" options={SYSTEM_LOG_LEVEL_OPTIONS} value={hook.sysLevelFilter} onChange={hook.handleSystemLevelChange} className="w-48" />
+                <Select label={text.level} options={SYSTEM_LOG_LEVEL_OPTIONS.map((option) => ({ value: option.value, label: text.levelOptions[option.copyKey] }))} value={hook.sysLevelFilter} onChange={hook.handleSystemLevelChange} className="w-48" />
                 <div className="flex-1 min-w-55">
-                    <SearchInput placeholder="Search message…" value={hook.sysSearch} onChange={hook.handleSystemSearchChange} debounce={400} />
+                    <SearchInput placeholder={text.searchPlaceholder} value={hook.sysSearch} onChange={hook.handleSystemSearchChange} debounce={400} />
                 </div>
-                <Toggle label="Live" checked={hook.sysLive} onChange={isToday ? hook.handleToggleSystemLive : undefined} color="success" size="sm" disabled={!isToday} />
+                <Toggle label={text.live} checked={hook.sysLive} onChange={isToday ? hook.handleToggleSystemLive : undefined} color="success" size="sm" disabled={!isToday} />
                 <Button variant="ghost" size="sm" onClick={hook.refetchSystemLogs} disabled={hook.systemLogsLoading || hook.sysLive}>
                     <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${hook.systemLogsLoading ? "animate-spin" : ""}`} />
-                    Refresh
+                    {text.refresh}
                 </Button>
             </div>
 
-            {!isToday && hook.sysLive === false && <p className="pt-2 text-xs text-grey-400 dark:text-white/40">Live tail is only available for today's log files.</p>}
+            {!isToday && hook.sysLive === false && <p className="pt-2 text-xs text-grey-400 dark:text-white/40">{text.liveUnavailable}</p>}
 
             {truncatedFiles.length > 0 && !hook.sysLive && (
                 <div className="pt-3">
-                    <Alert variant="warning" title="Some files were truncated">
-                        The following files exceed the read window and only their most recent portion is shown: {truncatedFiles.join(", ")}.
+                    <Alert variant="warning" title={text.filesTruncated}>
+                        {text.truncatedDescription.replace("{files}", truncatedFiles.join(", "))}
                     </Alert>
                 </div>
             )}
 
             {hook.sysLive && hook.sysDropped > 0 && (
                 <div className="pt-3">
-                    <Alert variant="warning" title="Rows dropped">
-                        {hook.sysDropped} row(s) were dropped to keep the live tail responsive. Turn off Live or narrow the Level filter to see everything.
+                    <Alert variant="warning" title={text.rowsDropped}>
+                        {text.droppedDescription.replace("{count}", String(hook.sysDropped))}
                     </Alert>
                 </div>
             )}
@@ -204,16 +205,16 @@ export default function SystemLogsTab({ hook }: { hook: UseLogsManagementResult 
                 </div>
             ) : !hook.sysLive && hook.systemLogsError ? (
                 <div className="p-6">
-                    <Alert variant="danger" title="Failed to load system logs">
+                    <Alert variant="danger" title={text.loadFailed}>
                         {hook.systemLogsErrorMessage}
                     </Alert>
                 </div>
             ) : rows.length === 0 ? (
                 <div className="flex flex-col items-center justify-center py-16 gap-4">
-                    <p className="text-grey-400 dark:text-white/40 text-sm">{hook.sysLive ? "Waiting for new log entries…" : "No system log entries match the current filters."}</p>
+                    <p className="text-grey-400 dark:text-white/40 text-sm">{hook.sysLive ? text.waiting : text.noMatches}</p>
                     {!hook.sysLive && (
                         <Button variant="ghost" onClick={handleResetFilters}>
-                            Reset Filters
+                            {text.resetFilters}
                         </Button>
                     )}
                 </div>

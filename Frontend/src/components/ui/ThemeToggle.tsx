@@ -1,17 +1,12 @@
 import { ComputerDesktopIcon, MoonIcon, SunIcon } from "@heroicons/react/24/outline";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import { useTheme } from "@/contexts/theme/useTheme";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 const ICONS = {
     system: ComputerDesktopIcon,
     light: SunIcon,
     dark: MoonIcon,
-};
-
-const LABELS = {
-    system: "System theme",
-    light: "Light theme",
-    dark: "Dark theme",
 };
 
 // Cycle-button looks. `default` = standalone; `nav` / `chrome` mirror the Personalize button beside them
@@ -38,13 +33,19 @@ export interface ThemeToggleProps {
 
 export function ThemeToggle({ size = "md", variant = "cycle", tone = "default" }: ThemeToggleProps) {
     const { mode, setMode, toggle } = useTheme();
+    const dict = useDictionary();
+    const labels = {
+        system: dict.sharedControls.systemTheme,
+        light: dict.sharedControls.lightTheme,
+        dark: dict.sharedControls.darkTheme,
+    };
     const sz = size === "sm" ? "w-4 h-4" : "w-5 h-5";
 
     // Simple cycle button (default)
     if (variant === "cycle") {
         const Icon = ICONS[mode];
         return (
-            <button data-lock-exempt onClick={toggle} aria-label={LABELS[mode]} title={LABELS[mode]} className={`p-2 border rounded-lg ${CYCLE_TONES[tone] ?? CYCLE_TONES.default} ${TRANSITION_COLORS}`}>
+            <button data-lock-exempt onClick={toggle} aria-label={labels[mode]} title={labels[mode]} className={`p-2 border rounded-lg ${CYCLE_TONES[tone] ?? CYCLE_TONES.default} ${TRANSITION_COLORS}`}>
                 <Icon className={sz} />
             </button>
         );
@@ -57,7 +58,7 @@ export function ThemeToggle({ size = "md", variant = "cycle", tone = "default" }
                 const Icon = ICONS[m];
                 const active = mode === m;
                 return (
-                    <button key={m} onClick={() => setMode(m)} aria-label={LABELS[m]} title={LABELS[m]} className={`p-2 rounded-lg ${TRANSITION_COLORS} ${active ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-(--accent-foreground) shadow-sm" : "text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground)"}`}>
+                    <button key={m} onClick={() => setMode(m)} aria-label={labels[m]} title={labels[m]} className={`p-2 rounded-lg ${TRANSITION_COLORS} ${active ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-(--accent-foreground) shadow-sm" : "text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground)"}`}>
                         <Icon className={sz} />
                     </button>
                 );

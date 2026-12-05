@@ -20,12 +20,13 @@
 import { ShieldCheckIcon } from "@heroicons/react/24/outline";
 import { Toggle } from "@/components/forms/Toggle";
 import type { AdminFlagName, AdminFlagsForm } from "@/features/systemadmin/adminmanagement/adminmanagement.hook";
+import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 
-const NOTIFICATION_FLAGS: { key: AdminFlagName; label: string; description: string }[] = [
-    { key: "canReceiveSrvCrit", label: "Receive Critical Process Alerts", description: "Pool init failures, DB errors, scheduler crashes, unhandled exceptions." },
-    { key: "canReceiveSrvDeps", label: "Receive Dependency Health Alerts", description: "Oracle pool saturation/unhealthy and SMTP delivery failures." },
-    { key: "canReceiveSrvRed", label: "Receive Error Rate / Latency Alerts", description: "Sustained high error rate or slow route latency." },
-    { key: "canReceiveSrvSys", label: "Receive System Resource Alerts", description: "High heap usage, event-loop lag, GC overhead, suspected memory leak." },
+const NOTIFICATION_FLAGS: { key: AdminFlagName; label: keyof SystemAdminText["adminManagement"]["components"]["permissionFlags"]; description: keyof SystemAdminText["adminManagement"]["components"]["permissionFlags"] }[] = [
+    { key: "canReceiveSrvCrit", label: "criticalAlerts", description: "criticalDescription" },
+    { key: "canReceiveSrvDeps", label: "dependencyAlerts", description: "dependencyDescription" },
+    { key: "canReceiveSrvRed", label: "errorRateAlerts", description: "errorRateDescription" },
+    { key: "canReceiveSrvSys", label: "resourceAlerts", description: "resourceDescription" },
 ];
 
 /**
@@ -59,31 +60,32 @@ export interface PermissionFlagsFieldsetProps {
     updatedAt?: string | null;
     updatedBy?: string | null;
     disabled?: boolean;
+    text: SystemAdminText["adminManagement"]["components"]["permissionFlags"];
 }
 
 /** Shared permission-flag fieldset. */
-export function PermissionFlagsFieldset({ form, onToggle, showAuditTrail = false, updatedAt = null, updatedBy = null, disabled = false }: PermissionFlagsFieldsetProps) {
+export function PermissionFlagsFieldset({ form, onToggle, showAuditTrail = false, updatedAt = null, updatedBy = null, disabled = false, text }: PermissionFlagsFieldsetProps) {
     return (
         <div className="space-y-4">
             <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-400/8 dark:bg-blue-400/15 border border-blue-400/25">
                 <ShieldCheckIcon className="w-4 h-4 text-(--blue-foreground) shrink-0 mt-1" />
-                <p className="text-xs text-black/60 dark:text-white/60 font-aumovio">These flags control UI visibility only. The backend re-reads from the database on every action — stale tokens cannot bypass server-side gates.</p>
+                <p className="text-xs text-black/60 dark:text-white/60 font-aumovio">{text.securityNotice}</p>
             </div>
 
             {/* IS_ACTIVE — most impactful, shown first */}
-            <PermissionToggleRow label="Account Active" description="Inactive admins cannot log in and are blocked from token refresh." checked={form.isActive === "Y"} onChange={() => onToggle("isActive")} color="success" disabled={disabled} />
+            <PermissionToggleRow label={text.accountActive} description={text.inactiveAccountDescription} checked={form.isActive === "Y"} onChange={() => onToggle("isActive")} color="success" disabled={disabled} />
 
             <hr className="border-grey-200 dark:border-grey-700" />
 
-            <p className="text-xs font-aumovio-bold text-black/50 dark:text-white/40 uppercase tracking-wide">Server Notifications</p>
+            <p className="text-xs font-aumovio-bold text-black/50 dark:text-white/40 uppercase tracking-wide">{text.serverNotifications}</p>
             {NOTIFICATION_FLAGS.map((f) => (
-                <PermissionToggleRow key={f.key} label={f.label} description={f.description} checked={form[f.key] === "Y"} onChange={() => onToggle(f.key)} color="purple" disabled={disabled} />
+                <PermissionToggleRow key={f.key} label={text[f.label]} description={text[f.description]} checked={form[f.key] === "Y"} onChange={() => onToggle(f.key)} color="purple" disabled={disabled} />
             ))}
 
             {showAuditTrail && updatedAt && (
                 <p className="text-xs text-grey-400 dark:text-grey-500 text-right pt-1">
-                    Last updated {new Date(updatedAt).toLocaleString()}
-                    {updatedBy ? ` by ${updatedBy}` : ""}
+                    {text.lastUpdated.replace("{date}", new Date(updatedAt).toLocaleString())}
+                    {updatedBy ? text.updatedBy.replace("{name}", updatedBy) : ""}
                 </p>
             )}
         </div>

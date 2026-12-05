@@ -1,5 +1,9 @@
 # TypeScript migration tracker
 
+> **Status:** the migration is finished and this tracker is kept as history. No file carries the
+> `@ts-nocheck` marker any more, and new code must not add it. The instructions below describe how
+> the migration was done.
+
 Every `.js`/`.jsx` file is now `.ts`/`.tsx` and `tsconfig.json` is **`strict: true`** (plus
 `noUncheckedIndexedAccess`). Files that do not yet pass strict carry this first line:
 

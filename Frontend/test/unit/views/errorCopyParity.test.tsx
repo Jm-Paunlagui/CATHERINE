@@ -29,9 +29,9 @@ beforeEach(() => {
 });
 
 describe("error copy localization", () => {
-    it.each(ERROR_PAGES)("keeps $code client defaults aligned with en-US", ({ code, View }) => {
+    it.each(ERROR_PAGES)("keeps $code client defaults aligned with English", ({ code, View }) => {
         const copy = enUS.errors[code];
-        const serviceText = code === 429 || code === 523 ? getErrorServiceText("en-US") : undefined;
+        const serviceText = code === 429 || code === 523 ? getErrorServiceText("en") : undefined;
         renderWithProviders(<View serviceText={serviceText} />, { route: "/page-not-found", withVersion: false });
 
         expect(screen.getByText(copy.title)).toBeInTheDocument();

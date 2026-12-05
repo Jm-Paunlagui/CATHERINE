@@ -5,7 +5,7 @@
  * WHAT THIS FILE DOES
  * ───────────────────
  * The article TEXT (questions, answers, tags, highlights, structured detail) is localised and lives in
- * `i18n/{en-US,en-PH,de}.ts`. The server emits ONE locale's copy as static `/<lang>/help-articles.json`
+ * `i18n/{en-US,de}.ts`. The server emits ONE locale's copy as static `/<lang>/help-articles.json`
  * (lazily fetched by the Help Assistant) and seeds the Help Center route directly; both reach this
  * module through `HelpArticlesProvider`. This file holds what is NOT copy and cannot be JSON
  * (icon components are functions): per category its icon, colour, visibility rule, and the

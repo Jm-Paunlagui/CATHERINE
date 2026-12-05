@@ -17,6 +17,7 @@
 import { ChevronDownIcon, ChevronLeftIcon, ChevronRightIcon } from "@heroicons/react/24/outline";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { useDictionary } from "@/i18n/LocaleProvider";
 
 type PageItem = number | typeof ELLIPSIS_START | typeof ELLIPSIS_END;
 
@@ -69,6 +70,7 @@ interface PageSizeSelectProps {
 }
 
 function PageSizeSelect({ value, options, onChange, selSz, radius }: PageSizeSelectProps) {
+    const dict = useDictionary();
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
 
@@ -86,6 +88,7 @@ function PageSizeSelect({ value, options, onChange, selSz, radius }: PageSizeSel
             <button
                 type="button"
                 onClick={() => setOpen((o) => !o)}
+                aria-label={dict.sharedControls.pageSize}
                 className={`flex items-center gap-2 pl-2.5 pr-2 cursor-pointer font-aumovio-bold shrink-0
                     border ${TRANSITION_COLORS} ${selSz} ${radius} ${DEFAULT_CLS}
                     ${open ? "border-orange-400 text-(--accent-foreground)" : ""}`}
@@ -140,6 +143,7 @@ export interface PaginationProps {
 }
 
 export function Pagination({ page, totalPages, onChange, siblingCount = 1, showEnds = true, size = "md", variant = "default", pageSize, pageSizeOptions, onPageSizeChange }: PaginationProps) {
+    const dict = useDictionary();
     const hasNav = totalPages > 1;
     const hasPerPage = (pageSizeOptions?.length ?? 0) > 0 && onPageSizeChange != null;
 
@@ -166,7 +170,7 @@ export function Pagination({ page, totalPages, onChange, siblingCount = 1, showE
     );
 
     return (
-        <nav aria-label="Pagination" className="flex flex-wrap items-center gap-1 font-aumovio">
+        <nav aria-label={dict.sharedControls.pageNavigation} className="flex flex-wrap items-center gap-1 font-aumovio">
             {hasPerPage && pageSizeOptions && onPageSizeChange && (
                 <>
                     <PageSizeSelect value={pageSize} options={pageSizeOptions} onChange={onPageSizeChange} selSz={selSz} radius={radius} />
@@ -175,9 +179,9 @@ export function Pagination({ page, totalPages, onChange, siblingCount = 1, showE
             )}
             {hasNav && (
                 <>
-                    {btn("Prev", page - 1, page <= 1, <ChevronLeftIcon className="w-4 h-4" />)}
+                    {btn(dict.sharedControls.previousPage, page - 1, page <= 1, <ChevronLeftIcon className="w-4 h-4" />)}
                     {showEnds && pages.map((p) => btn(p, typeof p === "number" ? p : page, isEllipsis(p), null))}
-                    {btn("Next", page + 1, page >= totalPages, <ChevronRightIcon className="w-4 h-4" />)}
+                    {btn(dict.sharedControls.nextPage, page + 1, page >= totalPages, <ChevronRightIcon className="w-4 h-4" />)}
                 </>
             )}
         </nav>

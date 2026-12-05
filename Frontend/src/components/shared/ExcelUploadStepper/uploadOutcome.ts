@@ -30,8 +30,10 @@
  * clamped, because a non-zero remainder is exactly the confusion this module
  * was written to eliminate.
  *
- * Pure module — no React, no imports, no side effects. Safe to unit test.
+ * Pure module — no React or side effects. Safe to unit test.
  */
+import type { Dictionary } from "@/i18n/dictionaries/en-US";
+import { formatText } from "@/i18n/format";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -46,7 +48,6 @@ export type DetailBucketKey = "skipped" | "failed" | "pending";
 
 export interface OutcomeBucket {
     key: OutcomeBucketKey;
-    label: string;
     tone: OutcomeTone;
 }
 
@@ -123,32 +124,29 @@ interface RawUploadResult {
  * @type {ReadonlyArray<{ key: string, label: string, tone: string }>}
  */
 export const OUTCOME_BUCKETS: ReadonlyArray<OutcomeBucket> = Object.freeze<OutcomeBucket[]>([
-    { key: "inserted", label: "Inserted", tone: "green" },
-    { key: "updated", label: "Updated", tone: "orange" },
-    { key: "skipped", label: "Skipped", tone: "grey" },
-    { key: "failed", label: "Failed", tone: "red" },
-    { key: "pending", label: "Pending", tone: "blue" },
+    { key: "inserted", tone: "green" },
+    { key: "updated", tone: "orange" },
+    { key: "skipped", tone: "grey" },
+    { key: "failed", tone: "red" },
+    { key: "pending", tone: "blue" },
 ]);
 
 /** Buckets that carry a per-row detail table. */
 export const DETAIL_BUCKETS: ReadonlyArray<DetailBucketKey> = Object.freeze<DetailBucketKey[]>(["skipped", "failed", "pending"]);
 
-/** Human labels for the machine-readable `category` field on a detail row. */
-export const CATEGORY_LABELS: Readonly<Record<string, string>> = Object.freeze<Record<string, string>>({
-    // skip
-    NOT_ACTIONABLE: "Not actionable",
-    ALREADY_EXISTS: "Already exists",
-    EXCLUDED: "Excluded",
-    BLOCKED: "Blocked",
-    // fail
-    CONSTRAINT: "Constraint",
-    VALIDATION: "Validation",
-    INTEGRITY: "Integrity",
-    DATABASE: "Database",
-    // pending
-    RETRY_EXHAUSTED: "Retries exhausted",
-    COMMIT_ACK_LOST: "Commit ack lost",
-});
+/** Machine-readable category IDs whose presentation labels live in dictionaries. */
+export const CATEGORY_IDS = Object.freeze([
+    "NOT_ACTIONABLE",
+    "ALREADY_EXISTS",
+    "EXCLUDED",
+    "BLOCKED",
+    "CONSTRAINT",
+    "VALIDATION",
+    "INTEGRITY",
+    "DATABASE",
+    "RETRY_EXHAUSTED",
+    "COMMIT_ACK_LOST",
+] as const);
 
 /**
  * Field names a legacy backend might have used for a detail row's business key
@@ -204,17 +202,16 @@ function pickField(row: Record<string, unknown> | null | undefined, candidates: 
  * canonical `{ key, label, reason, category, ...extra }`.
  *
  * @param {object} row
- * @param {string} fallbackReason
  * @param {string} fallbackCategory
  * @returns {{ key: string, label: string|null, reason: string, category: string }}
  */
-function normalizeDetailRow(row: unknown, fallbackReason: string, fallbackCategory: string): UploadDetailRow {
+function normalizeDetailRow(row: unknown, fallbackCategory: string): UploadDetailRow {
     const source: Record<string, unknown> = row && typeof row === "object" ? (row as Record<string, unknown>) : {};
     return {
         ...source,
         key: pickField(source, LEGACY_KEY_FIELDS) ?? "—",
         label: pickField(source, LEGACY_LABEL_FIELDS),
-        reason: source.reason ? String(source.reason) : fallbackReason,
+        reason: source.reason ? String(source.reason) : "",
         category: source.category ? String(source.category) : fallbackCategory,
     };
 }
@@ -223,13 +220,12 @@ function normalizeDetailRow(row: unknown, fallbackReason: string, fallbackCatego
  * Normalises a detail array, tolerating `undefined` and non-array input.
  *
  * @param {*} rows
- * @param {string} fallbackReason
  * @param {string} fallbackCategory
  * @returns {Array<object>}
  */
-function normalizeDetailRows(rows: unknown, fallbackReason: string, fallbackCategory: string): UploadDetailRow[] {
+function normalizeDetailRows(rows: unknown, fallbackCategory: string): UploadDetailRow[] {
     if (!Array.isArray(rows)) return [];
-    return rows.map((r) => normalizeDetailRow(r, fallbackReason, fallbackCategory));
+    return rows.map((r) => normalizeDetailRow(r, fallbackCategory));
 }
 
 // ─── Normalizer ───────────────────────────────────────────────────────────────
@@ -282,9 +278,9 @@ export function normalizeUploadOutcome(result: unknown, context: UploadOutcomeCo
     const counts = { total, inserted, updated, skipped, failed, pending, unaccounted };
 
     const rows = {
-        skipped: normalizeDetailRows(src.rows?.skipped ?? (legacy ? src.skippedRows : undefined), "Not applicable for this upload.", "NOT_ACTIONABLE"),
-        failed: normalizeDetailRows(src.rows?.failed ?? (legacy && Array.isArray(src.failed) ? src.failed : undefined), "Row could not be saved.", "DATABASE"),
-        pending: normalizeDetailRows(src.rows?.pending ?? (legacy && Array.isArray(src.pending) ? src.pending : undefined), "Outcome unknown — re-upload this row.", "RETRY_EXHAUSTED"),
+        skipped: normalizeDetailRows(src.rows?.skipped ?? (legacy ? src.skippedRows : undefined), "NOT_ACTIONABLE"),
+        failed: normalizeDetailRows(src.rows?.failed ?? (legacy && Array.isArray(src.failed) ? src.failed : undefined), "DATABASE"),
+        pending: normalizeDetailRows(src.rows?.pending ?? (legacy && Array.isArray(src.pending) ? src.pending : undefined), "RETRY_EXHAUSTED"),
     };
 
     const parsed = toCount(parsedRows);
@@ -328,19 +324,22 @@ export function normalizeUploadOutcome(result: unknown, context: UploadOutcomeCo
  * still gets an explicit sentence rather than an empty line.
  *
  * @param {ReturnType<typeof normalizeUploadOutcome>} outcome
+ * @param {Dictionary["excelUploadStepper"]["summary"]} copy - Localised templates and bucket labels.
  * @returns {string}
  */
-export function summarySentence(outcome: UploadOutcome): string {
+export function summarySentence(outcome: UploadOutcome, copy: Dictionary["excelUploadStepper"]["summary"]): string {
     const { counts, file } = outcome;
-    const parts = OUTCOME_BUCKETS.filter((b) => counts[b.key] > 0).map((b) => `${counts[b.key]} ${b.label.toLowerCase()}`);
+    const parts = OUTCOME_BUCKETS.filter((bucket) => counts[bucket.key] > 0).map((bucket) => formatText(copy.parts[bucket.key], { count: counts[bucket.key] }));
 
     if (counts.unaccounted !== 0) {
-        parts.push(`${counts.unaccounted} unaccounted for`);
+        parts.push(formatText(copy.unaccountedPart, { count: counts.unaccounted }));
     }
 
-    const head = parts.length > 0 ? `${parts.join(", ")} out of ${counts.total} submitted row${counts.total !== 1 ? "s" : ""}.` : `No rows were processed out of ${counts.total} submitted.`;
+    const head = parts.length > 0
+        ? formatText(counts.total === 1 ? copy.submittedOne : copy.submittedMany, { parts: parts.join(", "), count: counts.total })
+        : formatText(copy.noRows, { count: counts.total });
 
-    return file.excluded > 0 ? `${head} ${file.excluded} row${file.excluded !== 1 ? "s were" : " was"} excluded before submission.` : head;
+    return file.excluded > 0 ? `${head} ${formatText(file.excluded === 1 ? copy.excludedOne : copy.excludedMany, { count: file.excluded })}` : head;
 }
 
 /**

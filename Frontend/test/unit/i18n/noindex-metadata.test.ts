@@ -30,7 +30,7 @@ describe("noindex routes", () => {
 
     it("regular pages carry no robots override", () => {
         expect(buildPageMetadata("de", "/about/help").robots).toBeUndefined();
-        expect(buildPageMetadata("en-US", "/home").robots).toBeUndefined();
+        expect(buildPageMetadata("en", "/home").robots).toBeUndefined();
     });
 
     it("pageMetadata() wires it through generateMetadata", async () => {

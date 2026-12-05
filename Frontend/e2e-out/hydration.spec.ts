@@ -12,10 +12,10 @@ import { expect, test, type Page } from "@playwright/test";
 import { mockApi } from "./mockApi";
 
 const PAGES = [
-    "/en-US/home/",
+    "/en/home/",
     "/de/about/help/",
     "/de/about/changelog/",
-    "/en-PH/auth/",
+    "/en/auth/",
     "/de/too-many-requests/",
     "/de/service-is-currently-unavailable/",
     "/de/dashboard/",
