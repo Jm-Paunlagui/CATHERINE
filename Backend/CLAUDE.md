@@ -663,7 +663,7 @@ or reviewed against a four-key success shape is wrong.
   "status": "success",
   "code": 200,
   "message": "User fetched successfully",
-  "requestId": "req_V1StGXR8_Z5jdHi6B-myT",
+  "requestId": "0078812966528-0448-0000",
   "data": { ... }
 }
 
@@ -673,7 +673,7 @@ or reviewed against a four-key success shape is wrong.
   "code": 400,
   "title": "Bad Request",
   "message": "Invalid request data",
-  "requestId": "req_V1StGXR8_Z5jdHi6B-myT",
+  "requestId": "0078812966528-0448-0000",
   "error": {
     "type": "ValidationError",
     "details": [
@@ -1803,7 +1803,7 @@ describe("GET /api/v1/health", function () {
     it("sets X-Request-ID header on every response", async function () {
         const res = await agent.get("/api/v1/health");
         expect(res.headers).toHaveProperty("x-request-id");
-        expect(res.headers["x-request-id"]).toMatch(/^req_/);
+        expect(res.headers["x-request-id"]).toMatch(/^\d{13}-\d{4}-\d{4}$/);
     });
 });
 ```
