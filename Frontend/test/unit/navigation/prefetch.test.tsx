@@ -7,7 +7,7 @@ const mockRouter = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), back: vi
 
 vi.mock("next/navigation", () => ({
     useRouter: () => mockRouter,
-    usePathname: () => "/de/dashboard/",
+    usePathname: () => "/de/system/data-integrity/",
     useSearchParams: () => new URLSearchParams(),
 }));
 
@@ -45,15 +45,15 @@ function harness(ui: ReactNode) {
 
 describe("Link native prefetch delegation", () => {
     it("uses next/link's default prefetch policy and locale-prefixes the route", () => {
-        harness(<Link to="/dashboard">Go</Link>);
+        harness(<Link to="/system/data-integrity">Go</Link>);
         const link = screen.getByRole("link", { name: "Go" });
-        expect(link).toHaveAttribute("href", "/de/dashboard/");
+        expect(link).toHaveAttribute("href", "/de/system/data-integrity/");
         expect(link).toHaveAttribute("data-prefetch", "default");
     });
 
     it("forwards Next.js prefetch, replace, and scroll options", () => {
         harness(
-            <Link to="/dashboard" prefetch={false} replace scroll={false}>
+            <Link to="/system/data-integrity" prefetch={false} replace scroll={false}>
                 Go
             </Link>,
         );
@@ -66,11 +66,11 @@ describe("Link native prefetch delegation", () => {
     it("records one-shot navigation state before Next handles an internal click", () => {
         const state = { from: "test" };
         harness(
-            <Link to="/dashboard" state={state}>
+            <Link to="/system/data-integrity" state={state}>
                 Go
             </Link>,
         );
         fireEvent.click(screen.getByRole("link", { name: "Go" }));
-        expect(readNavigationState("/dashboard")).toEqual(state);
+        expect(readNavigationState("/system/data-integrity")).toEqual(state);
     });
 });

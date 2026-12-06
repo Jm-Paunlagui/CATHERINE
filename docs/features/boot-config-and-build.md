@@ -146,7 +146,7 @@ Holds the `connections` registry. The template ships **two** pools, `appDb` and 
 
 ### 4.4 `mira.ts` and `adapters/oracle.ts`
 
-Pools, the driver, health monitoring and per-call limits belong to Mira (`@paunlagui/mira`). `config/mira.ts` builds the one Mira instance on first use from the registry, with driver mode `auto`: Thick mode (from `ORACLE_INSTANT_CLIENT`, else the system library path), falling back to Thin. A compiled exe loads oracledb's Thick binary from beside itself. `adapters/oracle.ts` builds the application's `db.*` API on that instance, and `config/db.ts` is what models import. Money-safe fetching of `NUMBER` columns is described in [`money.md`](./money.md).
+Pools, the driver, health monitoring and per-call limits belong to Mira (`@paunlagui/mira`). `config/mira.ts` builds the one Mira instance on first use from the registry, with driver mode `auto`: Thick mode (from `ORACLE_INSTANT_CLIENT`, else the system library path), falling back to Thin. A compiled exe loads oracledb's Thick binary from beside itself. `adapters/oracle.ts` builds the application's `db.*` API on that instance, and `config/db.ts` is what models import.
 
 ---
 

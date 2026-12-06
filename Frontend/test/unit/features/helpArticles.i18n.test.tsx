@@ -34,9 +34,9 @@ describe("Help corpus — locale / ID parity", () => {
         expect(() => mergeHelpCategories(getHelpArticles(locale))).not.toThrow();
     });
 
-    it("ships 16 categories / 53 articles", () => {
-        expect(metaIds).toHaveLength(16);
-        expect(metaIds.flatMap(([, a]) => a)).toHaveLength(53);
+    it("ships 11 categories / 39 articles", () => {
+        expect(metaIds).toHaveLength(11);
+        expect(metaIds.flatMap(([, a]) => a)).toHaveLength(39);
     });
 
     it("throws (fails the build) when the corpus is missing an article", () => {
@@ -87,7 +87,6 @@ describe("Help corpus — English copy is the shipped corpus", () => {
                 { phrase: "until an administrator resets your password", tone: "bad" },
             ],
         });
-        expect(article("money-currency", "display-vs-stored")?.question).toBe("Why might a displayed amount show fewer decimal places than were entered?");
         expect(en.categories[0]?.description).toBe("Passwords, sign-in, sessions, and account security");
     });
 
@@ -126,7 +125,7 @@ describe.each(LOCALES)("Help corpus [%s] — copy integrity", (locale) => {
 
     it("renders every rich detail as plain components (no HTML injection surface)", () => {
         const withDetail = articles.filter((a) => a.detail);
-        expect(withDetail.map((a) => a.id)).toEqual(["display-vs-stored", "golden-signals"]);
+        expect(withDetail.map((a) => a.id)).toEqual(["golden-signals"]);
         for (const a of withDetail) {
             const html = renderToStaticMarkup(
                 <LocaleProvider locale={locale} dict={getDictionary(locale)}>
@@ -144,20 +143,6 @@ describe.each(LOCALES)("Help corpus [%s] — copy integrity", (locale) => {
 });
 
 describe("Help corpus — localisation + safety", () => {
-    it("German detail labels are localised (no hard-coded English 'Example'/'Result')", () => {
-        const de = getHelpText("de")
-            .corpus.flatMap((c) => c.articles)
-            .find((a) => a.id === "display-vs-stored");
-        const html = renderToStaticMarkup(
-            <LocaleProvider locale="de" dict={getDictionary("de")}>
-                {renderHelpDetail(de!.detail!)}
-            </LocaleProvider>,
-        );
-        expect(html).toContain("Beispiel");
-        expect(html).toContain("Ergebnis");
-        expect(html).not.toMatch(/>Example<|>Result</);
-    });
-
     it("German copy differs from English for every article question", () => {
         const en = getHelpArticles("en").categories.flatMap((c) => c.articles);
         const de = getHelpArticles("de").categories.flatMap((c) => c.articles);

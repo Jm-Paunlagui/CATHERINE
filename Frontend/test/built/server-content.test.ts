@@ -20,40 +20,10 @@ const LOCALES = ["en", "it", "es", "fr", "de"] as const;
 
 const PUBLIC_CONTENT_SENTINELS = [
     {
-        route: "about/money",
-        output: "en/about/money/index.html",
-        source: "features/other/money/Money.page.tsx",
-        sentinel: "Serialises as a STRING everywhere, never a number.",
-    },
-    {
-        route: "about/getting-started",
-        output: "en/about/getting-started/index.html",
-        source: "features/other/gettingstarted/i18n/en-US.ts",
-        sentinel: "A production-grade full-stack starter with",
-    },
-    {
-        route: "about/mira-orm",
-        output: "en/about/mira-orm/index.html",
-        source: "features/other/miraorm/i18n/en-US.ts",
-        sentinel: "You write familiar JavaScript; Mira generates parameterized Oracle SQL.",
-    },
-    {
         route: "home",
         output: "en/home/index.html",
         source: "features/home/i18n/en-US.ts",
-        sentinel: "An open-source cybersecurity-hardened web application template for the AI era.",
-    },
-    {
-        route: "about/cors-setup",
-        output: "en/about/cors-setup/index.html",
-        source: "features/other/corssetup/i18n/en-US.ts",
-        sentinel: "all network interfaces",
-    },
-    {
-        route: "about/database-connection",
-        output: "en/about/database-connection/index.html",
-        source: "features/other/databaseconnection/i18n/en-US.ts",
-        sentinel: "The backend has a small, pluggable data layer:",
+        sentinel: "This is a placeholder landing page for your project.",
     },
     {
         route: "global 404 art",
@@ -75,9 +45,7 @@ const DE_HEADING_PAGES = [
     { route: "de/login-timeout", output: "de/login-timeout/index.html", heading: "Die Zeit hat Ihre Sitzung gestohlen." },
     { route: "de/invalid-token", output: "de/invalid-token/index.html", heading: "Token beschädigt." },
     { route: "de/service-is-currently-unavailable", output: "de/service-is-currently-unavailable/index.html", heading: "Dienst nicht verfügbar" },
-    { route: "de/about/database-connection", output: "de/about/database-connection/index.html", heading: "CATHERINE mit Ihrer Datenbank verbinden" },
-    { route: "de/about/mira-orm", output: "de/about/mira-orm/index.html", heading: "Warum ich Mira verwende" },
-    { route: "de/home", output: "de/home/index.html", heading: "Cybersicherheit im Zeitalter der KI" },
+    { route: "de/home", output: "de/home/index.html", heading: "Beispiel-Startseite" },
 ] as const;
 
 function walk(dir: string): string[] {

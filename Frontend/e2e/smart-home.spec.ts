@@ -221,11 +221,11 @@ test.describe("2. error-page home link — 6-case matrix", () => {
         });
     }
 
-    test("signed in + absent returnTo + no last location → '/dashboard'", async ({ page }) => {
+    test("signed in + absent returnTo + no last location → '/auth'", async ({ page }) => {
         await mockApi(page, { user: buildUser("ADMIN") });
         await seedStorage(page, { signedIn: true });
         await page.goto(L("/page-not-found"));
-        await expect(homeLink(page, /beam me home/i)).toHaveAttribute("href", L("/dashboard"));
+        await expect(homeLink(page, /beam me home/i)).toHaveAttribute("href", L("/auth"));
     });
 
     test("404 home link actually navigates a signed-in user back to the last page (not /auth)", async ({ page }) => {
@@ -279,11 +279,11 @@ test.describe("3. signed-in user at /auth goes back to where they left off", () 
         await expect(page).toHaveURL(`${APP_ORIGIN}${L(PROTECTED_PAGE)}`);
     });
 
-    test("/auth with no last page → role landing (/dashboard)", async ({ page }) => {
+    test("/auth with no last page → role landing (/about/help)", async ({ page }) => {
         await mockApi(page, { user: buildUser("USER") });
         await seedStorage(page, { signedIn: true });
         await page.goto(L("/auth"));
-        await expect(page).toHaveURL(urlEnds("/dashboard"));
+        await expect(page).toHaveURL(urlEnds("/about/help"));
     });
 
     test("signed-out visitor at /auth stays on /auth (login form shown)", async ({ page }) => {

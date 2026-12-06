@@ -18,13 +18,8 @@ const PAGES = [
     "/en/auth/",
     "/de/too-many-requests/",
     "/de/service-is-currently-unavailable/",
-    "/de/dashboard/",
+    "/de/auth/change-password/",
     "/de/nope/",
-    "/de/about/money/",
-    "/de/about/getting-started/",
-    "/de/about/mira-orm/",
-    "/de/about/cors-setup/",
-    "/de/about/database-connection/",
     "/de/bad-request/",
     "/de/unauthorized/",
     "/de/page-not-found/",
@@ -45,8 +40,8 @@ async function seedStorage(page: Page): Promise<void> {
         localStorage.setItem("user_display", JSON.stringify({ firstName: "E", lastName: "Two", userId: "e2e.user" }));
         sessionStorage.setItem("app_ver", "9.9.9");
         const path = location.pathname;
-        if (path.includes("/too-many-requests")) sessionStorage.setItem("app.errorPage.payload", JSON.stringify({ code: 429, title: null, message: null, requestId: null, retryAfter: 90, returnTo: "/dashboard" }));
-        if (path.includes("/service-is-currently-unavailable")) sessionStorage.setItem("app.errorPage.payload", JSON.stringify({ code: 523, title: null, message: null, requestId: null, retryAfter: null, returnTo: "/dashboard" }));
+        if (path.includes("/too-many-requests")) sessionStorage.setItem("app.errorPage.payload", JSON.stringify({ code: 429, title: null, message: null, requestId: null, retryAfter: 90, returnTo: "/system/data-integrity" }));
+        if (path.includes("/service-is-currently-unavailable")) sessionStorage.setItem("app.errorPage.payload", JSON.stringify({ code: 523, title: null, message: null, requestId: null, retryAfter: null, returnTo: "/system/data-integrity" }));
     });
 }
 

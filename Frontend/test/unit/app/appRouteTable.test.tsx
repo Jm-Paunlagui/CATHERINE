@@ -46,13 +46,7 @@ import { renderWithProviders } from "@test/helpers/renderWithProviders";
 vi.mock("@/features/auth/Login.view", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("auth/Login") }));
 vi.mock("@/features/auth/Logout.view", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("auth/Logout") }));
 vi.mock("@/features/auth/ChangePassword.view", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("auth/ChangePassword") }));
-vi.mock("@/features/dashboard/Dashboard.view", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("dashboard/Dashboard") }));
 vi.mock("@/features/home/Home.page", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("home/Home") }));
-vi.mock("@/features/other/gettingstarted/GettingStarted.page", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("other/GettingStarted") }));
-vi.mock("@/features/other/databaseconnection/DatabaseConnection.page", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("other/DatabaseConnection") }));
-vi.mock("@/features/other/miraorm/MiraOrm.page", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("other/MiraOrm") }));
-vi.mock("@/features/other/money/Money.page", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("other/Money") }));
-vi.mock("@/features/other/corssetup/CORSSetup.page", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("other/CORSSetup") }));
 vi.mock("@/features/systemadmin/adminmanagement/AdminManagement.view", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("systemadmin/AdminManagement") }));
 vi.mock("@/features/systemadmin/logsmanagement/LogsManagement.view", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("systemadmin/LogsManagement") }));
 vi.mock("@/features/systemadmin/integrity/IntegrityCenter.view", async () => ({ default: (await import("@test/helpers/routeViewStub")).makeStubView("systemadmin/IntegrityCenter") }));
@@ -101,11 +95,6 @@ const PUBLIC_ROUTES = [
     { path: "/home", view: "home/Home" },
     { path: "/auth", view: "auth/Login" },
     { path: "/user/logout", view: "auth/Logout" },
-    { path: "/about/getting-started", view: "other/GettingStarted" },
-    { path: "/about/database-connection", view: "other/DatabaseConnection" },
-    { path: "/about/mira-orm", view: "other/MiraOrm" },
-    { path: "/about/money", view: "other/Money" },
-    { path: "/about/cors-setup", view: "other/CORSSetup" },
     { path: "/about/changelog", view: "support/Changelog" },
     { path: "/about/help", view: "support/Help" },
 ];
@@ -113,7 +102,6 @@ const PUBLIC_ROUTES = [
 /** Every route behind a <ProtectedRoute>, with the exact role array guarding it. */
 const GATED_ROUTES = [
     { path: "/auth/change-password", view: "auth/ChangePassword", allow: ALL_ROLES },
-    { path: "/dashboard", view: "dashboard/Dashboard", allow: ALL_ROLES },
     { path: "/system/admin-management", view: "systemadmin/AdminManagement", allow: [ROLES.SADMIN] },
     { path: "/system/logging-and-observability", view: "systemadmin/LogsManagement", allow: [ROLES.SADMIN] },
     { path: "/system/data-integrity", view: "systemadmin/IntegrityCenter", allow: [ROLES.SADMIN] },

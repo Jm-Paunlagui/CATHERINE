@@ -8,6 +8,7 @@
 
 import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
+import { Fragment } from "react";
 import { LuCircleHelp } from "react-icons/lu";
 
 import { SearchInput } from "@/components/forms/SearchInput";
@@ -119,25 +120,27 @@ export function HelpCategoryNav({ hook, text }: { hook: UseHelpResult; text: Nav
                                 ) : null;
 
                             return (
-                                <li key={cat.id}>
+                                <Fragment key={cat.id}>
                                     {divider}
-                                    <button type="button" onClick={() => selectCategory(cat.id)} title={cat.description} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
-                                        {/* Rail dot */}
-                                        <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${active ? dotColor : "bg-grey-300 dark:bg-white/20"}`} />
+                                    <li>
+                                        <button type="button" onClick={() => selectCategory(cat.id)} title={cat.description} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
+                                            {/* Rail dot */}
+                                            <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${active ? dotColor : "bg-grey-300 dark:bg-white/20"}`} />
 
-                                        <span className={`flex-1 min-w-0 text-sm leading-tight truncate ${active ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>{cat.label}</span>
+                                            <span className={`flex-1 min-w-0 text-sm leading-tight truncate ${active ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>{cat.label}</span>
 
-                                        {/* Match count badge when searching */}
-                                        {isSearching && count > 0 && (
-                                            <Badge variant="grey" size="xs" pill>
-                                                {count}
-                                            </Badge>
-                                        )}
+                                            {/* Match count badge when searching */}
+                                            {isSearching && count > 0 && (
+                                                <Badge variant="grey" size="xs" pill>
+                                                    {count}
+                                                </Badge>
+                                            )}
 
-                                        {/* Dim categories with zero matches while searching */}
-                                        {isSearching && count === 0 && <span className={`text-[10px] ${BASE_COLOR_TEXT} opacity-30`}>0</span>}
-                                    </button>
-                                </li>
+                                            {/* Dim categories with zero matches while searching */}
+                                            {isSearching && count === 0 && <span className={`text-[10px] ${BASE_COLOR_TEXT} opacity-30`}>0</span>}
+                                        </button>
+                                    </li>
+                                </Fragment>
                             );
                         })}
                     </ul>

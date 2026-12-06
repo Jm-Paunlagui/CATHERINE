@@ -177,10 +177,8 @@ traps worth knowing:
   places (repo names, pool names, product tables, screens that do not exist
   here). Rewrite per document against the code; until then the code and
   `Backend/CLAUDE.md` are authoritative.
-- **No dedicated doc** for Dashboard (`/dashboard`), Home (`/home`) or the
-  Reference pages (`/about/*`: Getting Started, Database Connection, Mira ORM,
-  Money, CORS Setup). Platform-level docs for money, caching, RBAC and the
-  wrapper live in the repo-root `docs/features/`.
+- **No dedicated doc** for the sample Home page (`/home`). Platform-level docs for
+  caching and RBAC live in the repo-root `docs/features/`.
 - **No frontend dev-docs test suite** (format lint, mermaid corpus parse) in
   this template; see the two sections above.
 

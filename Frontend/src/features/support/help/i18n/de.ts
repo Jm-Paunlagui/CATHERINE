@@ -85,13 +85,13 @@ const corpus: HelpCorpusCopy = [
             {
                 id: "landing-pages",
                 question: "Wo lande ich, wenn ich die App öffne oder mich angemeldet habe?",
-                answer: "Beim Öffnen der App gelangen Sie zur öffentlichen Startseite, die die Vorlage vorstellt und eine Live-Sicherheitsdemo enthält. Nach der Anmeldung werden Sie zu Ihrem Dashboard geleitet – einer persönlichen Einstiegsseite, die Sie mit Namen begrüßt und nur die Verknüpfungen zeigt, die Ihre Rolle nutzen darf. Eine Rolle ohne verfügbare Verknüpfungen sieht einen klaren Leerzustand statt leerer Platzhalter.",
+                answer: "Beim Öffnen der App gelangen Sie zur öffentlichen Startseite. Nach der Anmeldung werden Superadministratoren zu Protokollierung und Observability geleitet, alle anderen zum Hilfecenter.",
                 highlight: [
                     { phrase: "öffentlichen Startseite", tone: "key" },
-                    { phrase: "Ihrem Dashboard", tone: "key" },
-                    { phrase: "nur die Verknüpfungen zeigt, die Ihre Rolle nutzen darf", tone: "good" },
+                    { phrase: "Protokollierung und Observability", tone: "key" },
+                    { phrase: "zum Hilfecenter", tone: "key" },
                 ],
-                tags: ["Startseite", "Dashboard", "Einstieg", "erste Schritte", "Navigation"],
+                tags: ["Startseite", "Einstieg", "Anmeldung", "Navigation"],
             },
             {
                 id: "find-help",
@@ -180,109 +180,6 @@ const corpus: HelpCorpusCopy = [
         ],
     },
     {
-        id: "money-currency",
-        label: "Geld und Währung",
-        description: "Wie Beträge gespeichert, formatiert und exakt gehalten werden",
-        articles: [
-            {
-                id: "money-exact",
-                question: "Warum wird Geld in dieser App so sorgfältig behandelt?",
-                answer: "Gewöhnliche Computerzahlen können viele Dezimalbeträge nicht exakt speichern – ein klassisches Beispiel: 0,1 plus 0,2 ergibt nicht genau 0,3. Für Geld ist das inakzeptabel, daher führt die App jeden Betrag als exakten Dezimalwert, der bei Berechnungen nie gerundet wird. Ein Betrag wird nur für die Anzeige formatiert; der exakte Wert bleibt darunter immer erhalten.",
-                highlight: [
-                    { phrase: "exakten Dezimalwert, der bei Berechnungen nie gerundet wird", tone: "good" },
-                    { phrase: "der exakte Wert bleibt darunter immer erhalten", tone: "good" },
-                ],
-                tags: ["Geld", "Währung", "Dezimal", "Rundung", "exakt", "Genauigkeit"],
-            },
-            {
-                id: "display-vs-stored",
-                question: "Warum zeigt ein angezeigter Betrag manchmal weniger Nachkommastellen als eingegeben?",
-                answer: "Jede Währung hat eine Anzeigeskala – wie viele Nachkommastellen sie auf dem Bildschirm zeigt. Die meisten Währungen zeigen zwei Stellen; manche keine (wie der japanische Yen) und einige drei. Das betrifft nur die Darstellung. Der gespeicherte Wert behält seine volle Genauigkeit, ein Betrag mit zwei angezeigten Stellen ist also formatiert, nicht gerundet – der exakte Wert ist im Hintergrund weiterhin vorhanden.",
-                highlight: [
-                    { phrase: "wie viele Nachkommastellen sie auf dem Bildschirm zeigt", tone: "key" },
-                    { phrase: "formatiert, nicht gerundet", tone: "good" },
-                ],
-                tags: ["Anzeige", "Nachkommastellen", "Skala", "Währung", "Format", "Rundung"],
-                detail: {
-                    formula: {
-                        label: "Angezeigter Betrag",
-                        text: "gespeicherter Wert → auf die Anzeigeskala der Währung formatieren (Wert unverändert)",
-                    },
-                    defList: {
-                        label: "Begriffe",
-                        items: [
-                            { name: "Gespeicherter Wert", desc: "Der exakte, intern gespeicherte Betrag in voller Genauigkeit.", color: "purple" },
-                            { name: "Anzeigeskala", desc: "Wie viele Nachkommastellen eine Währung auf dem Bildschirm zeigt (0, 2 oder 3).", color: "blue" },
-                        ],
-                    },
-                    example: {
-                        title: "Ein Betrag, der mehr Stellen speichert, als er zeigt",
-                        variant: "info",
-                        steps: [
-                            { label: "Gespeicherter Wert", value: "1500,5000" },
-                            { label: "Anzeigeskala der Währung", value: "2 Stellen" },
-                        ],
-                        result: "Angezeigt als 1.500,50 – der exakte Wert bleibt unberührt",
-                        exampleLabel: "Beispiel",
-                        resultLabel: "Ergebnis",
-                    },
-                    callout: {
-                        variant: "info",
-                        text: "{mark} Eine Währung mit weniger angezeigten Stellen wird nur zur besseren Lesbarkeit formatiert.",
-                        mark: "Die Anzeige rundet den gespeicherten Wert nie.",
-                    },
-                },
-            },
-            {
-                id: "money-inert",
-                question: "Zieht diese App Geld ein oder führt sie ein Guthabenkonto?",
-                answer: "Nein. Die Geldfunktion ist ein Werkzeugkasten, kein Produkt. Es gibt kein Guthabenkonto, kein Hauptbuch und keinen Zahlungsbildschirm – nur das exakte Dezimal-Fundament, auf dem ein Projekt eine Geldfunktion aufbauen würde. Solange keine Basiswährung konfiguriert ist, bleibt die Geldmechanik vollständig inaktiv.",
-                highlight: [
-                    { phrase: "ein Werkzeugkasten, kein Produkt", tone: "key" },
-                    { phrase: "bleibt die Geldmechanik vollständig inaktiv", tone: "good" },
-                ],
-                tags: ["Geld", "Guthaben", "Zahlung", "Funktion", "Währung", "Werkzeugkasten"],
-            },
-        ],
-    },
-    {
-        id: "dashboard-home",
-        label: "Dashboard und Startseite",
-        description: "Die öffentliche Startseite und Ihr Dashboard nach der Anmeldung",
-        articles: [
-            {
-                id: "home-vs-dashboard",
-                question: "Was ist der Unterschied zwischen Startseite und Dashboard?",
-                answer: "Die Startseite ist die öffentliche Titelseite – jeder kann sie sehen, und sie stellt die Vorlage mit einer Live-Sicherheitsdemonstration vor. Im Dashboard landet jede angemeldete Person nach dem Login. Es begrüßt Sie persönlich und zeigt die Verknüpfungen, die Ihre Rolle erreichen kann, sodass zwei verschiedene Rollen zwei verschiedene Dashboards sehen.",
-                highlight: [
-                    { phrase: "Die Startseite ist die öffentliche Titelseite", tone: "key" },
-                    { phrase: "Im Dashboard landet jede angemeldete Person", tone: "key" },
-                ],
-                tags: ["Startseite", "Dashboard", "Einstieg", "öffentlich", "Verknüpfungen"],
-            },
-            {
-                id: "security-demo",
-                question: "Was ist die Live-Sicherheitsdemo auf der Startseite?",
-                answer: "Es ist ein Bereich, der typische bösartige Anfragen an das laufende Backend sendet und Ihnen zeigt, ob jede davon blockiert wurde. Es ist eine echte Demonstration, kein Mock-up – der Beweis, dass die Sicherheitsschichten der App die Angriffe, für die sie gebaut sind, tatsächlich abfangen.",
-                highlight: [
-                    { phrase: "typische bösartige Anfragen an das laufende Backend sendet", tone: "key" },
-                    { phrase: "eine echte Demonstration, kein Mock-up", tone: "good" },
-                ],
-                tags: ["Sicherheitsdemo", "Startseite", "Angriff", "blockiert", "Abwehr", "live"],
-            },
-            {
-                id: "dashboard-shortcuts",
-                question: "Warum sehe ich auf dem Dashboard andere Verknüpfungen als ein Kollege?",
-                answer: "Jede Verknüpfung legt fest, welche Rollen sie nutzen dürfen, und das Dashboard zeigt Ihnen nur die, die zu Ihrer Rolle passen. Eine höher berechtigte Rolle sieht mehr Verknüpfungen, eine einfache Rolle weniger. Das ist ein Komfortfilter über den echten Zugriffsprüfungen – der Server erzwingt die Berechtigungen bei jeder Anfrage, unabhängig davon, was das Dashboard anzeigt.",
-                highlight: [
-                    { phrase: "zeigt Ihnen nur die, die zu Ihrer Rolle passen", tone: "key" },
-                    { phrase: "der Server erzwingt die Berechtigungen bei jeder Anfrage", tone: "good" },
-                ],
-                tags: ["Dashboard", "Verknüpfungen", "Rolle", "Berechtigungen", "Zugriff"],
-            },
-        ],
-    },
-    {
         id: "errors-troubleshooting",
         label: "Fehler und Fehlerbehebung",
         description: "Was Fehlerseiten bedeuten und wann die ganze Seite neu lädt",
@@ -336,81 +233,6 @@ const corpus: HelpCorpusCopy = [
         ],
     },
     {
-        id: "database-connection",
-        label: "Datenbank und Verbindungen",
-        description: "Wie die App mit Oracle spricht und Verbindungspools verwaltet",
-        articles: [
-            {
-                id: "how-db-works",
-                question: "Wie verbindet sich die App mit der Datenbank?",
-                answer: "Die App spricht mit Oracle über gepoolte Verbindungen – einen verwalteten Satz sofort nutzbarer Verbindungen, die Anfragen ausleihen und zurückgeben, statt jedes Mal eine neue zu öffnen. Pools werden bei der ersten Nutzung verzögert angelegt und bei kurzzeitiger Nichterreichbarkeit der Datenbank automatisch mit Backoff neu aufgebaut, und eine Zustandsüberwachung beobachtet jeden Pool, sodass ein fehlerhafter erkannt und wiederhergestellt wird, statt unbemerkt nachzulassen.",
-                highlight: [
-                    { phrase: "gepoolte Verbindungen", tone: "key" },
-                    { phrase: "bei der ersten Nutzung verzögert angelegt", tone: "key" },
-                    { phrase: "eine Zustandsüberwachung beobachtet jeden Pool", tone: "good" },
-                ],
-                tags: ["Datenbank", "Oracle", "Verbindung", "Pool", "Zustand", "Backoff"],
-            },
-            {
-                id: "no-raw-sql",
-                question: "Schreiben Entwickler rohes SQL, und ist es vor Injection sicher?",
-                answer: "Für den normalen Datenzugriff wird kein rohes SQL von Hand geschrieben. Die App nutzt eine Abfrageschicht, die einfache, strukturierte Anfragen in sichere Datenbankanweisungen übersetzt, bei denen jeder übergebene Wert als gebundener Parameter übertragen und jeder Tabellen- oder Spaltenname in Anführungszeichen gesetzt wird. Da sich kein Wert in eine Abfrage hineinverketten lässt, hat der übliche Injection-Angriff schlicht keine Angriffsfläche.",
-                highlight: [
-                    { phrase: "jeder übergebene Wert als gebundener Parameter übertragen", tone: "good" },
-                    { phrase: "hat der übliche Injection-Angriff schlicht keine Angriffsfläche", tone: "good" },
-                ],
-                tags: ["SQL", "Injection", "sicher", "Bind-Variable", "Abfrage", "Datenbank", "Sicherheit"],
-            },
-            {
-                id: "demo-mode",
-                question: "Kann die App ganz ohne Datenbank laufen?",
-                answer: "Ja. Es gibt einen Demo-Modus, der die echte Datenbank durch einen In-Memory-Fixture-Speicher ersetzt. Dieselbe Anmeldung, dieselben Passwortprüfungen und dasselbe Verhalten laufen unverändert – nur gegen Fixtures statt gegen Oracle. Das ist ideal, um die App zu testen oder vorzuführen, ohne eine Datenbank bereitzustellen.",
-                highlight: [
-                    { phrase: "die echte Datenbank durch einen In-Memory-Fixture-Speicher ersetzt", tone: "key" },
-                    { phrase: "laufen unverändert", tone: "good" },
-                ],
-                tags: ["Demo-Modus", "Datenbank", "Fixture", "keine Datenbank", "In-Memory", "offline"],
-            },
-        ],
-    },
-    {
-        id: "mira-orm",
-        label: "Mira ORM",
-        description: "Die dokumentartige Abfrageschicht über Oracle SQL",
-        articles: [
-            {
-                id: "what-is-mira",
-                question: "Was ist die dokumentartige Abfrageschicht?",
-                answer: "Es ist eine Datenschicht, mit der Code über vertraute, dokumentartige Befehle mit der Datenbank arbeitet – einen finden, einen aktualisieren, einen einfügen –, statt SQL von Hand zu schreiben. Im Hintergrund übersetzt sie jeden dieser Befehle in eine korrekte, parametrisierte Oracle-Anweisung. Entwickler erhalten eine ergonomische, gut lesbare Schnittstelle; die Datenbank erhält weiterhin korrektes, sicheres SQL.",
-                highlight: [
-                    { phrase: "vertraute, dokumentartige Befehle", tone: "key" },
-                    { phrase: "übersetzt sie jeden dieser Befehle in eine korrekte, parametrisierte Oracle-Anweisung", tone: "good" },
-                ],
-                tags: ["ORM", "Mira", "Abfrage", "Dokument", "mongodb-artig", "Datenbank"],
-            },
-            {
-                id: "lazy-cursor",
-                question: "Wann wird eine Abfrage tatsächlich ausgeführt?",
-                answer: "Abfragen werden verzögert ausgeführt. Eine Abfrage zu beschreiben – welche Datensätze gesucht, wie sie sortiert und wie viele genommen werden – löst allein noch nichts aus. Die Datenbank wird erst angesprochen, wenn Sie das Ergebnis anfordern, im abschließenden Schritt, der tatsächlich abruft. So können Sie eine Abfrage schrittweise aufbauen, ohne für einen Datenbank-Roundtrip zu zahlen, bevor Sie die Daten wirklich brauchen.",
-                highlight: [
-                    { phrase: "Abfragen werden verzögert ausgeführt", tone: "key" },
-                    { phrase: "erst angesprochen, wenn Sie das Ergebnis anfordern", tone: "good" },
-                ],
-                tags: ["Abfrage", "verzögert", "lazy", "Cursor", "ORM", "Mira", "Leistung"],
-            },
-            {
-                id: "advanced-unused",
-                question: "Nutzt die App die volle Leistung dieser Datenschicht?",
-                answer: "Nur einen Bruchteil davon. Die eigenen Seiten der Vorlage nutzen einfache Lese- und Schreibzugriffe über einen einzigen Verbindungspool. Die schwereren Fähigkeiten – Aggregations-Pipelines, tabellenübergreifende Joins, Fensterfunktionen, hierarchische Abfragen – sind alle einsatzbereit, aber ungenutzt, damit ein Projekt bei Bedarf darauf zugreifen kann.",
-                highlight: [
-                    { phrase: "Nur einen Bruchteil davon", tone: "key" },
-                    { phrase: "einsatzbereit, aber ungenutzt", tone: "good" },
-                ],
-                tags: ["ORM", "Mira", "Aggregation", "Joins", "erweitert", "ungenutzt", "Fähigkeit"],
-            },
-        ],
-    },
-    {
         id: "caching",
         label: "Caching",
         description: "Wie die App Lesezugriffe zwischenspeichert und zwischengespeicherte Daten aktuell hält",
@@ -445,34 +267,6 @@ const corpus: HelpCorpusCopy = [
                     { phrase: "die übrigen warten und teilen sich dieses eine Ergebnis", tone: "good" },
                 ],
                 tags: ["Cache", "Ansturm", "Single Flight", "bündeln", "gleichzeitig", "Leistung"],
-            },
-        ],
-    },
-    {
-        id: "cors-setup",
-        label: "CORS-Einrichtung",
-        description: "Welche Ursprünge die API aufrufen dürfen und warum",
-        articles: [
-            {
-                id: "what-is-cors",
-                question: "Was ist CORS und warum setzt die App es durch?",
-                answer: "CORS steuert, welche Websites aus einem Browser heraus Anfragen an diese API stellen dürfen. Standardmäßig hindert ein Browser eine Seite auf einer Website daran, eine API auf einer anderen aufzurufen; die App legt eine ausdrückliche Zulassungsliste vertrauenswürdiger Ursprünge fest, sodass nur Ihr eigenes Frontend mit der API sprechen kann. Eine Anfrage von einem nicht gelisteten Ursprung wird abgewiesen, bevor sie irgendeine Anwendungslogik erreicht.",
-                highlight: [
-                    { phrase: "welche Websites aus einem Browser heraus Anfragen an diese API stellen dürfen", tone: "key" },
-                    { phrase: "eine ausdrückliche Zulassungsliste vertrauenswürdiger Ursprünge", tone: "good" },
-                    { phrase: "abgewiesen, bevor sie irgendeine Anwendungslogik erreicht", tone: "good" },
-                ],
-                tags: ["CORS", "Ursprung", "Zulassungsliste", "Cross-Origin", "Browser", "Sicherheit"],
-            },
-            {
-                id: "configure-cors",
-                question: "Wo konfiguriere ich die erlaubten Ursprünge?",
-                answer: "Die erlaubten Ursprünge werden in der Konfiguration festgelegt, nicht im Code, sodass eine neue Frontend-Adresse eine Umgebungsänderung statt einer Codeänderung ist. Wenn Sie das Frontend auf eine neue Domain ausrollen und Anfragen plötzlich blockiert werden, ist das Hinzufügen dieser Domain zur Einstellung der erlaubten Ursprünge fast immer die Lösung.",
-                highlight: [
-                    { phrase: "in der Konfiguration festgelegt, nicht im Code", tone: "key" },
-                    { phrase: "das Hinzufügen dieser Domain zur Einstellung der erlaubten Ursprünge fast immer die Lösung", tone: "good" },
-                ],
-                tags: ["CORS", "konfigurieren", "Ursprung", "Domain", "blockiert", "Einrichtung", "Umgebung"],
             },
         ],
     },

@@ -21,7 +21,7 @@ import { L, urlEnds } from "./locale";
 
 const APP_ORIGIN = "http://localhost:5173";
 const OUTAGE_PATH = "/service-is-currently-unavailable";
-const PAGE_PATH = "/dashboard?tab=2";
+const PAGE_PATH = "/system/data-integrity?tab=2";
 const USER_ID = "100001";
 
 /** Success envelope (mirrors `ApiSuccess<T>`; e2e does not import src runtime). */

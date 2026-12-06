@@ -20,8 +20,11 @@ import type { AppPath, NavigationPath } from "@/lib/navigation/types";
 /** Routes a signed-out visitor may be returned to (their pages sit outside the ProtectedRoute route-group layouts). */
 export const PUBLIC_RETURN_PATHS = Object.freeze(["/", "/home", "/about"]);
 
-/** Where a signed-in user lands with no better hint — every role's landing (features/auth/roleRedirect.ts). */
-export const SIGNED_IN_HOME: AppPath = "/dashboard";
+/**
+ * Where a signed-in user goes with no better hint. The client hint carries no role, so this is the
+ * sign-in route: it verifies the session and forwards to the role landing (features/auth/roleRedirect.ts).
+ */
+export const SIGNED_IN_HOME: AppPath = "/auth";
 
 function isPublicPath(value: string): boolean {
     const pathname = (value.split(/[?#]/, 1)[0] ?? "").replace(/\/+$/, "") || "/";

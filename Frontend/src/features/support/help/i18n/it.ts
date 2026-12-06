@@ -8,13 +8,8 @@ const categoryCopy: Record<HelpCategoryId, { label: string; description: string;
     "getting-started": { label: "Per iniziare", description: "Una rapida panoramica dell'app e delle sue sezioni" },
     appearance: { label: "Aspetto e personalizzazione", description: "Modalità chiara/scura, palette dei colori principali, layout e trasparenza" },
     "version-history": { label: "Cronologia versioni", description: "Note di rilascio, badge della versione e ciclo di release" },
-    "money-currency": { label: "Denaro e valute", description: "Come vengono memorizzati e formattati gli importi mantenendone la precisione" },
-    "dashboard-home": { label: "Dashboard e Home", description: "La pagina Home pubblica e la Dashboard dopo l'accesso" },
     "errors-troubleshooting": { label: "Errori e risoluzione dei problemi", description: "Il significato delle schermate di errore e i casi in cui si ricarica l'intera pagina" },
-    "database-connection": { label: "Database e connessioni", description: "Come l'app comunica con Oracle e gestisce i pool di connessioni" },
-    "mira-orm": { label: "Mira ORM", description: "Il livello di query in stile documentale sopra SQL Oracle" },
     caching: { label: "Cache", description: "Come l'app memorizza le letture e mantiene aggiornati i dati in cache" },
-    "cors-setup": { label: "Configurazione CORS", description: "Quali origini possono chiamare l'API e perché" },
     "request-lifecycle": { label: "Ciclo di vita della richiesta", description: "I controlli ordinati che ogni richiesta attraversa" },
     "boot-config-build": { label: "Avvio, configurazione e build", description: "Come il server si avvia, convalida la configurazione e viene pacchettizzato" },
     "logging-audit": { label: "Log e audit", description: "I due record prodotti da ogni richiesta e come consultarli", roleGroup: "Sistema" },
@@ -61,9 +56,9 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
     },
     "landing-pages": {
         question: "Dove arrivo quando apro l'app o dopo aver effettuato l'accesso?",
-        answer: "Aprendo l'app arrivi alla pagina Home pubblica, che presenta il template e include una demo di sicurezza dal vivo. Dopo l'accesso vieni indirizzato alla tua Dashboard: una pagina iniziale personalizzata che ti saluta per nome e mostra solo le scorciatoie consentite al tuo ruolo. Se il ruolo non dispone di scorciatoie, viene mostrato uno stato vuoto chiaro invece di segnaposto vuoti.",
-        highlights: ["la pagina Home pubblica", "alla tua Dashboard", "mostra solo le scorciatoie consentite al tuo ruolo"],
-        tags: ["home", "dashboard", "pagina iniziale", "per iniziare", "navigazione"],
+        answer: "Aprendo l'app arrivi alla pagina Home pubblica. Dopo l'accesso, un super amministratore viene indirizzato a Log e osservabilità, mentre tutti gli altri vanno al Centro assistenza.",
+        highlights: ["la pagina Home pubblica", "Log e osservabilità", "al Centro assistenza"],
+        tags: ["home", "pagina iniziale", "accesso", "navigazione"],
     },
     "find-help": {
         question: "Come trovo risposte a domande come queste?",
@@ -107,42 +102,6 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         highlights: ["sviluppo, alpha, beta, release candidate e infine stabile", "un badge stabile indica una release completa"],
         tags: ["versione", "badge", "fase", "stabile", "beta", "ciclo di release", "semver"],
     },
-    "money-exact": {
-        question: "Perché in questa app il denaro viene gestito con tanta attenzione?",
-        answer: "I normali numeri dei computer non possono rappresentare esattamente molti valori decimali: il classico esempio è che 0,1 più 0,2 non dà esattamente 0,3. Per gli importi monetari non è accettabile, quindi l'app conserva ogni importo come valore decimale esatto, che non viene mai arrotondato durante i calcoli. L'importo viene formattato solo per la visualizzazione; il valore esatto sottostante è sempre preservato.",
-        highlights: ["valore decimale esatto, che non viene mai arrotondato durante i calcoli", "il valore esatto sottostante è sempre preservato"],
-        tags: ["denaro", "valuta", "decimale", "arrotondamento", "esatto", "precisione"],
-    },
-    "display-vs-stored": {
-        question: "Perché un importo visualizzato può avere meno decimali di quelli inseriti?",
-        answer: "Ogni valuta ha una scala di visualizzazione, cioè il numero di decimali mostrati sullo schermo. La maggior parte delle valute ne mostra due; alcune nessuno, come lo yen giapponese, e poche ne mostrano tre. Questo riguarda solo la presentazione. Il valore memorizzato mantiene tutta la sua precisione: un importo mostrato con due decimali è formattato, non arrotondato, e il valore esatto resta disponibile.",
-        highlights: ["il numero di decimali mostrati sullo schermo", "formattato, non arrotondato"],
-        tags: ["visualizzazione", "decimali", "scala", "valuta", "formato", "arrotondamento"],
-    },
-    "money-inert": {
-        question: "Questa app addebita denaro o contiene un portafoglio?",
-        answer: "No. La capacità monetaria è un insieme di strumenti, non un prodotto. Non ci sono portafoglio, registro contabile o schermata di pagamento: solo le fondamenta decimali esatte su cui un progetto potrebbe costruire una funzionalità monetaria. Finché non viene configurata una valuta di base, il meccanismo monetario rimane completamente inattivo.",
-        highlights: ["un insieme di strumenti, non un prodotto", "il meccanismo monetario rimane completamente inattivo"],
-        tags: ["denaro", "portafoglio", "pagamento", "funzionalità", "valuta", "strumenti"],
-    },
-    "home-vs-dashboard": {
-        question: "Qual è la differenza tra Home e Dashboard?",
-        answer: "Home è la pagina pubblica iniziale: chiunque può vederla e presenta il template con una dimostrazione di sicurezza dal vivo. Dopo l'accesso, ogni utente arriva alla Dashboard. Ti dà il benvenuto e mostra le scorciatoie disponibili per il tuo ruolo, quindi ruoli diversi vedono dashboard diverse.",
-        highlights: ["Home è la pagina pubblica iniziale", "Dopo l'accesso, ogni utente arriva alla Dashboard"],
-        tags: ["home", "dashboard", "pagina iniziale", "pubblica", "scorciatoie"],
-    },
-    "security-demo": {
-        question: "Che cos'è la demo di sicurezza dal vivo nella pagina Home?",
-        answer: "È un pannello che invia al backend in esecuzione richieste malevole rappresentative e mostra se ciascuna è stata bloccata. È una dimostrazione reale, non un prototipo: prova che i livelli di sicurezza dell'app intercettano davvero i tipi di attacco per cui sono stati progettati.",
-        highlights: ["invia al backend in esecuzione richieste malevole rappresentative", "È una dimostrazione reale, non un prototipo"],
-        tags: ["demo di sicurezza", "home", "attacco", "bloccato", "difesa", "dal vivo"],
-    },
-    "dashboard-shortcuts": {
-        question: "Perché nella Dashboard vedo scorciatoie diverse da quelle di un collega?",
-        answer: "Ogni scorciatoia dichiara quali ruoli possono usarla e la Dashboard ti mostra solo quelle compatibili con il tuo ruolo. Un ruolo con più privilegi vede più scorciatoie, uno di base ne vede meno. È un filtro di comodità aggiuntivo rispetto ai veri controlli di accesso: il server continua ad applicare le autorizzazioni a ogni richiesta, indipendentemente da ciò che mostra la Dashboard.",
-        highlights: ["la Dashboard ti mostra solo quelle compatibili con il tuo ruolo", "il server continua ad applicare le autorizzazioni a ogni richiesta"],
-        tags: ["dashboard", "scorciatoie", "ruolo", "autorizzazioni", "accesso"],
-    },
     "full-page-vs-inline": {
         question: "Perché alcuni errori occupano tutto lo schermo e altri restano nel punto in cui si verificano?",
         answer: "L'app distingue due tipi di problema. La schermata intera viene sostituita solo quando quella corrente non può davvero proseguire: la sessione è terminata, l'intera app è soggetta a rate limiting oppure il server non risponde. Tutto il resto (un messaggio di convalida, un rifiuto di autorizzazione o un conflitto tra record) rimane in linea nel punto in cui stai lavorando, così non perdi mai un modulo compilato a metà per vedere un semplice messaggio di convalida.",
@@ -167,42 +126,6 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         highlights: ["È intenzionale.", "Puoi comunque leggere e scorrere", "arriva a un minuto dall'inizio del problema", "così il pulsante «Riprendi da dove avevi interrotto» ti riporta lì quando il server si ripristina", "tutto riprende a funzionare senza aggiornare la pagina"],
         tags: ["disattivato", "attenuato", "non cliccabile", "sospeso", "bloccato", "interruzione", "server non disponibile", "reindirizzamento", "conto alla rovescia", "servizio non disponibile", "di nuovo online"],
     },
-    "how-db-works": {
-        question: "Come si connette l'app al database?",
-        answer: "L'app comunica con Oracle tramite connessioni in pool: un insieme gestito di connessioni pronte all'uso che le richieste prendono in prestito e restituiscono, invece di aprirne una nuova ogni volta. I pool vengono creati al primo utilizzo e ricostruiti automaticamente con backoff se il database è momentaneamente irraggiungibile; un monitor dello stato controlla ogni pool per rilevare e ripristinare quelli in errore, invece di lasciarli degradare senza segnalarlo.",
-        highlights: ["connessioni in pool", "I pool vengono creati al primo utilizzo", "un monitor dello stato controlla ogni pool"],
-        tags: ["database", "Oracle", "connessione", "pool", "stato", "backoff"],
-    },
-    "no-raw-sql": {
-        question: "Gli sviluppatori scrivono SQL diretto? È protetto dalle injection?",
-        answer: "Per il normale accesso ai dati non si scrive SQL diretto a mano. L'app usa un livello di query che trasforma richieste semplici e strutturate in istruzioni sicure per il database: ogni valore fornito passa come parametro associato e ogni nome di tabella o colonna viene racchiuso tra virgolette. Poiché non è possibile concatenare un valore nella query, il comune attacco injection semplicemente non ha una superficie su cui agire.",
-        highlights: ["ogni valore fornito passa come parametro associato", "il comune attacco injection semplicemente non ha una superficie su cui agire"],
-        tags: ["SQL", "injection", "sicuro", "bind variable", "query", "database", "sicurezza"],
-    },
-    "demo-mode": {
-        question: "L'app può funzionare anche senza database?",
-        answer: "Sì. La modalità demo sostituisce il database reale con uno store di fixture in memoria. Lo stesso accesso, gli stessi controlli delle password e lo stesso comportamento funzionano senza modifiche, ma usando fixture invece di Oracle. È ideale per valutare o dimostrare l'app senza predisporre un database.",
-        highlights: ["sostituisce il database reale con uno store di fixture in memoria", "funzionano senza modifiche"],
-        tags: ["modalità demo", "database", "fixture", "senza database", "in memoria", "offline"],
-    },
-    "what-is-mira": {
-        question: "Che cos'è il livello di query in stile documentale?",
-        answer: "È un livello dati che permette al codice di lavorare con il database usando comandi familiari e strutturati come documenti (trova un elemento, aggiornane uno, inseriscine uno) invece di scrivere SQL a mano. Dietro le quinte, traduce ogni comando in una corretta istruzione Oracle parametrizzata. Gli sviluppatori hanno un'interfaccia leggibile e pratica; il database riceve comunque SQL corretto e sicuro.",
-        highlights: ["comandi familiari e strutturati come documenti", "traduce ogni comando in una corretta istruzione Oracle parametrizzata"],
-        tags: ["ORM", "Mira", "query", "documento", "stile MongoDB", "database"],
-    },
-    "lazy-cursor": {
-        question: "Quando viene eseguita davvero una query?",
-        answer: "Le query sono differite. Descrivere una query (quali record trovare, come ordinarli e quanti recuperarne) non esegue nulla da solo. Il database viene contattato solo quando chiedi il risultato, nel passaggio terminale che lo recupera. Puoi così comporre una query in più fasi senza effettuare un round trip al database finché i dati non ti servono davvero.",
-        highlights: ["Le query sono differite", "Il database viene contattato solo quando chiedi il risultato"],
-        tags: ["query", "differita", "cursore", "ORM", "Mira", "prestazioni"],
-    },
-    "advanced-unused": {
-        question: "L'app sfrutta tutte le potenzialità di questo livello dati?",
-        answer: "Solo in parte. Le schermate del template usano semplici letture e scritture tramite un unico pool di connessioni. Le funzionalità più avanzate (pipeline di aggregazione, join tra tabelle, funzioni finestra e query gerarchiche) sono già disponibili ma non utilizzate; un progetto può adottarle quando ne ha bisogno.",
-        highlights: ["Solo in parte", "sono già disponibili ma non utilizzate"],
-        tags: ["ORM", "Mira", "aggregazione", "join", "avanzate", "non usate", "funzionalità"],
-    },
     "how-cache-works": {
         question: "Come funziona la cache in questa app?",
         answer: "Il backend mantiene una cache in-process: alcune richieste di lettura vengono ricordate per un breve periodo, così le richieste ripetute possono ricevere una risposta dalla memoria invece di interrogare di nuovo il database. Ogni area in cache risiede in uno store nominato con impostazioni proprie. Non c'è un server di cache esterno: la cache si trova nell'app in esecuzione.",
@@ -220,18 +143,6 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
         answer: "L'app le accorpa. Se più richieste chiedono contemporaneamente gli stessi dati non memorizzati, solo una esegue davvero il lavoro costoso; le altre attendono e condividono quel risultato. In questo modo, un'ondata di richieste identiche non assale il database nello stesso momento per recuperare lo stesso valore.",
         highlights: ["solo una esegue davvero il lavoro costoso", "le altre attendono e condividono quel risultato"],
         tags: ["cache", "tempesta di richieste", "single flight", "accorpamento", "concorrenza", "prestazioni"],
-    },
-    "what-is-cors": {
-        question: "Che cos'è CORS e perché l'app lo applica?",
-        answer: "CORS controlla quali siti web possono inviare richieste a questa API da un browser. Per impostazione predefinita, il browser impedisce a una pagina di un sito di chiamare un'API su un altro; l'app dichiara un elenco esplicito di origini attendibili, così solo il tuo frontend può comunicare con l'API. Le richieste provenienti da un'origine non elencata vengono rifiutate prima di raggiungere qualsiasi logica applicativa.",
-        highlights: ["quali siti web possono inviare richieste a questa API", "un elenco esplicito di origini attendibili", "vengono rifiutate prima di raggiungere qualsiasi logica applicativa"],
-        tags: ["CORS", "origine", "elenco consentiti", "cross-origin", "browser", "sicurezza"],
-    },
-    "configure-cors": {
-        question: "Dove si configurano le origini consentite?",
-        answer: "Le origini consentite si impostano nella configurazione, non nel codice: aggiungere un nuovo indirizzo frontend è quindi una modifica dell'ambiente e non del codice. Se distribuisci il frontend su un nuovo dominio e le richieste iniziano a essere bloccate, aggiungere quel dominio all'impostazione delle origini consentite è quasi sempre la soluzione.",
-        highlights: ["si impostano nella configurazione, non nel codice", "aggiungere quel dominio all'impostazione delle origini consentite è quasi sempre la soluzione"],
-        tags: ["CORS", "configurazione", "origine", "dominio", "bloccato", "setup", "ambiente"],
     },
     "middleware-chain": {
         question: "Cosa succede a una richiesta tra il suo arrivo e la gestione?",
@@ -344,32 +255,6 @@ const articleCopy: Record<HelpArticleId, { question: string; answer: string; hig
 };
 
 const detailCopy = {
-    "display-vs-stored": {
-        formula: { label: "Importo visualizzato", text: "valore memorizzato → formatta secondo la scala di visualizzazione della valuta (valore invariato)" },
-        defList: {
-            label: "Termini",
-            items: [
-                { name: "Valore memorizzato", desc: "L'importo esatto conservato internamente, con precisione completa.", color: "purple" as const },
-                { name: "Scala di visualizzazione", desc: "Numero di decimali mostrati sullo schermo per una valuta (0, 2 o 3).", color: "blue" as const },
-            ],
-        },
-        example: {
-            title: "Un importo memorizzato con più decimali di quelli mostrati",
-            variant: "info" as const,
-            steps: [
-                { label: "Valore memorizzato", value: "1500.5000" },
-                { label: "Scala di visualizzazione della valuta", value: "2 decimali" },
-            ],
-            result: "Visualizzato come 1.500,50: il valore esatto resta invariato",
-            exampleLabel: "Esempio",
-            resultLabel: "Risultato",
-        },
-        callout: {
-            variant: "info" as const,
-            text: "{mark} Una valuta che mostra meno decimali viene formattata solo per facilitarne la lettura.",
-            mark: "La visualizzazione non arrotonda mai il valore memorizzato.",
-        },
-    },
     "golden-signals": {
         defList: {
             label: "I quattro golden signal",

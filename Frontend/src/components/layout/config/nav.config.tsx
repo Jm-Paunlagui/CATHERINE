@@ -25,7 +25,7 @@
 import type { IconType } from "react-icons";
 import type { NavGroupConfig, NavLinkConfig } from "@/i18n/nav";
 import type { Role } from "@/types/auth";
-import { LuBookOpen, LuCircleHelp, LuCoins, LuDatabase, LuDatabaseBackup, LuGitBranch, LuHistory, LuHouse, LuLayoutDashboard, LuLogIn, LuNetwork, LuRocket, LuScrollText, LuServerCog, LuShieldCheck, LuUserCog } from "react-icons/lu";
+import { LuBookOpen, LuCircleHelp, LuDatabaseBackup, LuHistory, LuHouse, LuLogIn, LuNetwork, LuScrollText, LuServerCog, LuShieldCheck, LuUserCog } from "react-icons/lu";
 
 const SIZE = 18;
 const STROKE = 1.75;
@@ -36,13 +36,13 @@ const icon = (Glyph: IconType) => <Glyph size={SIZE} strokeWidth={STROKE} />;
 // ── Unauthenticated flat links ────────────────────────────────────────────────
 export const PUBLIC_LINKS: NavLinkConfig[] = [
     { name: "Home", href: "/home", icon: icon(LuHouse) },
-    { name: "Getting Started", href: "/about/getting-started", icon: icon(LuRocket) },
     { name: "Help Center", href: "/about/help", icon: icon(LuCircleHelp) },
     { name: "Sign In", href: "/auth", icon: icon(LuLogIn) },
 ];
 
 // ── Authenticated flat links (shown above groups in both layouts) ──────────────
-export const AUTH_FLAT_LINKS: NavLinkConfig[] = [{ name: "Dashboard", href: "/dashboard", icon: icon(LuLayoutDashboard) }];
+// None in this template: every signed-in destination lives in a group. Add your own here.
+export const AUTH_FLAT_LINKS: NavLinkConfig[] = [];
 
 // ── Version-disclosure policy ─────────────────────────────────────────────────
 // Single source of truth for who may SEE the app version in the chrome
@@ -63,30 +63,11 @@ export function canSeeVersion(role: Role | null | undefined): boolean {
     return role != null && VERSION_VISIBLE_ROLES.has(role);
 }
 
-// ── Reference group ───────────────────────────────────────────────────────────
-// The template's documentation surface. Shared by every authenticated role.
-// Version History visibility is filtered per-role via the *_NO_VERSION variant.
-const REFERENCE_GROUP: NavGroupConfig = {
-    label: "Reference",
-    color: "blue",
-    items: [
-        { name: "Database Connection", href: "/about/database-connection", icon: icon(LuDatabase), description: "How the app connects to Oracle and manages pooled connections" },
-        { name: "Mira ORM", href: "/about/mira-orm", icon: icon(LuGitBranch), description: "The oracle-mongo-wrapper query layer and how models map to tables" },
-        { name: "Money and Currency", href: "/about/money", icon: icon(LuCoins), description: "Exact-decimal money, ISO 4217 currencies, and the accounting rules a copier must not break" },
-        { name: "CORS Setup", href: "/about/cors-setup", icon: icon(LuNetwork), description: "Cross-origin request configuration for the API and the SPA" },
-        { name: "Version History", href: "/about/changelog", icon: icon(LuHistory), description: "What's changed in each release" },
-    ],
-};
-
-// A copy of REFERENCE_GROUP with Version History dropped — for roles that may
-// not surface the version string (canSeeVersion === false).
-const REFERENCE_GROUP_NO_VERSION: NavGroupConfig = {
-    ...REFERENCE_GROUP,
-    items: REFERENCE_GROUP.items.filter((i) => i.href !== "/about/changelog"),
-};
-
 // ── System group ──────────────────────────────────────────────────────────────
 // Operational tooling. SUPER_ADMIN only (matches the ProtectedRoute gate in src/app/[lang]/(super-admin)/layout.tsx).
+// Version History is public, so ADMIN gets a System group holding just that entry.
+const VERSION_HISTORY_ITEM: NavLinkConfig = { name: "Version History", href: "/about/changelog", icon: icon(LuHistory), description: "What's changed in each release" };
+
 const SYSTEM_GROUP: NavGroupConfig = {
     label: "System",
     color: "purple",
@@ -95,15 +76,17 @@ const SYSTEM_GROUP: NavGroupConfig = {
         { name: "Logging and Observability", href: "/system/logging-and-observability", icon: icon(LuScrollText), description: "Four Golden Signals, deep trace inspection, and log retention" },
         { name: "Data Integrity", href: "/system/data-integrity", icon: icon(LuShieldCheck), description: "Per-table HMAC tamper monitoring with live change streams" },
         { name: "Data Management", href: "/system/data-purge", icon: icon(LuDatabaseBackup), description: "Scheduled backups, backup-gated purge, and archive restore" },
+        VERSION_HISTORY_ITEM,
     ],
 };
+
+const SYSTEM_GROUP_ADMIN: NavGroupConfig = { ...SYSTEM_GROUP, items: [VERSION_HISTORY_ITEM] };
 
 // ── Support group ─────────────────────────────────────────────────────────────
 const SUPPORT_GROUP: NavGroupConfig = {
     label: "Support",
     color: "grey",
     items: [
-        { name: "Getting Started", href: "/about/getting-started", icon: icon(LuCircleHelp), description: "Setup walkthrough and where to go next" },
         { name: "Help Center", href: "/about/help", icon: icon(LuCircleHelp), description: "Searchable answers about accounts, sessions, logging, and more" },
     ],
 };
@@ -119,9 +102,9 @@ const SUPPORT_GROUP_SUPER_ADMIN: NavGroupConfig = {
 // ── Role-based nav groups ─────────────────────────────────────────────────────
 // Add or remove roles here to match your backend's role strings.
 export const NAV_GROUPS: Readonly<Record<Role, NavGroupConfig[]>> = {
-    USER: [REFERENCE_GROUP_NO_VERSION, SUPPORT_GROUP],
+    USER: [SUPPORT_GROUP],
 
-    ADMIN: [REFERENCE_GROUP, SUPPORT_GROUP_ADMIN],
+    ADMIN: [SYSTEM_GROUP_ADMIN, SUPPORT_GROUP_ADMIN],
 
-    SUPER_ADMIN: [REFERENCE_GROUP, SYSTEM_GROUP, SUPPORT_GROUP_SUPER_ADMIN],
+    SUPER_ADMIN: [SYSTEM_GROUP, SUPPORT_GROUP_SUPER_ADMIN],
 };
