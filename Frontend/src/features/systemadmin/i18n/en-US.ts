@@ -669,6 +669,7 @@ const text = {
             officeFileInsteadOfZip: "This looks like an Office document (.xlsx?), not the log ZIP export.",
             zipEntryLimit: "ZIP has {count} entries — exceeds the {max}-entry safety cap.",
             uncompressedLogLimit: "Uncompressed log content exceeds the 200 MB safety cap.",
+            excelTooLarge: "Excel file is too large or expands past the 64 MB safety cap.",
             zipReadFailed: "Failed to read the ZIP file.",
             loadedAuditRecords: "Loaded {count} audit record(s) from {file}.",
             loadedLogLines: "Loaded {count} log line(s) from {countFiles} file(s).",

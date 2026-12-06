@@ -192,7 +192,7 @@ function FlatNavItem({ item, collapsed, colorKey = "orange", danger = false }: F
     const sharedClassName = `
         flex items-center gap-3 py-2 text-sm font-aumovio
         ${TRANSITION_COLORS}
-        ${collapsed ? "justify-center px-0! w-10 h-10 mx-auto rounded-xl" : "px-3"}
+        ${collapsed ? "justify-center px-0! w-10 h-10 mx-auto rounded-control" : "px-3"}
         ${danger ? `text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10 ${collapsed ? GROUP_COLOR_MAP.danger.collapsedBg : ""}` : isActive ? `${col.activeText} font-aumovio-bold` : `text-(--text-secondary) ${col.hoverText} ${collapsed ? col.collapsedBg : ""}`}
     `;
 
@@ -249,7 +249,7 @@ function SidebarGroup({ group, collapsed, currentPath }: SidebarGroupProps) {
                     return (
                         <Tooltip key={item.name} content={item.name} placement="right" delay={100}>
                             <NavLink to={item.href} className="block">
-                                <div className={`w-10 h-10 flex items-center justify-center rounded-xl ${TRANSITION_COLORS} ${active ? `${col.activeBg} ${col.activeText}` : `text-(--text-tertiary) ${col.collapsedBg} ${col.hoverBg} ${col.hoverText}`}`}>
+                                <div className={`w-10 h-10 flex items-center justify-center rounded-control ${TRANSITION_COLORS} ${active ? `${col.activeBg} ${col.activeText}` : `text-(--text-tertiary) ${col.collapsedBg} ${col.hoverBg} ${col.hoverText}`}`}>
                                     <span className={`flex items-center justify-center ${active ? col.activeText : ""}`}>
                                         <NavIcon icon={item.icon} />
                                     </span>
@@ -265,7 +265,7 @@ function SidebarGroup({ group, collapsed, currentPath }: SidebarGroupProps) {
     return (
         <div className="mb-1 pr-2">
             {/* Group header — chevron visible on hover only (Tailwind docs style) */}
-            <button onClick={toggle} className={`group/hdr w-full flex items-center gap-2 px-3 py-2 rounded-lg text-[11px] font-aumovio-bold uppercase tracking-wider ${TRANSITION_COLORS} ${isGroupActive ? col.activeText : "text-(--text-tertiary) hover:text-(--text-secondary)"}`}>
+            <button onClick={toggle} className={`group/hdr w-full flex items-center gap-2 px-3 py-2 rounded-control text-[11px] font-aumovio-bold uppercase tracking-wider ${TRANSITION_COLORS} ${isGroupActive ? col.activeText : "text-(--text-tertiary) hover:text-(--text-secondary)"}`}>
                 {/* Dot indicator - */}
                 {/* <span className={`inline-block w-1.5 h-1.5 rounded-full shrink-0 ${col.dot}`} /> */}
                 <span className="flex-1 text-left">{group.label}</span>
@@ -330,7 +330,7 @@ export default function Sidebar() {
                     "w-auto",
                     // Tablet/mobile: absolute within content area (below header+breadcrumb)
                     "absolute top-0 left-0 bottom-0 z-35 flex flex-col shrink-0",
-                    "transition-transform duration-300 ease-in-out",
+                    "transition-transform duration-(--duration-normal) ease-(--ease-standard)",
                     sidebarOpen ? "translate-x-0" : "-translate-x-full",
                     "lg:translate-x-0!",
                 ].join(" ")}

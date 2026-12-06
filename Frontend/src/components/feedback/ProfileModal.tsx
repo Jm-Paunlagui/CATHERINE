@@ -115,7 +115,7 @@ export default function ProfileModal({ open, onClose, user }: ProfileModalProps)
                     data-lock-exempt=""
                     onClick={onClose}
                     aria-label={dict.common.close}
-                    className={`absolute top-3 right-3 flex items-center justify-center w-8 h-8
+                    className={`absolute hit-area top-3 right-3 flex items-center justify-center w-8 h-8
                         rounded-full bg-black/30 backdrop-blur-sm text-white/80
                         hover:bg-black/50 hover:text-white ${TRANSITION_COLORS}`}
                 >

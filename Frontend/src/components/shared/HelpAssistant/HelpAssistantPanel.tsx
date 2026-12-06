@@ -101,7 +101,7 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                 id="help-assistant-panel"
                 className={`relative flex flex-col w-full sm:max-w-2xl max-h-[92vh] sm:max-h-[80vh]
                     bg-(--bg-surface) dark:bg-(--bg-surface-2)
-                    rounded-t-2xl sm:rounded-2xl shadow-2xl overflow-hidden font-aumovio
+                    rounded-t-overlay sm:rounded-overlay shadow-2xl overflow-hidden font-aumovio
                     ${ANIMATE_SCALE_IN}`}
                 onClick={(e) => e.stopPropagation()}
             >
@@ -121,7 +121,7 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                                 </p>
                             </div>
                         </div>
-                        <button data-lock-exempt="" onClick={closeAssistant} aria-label={dict.common.close} className={`flex items-center justify-center rounded-lg w-7 h-7 shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3) ${TRANSITION_COLORS}`}>
+                        <button data-lock-exempt="" onClick={closeAssistant} aria-label={dict.common.close} className={`relative hit-area flex items-center justify-center rounded-control w-7 h-7 shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3) ${TRANSITION_COLORS}`}>
                             <XMarkIcon className="w-4 h-4" />
                         </button>
                     </div>
@@ -143,7 +143,7 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                                         key={prompt}
                                         type="button"
                                         onClick={() => setQuery(prompt)}
-                                        className={`flex items-center gap-2 text-left rounded-xl px-3 py-2.5 text-sm
+                                        className={`flex items-center gap-2 text-left rounded-control-lg px-3 py-2.5 text-sm
                                             text-black/75 dark:text-white/80
                                             bg-grey-50 dark:bg-white/5 hover:bg-grey-100 dark:hover:bg-white/10
                                             border border-transparent hover:border-grey-200 dark:hover:border-white/10
@@ -185,7 +185,7 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
                                 </p>
                             </div>
                             {results.map((result, i) => (
-                                <div key={`${result.categoryId}-${result.article.id}`} className={`rounded-xl border border-grey-200/70 dark:border-white/10 px-3 py-2 ${ANIMATE_FADE_IN_UP} ${staggerDelay(i)}`}>
+                                <div key={`${result.categoryId}-${result.article.id}`} className={`rounded-control-lg border border-grey-200/70 dark:border-white/10 px-3 py-2 ${ANIMATE_FADE_IN_UP} ${staggerDelay(i)}`}>
                                     <div className="flex items-center gap-2 mb-1">
                                         <Badge variant={BADGE_VARIANTS[result.categoryColor] ?? "grey"} size="sm" pill>
                                             {result.categoryLabel}

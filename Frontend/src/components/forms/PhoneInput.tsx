@@ -44,9 +44,9 @@ export function PhoneInput({ value = "", onChange, label, error, disabled = fals
 
     return (
         <div className="font-aumovio">
-            {label && <label className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">{label}</label>}
+            {label && <label className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-stack-sm">{label}</label>}
             <div
-                className={`flex rounded-xl border overflow-hidden bg-white dark:bg-(--bg-surface-2)
+                className={`flex rounded-control border overflow-hidden bg-white dark:bg-(--bg-surface-2)
         ${error ? `${FIELD_BORDER_ERROR} ${FIELD_FOCUS_WITHIN_ERROR}` : `${FIELD_BORDER} ${FIELD_FOCUS_WITHIN}`}`}
             >
                 <select
@@ -76,7 +76,7 @@ export function PhoneInput({ value = "", onChange, label, error, disabled = fals
             placeholder-grey-400 focus:outline-none ${SZ[size] ?? SZ.md}`}
                 />
             </div>
-            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-stack-xs text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

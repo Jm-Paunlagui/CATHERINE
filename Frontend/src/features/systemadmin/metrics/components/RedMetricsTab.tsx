@@ -109,7 +109,7 @@ export default function RedMetricsTab({ hook, text }: { hook: UseMetricsResult; 
                     <div className="flex justify-end">
                         <ExportButtons exporting={exportingRed} disabled={snapshotLoading} onExport={handleExportRed} />
                     </div>
-                    <Table columns={columns} data={pagination.paginatedItems} stickyHeader striped compact loading={snapshotLoading} />
+                    <Table columns={columns} data={pagination.paginatedItems} stickyHeader striped compact loading={snapshotLoading} scrollResetKey={`${pagination.page}:${pagination.pageSize}`} />
                     <div className="flex justify-end">
                         <Pagination page={pagination.page} totalPages={pagination.totalPages} onChange={pagination.goToPage} pageSize={pagination.pageSize} pageSizeOptions={pageSizeOptions} onPageSizeChange={pagination.setPageSize} />
                     </div>

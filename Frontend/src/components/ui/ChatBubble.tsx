@@ -60,10 +60,10 @@ export function ChatBubble({ message, sender, timestamp, position = "left", stat
             <div className={`max-w-xs md:max-w-sm lg:max-w-md ${isRight ? "items-end" : "items-start"} flex flex-col gap-1`}>
                 {!isRight && sender?.name && <span className="px-1 text-xs text-grey-500 font-aumovio-bold">{sender.name}</span>}
                 <div
-                    className={`relative rounded-2xl px-4 py-3 text-sm leading-relaxed
-          ${isRight ? "bg-orange-400 text-(--on-accent-text) rounded-br-sm" : "bg-grey-100 dark:bg-(--bg-surface-3) text-black/85 dark:text-white/85 rounded-bl-sm"}`}
+                    className={`relative rounded-surface px-4 py-3 text-sm leading-relaxed
+          ${isRight ? "bg-orange-400 text-(--on-accent-text) rounded-br-micro" : "bg-grey-100 dark:bg-(--bg-surface-3) text-black/85 dark:text-white/85 rounded-bl-micro"}`}
                 >
-                    {type === "image" && imageUrl && <img src={imageUrl} alt={dict.sharedControls.sharedImage} className="max-w-full mb-1 rounded-lg" />}
+                    {type === "image" && imageUrl && <img src={imageUrl} alt={dict.sharedControls.sharedImage} className="max-w-full mb-1 rounded-control" />}
                     {type === "file" && (
                         <div className="flex items-center gap-2 text-xs">
                             <span className="text-2xl">📎</span>

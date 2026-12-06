@@ -9,7 +9,7 @@
  */
 
 import { useEffect } from "react";
-import { ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, PAGE_GUTTER } from "@/assets/styles/pre-set-styles";
 import ErrorBoundary from "@/components/feedback/ErrorBoundary";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -81,7 +81,7 @@ export function SystemMapView({ hook, title, subtitle, noun, copy }: SystemMapVi
 
     return (
         <ErrorBoundary>
-            <div className="p-4 md:p-6 flex flex-col gap-4 animate-page-enter">
+            <div className={`${PAGE_GUTTER} py-4 md:py-6 flex flex-col gap-4 animate-page-enter`}>
                 {/* ── Header ─────────────────────────────────────────────── */}
                 <div className={`flex flex-wrap items-start justify-between gap-4 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
                     <div>

@@ -354,7 +354,7 @@ export default function RequestLogsModal({ hook, offline = false, text }: { hook
                 offline ? null : (
                     <div className="flex justify-end">
                         <Button variant="ghost" size="sm" disabled={!canExport} onClick={() => handleExportTrace(selectedRow, date)}>
-                            <FontAwesomeIcon icon={faDownload} className="w-4 h-4 mr-1.5" />
+                            <FontAwesomeIcon icon={faDownload} className="w-4 h-4" />
                             {copy.exportTrace}
                         </Button>
                     </div>

@@ -387,6 +387,7 @@ toast.promise(apiCall(), {
   sortDir={sortDir}
   onSort={setSort}
   striped
+  scrollResetKey={`${page}:${pageSize}`}   // paginated table: jump back to the top on page change
 />
 
 // Wrap Table with Pagination
@@ -396,6 +397,18 @@ toast.promise(apiCall(), {
   onChange={setPage}
 />
 ```
+
+**Table virtualisation.** Above `virtualizeThreshold` rows (default `TABLE_VIRTUALIZE_THRESHOLD` = 200, exported from `components/ui/Table`) the body renders windowed through `@tanstack/react-virtual` (`components/ui/table/TableVirtualBody`): only the rows near the viewport (plus 10 overscan) are mounted, the scroller becomes height-bounded, the header turns sticky, column widths lock, and the table exposes `aria-rowcount` / `aria-rowindex`. At or below the threshold the DOM is unchanged. Rows fade in once as they first appear; reduced motion shows them instantly.
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `virtualizeThreshold` | `number` | `200` | Rows above this render windowed. `Infinity` disables virtualisation for that table. |
+| `scrollResetKey` | `string \| number` | — | When the value changes, a virtualised table scrolls back to the top. Pass `` `${page}:${pageSize}` `` on every paginated table, otherwise page 2 opens at page 1's scroll offset. No-op when not virtualised. |
+
+- Never virtualised: a `loading` table and a table with `expandRow`. A `loading` table whose `loadingRows` exceeds the threshold shows `TABLE_SKELETON_MAX_ROWS` (30) skeleton rows.
+- The bounded scroller uses `TABLE_VIRTUAL_MAX_H` unless `wrapperClassName` already carries a `max-h-*` (any variant, e.g. `lg:max-h-96`).
+- Browser find (Ctrl+F) cannot reach rows that are not mounted; this is by design.
+- Tables over 200 rows now scroll inside their own box rather than growing the page.
 
 ### 4.4 Modals & Drawers
 
@@ -741,6 +754,23 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 - Always set `cancelled` flag in `useEffect` async functions and check before calling `setState`. See `ProtectedRoute.tsx` for reference pattern.
 - `useRequest` hook deduplicates in-flight requests at module scope — use instead of raw `useEffect` + fetch for data loading.
 
+### 5.11 Untrusted files parsed in the browser (CWE-409, CWE-1321)
+
+The Archive Reader (`features/systemadmin/logsmanagement/archiveReader.hook.ts`) parses user-supplied Excel and ZIP files entirely in the browser. Any feature that does the same follows its guards:
+
+| Input | Guard (constant) | Limit |
+| --- | --- | --- |
+| ZIP | entry count (`MAX_ZIP_ENTRIES`) | 2000 entries |
+| ZIP | total uncompressed text (`MAX_UNCOMPRESSED_BYTES`) | 200 MB — checked against the header's declared size **before** inflating (`declaredUncompressedSize`), then counted while streaming (`readEntryText` pauses the inflater and rejects once the budget is spent, so a lying header cannot force a full inflate) |
+| XLSX | file size (`MAX_XLSX_FILE_BYTES`) | 25 MB, checked before reading |
+| XLSX | declared XML of sheets + `sharedStrings.xml` (`MAX_XLSX_UNCOMPRESSED_BYTES`) | 64 MB, read from the ZIP central directory before exceljs loads; an unknown size is treated as over the limit |
+
+- Check the magic bytes first; reject an Office container where a plain ZIP is expected (`[Content_Types].xml`).
+- Look up header names with `Object.hasOwn` on a fixed map, never `map[header]`, so a header named `__proto__` cannot select a prototype property.
+- Flatten every cell with `toArchiveCell(cell.value)` before rendering. A workbook re-saved in Excel holds rich-text, formula, hyperlink and error cells as **objects**; rendering one crashes React ("Objects are not valid as a React child"). `toArchiveCell` returns a string or number: rich text → joined text, formula → its result, error → its code, `Date` → ISO string, anything else (or nesting deeper than 4) → `""`.
+- Only the hook's own `ArchiveValidationError` messages (localized) are shown to the user; chunk-load and library errors show the generic localized fallback.
+- Known residual: exceljs inflates XLSX parts internally, so an XLSX whose header lies about its size is bounded only by the 25 MB file cap, not stream-counted.
+
 ---
 
 ## 6. Routing & Access Control
@@ -877,6 +907,26 @@ useEffect(() => {
 const LogsManagementView = lazy(() => import("./features/systemadmin/logsmanagement/LogsManagement.view"));
 // ⚠ Never lazy-load shared UI components
 ```
+
+### Heavy libraries — load on use, never at module top level
+
+exceljs (~245 KiB gzipped) and jszip load only when a workbook or archive is actually parsed or exported. Static-importing either puts it in the first-load bundle of every route that imports the module (it once cost the Logging & Observability page ~300 KiB).
+
+```ts
+// ✅ exceljs — through the shared loader; only `import type` at top level
+import type * as ExcelJS from "exceljs";
+import { loadExcelJS } from "@/utils/excelUtils";
+const { Workbook } = await loadExcelJS();
+
+// ✅ jszip — dynamic import at the point of use
+const { default: JSZip } = await import("jszip");
+
+// ✗ Never
+import ExcelJS from "exceljs";
+import JSZip from "jszip";
+```
+
+A chunk can fail to load (offline, stale deploy). Every caller catches it and shows its localized error toast, never the raw `err.message`.
 
 ### Data fetching — use `useRequest`
 

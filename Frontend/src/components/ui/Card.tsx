@@ -55,7 +55,7 @@ export function Card({ variant = "default", padding = "md", hover = false, click
         <Tag
             onClick={onClick}
             onAnimationEnd={onAnimationEnd}
-            className={`rounded-xl overflow-hidden font-aumovio
+            className={`rounded-surface overflow-hidden font-aumovio
         ${TRANSITION_SMOOTH}
         ${VARIANTS[variant] ?? VARIANTS.default}
         ${hover || clickable ? `${HOVER_LIFT} cursor-pointer` : ""}

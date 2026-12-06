@@ -102,7 +102,7 @@ export function VersionBadge({ version = APP_VERSION, stage = APP_STAGE, size = 
         return (
             <Link
                 to={to}
-                className={`${cls} rounded-lg transition-opacity duration-150 hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50 ${glass ? "focus-visible:ring-(--chrome-from-ring)!" : ""}`}
+                className={`${cls} rounded-control transition-opacity duration-(--duration-fast) hover:opacity-80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50 ${glass ? "focus-visible:ring-(--chrome-from-ring)!" : ""}`}
                 title={formatText(dict.sharedControls.versionHistoryTitle, titleValues)}
                 aria-label={formatText(dict.sharedControls.versionHistoryAriaLabel, titleValues)}
             >

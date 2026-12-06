@@ -19,7 +19,7 @@ import { ErrorBoundary } from "@/components/feedback/ErrorBoundary";
 import Button from "@/components/ui/Button";
 import { Modal } from "@/components/ui/Modal";
 
-import { ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_TEXT } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_FADE_IN_UP, ANIM_DELAY_0, BASE_COLOR_TEXT, PAGE_GUTTER } from "@/assets/styles/pre-set-styles";
 
 import { ChangelogHeading } from "@/features/support/changelog/components/ChangelogHeading";
 import { ChangelogForm } from "@/features/support/changelog/components/ChangelogForm";
@@ -39,13 +39,13 @@ function ChangelogContent({ text, hookText, typeLabels }: ChangelogViewProps) {
     const hook = useChangelog(hookText, typeLabels);
 
     return (
-        <div className="p-4 md:p-6 font-aumovio space-y-8">
+        <div className={`${PAGE_GUTTER} py-4 md:py-6 font-aumovio space-y-8`}>
             {/* ── Header ──────────────────────────────────────────────────── */}
             <div className={`flex flex-wrap items-start justify-between gap-4 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_0}`}>
                 <ChangelogHeading text={text.heading} />
                 {hook.isSuperAdmin && (
                     <Button variant="primary" size="sm" onClick={hook.openCreate} disabled={!hook.releaseState?.drafts?.content}>
-                        <FontAwesomeIcon icon={faPlus} className="mr-1.5 w-3.5 h-3.5" />
+                        <FontAwesomeIcon icon={faPlus} className="w-3.5 h-3.5" />
                         {text.actions.newEntry}
                     </Button>
                 )}

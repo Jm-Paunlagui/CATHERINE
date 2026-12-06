@@ -74,7 +74,7 @@ const SIZES = {
     xl: "max-w-2xl",
     "2xl": "max-w-4xl",
     "3xl": "max-w-6xl",
-    full: "max-w-full min-h-screen rounded-none",
+    full: "max-w-full min-h-screen",
 };
 
 const VARIANTS = {
@@ -179,7 +179,7 @@ export function Modal({ open, onClose, title, size = "md", variant = "default", 
 
     const section = headerVariant === "section";
     const closeButton = (
-        <button type="button" data-lock-exempt="" onClick={onClose} aria-label={dict.common.close} className={`flex items-center justify-center ${TRANSITION_COLORS} ${FOCUS_RING} rounded-lg w-7 h-7 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3)`}>
+        <button type="button" data-lock-exempt="" onClick={onClose} aria-label={dict.common.close} className={`relative hit-area flex items-center justify-center ${TRANSITION_COLORS} ${FOCUS_RING} rounded-control w-7 h-7 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3)`}>
             <XMarkIcon className="w-4 h-4" />
         </button>
     );
@@ -191,7 +191,7 @@ export function Modal({ open, onClose, title, size = "md", variant = "default", 
                 tabIndex={-1}
                 onKeyDown={handleTrapKeyDown}
                 className={`relative w-full ${SIZES[size] ?? SIZES.md}
-                    bg-(--bg-surface) dark:bg-(--bg-surface-2) rounded-2xl shadow-2xl
+                    bg-(--bg-surface) dark:bg-(--bg-surface-2) ${size === "full" ? "rounded-none" : "rounded-overlay"} shadow-2xl
                     ${ANIMATE_SCALE_IN} overflow-hidden font-aumovio focus:outline-none ${VARIANTS[variant]}`}
                 onClick={(e) => e.stopPropagation()}
             >

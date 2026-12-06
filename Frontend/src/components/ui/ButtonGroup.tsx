@@ -61,7 +61,7 @@ export function ButtonGroup({ items = [], active, onChange, variant = "primary",
         ${isH ? "divide-x" : "divide-y"}
         divide-(--btn-neutral-border)
         border border-(--btn-neutral-border)
-        ${isH ? "rounded-lg overflow-hidden" : "rounded-lg overflow-hidden"}`}
+        ${isH ? "rounded-control overflow-hidden" : "rounded-control overflow-hidden"}`}
         >
             {items.map((item) => {
                 const isActive = item.id === active;

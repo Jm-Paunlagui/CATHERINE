@@ -25,7 +25,7 @@
 import { ArrowPathIcon, KeyIcon, MagnifyingGlassIcon, PencilIcon, ShieldCheckIcon, TrashIcon, UserPlusIcon } from "@heroicons/react/24/outline";
 import { useEffect, useMemo } from "react";
 import type { Role } from "@/types/auth";
-import { ANIMATE_ENTER_UP, ANIMATE_PAGE_ENTER, HOVER_LIFT_SM, TRANSITION_SMOOTH, staggerDelay } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_ENTER_UP, ANIMATE_PAGE_ENTER, HOVER_LIFT_SM, TRANSITION_SMOOTH, staggerDelay, PAGE_GUTTER } from "@/assets/styles/pre-set-styles";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import ErrorBoundary from "@/components/feedback/ErrorBoundary";
 import { Input } from "@/components/forms/Input";
@@ -305,7 +305,7 @@ function AdminManagementView({ text }: { text: SystemAdminText["adminManagement"
     const adminPageSizeOptions = useMemo(() => buildPageSizeOptions(adminTableData.length), [adminTableData.length]);
 
     return (
-        <div className={`p-6 flex flex-col gap-4 h-full ${ANIMATE_PAGE_ENTER}`}>
+        <div className={`${PAGE_GUTTER} py-6 flex flex-col gap-4 h-full ${ANIMATE_PAGE_ENTER}`}>
             {/* ── Header ──────────────────────────────────────────────────── */}
             <div className="flex flex-col gap-1">
                 <h1 className="text-xl font-aumovio-bold text-black dark:text-white tracking-tight">{text.title}</h1>

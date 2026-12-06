@@ -137,7 +137,7 @@ describe("httpStatus — severity", () => {
         // shrink the file, sign in again. Painting a recoverable, expected
         // outcome in danger red is what teaches users to stop reading red, and
         // the states that DO need attention then lose their signal.
-        for (const code of [404, 408, 409, 410, 413, 423, 428, 429, 440]) {
+        for (const code of [404, 408, 409, 410, 413, 414, 423, 428, 429, 440]) {
             expect(getStatusSeverity(code)).toBe("warning");
         }
     });
@@ -228,8 +228,8 @@ describe("resolveStatusHandling — truth table", () => {
     /** Every backend error code with no takeover route: the view stays mounted. */
     const INLINE_ALWAYS = BACKEND_ERROR_CODES.filter((c) => !(c in TAKEOVER_ROUTE_BY_STATUS)).sort((a, b) => a - b);
 
-    it("classifies fourteen statuses as always-inline", () => {
-        expect(INLINE_ALWAYS).toEqual([400, 401, 403, 404, 405, 408, 409, 410, 413, 422, 423, 428, 500, 507]);
+    it("classifies fifteen statuses as always-inline", () => {
+        expect(INLINE_ALWAYS).toEqual([400, 401, 403, 404, 405, 408, 409, 410, 413, 414, 422, 423, 428, 500, 507]);
     });
 
     it.each(INLINE_ALWAYS)("keeps status %i inline — the view stays mounted and the feature renders its own message", (code) => {

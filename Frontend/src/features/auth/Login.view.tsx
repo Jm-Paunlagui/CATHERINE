@@ -49,7 +49,7 @@ export interface LoginViewProps {
 }
 
 export default function LoginView({ text, hookText }: LoginViewProps) {
-    const { loading, error, integrityError, login, rateLimitSeconds, clearRateLimit, accountLocked } = useAuth(hookText);
+    const { loading, error, integrityError, login, rateLimitSeconds, clearRateLimit } = useAuth(hookText);
     const [form, setForm] = useState({ username: "", password: "" });
     const [errorEffect, setErrorEffect] = useState(false);
     const [localError, setLocalError] = useState<LocalError>("");
@@ -153,7 +153,7 @@ export default function LoginView({ text, hookText }: LoginViewProps) {
                 <div className="px-6 py-8 lg:px-16">
                     {/* Card Logo — theme-aware */}
                     <div className="flex items-center justify-center mb-2 animate-fade-in-up">
-                        <Logo className="w-auto h-16 transition-transform duration-300 hover:scale-110 hover:rotate-6 drop-shadow-lg" />
+                        <Logo className="w-auto h-16 transition-transform duration-(--duration-normal) hover:scale-110 hover:rotate-6 drop-shadow-lg" />
                     </div>
 
                     <Divider variant="gradient" spacing="sm" />
@@ -181,13 +181,6 @@ export default function LoginView({ text, hookText }: LoginViewProps) {
                             </Alert>
                         )}
 
-                        {/* Permanent lockout alert (admin reset required) */}
-                        {accountLocked && (
-                            <Alert variant="danger" title={text.locked.title} size="sm">
-                                {text.locked.body}
-                            </Alert>
-                        )}
-
                         {/* Account integrity error (tampered/corrupted record) */}
                         {integrityError && displayError && countdown === 0 && (
                             <Alert variant="warning" title={text.integrityTitle} size="sm" dismissible>
@@ -196,13 +189,13 @@ export default function LoginView({ text, hookText }: LoginViewProps) {
                         )}
 
                         {/* Server error (non-rate-limit, non-integrity) */}
-                        {!integrityError && !accountLocked && error && !localError && countdown === 0 && <ApiErrorAlert error={error} onDismiss={() => {}} />}
+                        {!integrityError && error && !localError && countdown === 0 && <ApiErrorAlert error={error} onDismiss={() => {}} />}
 
                         {/* Actions */}
                         <div className="flex flex-col gap-3 pt-2 animate-fade-in-up" style={{ animationDelay: "0.4s" }}>
                             <Text variant="italic">{formatText(text.credentialsHint, { app: APP_NAME })}</Text>
-                            <Button type="submit" variant="gradient" size="lg" fullWidth loading={loading} disabled={loading || countdown > 0 || accountLocked}>
-                                {loading ? text.submit.busy : countdown > 0 ? formatText(text.submit.lockedOut, { time: formatCountdown(countdown) }) : accountLocked ? text.submit.accountLocked : text.submit.idle}
+                            <Button type="submit" variant="gradient" size="lg" fullWidth loading={loading} disabled={loading || countdown > 0}>
+                                {loading ? text.submit.busy : countdown > 0 ? formatText(text.submit.lockedOut, { time: formatCountdown(countdown) }) : text.submit.idle}
                             </Button>
                         </div>
                     </form>

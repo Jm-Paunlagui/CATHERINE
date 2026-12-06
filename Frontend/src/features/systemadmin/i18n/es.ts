@@ -680,6 +680,7 @@ const text = {
             officeFileInsteadOfZip: "Parece un documento de Office (¿.xlsx?), no la exportación ZIP de registros.",
             zipEntryLimit: "El ZIP contiene {count} entradas; supera el límite de seguridad de {max}.",
             uncompressedLogLimit: "El contenido descomprimido de los registros supera el límite de seguridad de 200 MB.",
+            excelTooLarge: "El archivo de Excel es demasiado grande o se expande más allá del límite de seguridad de 64 MB.",
             zipReadFailed: "No se pudo leer el archivo ZIP.",
             loadedAuditRecords: "Se cargaron {count} registro(s) de auditoría desde {file}.",
             loadedLogLines: "Se cargaron {count} línea(s) de registro desde {countFiles} archivo(s).",

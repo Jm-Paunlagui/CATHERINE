@@ -121,12 +121,12 @@ export default function FrontendVitalsTab({ hook, text }: { hook: UseMetricsResu
             {rawVitals.length > 0 && (
                 <div>
                     <Button variant="ghost" size="sm" onClick={() => setShowRaw((v) => !v)}>
-                        {showRaw ? <ChevronUpIcon className="w-4 h-4 mr-1.5" /> : <ChevronDownIcon className="w-4 h-4 mr-1.5" />}
+                        {showRaw ? <ChevronUpIcon className="w-4 h-4" /> : <ChevronDownIcon className="w-4 h-4" />}
                         {showRaw ? text.hideRaw : text.showRaw} {text.rawEvents.replace("{count}", String(rawVitals.length))}
                     </Button>
                     {showRaw && (
                         <div className="mt-3 space-y-3">
-                            <Table columns={rawColumns} data={rawPagination.paginatedItems.map((v, i) => ({ ...v, id: i }))} stickyHeader striped compact />
+                            <Table columns={rawColumns} data={rawPagination.paginatedItems.map((v, i) => ({ ...v, id: i }))} stickyHeader striped compact scrollResetKey={`${rawPagination.page}:${rawPagination.pageSize}`} />
                             <div className="flex justify-end">
                                 <Pagination page={rawPagination.page} totalPages={rawPagination.totalPages} onChange={rawPagination.goToPage} pageSize={rawPagination.pageSize} pageSizeOptions={rawPageSizeOptions} onPageSizeChange={rawPagination.setPageSize} />
                             </div>

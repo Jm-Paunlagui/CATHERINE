@@ -26,7 +26,7 @@ export function LoginPage({ lang }: { lang: Locale }) {
 
             {/* Blur overlay */}
             <div className="absolute inset-0 z-0">
-                <div className="w-full h-full transition-colors duration-500 bg-white/20 dark:bg-black/90 backdrop-blur-3xl" />
+                <div className="w-full h-full transition-colors duration-(--duration-moderate) bg-white/20 dark:bg-black/90 backdrop-blur-3xl" />
             </div>
 
             {/* Page content */}

@@ -128,7 +128,7 @@ function UserTrafficTab({ hook, text }: { hook: UseLogsManagementResult; text: S
                         <h2 className="text-xs font-aumovio-bold text-black/55 dark:text-white/55 tracking-widest uppercase">{text.ui.auditLog}</h2>
                     </div>
                     <Button variant="primary" size="sm" onClick={hook.refetchList} disabled={hook.listLoading}>
-                        <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${hook.listLoading ? "animate-spin" : ""}`} />
+                        <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 ${hook.listLoading ? "animate-spin" : ""}`} />
                         {text.ui.refresh}
                     </Button>
                 </div>

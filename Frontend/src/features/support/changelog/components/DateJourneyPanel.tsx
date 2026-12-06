@@ -46,10 +46,10 @@ function EntryActions({ entry, isSuperAdmin, onEdit, onDelete, text }: { entry: 
     if (!isSuperAdmin) return null;
     return (
         <div className="flex items-center gap-1 shrink-0">
-            <button onClick={() => onEdit(entry)} aria-label={text.editEntry} className="p-2 rounded-lg text-grey-400 hover:text-(--blue-foreground) hover:bg-blue-400/10 transition-colors duration-150">
+            <button onClick={() => onEdit(entry)} aria-label={text.editEntry} className="p-2 rounded-lg text-grey-400 hover:text-(--blue-foreground) hover:bg-blue-400/10 transition-colors duration-(--duration-fast)">
                 <FontAwesomeIcon icon={faPen} className="w-3 h-3" />
             </button>
-            <button onClick={() => onDelete(entry)} aria-label={text.deleteEntry} className="p-2 rounded-lg text-grey-400 hover:text-danger-400 hover:bg-danger-400/10 transition-colors duration-150">
+            <button onClick={() => onDelete(entry)} aria-label={text.deleteEntry} className="p-2 rounded-lg text-grey-400 hover:text-danger-400 hover:bg-danger-400/10 transition-colors duration-(--duration-fast)">
                 <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
             </button>
         </div>
@@ -67,7 +67,7 @@ function WhatChangedSection({ items, text }: { items?: WhatChangedItem[]; text: 
 
     return (
         <div className="mt-3">
-            <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`inline-flex items-center gap-2 text-xs font-medium ${BASE_COLOR_TEXT} opacity-45 hover:opacity-75 transition-opacity duration-150`}>
+            <button onClick={() => setOpen((o) => !o)} aria-expanded={open} className={`inline-flex items-center gap-2 text-xs font-medium ${BASE_COLOR_TEXT} opacity-45 hover:opacity-75 transition-opacity duration-(--duration-fast)`}>
                 <FontAwesomeIcon icon={open ? faChevronUp : faChevronDown} className="w-2.5 h-2.5" />
                 {open ? text.hideChanges : formatText(items.length !== 1 ? text.changeMany : text.changeOne, { count: items.length })}
             </button>

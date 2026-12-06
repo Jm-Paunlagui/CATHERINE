@@ -37,7 +37,7 @@
 import { FaChevronDown, FaChevronRight, FaListUl } from "react-icons/fa6";
 import { useState, type MouseEvent, type ReactNode } from "react";
 
-import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { BASE_COLOR_BG, BASE_COLOR_TEXT, STANDARD_BORDER, TRANSITION_COLORS, PAGE_GUTTER } from "@/assets/styles/pre-set-styles";
 import { useOptionalDictionary } from "@/i18n/LocaleProvider";
 import { useScrollSpy, type ScrollSpySection } from "@/components/shared/DocsPage/useScrollSpy";
 
@@ -137,7 +137,7 @@ export function DocShell({ sections = [], title: titleProp, railTop, header = nu
     };
 
     return (
-        <div className={`max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 ${className}`}>
+        <div className={`max-w-7xl mx-auto ${PAGE_GUTTER} py-8 ${className}`}>
             {header && <div className="mb-8">{header}</div>}
 
             {/* DOM order is nav-then-article so the mobile stack reads "browse,

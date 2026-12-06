@@ -56,10 +56,10 @@ export function Carousel({ items = [], autoPlay = true, interval = 4000, showDot
     }, [autoPlay, current, go, interval]);
 
     return (
-        <div className="relative overflow-hidden select-none rounded-xl">
+        <div className="relative overflow-hidden select-none rounded-surface">
             {/* Slides */}
             <div
-                className={`flex transition-transform duration-500 ease-in-out`}
+                className={`flex transition-transform duration-(--duration-moderate) ease-(--ease-standard)`}
                 style={{
                     transform: transition === "slide" ? `translateX(-${current * 100}%)` : undefined,
                 }}
@@ -68,7 +68,7 @@ export function Carousel({ items = [], autoPlay = true, interval = 4000, showDot
                     <div
                         key={item.id ?? i}
                         className={`w-full shrink-0
-            ${transition === "fade" ? `absolute inset-0 transition-opacity duration-500 ${i === current ? "opacity-100 z-10" : "opacity-0 z-0"}` : ""}`}
+            ${transition === "fade" ? `absolute inset-0 transition-opacity duration-(--duration-moderate) ${i === current ? "opacity-100 z-10" : "opacity-0 z-0"}` : ""}`}
                     >
                         {item.src ? <img src={item.src} alt={item.alt ?? ""} className="object-cover w-full h-64 md:h-80" /> : item.content}
                         {item.caption && <div className="absolute bottom-0 left-0 right-0 px-4 py-2 text-sm text-white bg-black/50 font-aumovio backdrop-blur-sm">{item.caption}</div>}
@@ -95,7 +95,7 @@ export function Carousel({ items = [], autoPlay = true, interval = 4000, showDot
                         <button
                             key={i}
                             onClick={() => go(i)}
-                            className={`rounded-full transition-all duration-300
+                            className={`rounded-full transition-all duration-(--duration-normal)
                 ${i === current ? "w-5 h-2 bg-orange-400" : "w-2 h-2 bg-white/60 dark:bg-white/30 hover:bg-white dark:hover:bg-white/60"}`}
                         />
                     ))}

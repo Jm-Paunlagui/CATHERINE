@@ -308,7 +308,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
                 onPointerMove={onSvPointerMove}
                 onPointerUp={onSvPointerUp}
                 onKeyDown={onSvKeyDown}
-                className="relative w-full h-36 rounded-xl overflow-hidden cursor-crosshair touch-none select-none ring-1 ring-black/10 dark:ring-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)"
+                className="relative w-full h-36 rounded-control-lg overflow-hidden cursor-crosshair touch-none select-none ring-1 ring-black/10 dark:ring-white/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)"
                 style={{ backgroundColor: hueColor }}
             >
                 <div className="absolute inset-0" style={{ background: "linear-gradient(to right, #fff, rgba(255,255,255,0))" }} />
@@ -337,7 +337,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
 
             {/* Preview + hex input */}
             <div className="flex items-center gap-2">
-                <span className="w-9 h-9 rounded-lg shrink-0 ring-1 ring-black/10 dark:ring-white/15" style={{ backgroundColor: currentHex }} aria-hidden="true" />
+                <span className="w-9 h-9 rounded-control shrink-0 ring-1 ring-black/10 dark:ring-white/15" style={{ backgroundColor: currentHex }} aria-hidden="true" />
                 <div className="relative flex-1">
                     <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-grey-400 dark:text-grey-500 text-sm font-mono select-none">#</span>
                     <input
@@ -350,7 +350,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
                         onChange={(e) => onHexChange({ target: { value: `#${e.target.value}` } })}
                         onBlur={onHexBlur}
                         aria-label={dict.sharedControls.hexColorValue}
-                        className={`w-full pl-6 pr-2.5 py-2 rounded-lg text-sm font-mono uppercase
+                        className={`w-full pl-6 pr-2.5 py-2 rounded-control text-sm font-mono uppercase
                             bg-white dark:bg-white/5 text-black/85 dark:text-white/85
                             border ${FIELD_BORDER} ${TRANSITION_COLORS}
                             ${FIELD_FOCUS}`}
@@ -377,7 +377,7 @@ export function ColorPicker({ value, onChange, presets = [], label, className = 
                                 title={formatText(dict.sharedControls.useColor, { color: hex.toUpperCase() })}
                                 aria-label={formatText(dict.sharedControls.useColor, { color: hex.toUpperCase() })}
                                 aria-pressed={selected}
-                                className={`w-6 h-6 rounded-md shrink-0 ${TRANSITION_COLORS}
+                                className={`w-6 h-6 rounded-micro shrink-0 ${TRANSITION_COLORS}
                                     ${selected ? "ring-2 ring-offset-1 ring-(--accent) ring-offset-(--bg-surface-2)" : "ring-1 ring-black/10 dark:ring-white/15 hover:scale-110"}`}
                                 style={{ backgroundColor: hex }}
                             />

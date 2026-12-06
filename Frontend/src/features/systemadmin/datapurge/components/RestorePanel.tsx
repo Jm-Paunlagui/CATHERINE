@@ -77,7 +77,7 @@ export function RestorePanel({ hook, text }: { hook: UseDataPurgeResult; text: S
                 <PurgeReportPanel mode="restore" report={hook.restoreResult} text={text.report} />
                 <div className="flex justify-center">
                     <Button variant="ghost" onClick={hook.resetRestore} type="button">
-                        <FontAwesomeIcon icon={faRotateLeft} className="mr-1.5" />
+                        <FontAwesomeIcon icon={faRotateLeft} />
                         {copy.restoreAnotherArchive}
                     </Button>
                 </div>

@@ -173,7 +173,7 @@ export default function SystemLogsTab({ hook, text }: { hook: UseLogsManagementR
                 </div>
                 <Toggle label={text.live} checked={hook.sysLive} onChange={isToday ? hook.handleToggleSystemLive : undefined} color="success" size="sm" disabled={!isToday} />
                 <Button variant="ghost" size="sm" onClick={hook.refetchSystemLogs} disabled={hook.systemLogsLoading || hook.sysLive}>
-                    <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${hook.systemLogsLoading ? "animate-spin" : ""}`} />
+                    <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 ${hook.systemLogsLoading ? "animate-spin" : ""}`} />
                     {text.refresh}
                 </Button>
             </div>

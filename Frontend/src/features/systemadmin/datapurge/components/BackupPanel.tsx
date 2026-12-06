@@ -81,7 +81,7 @@ export function BackupPanel({ hook, text }: { hook: UseDataPurgeResult; text: Sy
 
                 <div className="flex items-center gap-2">
                     <Button variant="ghost" size="sm" onClick={hook.refetchBackups} disabled={hook.backupListLoading} aria-label={text.backup.refreshList}>
-                        <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${hook.backupListLoading ? "animate-spin" : ""}`} />
+                        <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 ${hook.backupListLoading ? "animate-spin" : ""}`} />
                         {text.backup.refresh}
                     </Button>
                     <Button variant="primary" size="sm" onClick={hook.handleRunManualBackup} loading={hook.manualBackupRunning} disabled={hook.manualBackupRunning}>

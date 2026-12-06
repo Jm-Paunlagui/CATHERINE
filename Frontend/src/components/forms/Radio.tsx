@@ -36,8 +36,8 @@ export function Radio({ name, options = [], value, onChange, label: groupLabel, 
     if (variant === "button-group")
         return (
             <div className="font-aumovio">
-                {groupLabel && <p className="text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">{groupLabel}</p>}
-                <div className="inline-flex overflow-hidden border divide-x border-(--field-border) rounded-xl divide-(--field-border)">
+                {groupLabel && <p className="text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-stack-sm">{groupLabel}</p>}
+                <div className="inline-flex overflow-hidden border divide-x border-(--field-border) rounded-control divide-(--field-border)">
                     {options.map((opt) => (
                         <label
                             key={opt.value}
@@ -55,7 +55,7 @@ export function Radio({ name, options = [], value, onChange, label: groupLabel, 
 
     return (
         <fieldset className="font-aumovio">
-            {groupLabel && <legend className="mb-2 text-xs font-aumovio-bold text-black/70 dark:text-white/70">{groupLabel}</legend>}
+            {groupLabel && <legend className="mb-stack-sm text-xs font-aumovio-bold text-black/70 dark:text-white/70">{groupLabel}</legend>}
             <div className={`flex gap-3 ${orientation === "horizontal" ? "flex-row flex-wrap" : "flex-col"}`}>
                 {options.map((opt) => (
                     <label
@@ -63,7 +63,7 @@ export function Radio({ name, options = [], value, onChange, label: groupLabel, 
                         className={`flex items-start gap-3 cursor-pointer
               ${
                   variant === "card"
-                      ? `p-4 rounded-xl border ${TRANSITION_COLORS}
+                      ? `p-4 rounded-surface border ${TRANSITION_COLORS}
                 ${value === opt.value ? "border-orange-400 bg-orange-50 dark:bg-orange-400/5" : "border-(--field-border) hover:border-orange-300"}`
                       : ""
               }
@@ -89,7 +89,7 @@ export function Radio({ name, options = [], value, onChange, label: groupLabel, 
                     </label>
                 ))}
             </div>
-            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-stack-xs text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </fieldset>
     );
 }

@@ -20,7 +20,7 @@ import { EyeIcon, EyeSlashIcon } from "@heroicons/react/24/outline";
 import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS, FIELD_FOCUS_ERROR, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
 import { useDictionary } from "@/i18n/LocaleProvider";
 
-const TOGGLE_CLS = `absolute -translate-y-1/2 right-2 top-1/2 p-1 rounded-md
+const TOGGLE_CLS = `absolute hit-area -translate-y-1/2 right-2 top-1/2 p-1 rounded-micro
     text-(--accent-icon) hover:bg-black/5 dark:hover:bg-white/10
     ${TRANSITION_COLORS}
     focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--field-focus-border)
@@ -29,9 +29,9 @@ const TOGGLE_CLS = `absolute -translate-y-1/2 right-2 top-1/2 p-1 rounded-md
 const NUMBER_CLS = "[appearance:textfield] [&::-webkit-outer-spin-button]:appearance-none [&::-webkit-inner-spin-button]:appearance-none";
 
 const SZ = {
-    sm: "px-3 py-2 text-xs rounded-lg",
-    md: "px-4 py-2 text-sm rounded-lg",
-    lg: "px-4 py-3 text-base rounded-xl",
+    sm: "px-3 py-2 text-xs rounded-control",
+    md: "px-4 py-2 text-sm rounded-control",
+    lg: "px-4 py-3 text-base rounded-control-lg",
 };
 
 export interface InputProps extends Omit<ComponentPropsWithoutRef<"input">, "size"> {
@@ -54,7 +54,7 @@ export function Input({ label, name, type = "text", value, onChange, placeholder
     return (
         <div className="w-full font-aumovio">
             {label && (
-                <label htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">
+                <label htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-stack-sm">
                     {label}
                     {required && <span className="text-(--danger-foreground) ml-0.5">*</span>}
                 </label>
@@ -93,8 +93,8 @@ export function Input({ label, name, type = "text", value, onChange, placeholder
                     rightElement && <span className="absolute -translate-y-1/2 right-3 top-1/2">{rightElement}</span>
                 )}
             </div>
-            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
-            {!error && helper && <p className="mt-2 text-xs text-grey-400">{helper}</p>}
+            {error && <p className="mt-stack-xs text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
+            {!error && helper && <p className="mt-stack-xs text-xs text-grey-400">{helper}</p>}
         </div>
     );
 }

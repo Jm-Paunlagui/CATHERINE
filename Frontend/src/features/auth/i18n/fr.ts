@@ -36,13 +36,9 @@ const fr: AuthText = {
         username: { label: "Nom d’utilisateur", placeholder: "Nom d’utilisateur ou USER ID", required: "Le nom d’utilisateur est obligatoire" },
         password: { label: "Mot de passe", placeholder: "Mot de passe", required: "Le mot de passe est obligatoire" },
         rateLimit: { title: "Trop de tentatives de connexion", body: "Veuillez patienter {time} avant de réessayer." },
-        locked: {
-            title: "Compte verrouillé définitivement",
-            body: "Votre compte a été verrouillé après un trop grand nombre de tentatives de connexion infructueuses. Veuillez contacter un administrateur pour réinitialiser votre mot de passe.",
-        },
         integrityTitle: "Problème de compte détecté",
         credentialsHint: "Connectez-vous avec les identifiants de votre compte {app}.",
-        submit: { idle: "Se connecter", busy: "Connexion…", lockedOut: "Accès verrouillé — {time}", accountLocked: "Compte verrouillé" },
+        submit: { idle: "Se connecter", busy: "Connexion…", lockedOut: "Accès verrouillé — {time}" },
     },
     logout: { signingOut: "Déconnexion…" },
     hook: {

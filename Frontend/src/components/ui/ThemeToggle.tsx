@@ -45,7 +45,7 @@ export function ThemeToggle({ size = "md", variant = "cycle", tone = "default" }
     if (variant === "cycle") {
         const Icon = ICONS[mode];
         return (
-            <button data-lock-exempt onClick={toggle} aria-label={labels[mode]} title={labels[mode]} className={`p-2 border rounded-lg ${CYCLE_TONES[tone] ?? CYCLE_TONES.default} ${TRANSITION_COLORS}`}>
+            <button data-lock-exempt onClick={toggle} aria-label={labels[mode]} title={labels[mode]} className={`p-2 border rounded-control ${CYCLE_TONES[tone] ?? CYCLE_TONES.default} ${TRANSITION_COLORS}`}>
                 <Icon className={sz} />
             </button>
         );
@@ -53,12 +53,12 @@ export function ThemeToggle({ size = "md", variant = "cycle", tone = "default" }
 
     // Segmented 3-button variant
     return (
-        <div data-lock-exempt className="inline-flex items-center gap-1 p-1 rounded-xl bg-grey-100 dark:bg-(--bg-surface-3) border border-grey-200 dark:border-grey-700">
+        <div data-lock-exempt className="inline-flex items-center gap-1 p-1 rounded-surface bg-grey-100 dark:bg-(--bg-surface-3) border border-grey-200 dark:border-grey-700">
             {(["system", "light", "dark"] as const).map((m) => {
                 const Icon = ICONS[m];
                 const active = mode === m;
                 return (
-                    <button key={m} onClick={() => setMode(m)} aria-label={labels[m]} title={labels[m]} className={`p-2 rounded-lg ${TRANSITION_COLORS} ${active ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-(--accent-foreground) shadow-sm" : "text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground)"}`}>
+                    <button key={m} onClick={() => setMode(m)} aria-label={labels[m]} title={labels[m]} className={`p-2 rounded-control-lg ${TRANSITION_COLORS} ${active ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-(--accent-foreground) shadow-sm" : "text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground)"}`}>
                         <Icon className={sz} />
                     </button>
                 );

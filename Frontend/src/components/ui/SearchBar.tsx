@@ -39,9 +39,9 @@ export function SearchBar({ value = "", onChange, placeholder, disabled = false,
     const dict = useDictionary();
     return (
         <div
-            className={`relative flex items-center bg-(--bg-surface) dark:bg-(--bg-surface-2) border ${FIELD_BORDER} rounded-lg
+            className={`relative flex items-center bg-(--bg-surface) dark:bg-(--bg-surface-2) border ${FIELD_BORDER} rounded-control
                 shadow-sm ${FIELD_FOCUS_WITHIN} focus-within:shadow-md
-                transition-all duration-300 ${className}`}
+                transition-all duration-(--duration-normal) ${className}`}
         >
             {/* Search icon */}
             <span className="absolute left-3 text-grey-400 pointer-events-none shrink-0">

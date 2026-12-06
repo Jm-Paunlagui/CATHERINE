@@ -43,7 +43,7 @@ export function Gallery({ images = [], columns = 3, gap = "md", lightbox = true 
                     <div
                         key={i}
                         onClick={() => lightbox && setSelected(i)}
-                        className={`overflow-hidden rounded-xl bg-grey-100 dark:bg-(--bg-surface-3)
+                        className={`overflow-hidden rounded-control-lg bg-grey-100 dark:bg-(--bg-surface-3)
               ${lightbox ? "cursor-zoom-in" : ""} group`}
                     >
                         <img src={img.src} alt={img.alt ?? ""} className={`object-cover w-full h-48 ${TRANSITION_SMOOTH} ${HOVER_SCALE}`} />
@@ -54,7 +54,7 @@ export function Gallery({ images = [], columns = 3, gap = "md", lightbox = true 
             {/* Lightbox */}
             {lightbox && selected !== null && (
                 <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/90 ${ANIMATE_FADE_IN}`} onClick={() => setSelected(null)}>
-                    <button data-lock-exempt="" onClick={() => setSelected(null)} className="absolute top-4 right-4 text-white/70 hover:text-white">
+                    <button data-lock-exempt="" onClick={() => setSelected(null)} className="absolute hit-area top-4 right-4 text-white/70 hover:text-white">
                         <XMarkIcon className="w-8 h-8" />
                     </button>
                     {selected > 0 && (
@@ -68,7 +68,7 @@ export function Gallery({ images = [], columns = 3, gap = "md", lightbox = true 
                             <ChevronLeftIcon className="w-8 h-8" />
                         </button>
                     )}
-                    <img src={images[selected]?.src} alt={images[selected]?.alt} className="max-h-[90vh] max-w-full rounded-xl shadow-2xl" onClick={(e) => e.stopPropagation()} />
+                    <img src={images[selected]?.src} alt={images[selected]?.alt} className="max-h-[90vh] max-w-full rounded-surface shadow-2xl" onClick={(e) => e.stopPropagation()} />
                     {selected < images.length - 1 && (
                         <button
                             onClick={(e) => {

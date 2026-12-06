@@ -63,7 +63,7 @@ function NavItem({ item }: { item: NavBarLink }) {
         <NavLink
             to={item.href}
             className={`
-                block px-3 py-2 rounded-lg text-sm font-aumovio ${TRANSITION_COLORS} cursor-pointer
+                block px-3 py-2 rounded-control text-sm font-aumovio ${TRANSITION_COLORS} cursor-pointer
                 focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50
                 ${item.current ? `${MAIN_FOREGROUND_COLOR_TEXT} bg-(--nav-active-bg) border border-(--nav-active-border)/25 shadow` : `${TITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
             `}
@@ -85,7 +85,7 @@ function DropdownGroup({ group, isLoading }: { group: NavGroupConfig; isLoading:
             <div
                 className={`
                     ${isLoading ? `${SECONDARY_COLOR_TEXT} animate-pulse ${MAIN_PULSE_COLOR_BG} cursor-default` : isActive ? `${MAIN_FOREGROUND_COLOR_TEXT} bg-(--nav-active-bg) border border-(--nav-active-border)/25 shadow` : `${TITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
-                    px-3 py-2 rounded-lg text-sm font-aumovio ${TRANSITION_COLORS} cursor-pointer
+                    px-3 py-2 rounded-control text-sm font-aumovio ${TRANSITION_COLORS} cursor-pointer
                 `}
             >
                 {isLoading ? <span className={`w-20 bg-(--accent-subtle) rounded animate-pulse text-transparent ${DELAY_1}`}>{group.label}</span> : group.label}
@@ -106,7 +106,7 @@ function DropdownGroup({ group, isLoading }: { group: NavGroupConfig; isLoading:
                 >
                     <div
                         className="
-                            py-4 bg-(--bg-surface-2) rounded-xl shadow-2xl
+                            py-4 bg-(--bg-surface-2) rounded-surface shadow-2xl
                             ring-1 ring-black/5 dark:ring-(--color-dark-muted)/20
                         "
                     >
@@ -116,10 +116,10 @@ function DropdownGroup({ group, isLoading }: { group: NavGroupConfig; isLoading:
                                 {group.items.map((item) => {
                                     const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
                                     return (
-                                        <NavLink key={item.name} to={item.href} className="block rounded-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
+                                        <NavLink key={item.name} to={item.href} className="block rounded-control focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
                                             <div
                                                 className={`
-                                                    flex items-center justify-between p-3 rounded-lg
+                                                    flex items-center justify-between p-3 rounded-control
                                                     ${TRANSITION_COLORS}
                                                     hover:bg-(--nav-hover-bg)
                                                     ${active ? "text-(--nav-active-text) font-aumovio-bold" : "text-grey-700 dark:text-grey-300 hover:text-(--nav-active-text)"}
@@ -250,7 +250,7 @@ export default function Navbar() {
                             <div className="flex items-center gap-1">
                                 {navigationLinks.map((item, i) =>
                                     item.isLoading ? (
-                                        <div key={`loading-${i}`} className={`${SECONDARY_COLOR_TEXT} animate-pulse ${MAIN_PULSE_COLOR_BG} px-3 py-2 rounded-lg text-sm`}>
+                                        <div key={`loading-${i}`} className={`${SECONDARY_COLOR_TEXT} animate-pulse ${MAIN_PULSE_COLOR_BG} px-3 py-2 rounded-control text-sm`}>
                                             <span className={`inline-block w-20 bg-(--accent-subtle) rounded animate-pulse text-transparent ${DELAY_1}`}>{dict.common.loading}</span>
                                         </div>
                                     ) : (
@@ -269,7 +269,7 @@ export default function Navbar() {
                         <div className="flex items-center gap-2">
                             <LocaleSwitcher tone="nav" />
                             <ThemeToggle size="sm" tone="nav" />
-                            <button onClick={() => setPersonalizeOpen(true)} aria-label={dict.sharedControls.personalize} title={dict.sharedControls.personalize} className={`p-2 border border-transparent rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--nav-active-text) hover:bg-(--nav-hover-bg) hover:border-(--accent)/20 ${TRANSITION_COLORS}`}>
+                            <button onClick={() => setPersonalizeOpen(true)} aria-label={dict.sharedControls.personalize} title={dict.sharedControls.personalize} className={`p-2 border border-transparent rounded-control text-grey-500 dark:text-grey-400 hover:text-(--nav-active-text) hover:bg-(--nav-hover-bg) hover:border-(--accent)/20 ${TRANSITION_COLORS}`}>
                                 <PaintBrushIcon className="w-4 h-4" />
                             </button>
 
@@ -297,7 +297,7 @@ export default function Navbar() {
                                             className={`
                                                     absolute right-0 z-50 mt-2 w-56
                                                     bg-(--bg-surface-2)
-                                                    rounded-xl shadow-2xl
+                                                    rounded-surface shadow-2xl
                                                     ring-1 ring-black/5 dark:ring-(--color-dark-muted)/20
                                                     focus:outline-none overflow-hidden
                                                     ${ANIMATE_SCALE_IN}
@@ -332,7 +332,7 @@ export default function Navbar() {
                                                             onClick={item.onClick}
                                                             className={`
                                                                         w-full flex items-center gap-3
-                                                                        px-3 py-2 rounded-lg text-sm font-aumovio
+                                                                        px-3 py-2 rounded-control text-sm font-aumovio
                                                                         ${TRANSITION_COLORS}
                                                                         focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--accent)/60
                                                                         ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-grey-700 dark:text-grey-300 hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)"}
@@ -366,7 +366,7 @@ export default function Navbar() {
                                 onClick={() => setMobileMenuOpen((open) => !open)}
                                 className={`
                                         lg:hidden inline-flex items-center justify-center p-2
-                                        rounded-lg ${TRANSITION_SPRING}
+                                        rounded-control ${TRANSITION_SPRING}
                                         text-grey-600 dark:text-grey-300
                                         hover:bg-(--nav-hover-bg)
                                         hover:text-(--nav-active-text)
@@ -385,7 +385,7 @@ export default function Navbar() {
                         <div
                             className={`
                                 mx-2 mb-2 px-2 pt-4 pb-4 space-y-1
-                                overflow-auto rounded-xl shadow-2xl
+                                overflow-auto rounded-surface shadow-2xl
                                 max-h-[90vh] hide-scrollbar
                                 ${MAIN_OVERLAY_COLOR_BG}
                                 border border-grey-100 dark:border-grey-800
@@ -393,7 +393,7 @@ export default function Navbar() {
                         >
                             {/* Mobile user card */}
                             {user && (
-                                <div className="flex items-center gap-3 px-3 py-3 mb-2 rounded-xl bg-(--accent-subtle) border border-(--border-subtle)">
+                                <div className="flex items-center gap-3 px-3 py-3 mb-2 rounded-control-lg bg-(--accent-subtle) border border-(--border-subtle)">
                                     <Avatar name={userName} size="sm" />
                                     <div className="min-w-0">
                                         <p className="text-sm font-aumovio-bold text-black/85 dark:text-(--color-dark-text) truncate">{userName}</p>
@@ -407,10 +407,10 @@ export default function Navbar() {
 
                             {/* Flat navigation links */}
                             {navigationLinks.map((item, i) => (
-                                <NavLink key={item.name || `mobile-${i}`} to={item.isLoading ? "#" : item.href} onClick={item.isLoading ? (e) => e.preventDefault() : () => setMobileMenuOpen(false)} className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
+                                <NavLink key={item.name || `mobile-${i}`} to={item.isLoading ? "#" : item.href} onClick={item.isLoading ? (e) => e.preventDefault() : () => setMobileMenuOpen(false)} className="block rounded-control-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
                                     <div
                                         className={`
-                                            px-3 py-2 rounded-xl text-sm font-aumovio
+                                            px-3 py-2 rounded-control-lg text-sm font-aumovio
                                             ${TRANSITION_COLORS} block
                                             ${item.isLoading ? `${SECONDARY_COLOR_TEXT} animate-pulse bg-(--accent-subtle) cursor-default` : item.current ? `${MAIN_FOREGROUND_COLOR_TEXT} bg-(--nav-active-bg) border border-(--nav-active-border)/25` : `${TITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
                                         `}
@@ -427,11 +427,11 @@ export default function Navbar() {
                                     {group.items.map((item) => {
                                         const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
                                         return (
-                                            <NavLink key={item.name} to={item.href} onClick={() => setMobileMenuOpen(false)} className="block rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
+                                            <NavLink key={item.name} to={item.href} onClick={() => setMobileMenuOpen(false)} className="block rounded-control-lg focus:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/50">
                                                 <div
                                                     className={`
-                                                            px-3 py-2 rounded-xl text-sm font-aumovio
-                                                            transition-all duration-200 block
+                                                            px-3 py-2 rounded-control-lg text-sm font-aumovio
+                                                            transition-all duration-(--duration-fast) block
                                                             ${active ? `${MAIN_FOREGROUND_COLOR_TEXT} bg-(--nav-active-bg)` : `${SUBTITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
                                                         `}
                                                 >
@@ -460,8 +460,8 @@ export default function Navbar() {
                                                     }}
                                                     className={`
                                                         w-full flex items-center gap-3
-                                                        px-3 py-2 rounded-xl text-sm font-aumovio
-                                                        transition-colors duration-150 text-left
+                                                        px-3 py-2 rounded-control-lg text-sm font-aumovio
+                                                        transition-colors duration-(--duration-fast) text-left
                                                         ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : `${SUBTITLE_COLOR_TEXT} hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
                                                     `}
                                                 >
@@ -487,7 +487,7 @@ export default function Navbar() {
                                         setMobileMenuOpen(false);
                                         setPersonalizeOpen(true);
                                     }}
-                                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-xl text-sm font-aumovio text-left ${TRANSITION_COLORS} text-grey-600 dark:text-grey-400 hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
+                                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-control-lg text-sm font-aumovio text-left ${TRANSITION_COLORS} text-grey-600 dark:text-grey-400 hover:bg-(--nav-hover-bg) hover:text-(--nav-active-text)`}
                                 >
                                     <PaintBrushIcon className="w-4 h-4 shrink-0" />
                                     {dict.sharedControls.personalize}

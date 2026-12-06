@@ -140,7 +140,7 @@ function ActiveAlertsTab({ hook, onViewLogs, text }: { hook: UseMetricsResult; o
                 </div>
             ) : (
                 <>
-                    <Table columns={columns} data={pagination.paginatedItems.map((a, i) => ({ ...a, id: i }))} stickyHeader striped compact />
+                    <Table columns={columns} data={pagination.paginatedItems.map((a, i) => ({ ...a, id: i }))} stickyHeader striped compact scrollResetKey={`${pagination.page}:${pagination.pageSize}`} />
                     <div className="flex justify-end">
                         <Pagination page={pagination.page} totalPages={pagination.totalPages} onChange={pagination.goToPage} pageSize={pagination.pageSize} pageSizeOptions={pageSizeOptions} onPageSizeChange={pagination.setPageSize} />
                     </div>

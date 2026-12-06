@@ -45,7 +45,7 @@ const NEXT_PLUGIN = nextPlugin as unknown as ESLint.Plugin;
 const REACT_HOOKS_PLUGIN = reactHooks as unknown as ESLint.Plugin;
 
 export default defineConfig([
-    globalIgnores([".next", "out", "coverage", "next-env.d.ts", "build/*.cjs"]),
+    globalIgnores([".next", "out", "coverage", "next-env.d.ts", "build/*.cjs", ".claude"]),
     js.configs.recommended,
     ...tseslint.configs.recommended,
     {

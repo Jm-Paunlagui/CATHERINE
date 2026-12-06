@@ -52,7 +52,7 @@ export function Textarea({ label, name, value = "", onChange, placeholder, rows 
     return (
         <div className="font-aumovio">
             {label && (
-                <label htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">
+                <label htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-stack-sm">
                     {label}
                     {required && <span className="text-(--danger-foreground) ml-0.5">*</span>}
                 </label>
@@ -68,7 +68,7 @@ export function Textarea({ label, name, value = "", onChange, placeholder, rows 
                 disabled={disabled}
                 required={required}
                 maxLength={maxLength}
-                className={`w-full rounded-xl border font-aumovio leading-relaxed
+                className={`w-full rounded-control border font-aumovio leading-relaxed
           bg-white dark:bg-(--bg-surface-2) text-black/85 dark:text-white/85
           placeholder-grey-400 dark:placeholder-grey-600
           ${TRANSITION_COLORS}

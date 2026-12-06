@@ -36,13 +36,9 @@ const text: AuthText = {
         username: { label: "Nome utente", placeholder: "Nome utente o USER ID", required: "Il nome utente è obbligatorio" },
         password: { label: "Password", placeholder: "Password", required: "La password è obbligatoria" },
         rateLimit: { title: "Troppi tentativi di accesso", body: "Attendi {time} prima di riprovare." },
-        locked: {
-            title: "Account bloccato definitivamente",
-            body: "Il tuo account è stato bloccato dopo troppi tentativi di accesso non riusciti. Contatta un amministratore per reimpostare la password.",
-        },
         integrityTitle: "Rilevato un problema con l'account",
         credentialsHint: "Accedi con le credenziali del tuo account {app}.",
-        submit: { idle: "Accedi", busy: "Accesso in corso…", lockedOut: "Accesso bloccato: {time}", accountLocked: "Account bloccato" },
+        submit: { idle: "Accedi", busy: "Accesso in corso…", lockedOut: "Accesso bloccato: {time}" },
     },
     logout: { signingOut: "Disconnessione in corso…" },
     hook: {

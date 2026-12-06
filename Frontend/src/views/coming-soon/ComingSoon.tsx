@@ -35,7 +35,7 @@
  */
 
 import { useEffect, useRef, useState } from "react";
-import { ANIMATE_FADE_IN_UP, ANIMATE_PAGE_ENTER, ANIMATE_PING, ANIM_DELAY_100, ANIM_DELAY_200, ANIM_DELAY_300, ANIM_DELAY_400, ANIM_DELAY_500 } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_FADE_IN_UP, ANIMATE_PAGE_ENTER, ANIMATE_PING, ANIM_DELAY_100, ANIM_DELAY_200, ANIM_DELAY_250, ANIM_DELAY_300 } from "@/assets/styles/pre-set-styles";
 import Button from "@/components/ui/Button";
 import { useDictionary } from "@/i18n/LocaleProvider";
 
@@ -268,7 +268,7 @@ function ConstructionBar({ progress = 0, label }: { progress?: number; label: st
                     style={{
                         width: `${progress}%`,
                         animation: "cs-progress 1.2s ease-out both",
-                        transition: "width 0.6s cubic-bezier(0.34, 1.56, 0.64, 1)",
+                        transition: "width var(--duration-moderate) var(--ease-smooth)",
                     }}
                 >
                     {/* Shine sweep */}
@@ -436,19 +436,19 @@ export function ComingSoon({ title, subtitle, eta = "", feature = "", variant = 
                 {/* Subtitle */}
                 <p
                     className={`text-base leading-relaxed text-black/55 dark:text-white/55 max-w-sm font-aumovio
-                        ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_400}`}
+                        ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_250}`}
                 >
                     {resolvedSubtitle}
                 </p>
 
                 {/* Terminal line */}
-                <div className={`${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_500}`}>
+                <div className={`${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_300}`}>
                     <TerminalLine text={feature ? `bun run build -- --feature="${feature}"` : "bun run build -- --env=production"} />
                 </div>
 
                 {/* Progress bar */}
                 {showProgress && (
-                    <div className={`w-full ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_500}`}>
+                    <div className={`w-full ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_300}`}>
                         <ConstructionBar progress={progress} label={copy.constructionProgress} />
                     </div>
                 )}
@@ -459,7 +459,7 @@ export function ComingSoon({ title, subtitle, eta = "", feature = "", variant = 
                         className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-aumovio
                             bg-purple-400/8 dark:bg-purple-400/15 border-purple-400/20 dark:border-purple-400/30
                             text-(--secondary-foreground) text-sm
-                            ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_500}`}
+                            ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_300}`}
                     >
                         <svg width="14" height="14" viewBox="0 0 14 14" fill="none" className="shrink-0">
                             <circle cx="7" cy="7" r="6" stroke="currentColor" strokeWidth="1.5" />

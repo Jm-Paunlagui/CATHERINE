@@ -265,6 +265,7 @@ export default function ArchiveReaderTab({ hook, text }: { hook: UseArchiveReade
                                 stickyHeader
                                 striped
                                 compact
+                                scrollResetKey={`${hook.page}:${hook.pageSize}`}
                             />
                         </div>
                     )}

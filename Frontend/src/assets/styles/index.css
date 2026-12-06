@@ -156,6 +156,38 @@
 
     /* ── Font ────────────────────────────────────────────────────────────── */
     --font-sans: var(--font-aumovio), ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+
+    /* ── Radius (semantic; concentric rule: inner = max(floor, outer − inset)) ─
+       micro   highlight layers, tooltips, embedded buttons (control − 4 px inset)
+       control real controls: buttons, inputs, selects
+       control-lg  large controls, items inside a surface list (surface − 4 px inset)
+       surface cards, panels, menus, alerts
+       overlay modals, drawers, sheets                                         */
+    --radius-micro: 6px;
+    --radius-control: 10px;
+    --radius-control-lg: 12px;
+    --radius-surface: 16px;
+    --radius-overlay: 24px;
+    --radius-pill: 9999px;
+
+    /* ── Semantic spacing (4-pt half step; never overrides the numeric scale) ─ */
+    --spacing-hairline: 1px;
+    --spacing-inset-xs: 4px;
+    --spacing-inset-sm: 8px;
+    --spacing-inset-md: 16px;
+    --spacing-inset-lg: 24px;
+    --spacing-inset-xl: 32px;
+    --spacing-stack-xs: 4px;
+    --spacing-stack-sm: 8px;
+    --spacing-stack-md: 16px;
+    --spacing-stack-lg: 24px;
+    --spacing-stack-xl: 32px;
+    --spacing-inline-xs: 4px;
+    --spacing-inline-sm: 8px;
+    --spacing-inline-md: 12px;
+    --spacing-inline-lg: 16px;
+    /* Minimum touch target (Apple HIG 44 pt). */
+    --spacing-touch: 44px;
 }
 
 /* ─── CSS Custom Properties (runtime, not @theme) ──────────────────────── */
@@ -348,18 +380,20 @@
     --ease-decelerate: cubic-bezier(0, 0, 0.2, 1);
     --ease-accelerate: cubic-bezier(0.4, 0, 1, 1);
 
-    /* Spring / organic curves */
-    --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
-    --ease-spring-soft: cubic-bezier(0.25, 1.4, 0.5, 1);
-    --ease-spring-hard: cubic-bezier(0.5, 2, 0.6, 0.8);
-
-    /* Bounce */
-    --ease-bounce: cubic-bezier(0.68, -0.55, 0.265, 1.55);
-    --ease-bounce-out: cubic-bezier(0.34, 1.4, 0.64, 1);
+    /* Critically damped (no overshoot). Fallback = cubic-bezier; the @supports
+       block after :root swaps in a linear() spring where the browser has it.
+       Every legacy spring / bounce / overshoot name below aliases this token
+       (owner decision 2026-12-07: fully smooth, no bounce anywhere). */
+    --ease-smooth: cubic-bezier(0.32, 0.72, 0, 1);
+    --ease-spring: var(--ease-smooth);
+    --ease-spring-soft: var(--ease-smooth);
+    --ease-spring-hard: var(--ease-smooth);
+    --ease-bounce: var(--ease-smooth);
+    --ease-bounce-out: var(--ease-smooth);
 
     /* Snappy UI interactions */
     --ease-snap: cubic-bezier(0.2, 0, 0, 1);
-    --ease-overshoot: cubic-bezier(0.3, 1.8, 0.4, 0.9);
+    --ease-overshoot: var(--ease-smooth);
 
     /* ── Duration tokens ─────────────────────────────────────────────────── */
     --duration-instant: 80ms;
@@ -368,6 +402,13 @@
     --duration-moderate: 350ms;
     --duration-slow: 500ms;
     --duration-lazy: 700ms;
+    /* Exits run at ~70 % of the matching entrance and use --ease-accelerate. */
+    --duration-exit-fast: 100ms;
+    --duration-exit: 175ms;
+    --duration-exit-moderate: 250ms;
+
+    /* react-toastify card corners follow the surface radius. */
+    --toastify-toast-bd-radius: var(--radius-surface);
 
     /* ── Shadow tokens ───────────────────────────────────────────────────── */
     --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.08), 0 1px 2px rgba(0, 0, 0, 0.06);
@@ -382,6 +423,13 @@
     --glow-blue: 0 8px 28px rgba(24, 169, 231, 0.28);
     --glow-success: 0 8px 28px rgba(50, 203, 112, 0.28);
     --glow-danger: 0 8px 28px rgba(216, 40, 34, 0.28);
+}
+
+/* Critically damped spring as a linear() easing: monotonic, never above 1. */
+@supports (transition-timing-function: linear(0, 1)) {
+    :root {
+        --ease-smooth: linear(0, 0.02 2%, 0.102 5%, 0.213 8%, 0.331 11%, 0.479 15%, 0.633 20%, 0.749 25%, 0.832 30%, 0.899 36%, 0.945 43%, 0.971 50%, 0.988 60%, 0.996 70%, 0.998 80%, 1 90%, 1);
+    }
 }
 
 [data-theme="dark"] {
@@ -786,25 +834,42 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
     }
     to {
         opacity: 0;
-        transform: scale(0.92);
+        transform: scale(0.96);
     }
 }
 
-/* Spring scale with overshoot */
+/* Scale-in from 0.96 — critically damped, no overshoot (easing from --ease-smooth) */
 @keyframes scale-spring {
     0% {
         opacity: 0;
-        transform: scale(0.8);
-    }
-    60% {
-        opacity: 1;
-        transform: scale(1.04);
-    }
-    80% {
-        transform: scale(0.98);
+        transform: scale(0.96);
     }
     100% {
-        transform: scale(1);
+        opacity: 1;
+        transform: none;
+    }
+}
+
+/* Dialog: fade + subtle scale. The exit mirrors the entrance. */
+@keyframes dialog-in {
+    from {
+        opacity: 0;
+        transform: scale(0.96);
+    }
+    to {
+        opacity: 1;
+        transform: none;
+    }
+}
+
+@keyframes dialog-out {
+    from {
+        opacity: 1;
+        transform: none;
+    }
+    to {
+        opacity: 0;
+        transform: scale(0.96);
     }
 }
 
@@ -901,18 +966,23 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
 @keyframes bounce-in {
     0% {
         opacity: 0;
-        transform: scale(0.3);
-    }
-    50% {
-        opacity: 0.9;
-        transform: scale(1.08);
-    }
-    80% {
-        transform: scale(0.97);
+        transform: scale(0.9);
     }
     100% {
         opacity: 1;
-        transform: scale(1);
+        transform: none;
+    }
+}
+
+/* ── Table row first-appearance (virtualised tables) ────────────────────── */
+@keyframes row-enter {
+    from {
+        opacity: 0;
+        transform: translateY(0.5rem);
+    }
+    to {
+        opacity: 1;
+        transform: none;
     }
 }
 
@@ -976,6 +1046,23 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
         transform: translateX(-0.1rem);
         color: rgb(239 68 68);
         border-color: rgb(239 68 68);
+    }
+}
+
+/* Reduced-motion stand-in for `shake`: same colour cue, no movement. */
+@keyframes shake-color {
+    0%,
+    100% {
+        color: rgb(239 68 68);
+        border-color: rgb(239 68 68);
+    }
+}
+
+/* Reduced-motion stand-in for movement-only attention seekers: holds still. */
+@keyframes attention-still {
+    from,
+    to {
+        opacity: 1;
     }
 }
 
@@ -1261,18 +1348,15 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
     }
 }
 
+/* Slide out only; react-toastify collapses the height itself (collapseDuration). */
 @keyframes toast-out {
     from {
         transform: translateX(0);
         opacity: 1;
-        max-height: 120px;
     }
     to {
         transform: translateX(110%);
         opacity: 0;
-        max-height: 0;
-        padding: 0;
-        margin: 0;
     }
 }
 
@@ -1497,10 +1581,10 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
     animation: scale-in-center var(--duration-slow) var(--ease-spring) both;
 }
 .animate-scale-out {
-    animation: scale-out var(--duration-fast) var(--ease-accelerate) both;
+    animation: scale-out var(--duration-exit) var(--ease-accelerate) both;
 }
 .animate-scale-spring {
-    animation: scale-spring var(--duration-moderate) var(--ease-standard) both;
+    animation: scale-spring var(--duration-moderate) var(--ease-smooth) both;
 }
 .animate-enter-up {
     animation: enter-up var(--duration-normal) var(--ease-spring) both;
@@ -1509,50 +1593,65 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
     animation: enter-down var(--duration-normal) var(--ease-spring) both;
 }
 .animate-bounce-in {
-    animation: bounce-in var(--duration-slow) var(--ease-bounce) both;
+    animation: bounce-in var(--duration-moderate) var(--ease-smooth) both;
+}
+.animate-dialog-in {
+    animation: dialog-in var(--duration-moderate) var(--ease-smooth) both;
+}
+.animate-dialog-out {
+    animation: dialog-out var(--duration-exit-moderate) var(--ease-accelerate) both;
+}
+
+/* Set by useRowEnterAnimation via attribute (see ROW_ENTER_ATTR). */
+[data-row-enter] {
+    animation: row-enter var(--duration-normal) var(--ease-decelerate) both;
 }
 
 /* ── Fade in from direction ──────────────────────────────────────────────── */
 .animate-fade-in-up {
-    animation: fade-in-up 0.6s var(--ease-spring) both;
+    animation: fade-in-up var(--duration-moderate) var(--ease-smooth) both;
     opacity: 0;
 }
 .animate-fade-in-down {
-    animation: fade-in-down 0.6s var(--ease-spring) both;
+    animation: fade-in-down var(--duration-moderate) var(--ease-smooth) both;
     opacity: 0;
 }
 .animate-fade-in-left {
-    animation: fade-in-left 0.6s var(--ease-spring) both;
+    animation: fade-in-left var(--duration-moderate) var(--ease-smooth) both;
     opacity: 0;
 }
 .animate-fade-in-right {
-    animation: fade-in-right 0.6s var(--ease-spring) both;
+    animation: fade-in-right var(--duration-moderate) var(--ease-smooth) both;
     opacity: 0;
 }
 
 /* ── Loop animations ─────────────────────────────────────────────────────── */
 .animate-float {
-    animation: float 3s var(--ease-standard) infinite;
+    animation: float 3s var(--ease-standard) 1;
 }
 .animate-float-sm {
-    animation: float-sm 2.5s var(--ease-standard) infinite;
+    animation: float-sm 2.5s var(--ease-standard) 2;
 }
 .animate-float-lg {
-    animation: float-lg 4s var(--ease-standard) infinite;
+    animation: float-lg 4s var(--ease-standard) 1;
 }
 .animate-bounce-slow {
-    animation: bounce-slow 2s infinite;
+    animation: bounce-slow 2s 2;
 }
 .animate-heartbeat {
-    animation: heartbeat 1.3s var(--ease-standard) infinite;
+    animation: heartbeat 1.3s var(--ease-standard) 3;
 }
 .animate-pulse {
     animation: pulse 1.5s var(--ease-standard) infinite;
 }
 .animate-pulse-scale {
-    animation: pulse-scale 1.5s var(--ease-standard) infinite;
+    animation: pulse-scale 1.5s var(--ease-standard) 3;
 }
 .animate-ping {
+    animation: ping 1s var(--ease-standard) 5;
+}
+/* Loader variant of ping: keeps looping (an active spinner is not decoration). */
+.animate-ping-loader {
     animation: ping 1s var(--ease-standard) infinite;
 }
 .animate-spin {
@@ -1568,14 +1667,14 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
     animation: shimmer 2s linear infinite;
 }
 .animate-gradient {
-    animation: gradient-shift 4s var(--ease-standard) infinite;
+    animation: gradient-shift 4s var(--ease-standard) 1;
     background-size: 300% 300%;
 }
 /* ::after twin of .animate-gradient. Tailwind cannot apply the `after:` variant to a hand-written class,
    so the pseudo-element form is spelled out. Used by the server status banner's palette hairline while
    the server restarts; `motion-reduce:after:animate-none!` switches it off. */
 .after\:animate-gradient::after {
-    animation: gradient-shift 4s var(--ease-standard) infinite;
+    animation: gradient-shift 4s var(--ease-standard) 1;
     background-size: 300% 300%;
 }
 
@@ -1843,7 +1942,7 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
     border-radius: inherit;
     /* white tint to match the FAB comet on the saturated orange surface */
     box-shadow: 0 0 0 0 rgb(255 255 255 / 0.45);
-    animation: fab-hint-pulse 1.8s var(--ease-standard) 3;
+    animation: fab-hint-pulse 1.8s var(--ease-standard) 2;
     pointer-events: none;
     z-index: -1;
 }
@@ -1856,17 +1955,6 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
     }
     100% {
         box-shadow: 0 0 0 0 rgb(255 255 255 / 0);
-    }
-}
-@media (prefers-reduced-motion: reduce) {
-    .fab-icon-box,
-    .fab-label {
-        transition: none;
-    }
-    /* No expanding ring for motion-sensitive users; the label still peeks so the
-       affordance is present, just static. */
-    .fab-hint::after {
-        animation: none;
     }
 }
 
@@ -1889,11 +1977,6 @@ html[data-chrome-from="light"] .logo-on-chrome-light {
         box-shadow: none;
         transition: opacity var(--duration-normal) var(--ease-standard);
     }
-    @media (prefers-reduced-motion: reduce) {
-        html[data-server-locked] :where([data-server-inert]) {
-            transition: none;
-        }
-    }
 }
 html[data-server-locked] :where(button[data-variant="gradient"]):where([data-server-inert]) {
     background: var(--btn-disabled-bg);
@@ -1909,13 +1992,16 @@ html[data-server-locked] :where(button[data-variant="gradient"]):where([data-ser
    stop) and re-pauses the rotation once invisible — no abrupt snap either way. */
 
 /* Always-on active state. */
+/* Decorative loop: stops after two revolutions (≤ 5 s cap). */
 .ai-ring-active::before {
     opacity: var(--ai-ring-opacity);
     animation-play-state: running;
+    animation-iteration-count: 2;
 }
 .ai-ring-active::after {
     opacity: var(--ai-ring-glow);
     animation-play-state: running;
+    animation-iteration-count: 2;
 }
 
 /* Interaction-driven, idle-settling orbit (SHARED behaviour). Both the search
@@ -1952,18 +2038,6 @@ html[data-server-locked] :where(button[data-variant="gradient"]):where([data-ser
 }
 [data-theme="dark"] .ai-ring-focus input:focus {
     border-color: var(--color-grey-700, #374151);
-}
-
-@media (prefers-reduced-motion: reduce) {
-    /* Keep the orbit's opacity behaviour (still fades in/out) but never rotate. */
-    .ai-ring::before,
-    .ai-ring::after,
-    .ai-ring-active::before,
-    .ai-ring-active::after,
-    .ai-typing::before,
-    .ai-typing::after {
-        animation-play-state: paused; /* still fades, just doesn't rotate */
-    }
 }
 
 /* ── Suppress native <input type="search"> clear button ──────────────────────
@@ -2011,7 +2085,7 @@ input[type="search"]::-ms-reveal {
     animation: toast-in-up var(--duration-moderate) var(--ease-spring) both;
 }
 .animate-toast-out {
-    animation: toast-out var(--duration-moderate) var(--ease-accelerate) both;
+    animation: toast-out var(--duration-exit-moderate) var(--ease-accelerate) both;
 }
 
 /* ── Page transition ─────────────────────────────────────────────────────── */
@@ -2040,6 +2114,9 @@ input[type="search"]::-ms-reveal {
 }
 .delay-200 {
     animation-delay: 200ms;
+}
+.delay-250 {
+    animation-delay: 250ms;
 }
 .delay-300 {
     animation-delay: 300ms;
@@ -2073,6 +2150,9 @@ input[type="search"]::-ms-reveal {
 .transition-smooth {
     transition:
         transform var(--duration-normal) var(--ease-standard),
+        translate var(--duration-normal) var(--ease-standard),
+        scale var(--duration-normal) var(--ease-standard),
+        rotate var(--duration-normal) var(--ease-standard),
         opacity var(--duration-normal) var(--ease-standard),
         box-shadow var(--duration-moderate) var(--ease-standard),
         background var(--duration-fast) var(--ease-standard),
@@ -2088,6 +2168,9 @@ input[type="search"]::-ms-reveal {
 .transition-spring {
     transition:
         transform var(--duration-moderate) var(--ease-spring),
+        translate var(--duration-moderate) var(--ease-spring),
+        scale var(--duration-moderate) var(--ease-spring),
+        rotate var(--duration-moderate) var(--ease-spring),
         box-shadow var(--duration-moderate) var(--ease-spring),
         opacity var(--duration-normal) var(--ease-decelerate);
     will-change: transform, box-shadow;
@@ -2099,6 +2182,9 @@ input[type="search"]::-ms-reveal {
 .transition-bounce {
     transition:
         transform var(--duration-moderate) var(--ease-bounce),
+        translate var(--duration-moderate) var(--ease-bounce),
+        scale var(--duration-moderate) var(--ease-bounce),
+        rotate var(--duration-moderate) var(--ease-bounce),
         opacity var(--duration-normal) var(--ease-decelerate);
     will-change: transform, opacity;
 }
@@ -2109,6 +2195,9 @@ input[type="search"]::-ms-reveal {
 .transition-snap {
     transition:
         transform var(--duration-fast) var(--ease-snap),
+        translate var(--duration-fast) var(--ease-snap),
+        scale var(--duration-fast) var(--ease-snap),
+        rotate var(--duration-fast) var(--ease-snap),
         opacity var(--duration-fast) var(--ease-snap);
     will-change: transform, opacity;
 }
@@ -2119,6 +2208,9 @@ input[type="search"]::-ms-reveal {
 .transition-lazy {
     transition:
         transform var(--duration-lazy) var(--ease-standard),
+        translate var(--duration-lazy) var(--ease-standard),
+        scale var(--duration-lazy) var(--ease-standard),
+        rotate var(--duration-lazy) var(--ease-standard),
         opacity var(--duration-lazy) var(--ease-standard),
         box-shadow var(--duration-lazy) var(--ease-standard);
 }
@@ -2131,7 +2223,11 @@ input[type="search"]::-ms-reveal {
         border-color var(--duration-fast) var(--ease-standard);
 }
 .transition-transform-spring {
-    transition: transform var(--duration-moderate) var(--ease-spring);
+    transition:
+        transform var(--duration-moderate) var(--ease-spring),
+        translate var(--duration-moderate) var(--ease-spring),
+        scale var(--duration-moderate) var(--ease-spring),
+        rotate var(--duration-moderate) var(--ease-spring);
     will-change: transform;
 }
 .transition-shadow {
@@ -2141,17 +2237,28 @@ input[type="search"]::-ms-reveal {
     transition: opacity var(--duration-normal) var(--ease-standard);
 }
 .transition-scale-spring {
-    transition: transform var(--duration-moderate) var(--ease-spring);
+    transition:
+        transform var(--duration-moderate) var(--ease-spring),
+        translate var(--duration-moderate) var(--ease-spring),
+        scale var(--duration-moderate) var(--ease-spring),
+        rotate var(--duration-moderate) var(--ease-spring);
 }
 
 /*
- * Button — spring transform + shadow, fast bg/color/border.
- * The physical lift uses spring easing; colour swaps stay fast and crisp.
+ * Button — press feedback is a fast scale/translate; colours fast; shadow and
+ * opacity settle at the normal duration. Lists `translate`/`scale`/`rotate`
+ * because Tailwind v4 sets those as separate properties (not `transform`).
  */
 .transition-button {
     transition:
-        transform var(--duration-moderate) var(--ease-spring),
-        box-shadow var(--duration-moderate) var(--ease-spring),
+        transform var(--duration-fast) var(--ease-smooth),
+        translate var(--duration-fast) var(--ease-smooth),
+        scale var(--duration-fast) var(--ease-smooth),
+        rotate var(--duration-fast) var(--ease-smooth),
+        translate var(--duration-fast) var(--ease-smooth),
+        scale var(--duration-fast) var(--ease-smooth),
+        rotate var(--duration-fast) var(--ease-smooth),
+        box-shadow var(--duration-normal) var(--ease-smooth),
         background-color var(--duration-fast) var(--ease-standard),
         color var(--duration-fast) var(--ease-standard),
         border-color var(--duration-fast) var(--ease-standard),
@@ -2163,6 +2270,9 @@ input[type="search"]::-ms-reveal {
 .hover-lift {
     transition:
         transform var(--duration-moderate) var(--ease-spring),
+        translate var(--duration-moderate) var(--ease-spring),
+        scale var(--duration-moderate) var(--ease-spring),
+        rotate var(--duration-moderate) var(--ease-spring),
         box-shadow var(--duration-moderate) var(--ease-standard);
 }
 .hover-lift:hover {
@@ -2177,6 +2287,9 @@ input[type="search"]::-ms-reveal {
 .hover-lift-sm {
     transition:
         transform var(--duration-normal) var(--ease-spring),
+        translate var(--duration-normal) var(--ease-spring),
+        scale var(--duration-normal) var(--ease-spring),
+        rotate var(--duration-normal) var(--ease-spring),
         box-shadow var(--duration-normal) var(--ease-standard);
 }
 .hover-lift-sm:hover {
@@ -2187,22 +2300,27 @@ input[type="search"]::-ms-reveal {
 .hover-lift-lg {
     transition:
         transform var(--duration-moderate) var(--ease-spring),
+        translate var(--duration-moderate) var(--ease-spring),
+        scale var(--duration-moderate) var(--ease-spring),
+        rotate var(--duration-moderate) var(--ease-spring),
         box-shadow var(--duration-moderate) var(--ease-standard);
 }
 .hover-lift-lg:hover {
-    transform: translateY(-6px);
+    transform: translateY(-3px);
     box-shadow: var(--shadow-xl);
 }
 
 /* ── Press / click feedback ──────────────────────────────────────────────── */
 .hover-press {
-    transition: transform var(--duration-fast) var(--ease-snap);
+    transition:
+        transform var(--duration-fast) var(--ease-snap),
+        translate var(--duration-fast) var(--ease-snap),
+        scale var(--duration-fast) var(--ease-snap),
+        rotate var(--duration-fast) var(--ease-snap);
 }
-.hover-press:hover {
-    transform: scale(1.02);
-}
+/* Press-in only: no hover growth. */
 .hover-press:active {
-    transform: scale(0.97);
+    transform: scale(0.98);
 }
 
 /* ── Glow on hover ───────────────────────────────────────────────────────── */
@@ -2236,7 +2354,11 @@ input[type="search"]::-ms-reveal {
 
 /* ── Scale utilities ─────────────────────────────────────────────────────── */
 .scale-hover {
-    transition: transform var(--duration-normal) var(--ease-spring);
+    transition:
+        transform var(--duration-normal) var(--ease-spring),
+        translate var(--duration-normal) var(--ease-spring),
+        scale var(--duration-normal) var(--ease-spring),
+        rotate var(--duration-normal) var(--ease-spring);
 }
 .scale-hover:hover {
     transform: scale(1.05);
@@ -2246,14 +2368,43 @@ input[type="search"]::-ms-reveal {
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
+   HIT AREA
+   ═══════════════════════════════════════════════════════════════════════════ */
+
+/*
+ * Invisible 44 px touch target for small controls on coarse pointers (Apple HIG).
+ * The element MUST be positioned (`relative`) and must not clip overflow; never put
+ * it on Button (ripple-host is overflow:hidden — Button uses pointer-coarse:min-h-touch).
+ */
+@utility hit-area {
+    @media (pointer: coarse) {
+        &::after {
+            content: "";
+            position: absolute;
+            left: 50%;
+            top: 50%;
+            width: max(100%, var(--spacing-touch));
+            height: max(100%, var(--spacing-touch));
+            translate: -50% -50%;
+        }
+    }
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
    SKELETON / SHIMMER
    ═══════════════════════════════════════════════════════════════════════════ */
 
+/* Radius lives in a layer so `rounded-*` utilities (e.g. rounded-full on a circle) win;
+   background + shimmer stay unlayered so a stray `bg-*` utility cannot hide the shimmer. */
+@layer components {
+    .skeleton {
+        border-radius: var(--radius-micro);
+    }
+}
 .skeleton {
     background: linear-gradient(90deg, var(--bg-surface-2) 25%, var(--bg-surface-3) 50%, var(--bg-surface-2) 75%);
     background-size: 400% 100%;
     animation: shimmer 1.8s var(--ease-standard) infinite;
-    border-radius: 6px;
 }
 
 /* ═══════════════════════════════════════════════════════════════════════════
@@ -2351,7 +2502,7 @@ input[type="search"]::-ms-reveal {
     border-radius: 50%;
     background: rgba(255, 255, 255, 0.32);
     transform: scale(0);
-    animation: ripple 0.6s var(--ease-standard);
+    animation: ripple var(--duration-moderate) var(--ease-standard);
     pointer-events: none;
 }
 
@@ -2380,13 +2531,20 @@ input[type="search"]::-ms-reveal {
 .toggle-thumb {
     transition:
         transform var(--duration-moderate) var(--ease-spring),
+        translate var(--duration-moderate) var(--ease-spring),
+        scale var(--duration-moderate) var(--ease-spring),
+        rotate var(--duration-moderate) var(--ease-spring),
         background var(--duration-fast) var(--ease-standard);
 }
 
 /* Card tilt — attach JS mouse-move handler, set CSS vars */
 .card-tilt {
     transform-style: preserve-3d;
-    transition: transform var(--duration-normal) var(--ease-standard);
+    transition:
+        transform var(--duration-normal) var(--ease-standard),
+        translate var(--duration-normal) var(--ease-standard),
+        scale var(--duration-normal) var(--ease-standard),
+        rotate var(--duration-normal) var(--ease-standard);
     transform: perspective(1000px) rotateX(var(--tilt-x, 0deg)) rotateY(var(--tilt-y, 0deg));
 }
 
@@ -2522,4 +2680,139 @@ input:is([type="date"], [type="time"], [type="datetime-local"], [type="month"], 
 input[type="password"]::-ms-reveal,
 input[type="password"]::-ms-clear {
     display: none;
+}
+
+/* ═══════════════════════════════════════════════════════════════════════════
+   REDUCED MOTION — the ONE global block (prefers-reduced-motion: reduce)
+   ═══════════════════════════════════════════════════════════════════════════
+   Contract (keep in this order, keep it LAST and UNLAYERED so it beats both the
+   unlayered .animate-* classes above and every Tailwind utility):
+   1. Movement becomes a short fade by SWAPPING the animation name. Never
+      `animation: none` on a lifecycle class: react-toastify, usePresence and
+      onAnimationEnd handlers wait for `animationend`, which `none` never fires.
+   2. Decorative loops stop. Loaders (spin, pulse, ping-loader, dots, bars,
+      progress, ai-typing) keep running: they signal work in progress.
+   3. Validation shake keeps its danger colour, loses the movement.
+   4. Hover / press transforms are off.
+   5. Transition lists drop transform / translate / scale / rotate.            */
+@media (prefers-reduced-motion: reduce) {
+    /* 1 — one-shot entrances: fade only, no delay */
+    .animate-fade-in,
+    .animate-slide-up,
+    .animate-slide-down,
+    .animate-slide-left,
+    .animate-slide-right,
+    .animate-scale-in,
+    .animate-scale-in-center,
+    .animate-scale-spring,
+    .animate-enter-up,
+    .animate-enter-down,
+    .animate-bounce-in,
+    .animate-fade-in-up,
+    .animate-fade-in-down,
+    .animate-fade-in-left,
+    .animate-fade-in-right,
+    .animate-page-enter,
+    .animate-toast-in-right,
+    .animate-toast-in-left,
+    .animate-toast-in-up,
+    .animate-dialog-in,
+    [data-row-enter] {
+        animation-name: fade-in;
+        animation-duration: var(--duration-fast);
+        animation-delay: 0ms;
+    }
+
+    /* 1 — exits: fade out, still fire animationend */
+    .animate-fade-out,
+    .animate-scale-out,
+    .animate-page-exit,
+    .animate-toast-out,
+    .animate-dialog-out {
+        animation-name: fade-out;
+        animation-duration: var(--duration-exit-fast);
+        animation-delay: 0ms;
+    }
+
+    /* 2 — decorative loops stop */
+    .animate-float,
+    .animate-float-sm,
+    .animate-float-lg,
+    .animate-bounce-slow,
+    .animate-heartbeat,
+    .animate-pulse-scale,
+    .animate-ping,
+    .animate-gradient,
+    .after\:animate-gradient::after,
+    .animate-shimmer,
+    .skeleton,
+    .fab-hint::after {
+        animation: none;
+    }
+    .ripple {
+        display: none;
+    }
+    /* The AI ring still fades in and out, it just never rotates. */
+    .ai-ring::before,
+    .ai-ring::after,
+    .ai-ring-active::before,
+    .ai-ring-active::after,
+    .ai-typing::before,
+    .ai-typing::after {
+        animation-play-state: paused;
+    }
+
+    /* 3 — validation: colour cue only */
+    .animate-shake {
+        animation-name: shake-color;
+    }
+    .animate-shake-h,
+    .animate-wobble,
+    .animate-headshake {
+        animation-name: attention-still;
+    }
+
+    /* 4 — hover / press transforms off (no `translate` reset: it would break -translate-x-1/2 centring) */
+    .hover-lift:hover,
+    .hover-lift:active,
+    .hover-lift-sm:hover,
+    .hover-lift-lg:hover,
+    .hover-press:active,
+    .scale-hover:hover,
+    .scale-hover:active,
+    .card-tilt {
+        transform: none;
+    }
+    [class*="hover:scale-"]:hover,
+    [class*="active:scale-"]:active {
+        scale: none;
+    }
+    [class*="hover:rotate-"]:hover {
+        rotate: none;
+    }
+
+    /* 5 — transition lists keep only the non-movement properties */
+    .transition-smooth,
+    .transition-spring,
+    .transition-bounce,
+    .transition-snap,
+    .transition-lazy,
+    .transition-transform-spring,
+    .transition-scale-spring,
+    .transition-button,
+    .transition-overlay,
+    .hover-lift,
+    .hover-lift-sm,
+    .hover-lift-lg,
+    .hover-press,
+    .scale-hover,
+    .fab-icon-box,
+    .fab-label {
+        transition-property: opacity, color, background-color, border-color, box-shadow;
+    }
+
+    /* Server lock dimming: appears instantly (moved here from @layer base). */
+    html[data-server-locked] :where([data-server-inert]) {
+        transition: none;
+    }
 }

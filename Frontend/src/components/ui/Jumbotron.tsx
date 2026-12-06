@@ -92,7 +92,7 @@ export function Jumbotron({ title, subtitle, description, primaryAction, seconda
                             <a
                                 href={primaryAction.href ?? "#"}
                                 onClick={primaryAction.onClick}
-                                className={`px-6 py-3 rounded-lg font-aumovio-bold text-sm
+                                className={`px-6 py-3 rounded-control font-aumovio-bold text-sm
                   bg-white text-(--accent-foreground) hover:bg-orange-50
                   shadow-lg hover:shadow-xl ${TRANSITION_SMOOTH} ${HOVER_LIFT}`}
                             >
@@ -103,7 +103,7 @@ export function Jumbotron({ title, subtitle, description, primaryAction, seconda
                             <a
                                 href={secondaryAction.href ?? "#"}
                                 onClick={secondaryAction.onClick}
-                                className={`px-6 py-3 rounded-lg font-aumovio-bold text-sm
+                                className={`px-6 py-3 rounded-control font-aumovio-bold text-sm
                   ${backgroundImage ? "border-2 border-white/60 text-white hover:bg-white/10" : gradient ? "border-2 border-(--color-gradient-text)/60 text-(--color-gradient-text) hover:bg-(--color-gradient-text)/10" : "border-2 border-black/30 dark:border-white/30 text-black dark:text-white hover:bg-black/5 dark:hover:bg-white/10"}
                   ${TRANSITION_SMOOTH} ${HOVER_LIFT}`}
                             >

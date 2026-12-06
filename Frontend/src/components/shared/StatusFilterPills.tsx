@@ -42,7 +42,7 @@ export default function StatusFilterPills({ options = [], value, onChange, ariaL
             {options.map((opt) => {
                 const active = opt.value === value;
                 return (
-                    <button key={opt.value} type="button" aria-pressed={active} onClick={() => onChange(opt.value)} className={`px-3 py-1 rounded-full text-[11.5px] font-aumovio-bold transition-colors duration-150 ${active ? "bg-(--accent) text-(--on-accent-text)" : "bg-grey-100 dark:bg-white/10 text-grey-500 dark:text-white/40 hover:bg-grey-200 dark:hover:bg-white/15"}`}>
+                    <button key={opt.value} type="button" aria-pressed={active} onClick={() => onChange(opt.value)} className={`px-3 py-1 rounded-full text-[11.5px] font-aumovio-bold transition-colors duration-(--duration-fast) ${active ? "bg-(--accent) text-(--on-accent-text)" : "bg-grey-100 dark:bg-white/10 text-grey-500 dark:text-white/40 hover:bg-grey-200 dark:hover:bg-white/15"}`}>
                         {opt.label}
                     </button>
                 );

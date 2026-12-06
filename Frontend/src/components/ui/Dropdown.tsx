@@ -61,7 +61,7 @@ export function Dropdown({ trigger, items = [], placement = "bottom-start", widt
                 <div
                     className={`absolute z-50 ${PLACEMENT[placement]} ${WIDTHS[width]}
           bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700
-          rounded-xl shadow-2xl py-2 animate-scale-in origin-top ${TRANSITION_SNAP}`}
+          rounded-surface shadow-2xl py-2 animate-scale-in origin-top ${TRANSITION_SNAP}`}
                 >
                     {items.map((item, i) => {
                         if (item.divider) return <div key={i} className="my-1.5 border-t border-grey-200 dark:border-grey-700" />;

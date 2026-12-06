@@ -34,7 +34,7 @@ import { BTN_ACCENT, BTN_BUSY, BTN_DANGER, BTN_DISABLED, BTN_DISABLED_SOLID, BTN
 
 // Every colour / border / focus / disabled decision lives in the BTN_* constants
 // (token-driven, WCAG 1.4.3 + 1.4.11, border lightness follows the THEME).
-const BASE = ["inline-flex items-center justify-center gap-2 font-aumovio-bold tracking-wide", TRANSITION_BUTTON, BTN_MOTION, "backface-hidden border", BTN_FOCUS].join(" ");
+const BASE = ["inline-flex items-center justify-center gap-inline-sm font-aumovio-bold tracking-wide", TRANSITION_BUTTON, BTN_MOTION, "backface-hidden border", BTN_FOCUS].join(" ");
 
 const BASE_VARIANTS = {
     primary: BTN_PRIMARY,
@@ -65,11 +65,11 @@ const VARIANTS = { ...BASE_VARIANTS, warn: BASE_VARIANTS.warning, secondary: BAS
 const VARIANT_ALIASES: Record<string, string> = { warn: "warning", secondary: "ghost" };
 
 const SIZES = {
-    xs: "px-3 py-1    text-xs rounded-md",
-    sm: "px-3   py-2  text-xs rounded-lg",
-    md: "px-4   py-2    text-sm rounded-lg",
-    lg: "px-5   py-3  text-base rounded-lg",
-    xl: "px-7   py-3.5  text-base rounded-xl",
+    xs: "px-3 py-1    text-xs rounded-micro",
+    sm: "px-3   py-2  text-xs rounded-control pointer-coarse:min-h-touch",
+    md: "px-4   py-2    text-sm rounded-control pointer-coarse:min-h-touch",
+    lg: "px-5   py-3  text-base rounded-control-lg",
+    xl: "px-8   py-4  text-base rounded-control-lg",
 };
 
 export interface ButtonProps extends Omit<ComponentPropsWithoutRef<"button">, "children"> {

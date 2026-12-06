@@ -202,11 +202,11 @@ function StepFooter({ hook, text }: { hook: UseAdminManagementResult; text: Syst
                 <>
                     {/* Visible text is self-describing — no aria-label override. */}
                     <Button variant="ghost" onClick={hook.confirmDeletePermanently} type="button">
-                        <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5 mr-1.5" />
+                        <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
                         {text.deletePermanently}
                     </Button>
                     <Button variant="primary" onClick={hook.confirmRevokeAccess} type="button">
-                        <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 h-3.5 mr-1.5" />
+                        <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 h-3.5" />
                         {text.revokeAccess}
                     </Button>
                 </>

@@ -20,6 +20,7 @@
  * label is now lifted out and wraps every variant.
  */
 import type { ReactNode } from "react";
+import { ANIMATE_PING_LOADER } from "@/assets/styles/pre-set-styles";
 
 const SZ = {
     xs: "w-4 h-4 border-2",
@@ -58,7 +59,7 @@ export function Spinner({ size = "md", variant = "ring", color = "primary", labe
         );
     } else if (variant === "pulse") {
         const pulseCol = color === "primary" ? "bg-(--accent-foreground)" : color === "white" ? "bg-white" : "bg-grey-400";
-        indicator = <div className={`${SZ[size] ?? SZ.md} ${pulseCol} rounded-full animate-ping opacity-75`} />;
+        indicator = <div className={`${SZ[size] ?? SZ.md} ${pulseCol} rounded-full ${ANIMATE_PING_LOADER} opacity-75`} />;
     }
 
     // Fallback, not a variant: an unknown `variant` renders the documented

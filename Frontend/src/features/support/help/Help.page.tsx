@@ -11,7 +11,7 @@
 
 import { Suspense } from "react";
 
-import { ANIMATE_PAGE_ENTER } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_PAGE_ENTER, PAGE_GUTTER } from "@/assets/styles/pre-set-styles";
 
 import { HelpBodySkeleton } from "@/features/support/help/components/HelpBodySkeleton";
 import { HelpFooter } from "@/features/support/help/components/HelpFooter";
@@ -26,7 +26,7 @@ export function HelpPage({ lang }: { lang: Locale }) {
 
     return (
         <div className={ANIMATE_PAGE_ENTER}>
-            <div className="max-w-6xl mx-auto px-4 py-10 font-aumovio space-y-8">
+            <div className={`max-w-6xl mx-auto ${PAGE_GUTTER} py-10 font-aumovio space-y-8`}>
                 <HelpHeader text={t.header} />
                 {/* Server seed: the only route whose payload carries the article corpus (prerendered). Every
                     other route's HelpAssistant lazily loads the static /<lang>/help-articles.json instead. */}

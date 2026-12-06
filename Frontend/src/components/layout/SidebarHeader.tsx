@@ -122,7 +122,7 @@ export default function SidebarHeader() {
                         <button
                             onClick={() => setPersonalizeOpen(true)}
                             aria-label={dict.sharedControls.personalize}
-                            className={`p-2 border rounded-lg
+                            className={`p-2 border rounded-control
                                 max-lg:border-transparent max-lg:text-grey-500 dark:max-lg:text-grey-400 max-lg:hover:text-(--text-accent) max-lg:hover:bg-(--nav-hover-bg) max-lg:hover:border-(--accent)/20
                                 lg:text-(--chrome-to-text) lg:bg-(--chrome-to-glass-bg) lg:border-(--chrome-to-glass-border) lg:hover:bg-(--chrome-to-hover-bg) lg:hover:text-(--chrome-to-hover-text)
                                 ${TRANSITION_COLORS}`}
@@ -144,7 +144,7 @@ export default function SidebarHeader() {
                             </button>
 
                             {profileMenuOpen && (
-                                <div {...profileMenuPanelProps} className={`absolute right-0 z-50 mt-2 w-56 bg-(--bg-surface-2) rounded-xl shadow-2xl ring-1 ring-black/5 dark:ring-(--color-dark-muted)/20 focus:outline-none overflow-hidden ${ANIMATE_SCALE_IN}`}>
+                                <div {...profileMenuPanelProps} className={`absolute right-0 z-50 mt-2 w-56 bg-(--bg-surface-2) rounded-surface shadow-2xl ring-1 ring-black/5 dark:ring-(--color-dark-muted)/20 focus:outline-none overflow-hidden ${ANIMATE_SCALE_IN}`}>
                                     {/* User info header */}
                                     <div role="presentation" className="px-4 py-3 border-b border-grey-100 dark:border-grey-800">
                                         <div className="flex items-center gap-3">
@@ -171,7 +171,7 @@ export default function SidebarHeader() {
                                                     role="menuitem"
                                                     tabIndex={-1}
                                                     onClick={item.onClick}
-                                                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-aumovio ${TRANSITION_COLORS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--accent)/60 ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-(--text-secondary) hover:bg-(--nav-hover-bg) hover:text-(--text-accent)"}`}
+                                                    className={`w-full flex items-center gap-3 px-3 py-2 rounded-control text-sm font-aumovio ${TRANSITION_COLORS} focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-(--accent)/60 ${item.danger ? "text-(--danger-foreground) hover:bg-danger-50 dark:hover:bg-danger-400/10" : "text-(--text-secondary) hover:bg-(--nav-hover-bg) hover:text-(--text-accent)"}`}
                                                 >
                                                     {Icon && <Icon className="w-4 h-4 shrink-0" />}
                                                     {item.label}

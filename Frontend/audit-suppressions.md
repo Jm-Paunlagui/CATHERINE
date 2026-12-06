@@ -9,18 +9,24 @@ This file is deliberately not empty-and-missing. A register that is *known* to b
 current is a different artifact from no register at all: it records that the
 audit was run, on what date, and what was decided.
 
-Last reviewed: **2026-11-21**
+Last reviewed: **2026-12-07**
 
 ---
 
-## Current status: no open advisories
+## Current status: 1 moderate, suppressed (no critical/high)
 
 ```
-bun audit --prod  -> No vulnerabilities found
-bun audit         -> No vulnerabilities found
+bun audit --prod  -> 1 moderate (glob)
+bun audit         -> 1 moderate (glob)
 ```
 
-Re-checked 2026-11-21 after moving the package manager from npm to Bun (`bun.lock`
+### Suppressed (reachability analysis recorded)
+
+| Package | Advisory | Severity | Installed | Why suppressed | Re-evaluate |
+|---|---|---|---|---|---|
+| `glob` | GHSA-c6wh-w8c3-cv3g (absolute `ignore` pattern bypassed when `root`/`cwd` contains braces, `<=14.0.5`) | moderate | 7.2.3 (via `exceljs > archiver > glob`) | **No override possible**: archiver calls glob 7's callback API; the only fixed line is `>=14.0.6` (ESM, promise API) and would break it. **Not reachable**: the app is a static export and `archiver` never runs in the browser; `src/` never imports `glob` or `archiver` (grep: no hits), so no caller-controlled `ignore` pattern exists. | 2027-03-06, or when archiver / exceljs ship glob `>=14.0.6` |
+
+Earlier pass: re-checked 2026-11-21 after moving the package manager from npm to Bun (`bun.lock`
 replaces `package-lock.json`). Rows closed in that pass:
 
 - `uuid` / `exceljs` (GHSA-w5hq-g745-h8pq) — resolved; `overrides.uuid` pins `^11.1.1`

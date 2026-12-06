@@ -148,7 +148,7 @@ export function Avatar({ src, name = "", size = "md", shape = "circle", status, 
     const sz = SIZES[size] ?? SIZES.md;
     const initials = getInitials(name);
     const color = getColor(name);
-    const radius = shape === "circle" ? "rounded-full" : "rounded-lg";
+    const radius = shape === "circle" ? "rounded-full" : "rounded-control";
 
     return (
         <div className={`relative inline-flex shrink-0 ${sz.wrap} ${stacked ? "-ml-3 first:ml-0" : HOVER_SCALE}`}>

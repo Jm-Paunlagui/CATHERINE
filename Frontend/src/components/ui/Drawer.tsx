@@ -35,21 +35,25 @@ const TRANSLATE = {
         closed: "-translate-x-full",
         open: "translate-x-0",
         pos: "left-0 top-0 bottom-0",
+        edge: "rounded-r-overlay",
     },
     right: {
         closed: "translate-x-full",
         open: "translate-x-0",
         pos: "right-0 top-0 bottom-0",
+        edge: "rounded-l-overlay",
     },
     top: {
         closed: "-translate-y-full",
         open: "translate-y-0",
         pos: "top-0 left-0 right-0",
+        edge: "rounded-b-overlay",
     },
     bottom: {
         closed: "translate-y-full",
         open: "translate-y-0",
         pos: "bottom-0 left-0 right-0",
+        edge: "rounded-t-overlay",
     },
 };
 
@@ -128,7 +132,7 @@ export function Drawer({ open, onClose, side = "right", size = "md", title, back
                 aria-labelledby={title ? titleId : undefined}
                 aria-hidden={open ? "false" : "true"}
                 className={`fixed z-50 ${t.pos} ${dim} max-w-full ${isH ? "h-full" : "w-full"}
-          bg-(--bg-surface) dark:bg-(--bg-surface-2) shadow-2xl
+          bg-(--bg-surface) dark:bg-(--bg-surface-2) shadow-2xl ${size === "full" ? "" : `${t.edge} overflow-hidden`}
                     transform ${TRANSITION_BOUNCE} font-aumovio
           flex flex-col
           ${open ? t.open : `${t.closed} pointer-events-none`}`}
@@ -142,7 +146,7 @@ export function Drawer({ open, onClose, side = "right", size = "md", title, back
                         data-lock-exempt=""
                         onClick={onClose}
                         aria-label={dict.common.close}
-                        className={`p-2 rounded-lg text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100
+                        className={`relative hit-area p-2 rounded-control text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100
               dark:hover:bg-(--bg-surface-3) ${TRANSITION_COLORS}`}
                     >
                         <XMarkIcon className="w-5 h-5" />

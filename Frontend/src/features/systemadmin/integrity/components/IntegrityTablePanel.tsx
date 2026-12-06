@@ -76,7 +76,7 @@ export function IntegrityTablePanel({ hook, text }: { hook: UseIntegrityResult; 
                     {/* Export follows the mode toggle, so the file matches the screen. */}
                     <ExportButtons exporting={hook.exporting} disabled={hook.loading || hook.rescanning} onExport={hook.handleExportRows} />
                     <Button variant="primary" size="sm" onClick={hook.rescan} disabled={hook.rescanning || hook.loading}>
-                        <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${hook.rescanning ? "animate-spin" : ""}`} />
+                        <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 ${hook.rescanning ? "animate-spin" : ""}`} />
                         {text.ui.rescan}
                     </Button>
                 </div>

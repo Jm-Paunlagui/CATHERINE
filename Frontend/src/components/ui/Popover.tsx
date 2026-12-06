@@ -93,7 +93,7 @@ export function Popover({ trigger, content, title, placement = "bottom", width =
                     aria-labelledby={title ? titleId : undefined}
                     className={`absolute z-50 ${PLACEMENT[placement]} ${WIDTHS[width]}
           bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700
-          rounded-xl shadow-2xl ${ANIMATE_SCALE_IN}`}
+          rounded-surface shadow-2xl ${ANIMATE_SCALE_IN}`}
                 >
                     {title && (
                         <div className="px-4 py-3 border-b border-grey-200 dark:border-grey-700">
