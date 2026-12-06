@@ -235,11 +235,9 @@ describe("POST /api/v1/auth/login — integration", function () {
             expect(res.body.error.type).toBe("AccountLockedError");
         });
 
-        it("permanent lockout (all cycles exhausted, HR-reset) → 423", async function () {
-            vi.spyOn(AuthService, "login").mockRejectedValue(
-                new AppError(AUTH_ERRORS.ACCOUNT_LOCKED_PERMANENTLY, 423, {
-                    type: "AccountLockedError",
-                }),
+        it("the route hands the client address to AuthService (the hard lock is keyed on user + network); no permanent 423 exists", async function () {
+            const login = vi.spyOn(AuthService, "login").mockRejectedValue(
+                new AppError(AUTH_ERRORS.ACCOUNT_LOCKED, 429, { type: "AccountLockedError" }),
             );
 
             const res = await agent
@@ -247,7 +245,10 @@ describe("POST /api/v1/auth/login — integration", function () {
                 .set("x-csrf-token", csrfToken)
                 .send({ userId: "10001", password: "any" });
 
-            expect(res.status).toBe(423);
+            expect(res.status).toBe(429);
+            expect(res.status).not.toBe(423);
+            expect(login).toHaveBeenCalledWith("10001", "any", expect.any(String));
+            expect(String(login.mock.calls[0][2])).not.toBe("");
         });
 
         it("account integrity failure (tampered record) → 422", async function () {

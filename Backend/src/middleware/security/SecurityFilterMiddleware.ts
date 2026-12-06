@@ -29,12 +29,15 @@ import { getStatusTitle } from "../../constants/responses";
 import { middlewareMessages } from "../../constants/messages/middleware.messages";
 import { snowflake } from "../../utils/snowflake";
 import { requestContext } from "../../utils/requestContext";
+import { applyEarlyRefusalCors } from "./earlyRefusalCors";
 import { SuspiciousIpTracker } from "./SuspiciousIpTracker";
 import { clusterRpc } from "../../utils/cluster/ClusterRpcClient";
 import { isIp } from "../../utils/cluster/ipcSchemas";
 import { CLUSTER_RPC_METHODS, CLUSTER_RPC_TIMEOUTS } from "../../constants/clusterIpc";
 import { clusterMessages } from "../../constants/messages/cluster.messages";
 import { REQUEST_ERRORS } from "../../constants/errors";
+import { RATE_LIMIT_DEFAULTS, SECURITY_FILTER_MAX_URL_CHARS } from "../../constants/rateLimits";
+import { DEFAULT_INJECTION_CHECKS, type InjectionCheck } from "./injectionChecks";
 
 /** Methods that must never carry a request body (CVE-2026-123864 guard). Module-private. */
 const BODYLESS_METHODS = Object.freeze(new Set(["GET", "HEAD"]));
@@ -69,11 +72,13 @@ class SecurityFilterMiddleware {
     declare _rejectBodyOnBodylessMethods: unknown;
     declare _blockedMethods: ReadonlySet<string>;
     declare _methodWhitelistedPaths: RegExp[];
-    declare _injectionPatterns: RegExp[];
+    declare _injectionPatterns: ReadonlyArray<InjectionCheck>;
     declare _maliciousPatterns: RegExp[];
+    declare _maxUrlChars: number;
     constructor(options: {
         maliciousPatterns?: RegExp[];
-        injectionPatterns?: RegExp[];
+        injectionPatterns?: ReadonlyArray<InjectionCheck>;
+        maxUrlChars?: number;
         methodWhitelistedPaths?: RegExp[];
         blockedMethods?: ReadonlySet<string>;
         rejectBodyOnBodylessMethods?: boolean;
@@ -134,46 +139,8 @@ class SecurityFilterMiddleware {
         // XSS, SQL injection, path traversal, command injection.
         // These MUST scan the full URL because payloads commonly appear in
         // query parameters (?id=1' OR '1'='1), not just the path.
-        this._injectionPatterns = options.injectionPatterns ?? [
-            // Path traversal
-            /\.\.[/\\]/,
-            /\/\.\.\//,
-            /\\\.\\\./,
-
-            // XSS — script injection
-            /<script[\s>]/i,
-            /<\/script>/i,
-            /<iframe[\s>]/i,
-            /javascript:/i,
-            /onerror\s*=/i,
-            /onload\s*=/i,
-            /onmouseover\s*=/i,
-            /onfocus\s*=/i,
-            /onblur\s*=/i,
-
-            // SQL injection — classic patterns
-            /'\s*OR\s+.*=/i,
-            /'\s*OR\s+'\d+'\s*=\s*'\d+/i,
-            /UNION\s+(ALL\s+)?SELECT/i,
-            /;\s*DROP\s+/i,
-            /;\s*DELETE\s+FROM/i,
-            /;\s*INSERT\s+INTO/i,
-            /;\s*UPDATE\s+.*SET/i,
-            /'\s*;\s*--/,
-            /'\s*--\s*$/,
-            /\/\*.*\*\//,
-            /EXEC(\s+|\()/i,
-            /xp_cmdshell/i,
-
-            // Command injection
-            /;\s*(ls|cat|wget|curl|bash|sh|nc|ncat)\s/i,
-            /\|\s*(ls|cat|wget|curl|bash|sh|nc|ncat)\s/i,
-            /`[^`]*`/,
-            /\$\([^)]*\)/,
-
-            // LDAP injection
-            /[)(|*\\]\s*\(/,
-        ];
+        this._injectionPatterns = options.injectionPatterns ?? DEFAULT_INJECTION_CHECKS;
+        this._maxUrlChars = options.maxUrlChars ?? SECURITY_FILTER_MAX_URL_CHARS;
 
         // _methodWhitelistedPaths: these paths are exempt from the blocked-method check only.
         // Malicious pattern checking always runs regardless of path (H-05).
@@ -198,6 +165,7 @@ class SecurityFilterMiddleware {
         this._tracker = new SuspiciousIpTracker({
             threshold: options.suspiciousThreshold ?? SuspiciousIpTracker.DEFAULT_THRESHOLD,
             blockMs: options.blockDurationMs ?? SuspiciousIpTracker.DEFAULT_BLOCK_MS,
+            maxKeys: RATE_LIMIT_DEFAULTS.SUSPICIOUS_IP_MAX_KEYS,
         });
         this._suspiciousIPs = this._tracker.records;
 
@@ -244,14 +212,19 @@ class SecurityFilterMiddleware {
 
         return requestContext.run({ requestId: req.id }, () => {
             logRefusal();
-            return res.status(status).json({
-                status: "error",
-                code: status,
-                title: getStatusTitle(status),
-                message,
-                error: { type },
-                requestId: req.id,
+            // Step 2 sits above CORS (step 7): apply the same allow-list so a
+            // browser can read this refusal instead of seeing an opaque network error.
+            applyEarlyRefusalCors(req, res, () => {
+                res.status(status).json({
+                    status: "error",
+                    code: status,
+                    title: getStatusTitle(status),
+                    message,
+                    error: { type },
+                    requestId: req.id,
+                });
             });
+            return res;
         });
     }
 
@@ -364,6 +337,20 @@ class SecurityFilterMiddleware {
                             reqPath,
                         ),
                     ),
+            );
+        }
+
+        // Over-long decoded URL: refuse before any path or injection scan. NO
+        // strike (a long URL alone is not proof of a scanner). The full URL IS
+        // logged (logs are never truncated; redaction is linear, see logRedaction).
+        if (fullUrl.length > this._maxUrlChars) {
+            return this._refuse(
+                req,
+                res,
+                414,
+                REQUEST_ERRORS.URL_TOO_LONG,
+                "UriTooLongError",
+                () => logger.warning(middlewareMessages.URL_TOO_LONG_REFUSED(ip, method, fullUrl.length, fullUrl)),
             );
         }
 

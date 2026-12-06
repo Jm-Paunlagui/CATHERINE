@@ -225,11 +225,13 @@ describe("Logger line format", () => {
         expect(out).toContain("[anonymous @ ] [FUNC] - empty-stack");
     });
 
-    it("a frozen meta object still logs (call-site injection failure is swallowed, formatter re-captures)", async () => {
+    it("a frozen meta object still logs (call-site injection failure is swallowed, formatter captures the call site itself)", async () => {
         const lg = make();
         await lg.log("INFO", "frozen", Object.freeze({ k: "v" }));
         await lg.flush();
-        expect(logs()["info.log"]).toMatch(/\[anonymous @ \] \[FUNC\] - frozen \| META: \{"k":"v"\}/);
+        // The line is formatted synchronously from the caller's turn now, so the formatter's own
+        // call-site capture finds the caller (it used to run after an await and found nothing).
+        expect(logs()["info.log"]).toMatch(/\[anonymous @ [^\]]*loggerCore\.test\.ts:\d+\] \[FUNC\] - frozen \| META: \{"k":"v"\}/);
     });
 
     it("renders the colourised console line when console output is on", async () => {
@@ -472,13 +474,17 @@ describe("Logger backpressure, rotation and failure", () => {
     it("an unexpected failure while computing the log path is caught per entry and when reporting drops", async () => {
         const err = vi.spyOn(console, "error").mockImplementation(() => undefined);
         const lg = make("DEBUG", { LOG_MAX_QUEUE_LENGTH: "1" });
-        Logger.CONFIG.DATE_OPTIONS = { timeZone: "Not/AZone" } as never;
+        // The formatter is cached for the process, so a bad DATE_OPTIONS no longer fails per call:
+        // make the formatter itself fail instead.
+        const fmt = vi.spyOn(Intl.DateTimeFormat.prototype, "formatToParts").mockImplementation(() => {
+            throw new RangeError("formatter broke");
+        });
         lg.info("a");
         lg.info("b");
         lg.info("c");
         await vi.waitFor(() => expect(err).toHaveBeenCalledWith("Error reporting dropped logs:", expect.any(String)));
         expect(err).toHaveBeenCalledWith("Error processing write queue:", expect.any(String));
-        Logger.CONFIG.DATE_OPTIONS = savedConfig.DATE_OPTIONS as never;
+        fmt.mockRestore();
         await lg.flush();
     });
 

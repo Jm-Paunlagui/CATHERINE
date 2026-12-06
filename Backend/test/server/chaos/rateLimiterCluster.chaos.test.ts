@@ -194,7 +194,7 @@ describe("RateLimiter store exhaustion chaos", () => {
         const l = new RateLimiterMiddleware({ max: 2, windowMs: 60_000, maxKeys: 5 });
         vi.spyOn(l._counter, "hit").mockImplementation(() => { throw new Error("corrupt"); });
         expect(() => l.handle(mkReq(), mkRes(), vi.fn())).toThrow("corrupt");
-        const unbounded = new RateLimiterMiddleware({ max: 2, windowMs: 60_000 });
+        const unbounded = new RateLimiterMiddleware({ max: 2, windowMs: 60_000, maxKeys: -1 });
         vi.spyOn(unbounded._counter, "hit").mockImplementation(() => { throw Object.assign(new Error("x"), { name: "ECACHEFULL" }); });
         expect(() => unbounded.handle(mkReq(), mkRes(), vi.fn())).toThrow("x");
     });

@@ -53,6 +53,9 @@ import crypto from "crypto";
 import { registry } from "../cache/CacheRegistry";
 import { AppError } from "../../constants/errors";
 import { logger } from "../../utils/logger";
+import { middlewareMessages } from "../../constants/messages/middleware.messages";
+import { RATE_LIMIT_DEFAULTS } from "../../constants/rateLimits";
+import { ipBucket } from "../../utils/http/ipBucket";
 
 /** Methods that move state and therefore require idempotency. */
 const GUARDED_METHODS = new Set(["POST", "PUT", "PATCH"]);
@@ -73,6 +76,7 @@ class IdempotencyMiddleware {
      * @param {Object} [options]
      * @param {string} [options.storeName="idempotency"] - CacheRegistry store name.
      * @param {number} [options.ttl=86400] - Stored-outcome TTL in seconds.
+     * @param {number} [options.maxKeys] - Store key cap (default RATE_LIMIT_DEFAULTS.IDEMPOTENCY_MAX_KEYS).
      * @param {boolean} [options.required=true] - When true, a guarded request
      *   MISSING the header is rejected with 400. When false, a missing header
      *   simply skips idempotency (opt-in per route).
@@ -80,7 +84,7 @@ class IdempotencyMiddleware {
      *   Extracts a stable caller identity. Defaults to the authenticated user id
      *   when present, else the client IP.
      */
-    constructor(options: { storeName?: string; ttl?: number; required?: boolean; callerOf?: (req: import('express').Request) => string; } = {}) {
+    constructor(options: { storeName?: string; ttl?: number; maxKeys?: number; required?: boolean; callerOf?: (req: import('express').Request) => string; } = {}) {
         this._storeName = options.storeName ?? "idempotency";
         this._ttl = options.ttl ?? DEFAULT_TTL_SECONDS;
         this._required = options.required ?? true;
@@ -90,7 +94,7 @@ class IdempotencyMiddleware {
         // reuse it rather than throwing on the duplicate-name guard.
         this._store = registry.has(this._storeName)
             ? registry.resolve(this._storeName)
-            : registry.register(this._storeName, { ttl: this._ttl });
+            : registry.register(this._storeName, { ttl: this._ttl, maxKeys: options.maxKeys ?? RATE_LIMIT_DEFAULTS.IDEMPOTENCY_MAX_KEYS });
 
         this.handle = this.handle.bind(this);
     }
@@ -102,7 +106,7 @@ class IdempotencyMiddleware {
      * @private
      */
     static _defaultCaller(req: import('express').Request): string {
-        return String(req.user?.id ?? req.user?.userId ?? req.ip ?? "anonymous");
+        return String(req.user?.id ?? req.user?.userId ?? (req.ip ? ipBucket(req.ip) : "anonymous"));
     }
 
     /**
@@ -184,7 +188,7 @@ class IdempotencyMiddleware {
             // Same key seen before. If the body differs, the client reused a key
             // for a different operation — a bug we must not silently satisfy.
             if (existing.bodyHash !== bodyHash) {
-                logger.warning("[Idempotency] key reused with a different body", {
+                logger.warning(middlewareMessages.IDEMPOTENCY_KEY_REUSED, {
                     idemKey,
                     route: req.originalUrl,
                 });
@@ -225,7 +229,7 @@ class IdempotencyMiddleware {
                         ttl,
                     );
                 } catch (err) {
-                    logger.warning("[Idempotency] failed to store outcome", {
+                    logger.warning(middlewareMessages.IDEMPOTENCY_STORE_FAILED, {
                         message: err.message,
                     });
                 }

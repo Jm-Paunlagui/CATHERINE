@@ -19,6 +19,9 @@
  */
 
 import { logger } from "../utils/logger";
+import { serverMessages } from "../constants/messages/server.messages";
+import { parseTrustProxy } from "./trustProxy";
+import { parseByteLimit } from "../utils/parseByteLimit";
 import { isValidCurrency, CURRENCY_CODES } from "../constants/currencies";
 
 // ─── Known placeholder values (shipped in .env.example) ───────────────────────
@@ -179,6 +182,42 @@ function validateSecretRules(violations: string[]): void {
 }
 
 /**
+ * Refuses a `TRUST_PROXY` that trusts every hop (`true`, `/0`, wide CIDRs) or is
+ * not a recognised form: the leftmost X-Forwarded-For entry is client-forged,
+ * so it would let a caller choose the address every limiter keys on (CWE-348).
+ * Adds a violation; does not exit itself. Pure env-reader.
+ *
+ * @param {string[]} violations
+ * @returns {void}
+ */
+function validateTrustProxy(violations: string[]): void {
+    const r = parseTrustProxy(process.env.TRUST_PROXY);
+    if (!r.ok) {
+        violations.push(`TRUST_PROXY="${process.env.TRUST_PROXY}" refused: ${r.reason}. Use a hop count (1-10) or an explicit address/CIDR list.`);
+    }
+}
+
+/**
+ * Refuses a BODY_LIMIT that BodyParserMiddleware could not use. A blank or unset
+ * value means the default (100kb), exactly as the middleware reads it. A set
+ * value must parse with the SAME parser the middleware uses and be > 0 (a zero
+ * limit would reject every request body).
+ *
+ * @param {string[]} violations - Appended to in place
+ * @returns {void}
+ */
+function validateBodyLimit(violations: string[]): void {
+    const raw = process.env.BODY_LIMIT?.trim();
+    if (!raw) return;
+    try {
+        if (parseByteLimit(raw) > 0) return;
+    } catch {
+        // fall through to the violation below
+    }
+    violations.push(`BODY_LIMIT="${process.env.BODY_LIMIT}" refused: it must be a size greater than zero such as "100kb" or "1mb" (bytes, or b/kb/mb/gb/tb). Unset it or leave it empty to use the 100kb default.`);
+}
+
+/**
  * Validates all security-critical secrets at boot time.
  *
  * In production (NODE_ENV=production):
@@ -194,6 +233,8 @@ function validateSecrets() {
     const violations: string[] = [];
 
     validateSecretRules(violations);
+    validateTrustProxy(violations);
+    validateBodyLimit(violations);
 
     // ── DEMO_MODE + production guard (M4) ─────────────────────────────────────
     if (
@@ -266,17 +307,17 @@ function validateSecrets() {
         process.stderr.write(
             `${header}\n${body}\n\n  Server REFUSED to start. Fix the above before deploying.\n${footer}\n`,
         );
-        logger.critical("Boot guard failed — server refused to start", {
+        logger.critical(serverMessages.BOOT_GUARD_FAILED, {
             violations,
         });
         process.exit(1);
     } else {
         // Development — warn loudly but allow startup for local convenience
         logger.warning(
-            `Boot guard: ${violations.length} secret(s) using placeholder values — rotate before deploying`,
+            serverMessages.BOOT_GUARD_PLACEHOLDER_SECRETS(violations.length),
             { violations },
         );
     }
 }
 
-export { validateSecrets, validateSecretRules, validateMoneyConfig };
+export { validateSecrets, validateSecretRules, validateMoneyConfig, validateTrustProxy, validateBodyLimit };

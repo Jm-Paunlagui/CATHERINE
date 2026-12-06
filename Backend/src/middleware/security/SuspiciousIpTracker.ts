@@ -6,7 +6,20 @@
  * truth; in a cluster the primary owns the strikes and every worker holds a
  * mirror of the blocks (`applyBlock`) so the per-request check stays local.
  *
- * Complexity: O(1) per strike / check; the cleanup sweep is O(tracked IPs) once
+ * Keys are normalised with `ipBucket` (IPv6 clients share their /64) and the
+ * record map is capped at `maxKeys` (CWE-400): a new offender at the cap evicts
+ * the oldest NON-blocked record; if every record is blocked the new offender is
+ * not tracked and a warning is logged at most once per `REJECT_LOG_GAP_MS`.
+ *
+ * A block MIRRORED FROM THE PRIMARY (`applyBlock`) is different: the primary
+ * owns the decision and a worker that drops it would let a blocked offender
+ * through on that worker, so it ALWAYS applies. At the cap it evicts a
+ * non-blocked record first, otherwise the block expiring soonest (it protects
+ * for the shortest remaining time), and logs `SUSPICIOUS_IP_BLOCK_EVICTED` at
+ * most once per `REJECT_LOG_GAP_MS`. The O(records) scan runs only on that path.
+ *
+ * Complexity: O(1) per strike / check (amortised; the eviction scan is O(records)
+ * and rate-limited to once per second when every record is blocked); the cleanup sweep is O(tracked IPs) once
  * an hour on an unref'd timer.
  *
  * @author senior-nodejs-engineer
@@ -14,11 +27,16 @@
 
 import { logger } from "../../utils/logger";
 import { middlewareMessages } from "../../constants/messages/middleware.messages";
+import { RATE_LIMIT_DEFAULTS } from "../../constants/rateLimits";
+import { CLUSTER_RPC_LIMITS } from "../../constants/clusterIpc";
+import { ipBucket } from "../../utils/http/ipBucket";
 
 const DEFAULT_THRESHOLD = 10;
 const DEFAULT_BLOCK_MS = 60 * 60 * 1000;
 const CLEANUP_EVERY_MS = 60 * 60 * 1000;
 const STALE_AFTER_MS = 24 * 60 * 60 * 1000;
+/** Minimum gap between full eviction scans when every record is blocked. */
+const FULL_SCAN_GAP_MS = 1000;
 
 /**
  * @class SuspiciousIpTracker
@@ -30,6 +48,10 @@ class SuspiciousIpTracker {
     declare _cleanupTimer: Timer;
     declare _blockMs: number;
     declare _threshold: number;
+    declare _maxKeys: number;
+    declare _lastFullScan: number;
+    declare _lastFullWarn: number;
+    declare _lastEvictWarn: number;
     declare records: Map<string, { count: number; blockedUntil: number; lastSeen: number; }>;
 
     /**
@@ -37,9 +59,14 @@ class SuspiciousIpTracker {
      * @param {number} [opts.threshold=10]
      * @param {number} [opts.blockMs=3600000]
      * @param {Map<string, {count: number, blockedUntil: number, lastSeen: number}>} [opts.records]
+     * @param {number} [opts.maxKeys] record cap (default RATE_LIMIT_DEFAULTS.SUSPICIOUS_IP_MAX_KEYS)
      */
-    constructor({ threshold = DEFAULT_THRESHOLD, blockMs = DEFAULT_BLOCK_MS, records = new Map() }: { threshold?: number; blockMs?: number; records?: Map<string, { count: number; blockedUntil: number; lastSeen: number; }>; } = {}) {
+    constructor({ threshold = DEFAULT_THRESHOLD, blockMs = DEFAULT_BLOCK_MS, records = new Map(), maxKeys = RATE_LIMIT_DEFAULTS.SUSPICIOUS_IP_MAX_KEYS }: { threshold?: number; blockMs?: number; records?: Map<string, { count: number; blockedUntil: number; lastSeen: number; }>; maxKeys?: number; } = {}) {
         this.records = records;
+        this._maxKeys = maxKeys;
+        this._lastFullScan = -Infinity;
+        this._lastFullWarn = -Infinity;
+        this._lastEvictWarn = -Infinity;
         this._threshold = threshold;
         this._blockMs = blockMs;
         this._cleanupTimer = setInterval(() => {
@@ -57,7 +84,7 @@ class SuspiciousIpTracker {
      * @returns {boolean} the IP is inside an active block
      */
     isBlocked(ip: string, now: number = Date.now()): boolean {
-        const record = this.records.get(ip);
+        const record = this.records.get(ipBucket(ip));
         return Boolean(record && record.blockedUntil > now);
     }
 
@@ -69,8 +96,13 @@ class SuspiciousIpTracker {
      * @param {number} [now=Date.now()]
      * @returns {{blocked: boolean, blockedUntil: number, justBlocked: boolean}}
      */
-    strike(ip: string, now: number = Date.now()): { blocked: boolean; blockedUntil: number; justBlocked: boolean; } {
-        const record = this.records.get(ip) || { count: 0, blockedUntil: 0, lastSeen: now };
+    strike(rawIp: string, now: number = Date.now()): { blocked: boolean; blockedUntil: number; justBlocked: boolean; } {
+        const ip = ipBucket(rawIp);
+        const existing = this.records.get(ip);
+        if (existing === undefined && this.records.size >= this._maxKeys && !this.#makeRoom(now)) {
+            return { blocked: false, blockedUntil: 0, justBlocked: false };
+        }
+        const record = existing || { count: 0, blockedUntil: 0, lastSeen: now };
 
         if (record.blockedUntil > now) {
             return { blocked: true, blockedUntil: record.blockedUntil, justBlocked: false };
@@ -104,6 +136,8 @@ class SuspiciousIpTracker {
             );
         }
 
+        // delete+set keeps Map insertion order = least-recently-struck first.
+        this.records.delete(ip);
         this.records.set(ip, record);
         return { blocked: record.blockedUntil > now, blockedUntil: record.blockedUntil, justBlocked };
     }
@@ -115,17 +149,72 @@ class SuspiciousIpTracker {
      * @returns {boolean} a record existed
      */
     unblock(ip: string): boolean {
-        return this.records.delete(ip);
+        return this.records.delete(ipBucket(ip));
+    }
+
+    /**
+     * Frees one slot by deleting the oldest record whose block has lapsed.
+     * When every record is blocked, scans at most once per second and warns at
+     * most once per REJECT_LOG_GAP_MS.
+     *
+     * @param {number} now
+     * @returns {boolean} a slot is free
+     */
+    #makeRoom(now: number): boolean {
+        if (now - this._lastFullScan < FULL_SCAN_GAP_MS) return false;
+        for (const [key, r] of this.records) {
+            if (r.blockedUntil <= now) {
+                this.records.delete(key);
+                return true;
+            }
+        }
+        this._lastFullScan = now;
+        if (now - this._lastFullWarn >= CLUSTER_RPC_LIMITS.REJECT_LOG_GAP_MS) {
+            this._lastFullWarn = now;
+            logger.warning(middlewareMessages.SUSPICIOUS_IP_STORE_FULL(this._maxKeys));
+        }
+        return false;
+    }
+
+    /**
+     * Makes room for a block mirrored from the primary, which must never be
+     * dropped: evicts a non-blocked record if any, else the block that expires
+     * soonest. Warns (throttled) when a live block had to go. O(records).
+     *
+     * @param {number} now
+     */
+    #evictForMirroredBlock(now: number): void {
+        let soonestKey: string | undefined;
+        let soonest = Infinity;
+        for (const [key, r] of this.records) {
+            if (r.blockedUntil <= now) {
+                this.records.delete(key);
+                return;
+            }
+            if (r.blockedUntil < soonest) {
+                soonest = r.blockedUntil;
+                soonestKey = key;
+            }
+        }
+        if (soonestKey === undefined) return;
+        this.records.delete(soonestKey);
+        if (now - this._lastEvictWarn >= CLUSTER_RPC_LIMITS.REJECT_LOG_GAP_MS) {
+            this._lastEvictWarn = now;
+            logger.warning(middlewareMessages.SUSPICIOUS_IP_BLOCK_EVICTED(soonestKey, this._maxKeys));
+        }
     }
 
     /**
      * Mirrors a block decided elsewhere (the primary) without logging a new alert.
+     * Always applies: at the cap it evicts to make room (see the file header).
      *
      * @param {string} ip
      * @param {number} blockedUntil
      * @param {number} [now=Date.now()]
      */
-    applyBlock(ip: string, blockedUntil: number, now: number = Date.now()) {
+    applyBlock(rawIp: string, blockedUntil: number, now: number = Date.now()) {
+        const ip = ipBucket(rawIp);
+        if (!this.records.has(ip) && this.records.size >= this._maxKeys) this.#evictForMirroredBlock(now);
         this.records.set(ip, { count: this._threshold, blockedUntil, lastSeen: now });
     }
 

@@ -5,7 +5,7 @@ import { defineConfig, globalIgnores } from "eslint/config";
 
 export default defineConfig([
   // BLOCK 0 — global ignores
-  globalIgnores(["dist", "coverage", "node_modules"]),
+  globalIgnores(["dist", "coverage", "node_modules", ".claude"]),
 
   // BLOCK 1 — base: all .js/.ts (server.ts + src + scripts + root configs, and the .js tests).
   // BLOCK 1b below layers the TypeScript parser and rules onto the .ts files.

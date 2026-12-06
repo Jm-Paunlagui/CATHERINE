@@ -78,18 +78,28 @@ import crypto from "crypto";
  *   - `userId`  — `USERID: 123` / `USERNAME: 123` (digit-only usernames only;
  *                 alphanumeric usernames are left as-is — see the ⚠ above)
  *   - `user`    — `USER 123` or `for user 123` (catches the label-free templates)
- *   - `email`   — a bare email address (masked, not pseudonymised)
+ *
+ * E-mail addresses are NOT part of this regex. They are found by `maskEmails`,
+ * a linear '@'-anchored scanner (see below), because no bounded regex can both
+ * stay linear (CWE-1333) and mask every address the original unbounded regex
+ * masked (domains > 253, TLDs > 24, an address glued to a previous match).
  *
  * The GID / EMP_ID / USERID labels also accept the label-adjacent forms a
  * JSON-stringified object or a key=value line produces — `"GID":"123"`,
  * `"EMP_ID":123`, `GID=123`, `GID#123` — and a label glued to its digits
  * (`GID123`). Every form is still label-anchored; a bare number never is.
- * The e-mail class is Unicode-aware (`Peña`, IDN domains) — hence the `u`.
  *
+ * ReDoS (CWE-1333): the separator between label and digits is written as
+ * `\s*(?:["']\s*)?(?:[:=#]\s*)?(?:["']\s*)?` - every optional piece starts with a
+ * DIFFERENT delimiter and owns the whitespace after it, so any input has exactly
+ * one way to be split and a failed match is O(run) not O(run^3). It accepts the
+ * same language as the old `["']?\s*[:=#]?\s*["']?\s*` (checked by a parity
+ * test), unbounded on purpose: a bounded class would let padding the label with
+ * spaces evade masking (CWE-532). The `user` branch likewise uses `\s*(?::\s*)?`.
  * @constant {RegExp}
  */
 const IDENTIFIER_RE =
-    /\bGIDs\s*:\s*(?<gidList>\d{2,}(?:\s*,\s*\d{2,})*)|\bGID(?![A-Za-z_])["']?\s*[:=#]?\s*["']?\s*(?<gid>\d{2,})|\b(?:EMP_ID|ADMIN_ID)(?![A-Za-z_])["']?\s*[:=#]?\s*["']?\s*(?<empId>\d{2,})|\b(?:USERID|USERNAME)(?![A-Za-z_])["']?\s*[:=#]?\s*["']?\s*(?<userId>\d{2,})|\buser\b\s*:?\s*(?<user>\d{2,})|(?<email>[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,})/giu;
+    /\bGIDs\s*:\s*(?<gidList>\d{2,}(?:\s*,\s*\d{2,})*)|\bGID(?![A-Za-z_])\s*(?:["']\s*)?(?:[:=#]\s*)?(?:["']\s*)?(?<gid>\d{2,})|\b(?:EMP_ID|ADMIN_ID)(?![A-Za-z_])\s*(?:["']\s*)?(?:[:=#]\s*)?(?:["']\s*)?(?<empId>\d{2,})|\b(?:USERID|USERNAME)(?![A-Za-z_])\s*(?:["']\s*)?(?:[:=#]\s*)?(?:["']\s*)?(?<userId>\d{2,})|\buser\b\s*(?::\s*)?(?<user>\d{2,})/giu;
 
 /**
  * Depth/node budget for `scrubValue`'s recursive walk. Not theoretical —
@@ -218,12 +228,124 @@ function maskEmail(email: string | string[]): string | string[] {
     return `${local[0]}${"*".repeat(Math.max(1, local.length - 1))}${domain}`;
 }
 
+/** Matches one code point that may appear in an e-mail local part. */
+const LOCAL_CHAR_RE = /^[\p{L}\p{N}._%+-]$/u;
+/** Matches one code point that may appear in an e-mail domain. */
+const DOMAIN_CHAR_RE = /^[\p{L}\p{N}.-]$/u;
+/** Matches one Unicode letter code point. */
+const LETTER_RE = /^\p{L}$/u;
+
+/**
+ * Tests one code point against a class: ASCII fast path, regex for the rest.
+ *
+ * @param {number} cp - Code point.
+ * @param {RegExp} re - Single-character class regex (anchored).
+ * @param {boolean} allowDigitsDots - Whether ASCII digits, `.` and `-` count (domain/local share them).
+ * @returns {boolean}
+ */
+function cpIs(cp: number, re: RegExp, allowDigitsDots: boolean): boolean {
+    if (cp < 128) {
+        const alpha = (cp >= 65 && cp <= 90) || (cp >= 97 && cp <= 122);
+        if (!allowDigitsDots) return alpha;
+        if (alpha || (cp >= 48 && cp <= 57) || cp === 46 || cp === 45) return true;
+        return re === LOCAL_CHAR_RE && (cp === 95 || cp === 37 || cp === 43);
+    }
+    return re.test(String.fromCodePoint(cp));
+}
+
+/**
+ * Masks every e-mail address in `str` (CWE-200 / CWE-312), with exactly the
+ * match semantics of the original regex
+ * `/[\p{L}\p{N}._%+-]+@[\p{L}\p{N}.-]+\.\p{L}{2,}/giu` (leftmost match, greedy
+ * local part, longest domain that still ends in `.` + 2 or more letters, TLD
+ * greedy, scanning resumes at the previous match end) but in LINEAR time:
+ * every '@' is visited once, the local part is scanned left from it (never
+ * past the previous match end), the domain run is scanned right from it up
+ * to the next non-domain character (which '@' always is), and the last valid
+ * '.' is found by one backward walk with an O(1) check per dot. The regions
+ * of two different '@' overlap by at most one run each, so total work is O(n).
+ * No input is truncated and there is no length bound on any part (the
+ * bounded-regex attempt left over-long domains/TLDs unmasked).
+ *
+ * @param {string} str
+ * @returns {string} `str` itself (same reference) when it holds no address.
+ */
+function maskEmails(str: string): string {
+    let at = str.indexOf("@");
+    if (at < 0) return str;
+    const parts: string[] = [];
+    let prevEnd = 0; // end of the last emitted match; also the left floor
+    let changed = false;
+    while (at >= 0) {
+        // Left: local run, never past prevEnd.
+        let start = at;
+        while (start > prevEnd) {
+            const lo = str.charCodeAt(start - 1);
+            let cpStart = start - 1;
+            let cp = lo;
+            if (lo >= 0xdc00 && lo <= 0xdfff && start - 2 >= prevEnd) {
+                const hi = str.charCodeAt(start - 2);
+                if (hi >= 0xd800 && hi <= 0xdbff) {
+                    cpStart = start - 2;
+                    cp = str.codePointAt(cpStart) as number; // cast: index in range, just bounds-checked
+                }
+            }
+            if (!cpIs(cp, LOCAL_CHAR_RE, true)) break;
+            start = cpStart;
+        }
+        let end = -1;
+        if (start < at) {
+            // Right: maximal domain run after '@'.
+            let runEnd = at + 1;
+            while (runEnd < str.length) {
+                const cp = str.codePointAt(runEnd) as number; // cast: runEnd < length
+                if (!cpIs(cp, DOMAIN_CHAR_RE, true)) break;
+                runEnd += cp > 0xffff ? 2 : 1;
+            }
+            // Last '.' with >= 1 domain char before it and >= 2 letters after it.
+            for (let p = runEnd - 3; p >= at + 2; p--) {
+                if (str.charCodeAt(p) !== 46) continue;
+                let q = p + 1;
+                let letters = 0;
+                while (q < runEnd && letters < 2) {
+                    const cp = str.codePointAt(q) as number; // cast: q < runEnd <= length
+                    if (!cpIs(cp, LETTER_RE, false)) break;
+                    q += cp > 0xffff ? 2 : 1;
+                    letters++;
+                }
+                if (letters < 2) continue;
+                while (q < runEnd) {
+                    const cp = str.codePointAt(q) as number; // cast: q < runEnd <= length
+                    if (!cpIs(cp, LETTER_RE, false)) break;
+                    q += cp > 0xffff ? 2 : 1;
+                }
+                end = q;
+                break;
+            }
+        }
+        if (end > 0) {
+            parts.push(str.slice(prevEnd, start), maskEmail(str.slice(start, end)));
+            prevEnd = end;
+            changed = true;
+            at = str.indexOf("@", end);
+        } else {
+            at = str.indexOf("@", at + 1);
+        }
+    }
+    if (!changed) return str;
+    parts.push(str.slice(prevEnd));
+    return parts.join("");
+}
+
 /**
  * Scrubs one string: pseudonymises labelled GID/EMP_ID/USERID/user
- * identifiers and masks bare email addresses. One regex scan per string.
+ * identifiers and masks bare email addresses. One regex pass plus one
+ * linear '@' scan per string.
  *
- * Big-O: O(n) in string length — a single global-regex pass with a
- * constant-size replacement per match.
+ * Big-O: O(n) in string length — one global-regex pass with a
+ * constant-size replacement per match, then `maskEmails` (O(n)). Identifiers
+ * are replaced first, so an address glued to a pseudonymised label
+ * (`USERID 123@x.com`) is still masked.
  *
  * @param {string} str
  * @returns {string} The same string if nothing matched (byte-identical —
@@ -231,7 +353,7 @@ function maskEmail(email: string | string[]): string | string[] {
  *   is no match).
  */
 function scrubString(str: string): string {
-    return str.replace(IDENTIFIER_RE, (match: string, ...rest: unknown[]) => {
+    const replaced = str.replace(IDENTIFIER_RE, (match: string, ...rest: unknown[]) => {
         const groups = rest[rest.length - 1] as Record<string, string | undefined>;
         if (groups.gidList !== undefined) {
             const prefix = match.slice(
@@ -255,11 +377,9 @@ function scrubString(str: string): string {
         if (groups.user !== undefined) {
             return replaceTail(match, groups.user, "userid");
         }
-        if (groups.email !== undefined) {
-            return maskEmail(groups.email);
-        }
         return match;
     });
+    return maskEmails(replaced);
 }
 
 /**

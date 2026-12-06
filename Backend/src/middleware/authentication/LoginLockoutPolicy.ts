@@ -16,20 +16,25 @@
  * State shape:
  *   { cycles: number, currentMax: number, failCount: number, lockUntil: number|null }
  *
+ * No lockout is permanent: every lock lasts at most `maxLockMs` (default and
+ * hard ceiling 15 min), and the state is keyed on (user, client network) by the
+ * caller, so an anonymous attacker can never lock the owner out of their own
+ * account (CWE-645 / account-lockout DoS). The former HR-reset state is gone.
+ *
  * Race fix (CWE-307): `fail()` ignores a failure that arrives while the account
  * is ALREADY locked. Concurrent in-flight attempts that passed `check()` before
- * the lock engaged used to push `failCount` past the threshold and, worse,
- * engage a SECOND lock cycle (burning a retry cycle toward the permanent HR
- * reset). They are now refused/ignored with the state left unchanged.
+ * the lock engaged used to push `failCount` past the threshold and engage a
+ * SECOND lock cycle. They are now ignored with the state left unchanged.
  *
  * @author senior-nodejs-engineer
  */
+
+import { LOGIN_LOCKOUT_LIMITS } from "../../constants/loginLockout";
 
 const DEFAULT_MAX_ATTEMPTS = 3;
 const DEFAULT_LOCKOUT_MODE = "incremental"; // 'fixed' | 'incremental'
 const DEFAULT_LOCKOUT_DURATION_MS = 30_000; // 30 s
 const DEFAULT_LOCKOUT_MULTIPLIER = 2;
-const DEFAULT_MAX_LOCKOUT_CYCLES = 3;
 const DEFAULT_RETRY_DECREMENT = 1;
 
 /** One account's lockout counters (persisted per user). */
@@ -37,7 +42,7 @@ type LockoutState = { cycles: number; currentMax: number; failCount: number; loc
 
 class LoginLockoutPolicy {
     declare retryDecrement: number;
-    declare maxLockoutCycles: number;
+    declare maxLockMs: number;
     declare lockoutMultiplier: number;
     declare lockoutDurationMs: number;
     declare lockoutMode: string;
@@ -51,10 +56,10 @@ class LoginLockoutPolicy {
      * @param {string} [options.lockoutMode]       - LOGIN_LOCKOUT_MODE 'fixed' | 'incremental'. Default 'incremental'.
      * @param {number} [options.lockoutDurationMs] - LOGIN_LOCKOUT_DURATION_MS. Default 30000.
      * @param {number} [options.lockoutMultiplier] - LOGIN_LOCKOUT_MULTIPLIER. Default 2.
-     * @param {number} [options.maxLockoutCycles]  - LOGIN_MAX_LOCKOUT_CYCLES. Default 3.
+     * @param {number} [options.maxLockMs]         - Longest single lock, ms. Default LOGIN_LOCKOUT_MAX_DURATION_MS, never above 900000.
      * @param {number} [options.retryDecrement]    - LOGIN_RETRY_DECREMENT. Default 1.
      */
-    constructor(options: { maxAttempts?: number; lockoutMode?: string; lockoutDurationMs?: number; lockoutMultiplier?: number; maxLockoutCycles?: number; retryDecrement?: number; } = {}) {
+    constructor(options: { maxAttempts?: number; lockoutMode?: string; lockoutDurationMs?: number; lockoutMultiplier?: number; maxLockMs?: number; retryDecrement?: number; } = {}) {
         this.maxAttempts =
             options.maxAttempts ??
             parseInt(process.env.LOGIN_MAX_ATTEMPTS || String(DEFAULT_MAX_ATTEMPTS), 10);
@@ -66,9 +71,7 @@ class LoginLockoutPolicy {
         this.lockoutMultiplier =
             options.lockoutMultiplier ??
             parseFloat(process.env.LOGIN_LOCKOUT_MULTIPLIER || String(DEFAULT_LOCKOUT_MULTIPLIER));
-        this.maxLockoutCycles =
-            options.maxLockoutCycles ??
-            parseInt(process.env.LOGIN_MAX_LOCKOUT_CYCLES || String(DEFAULT_MAX_LOCKOUT_CYCLES), 10);
+        this.maxLockMs = Math.min(options.maxLockMs ?? LOGIN_LOCKOUT_LIMITS.MAX_LOCK_MS, LOGIN_LOCKOUT_LIMITS.MAX_LOCK_MS);
         this.retryDecrement =
             options.retryDecrement ??
             parseInt(process.env.LOGIN_RETRY_DECREMENT || String(DEFAULT_RETRY_DECREMENT), 10);
@@ -105,9 +108,9 @@ class LoginLockoutPolicy {
      *
      * @param {object} state
      * @param {number} now - epoch ms
-     * @returns {{state: object, changed: boolean, locked: boolean, retryAfter?: number, hrReset?: boolean}}
+     * @returns {{state: object, changed: boolean, locked: boolean, retryAfter?: number}}
      */
-    evaluate(state: LockoutState, now: number): { state: LockoutState; changed: boolean; locked: boolean; retryAfter?: number; hrReset?: boolean; } {
+    evaluate(state: LockoutState, now: number): { state: LockoutState; changed: boolean; locked: boolean; retryAfter?: number; } {
         if (state.lockUntil && now < state.lockUntil) {
             return {
                 state,
@@ -124,9 +127,6 @@ class LoginLockoutPolicy {
             changed = true;
         }
 
-        if (next.cycles >= this.maxLockoutCycles) {
-            return { state: next, changed, locked: false, hrReset: true };
-        }
         return { state: next, changed, locked: false };
     }
 
@@ -171,10 +171,12 @@ class LoginLockoutPolicy {
         let lockDurationMs: number | null = null;
         if (next.failCount >= next.currentMax) {
             next.cycles += 1;
-            lockDurationMs =
+            lockDurationMs = Math.min(
+                this.maxLockMs,
                 this.lockoutMode === "fixed"
                     ? this.lockoutDurationMs
-                    : this.lockoutDurationMs * Math.pow(this.lockoutMultiplier, next.cycles - 1);
+                    : this.lockoutDurationMs * Math.pow(this.lockoutMultiplier, next.cycles - 1),
+            );
             next.lockUntil = now + lockDurationMs;
             next.currentMax = Math.max(1, next.currentMax - this.retryDecrement);
             next.failCount = 0;

@@ -135,7 +135,13 @@ const CLUSTER_RPC_LIMITS = Object.freeze({
     REJECT_LOG_GAP_MS: 60_000,
 });
 
+/** `reason` on an `rl.hit` `{ fallback: true }` answer: why the primary declined to count. */
+const CLUSTER_RL_FALLBACK_REASONS = Object.freeze({
+    /** The counter's key cap was reached; a fail-closed limiter refuses instead of counting locally. */
+    STORE_FULL: "store-full",
+});
+
 /** Error codes that make a worker boot failure fatal for the whole cluster. */
 const BOOT_FATAL_ERROR_CODES = Object.freeze(["EADDRINUSE", "EACCES"]);
 
-export { CLUSTER_IPC, BOOT_FATAL_ERROR_CODES, CLUSTER_RPC_TARGETS, CLUSTER_RPC_METHODS, CLUSTER_TOPICS, CLUSTER_RPC_ERROR_CODES, CLUSTER_RPC_TIMEOUTS, CLUSTER_RPC_LIMITS };
+export { CLUSTER_IPC, BOOT_FATAL_ERROR_CODES, CLUSTER_RPC_TARGETS, CLUSTER_RPC_METHODS, CLUSTER_TOPICS, CLUSTER_RPC_ERROR_CODES, CLUSTER_RPC_TIMEOUTS, CLUSTER_RPC_LIMITS, CLUSTER_RL_FALLBACK_REASONS };

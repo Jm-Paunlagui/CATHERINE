@@ -107,7 +107,7 @@ describe("RateLimiterMiddleware constructor and key generation", () => {
         a.handle(mkReq(), mkRes(), () => {});
         g.flushAll();
         expect(a._store.keys()).toHaveLength(0);
-        expect(authRateLimiters.members).toHaveLength(4);
+        expect(authRateLimiters.members).toHaveLength(5); // + the IPv6 /48 login tier
     });
 });
 
@@ -173,8 +173,14 @@ describe("RateLimiterMiddleware.handle", () => {
     it("clearKey and flushAll reset counters", () => {
         const l = new RateLimiterMiddleware({ max: 1, windowMs: 60000 });
         l.handle(mkReq(), mkRes(), () => {});
-        expect(l.clearKey("rl:ip:10.0.0.1:" + Math.floor(Date.now() / 60000) * 60000)).toBeGreaterThanOrEqual(0);
-        l.handle(mkReq(), mkRes(), () => {});
+        const blocked = mkRes();
+        l.handle(mkReq(), blocked, () => {});
+        expect(blocked._status).toBe(429);
+        // the base key frees the client: one current-window key existed and the next request passes
+        expect(l.clearKey("rl:ip:10.0.0.1")).toBe(1);
+        const after = vi.fn();
+        l.handle(mkReq(), mkRes(), after);
+        expect(after).toHaveBeenCalledOnce();
         l.flushAll();
         const next = vi.fn();
         l.handle(mkReq(), mkRes(), next);

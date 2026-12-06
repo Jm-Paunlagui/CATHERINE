@@ -6,11 +6,29 @@
  */
 
 const middlewareMessages = {
+  IDEMPOTENCY_KEY_REUSED: "[Idempotency] key reused with a different body",
+  IDEMPOTENCY_STORE_FAILED: "[Idempotency] failed to store outcome",
+  RATE_LIMIT_KEY_CLEARED: "Rate Limit Key cleared",
+  RATE_LIMIT_ALL_FLUSHED: "Rate Limit All data flushed",
+  RATE_LIMIT_LIMIT_EXCEEDED: (label: unknown) => `[${label}] Limit exceeded`,
+  RATE_LIMIT_PASS: (label: unknown) => `[${label}] Pass`,
+  /** Logged in place of an error response body that is a file download (never buffered). */
+  RESPONSE_BODY_ATTACHMENT_NOT_CAPTURED: "[response body not captured — attachment download]",
+  URL_TOO_LONG_REFUSED: (ip: unknown, method: unknown, length: unknown, url: unknown) =>
+    `Security filter: URL too long (${length} chars) refused — ${method} from ${ip}: ${url}`,
+  SUSPICIOUS_IP_STORE_FULL: (maxKeys: unknown) =>
+    `Suspicious-IP tracker is full (${maxKeys} blocked records) - new offenders are not tracked until a block expires.`,
+  SUSPICIOUS_IP_BLOCK_EVICTED: (ip: unknown, maxKeys: unknown) =>
+    `Suspicious-IP tracker is full of blocks (${maxKeys}) - evicted the block for ${ip} (soonest to expire) to apply a block mirrored from the primary.`,
+  RATE_LIMIT_REFUSALS_SUPPRESSED: (label: unknown, count: unknown, buckets: unknown) =>
+    `[${label}] ${count} refusal log line(s) suppressed in the last interval. Client buckets seen: ${buckets}.`,
   IP_BLOCKED: (ip: unknown, path: unknown) => `IP blocked by filter: ${ip} on ${path}`,
   RATE_LIMIT_EXCEEDED: (ip: unknown, path: unknown, count: unknown, max: unknown) =>
     `Rate limit exceeded for ${ip} on ${path} (${count}/${max}).`,
   RATE_LIMIT_STORE_FULL: (label: unknown) =>
     `[${label}] Rate limit store is full - failing open (requests are admitted uncounted until entries expire).`,
+  RATE_LIMIT_STORE_FULL_CLOSED: (label: unknown, windowSec: unknown) =>
+    `[${label}] Rate limit store is full - failing closed (unseen clients are refused with 429 until entries expire; logged once per ${windowSec}s window).`,
   CSRF_TOKEN_GENERATED: (ip: unknown) => `CSRF token generated for ${ip}.`,
   CSRF_TOKEN_GENERATE_FAILED: (ip: unknown) =>
     `Failed to generate CSRF token for ${ip}.`,

@@ -50,6 +50,15 @@ class Logger {
         MAX_FILE_SIZE: 50 * 1024 * 1024,
 
         /**
+         * How often (ms) the cached size of the current log file is re-read from
+         * disk. Between resyncs a write only adds its own bytes to the cached
+         * size, so a line costs one `appendFile` and no `stat`. Other workers
+         * appending to the same file become visible at the next resync, so a file
+         * can exceed MAX_FILE_SIZE by about the bytes written in this window.
+         */
+        FILE_RESYNC_MS: 5000,
+
+        /**
          * RFC 5424 syslog numeric priorities.
          * Lower number = higher priority. A log at level N is written when N <= currentLevel.
          * Backward-compatible mapping:
@@ -144,6 +153,12 @@ class Logger {
     declare writeQueue: Array<{ level: string; message: unknown; meta: Record<string, unknown>; requestId: string | null }>;
     declare _maxSafeStrLength: number;
     declare currentLevel: number;
+    /** Per-level cached file target, so a line costs O(1) amortised syscalls. */
+    #fileState = new Map<string, { dateKey: string; dir: string; index: number; path: string; bytes: number; lastSyncAt: number }>();
+    /** Directory already created for the current date (mkdir only when it changes). */
+    #ensuredDir: string | null = null;
+    /** One formatter for the process: construction is the expensive part of Intl. */
+    static #dateFormatter: Intl.DateTimeFormat | null = null;
 
     // ========================================
     // CONSTRUCTOR
@@ -318,10 +333,10 @@ class Logger {
      */
     #getDateComponents() {
         const now = new Date();
-        const formatter = new Intl.DateTimeFormat(
+        const formatter = (Logger.#dateFormatter ??= new Intl.DateTimeFormat(
             "en-CA",
             Logger.CONFIG.DATE_OPTIONS,
-        );
+        ));
         const partsMap = Object.fromEntries(
             formatter
                 .formatToParts(now)
@@ -486,30 +501,47 @@ class Logger {
     }
 
     /**
-     * Get next available log filename, rolling over when the size limit is exceeded
+     * Find the first log file (from `startIndex`) still under the size limit.
+     * Rolls `level.log`, `level_1.log`, ... exactly as before; a file is never cut.
      */
-    async #getAvailableFilename(baseDir: string, baseName: unknown) {
-        let filename = `${baseName}.log`;
-        let fullPath = path.join(baseDir, filename);
-
-        if ((await this.#getFileSize(fullPath)) < Logger.CONFIG.MAX_FILE_SIZE) {
-            return { filename, fullPath };
-        }
-
-        for (let counter = 1; counter < 1000; counter++) {
-            filename = `${baseName}_${counter}.log`;
-            fullPath = path.join(baseDir, filename);
-            if (
-                (await this.#getFileSize(fullPath)) <
-                Logger.CONFIG.MAX_FILE_SIZE
-            ) {
-                return { filename, fullPath };
+    async #getAvailableFilename(baseDir: string, baseName: unknown, startIndex: number = 0) {
+        for (let counter = startIndex; counter < 1000; counter++) {
+            const filename = counter === 0 ? `${baseName}.log` : `${baseName}_${counter}.log`;
+            const fullPath = path.join(baseDir, filename);
+            const size = await this.#getFileSize(fullPath);
+            if (size < Logger.CONFIG.MAX_FILE_SIZE) {
+                return { filename, fullPath, index: counter, size };
             }
         }
 
-        filename = `${baseName}_${Date.now()}.log`;
-        fullPath = path.join(baseDir, filename);
-        return { filename, fullPath };
+        const filename = `${baseName}_${Date.now()}.log`;
+        return { filename, fullPath: path.join(baseDir, filename), index: 1000, size: 0 };
+    }
+
+    /**
+     * Resolve (and cache) the file the next line for `level` goes to.
+     * `stat` runs only for a new date or level, when the cached size reached the
+     * limit, or every FILE_RESYNC_MS; `mkdir` only when the date directory changes.
+     */
+    async #resolveLogFile(level: string, dateKey: string, logDir: string) {
+        const key = level.toLowerCase();
+        const now = Date.now();
+        let st = this.#fileState.get(key);
+        let startIndex = 0;
+        if (st && st.dateKey === dateKey && st.dir === logDir) {
+            if (st.bytes < Logger.CONFIG.MAX_FILE_SIZE && now - st.lastSyncAt < Logger.CONFIG.FILE_RESYNC_MS) {
+                return st;
+            }
+            startIndex = st.index;
+        }
+        if (this.#ensuredDir !== logDir) {
+            await this.#ensureDirectoryExists(logDir);
+            this.#ensuredDir = logDir;
+        }
+        const f = await this.#getAvailableFilename(logDir, key, startIndex);
+        st = { dateKey, dir: logDir, index: f.index, path: f.fullPath, bytes: f.size, lastSyncAt: now };
+        this.#fileState.set(key, st);
+        return st;
     }
 
     /**
@@ -534,8 +566,8 @@ class Logger {
     /**
      * Build the plain-text log entry string
      */
-    #formatMessage(level: unknown, message: unknown, meta: Record<string, unknown> = {}, requestId: string | null = null) {
-        const { timestamp } = this.#getDateComponents();
+    #formatMessage(level: unknown, message: unknown, meta: Record<string, unknown> = {}, requestId: string | null = null, date?: { timestamp: string }) {
+        const { timestamp } = date ?? this.#getDateComponents();
         const cleanMessage = this.#resolveMessage(message);
         const { displayFn, displayFile, displayLine } =
             this.#captureCallSite(meta);
@@ -562,9 +594,9 @@ class Logger {
     /**
      * Build the colorized console log entry string
      */
-    #formatColorizedMessage(level: string, message: unknown, meta: Record<string, unknown> = {}, requestId: string | null = null) {
+    #formatColorizedMessage(level: string, message: unknown, meta: Record<string, unknown> = {}, requestId: string | null = null, date?: { timestamp: string }) {
         const colors = Logger.CONFIG.COLORS;
-        const { timestamp } = this.#getDateComponents();
+        const { timestamp } = date ?? this.#getDateComponents();
         const cleanMessage = this.#resolveMessage(message);
         const { displayFn, displayFile, displayLine } =
             this.#captureCallSite(meta);
@@ -678,32 +710,34 @@ class Logger {
      * Write a formatted log entry to the appropriate file
      */
     async #writeToFile(level: string, message: unknown, meta: Record<string, unknown> = {}, requestId: string | null = null) {
-        const logDir = this.#getLogDirectory();
+        // One date computation per line, shared by the directory, the plain line
+        // and the console line.
+        const date = this.#getDateComponents();
+        const logDir = path.join(Logger.CONFIG.LOG_BASE_DIR, date.year, date.month, date.day);
+        const dateKey = `${date.year}-${date.month}-${date.day}`;
         try {
-            await this.#ensureDirectoryExists(logDir);
-            const { fullPath } = await this.#getAvailableFilename(
-                logDir,
-                level.toLowerCase(),
-            );
-            const formattedMessage = this.#formatMessage(
-                level,
-                message,
-                meta,
-                requestId,
-            );
+            const formattedMessage = this.#formatMessage(level, message, meta, requestId, date);
 
             if (Logger.CONFIG.CONSOLE_OUTPUT) {
-                console.log(
-                    this.#formatColorizedMessage(
-                        level,
-                        message,
-                        meta,
-                        requestId,
-                    ),
-                );
+                console.log(this.#formatColorizedMessage(level, message, meta, requestId, date));
             }
 
-            await fs.appendFile(fullPath, formattedMessage + "\n", "utf8");
+            const line = formattedMessage + "\n";
+            for (let attempt = 0; ; attempt++) {
+                const st = await this.#resolveLogFile(level, dateKey, logDir);
+                try {
+                    // One appendFile of the whole line (O_APPEND): lines are never split.
+                    await fs.appendFile(st.path, line, "utf8");
+                    st.bytes += Buffer.byteLength(line);
+                    return;
+                } catch (error) {
+                    // The directory or file vanished under the cache (log cleanup,
+                    // manual delete): drop the cache, recreate, retry once.
+                    if (error.code !== "ENOENT" || attempt > 0) throw error;
+                    this.#fileState.delete(level.toLowerCase());
+                    this.#ensuredDir = null;
+                }
+            }
         } catch (error) {
             console.error(`Failed to write ${level} log:`, error.message);
         }
@@ -794,6 +828,17 @@ class Logger {
     // ========================================
     // CORE LOGGING
     // ========================================
+
+    /**
+     * Whether a record at `level` would be written. Lets a caller skip building
+     * an expensive message (O(body)) that the level filter would discard.
+     *
+     * @param {string} level - EMERGENCY ... DEBUG
+     * @returns {boolean}
+     */
+    isLevelEnabled(level: string): boolean {
+        return (Logger.CONFIG.LEVELS[level] ?? Infinity) <= this.currentLevel;
+    }
 
     /**
      * Core log method — enqueues a log entry for async file writing.

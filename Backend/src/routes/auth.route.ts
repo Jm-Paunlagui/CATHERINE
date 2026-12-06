@@ -6,15 +6,16 @@ const router = express.Router();
 import AuthController from "../controllers/AuthControllers";
 import AuthMiddleware from "../middleware/authentication/AuthMiddleware";
 import { CacheMiddleware, registry } from "../middleware/cache";
-import { loginIpLimiter, loginUserLimiter, refreshRateLimiter, changePasswordRateLimiter } from "../middleware/security/authRateLimiters";
+import { loginIpLimiter, loginIp48Limiter, loginUserLimiter, refreshRateLimiter, changePasswordRateLimiter } from "../middleware/security/authRateLimiters";
 
 // ── Public endpoints (no auth required) ──────────────────────────────────────
 
-// Order matters: the per-IP ceiling runs first so a refused request never
-// creates per-user keys. Both count FAILED sign-ins only (reserve, then refund).
+// Order matters: the per-IP ceilings (/64, then the IPv6 /48) run first so a
+// refused request never creates per-user keys. All count FAILED sign-ins only (reserve, then refund).
 router.post(
   "/login",
   loginIpLimiter.handle,
+  loginIp48Limiter.handle,
   loginUserLimiter.handle,
   AuthMiddleware.validateRequiredFields(["userId", "password"]),
   AuthMiddleware.validatePasswordFields({ verify: ["password"] }),

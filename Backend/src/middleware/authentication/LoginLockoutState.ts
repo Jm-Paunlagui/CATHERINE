@@ -52,18 +52,17 @@ class LoginLockoutState {
     /**
      * Read-only evaluation (an expired lock window is cleared as a side effect).
      *
-     * @param {string} key - canonical user key
+     * @param {string} key - lock key (canonical user + client network, see `lockKey`)
      * @param {number} now - epoch ms
-     * @returns {{locked: boolean, retryAfter?: number, hrReset?: boolean}}
+     * @returns {{locked: boolean, retryAfter?: number}}
      */
-    check(key: string, now: number): { locked: boolean; retryAfter?: number; hrReset?: boolean; } {
+    check(key: string, now: number): { locked: boolean; retryAfter?: number; } {
         const entry = this.#live(key, now);
         if (!entry) return { locked: false };
         const r = this.#policy.evaluate(entry.state, now);
         if (r.changed) this.#write(key, r.state, now);
-        const out: { locked: boolean; retryAfter?: number; hrReset?: boolean } = { locked: r.locked };
+        const out: { locked: boolean; retryAfter?: number } = { locked: r.locked };
         if (r.retryAfter !== undefined) out.retryAfter = r.retryAfter;
-        if (r.hrReset) out.hrReset = true;
         return out;
     }
 
@@ -134,7 +133,7 @@ class LoginLockoutState {
         if (this.#entries.size < this.#maxKeys) return true;
         for (const [k, e] of this.#entries) {
             const r = this.#policy.evaluate(e.state, now);
-            if (!r.locked && !r.hrReset) {
+            if (!r.locked) {
                 this.#entries.delete(k);
                 return true;
             }

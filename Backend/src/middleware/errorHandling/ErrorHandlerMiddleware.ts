@@ -13,6 +13,7 @@ import type { NextFunction, Request, Response } from "express";
 import { logger } from "../../utils/logger";
 import ORA_MAP from "./OraCode";
 import { NJS_MAP, TRANSIENT_STRING_PATTERNS, POOL_OVERLOADED_TYPE } from "./NjsCode";
+import { middlewareMessages } from "../../constants/messages/middleware.messages";
 import { getStatusTitle } from "../../constants/responses";
 
 /** AppError type of the shutdown-drain 503 (ShutdownGateMiddleware). */
@@ -366,54 +367,58 @@ class ErrorHandlerMiddleware {
     // ─── Response body capture ────────────────────────────────────────────────
 
     /**
-     * Captures the response body for downstream audit logging.
+     * Captures the FULL response body of ERROR responses (status >= 400) into
+     * `res.locals.body`, consumed by TraceabilityMiddleware's Complete line.
+     * Success bodies pass straight through and leave `locals.body` unset.
      *
-     * Exemptions (M2 — memory safety):
-     *   - SSE streams (Accept: text/event-stream) — unbounded, never terminates
-     *   - Binary downloads (Content-Disposition: attachment) — large, not loggable
-     *   - Captured body is capped at 64 KiB to prevent memory exhaustion from
-     *     unexpectedly large JSON responses.
+     * Logs are never truncated, so there is NO size cap: error bodies are
+     * server-generated (AppError envelopes, validation details) and bounded by
+     * the application, not by client input. Mounted at step 10, below
+     * compression (step 6): compression wrapped `res.write`/`res.end` first, so
+     * this wrapper is the outermost one and sees the UNcompressed chunks.
+     *
+     * Exemptions (memory safety):
+     *   - SSE streams (Accept: text/event-stream) - unbounded, never terminates;
+     *     not wrapped at all.
+     *   - Binary downloads (Content-Disposition: attachment) - not buffered;
+     *     `locals.body` is set to an explicit marker instead.
+     *
+     * Complexity: O(n) time and O(n) space in the error body size.
      */
     captureResponseBody(req: Request, res: Response, next: NextFunction) {
-        // Skip SSE streams — they never end, so buffering would leak memory.
+        // Skip SSE streams - they never end, so buffering would leak memory.
         const accept = req.headers.accept || "";
         if (accept.includes("text/event-stream")) {
             return next();
         }
 
-        const MAX_CAPTURE_BYTES = 64 * 1024; // 64 KiB cap
         const oldWrite = res.write;
         const oldEnd = res.end;
         const chunks: Buffer[] = [];
-        let totalBytes = 0;
-        let capped = false;
+        const isAttachment = (): boolean => /^\s*attachment/i.test(String(res.getHeader("Content-Disposition") ?? ""));
+        const keep = (chunk: unknown): void => {
+            if (typeof chunk === "string") chunks.push(Buffer.from(chunk));
+            else if (Buffer.isBuffer(chunk)) chunks.push(chunk);
+            else if (chunk instanceof Uint8Array) chunks.push(Buffer.from(chunk));
+        };
 
         res.write = function (chunk: string | Buffer, ...args: unknown[]) {
-            if (!capped) {
-                const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-                totalBytes += buf.length;
-                if (totalBytes <= MAX_CAPTURE_BYTES) {
-                    chunks.push(buf);
-                } else {
-                    capped = true;
-                }
-            }
+            // Only error responses (>= 400) are consumed downstream (Traceability's
+            // Complete line); a success body is never buffered. The status is fixed
+            // once the first write happens.
+            if (res.statusCode >= 400 && !isAttachment()) keep(chunk);
             (oldWrite as (...a: unknown[]) => unknown).apply(res, [chunk, ...args]);
         } as typeof res.write;
 
         res.end = function (chunk?: string | Buffer, ...args: unknown[]) {
-            if (chunk && !capped) {
-                const buf = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
-                totalBytes += buf.length;
-                if (totalBytes <= MAX_CAPTURE_BYTES) {
-                    chunks.push(buf);
+            if (res.statusCode >= 400) {
+                if (isAttachment()) {
+                    res.locals.body = middlewareMessages.RESPONSE_BODY_ATTACHMENT_NOT_CAPTURED;
                 } else {
-                    capped = true;
+                    keep(chunk);
+                    res.locals.body = Buffer.concat(chunks).toString("utf8");
                 }
             }
-            res.locals.body = capped
-                ? "[response body too large — capture skipped]"
-                : Buffer.concat(chunks).toString("utf8");
             (oldEnd as (...a: unknown[]) => unknown).apply(res, [chunk, ...args]);
         } as typeof res.end;
 

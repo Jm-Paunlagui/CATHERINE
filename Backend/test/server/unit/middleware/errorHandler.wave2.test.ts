@@ -230,11 +230,14 @@ describe("ErrorHandlerMiddleware wave2", () => {
     });
 
     describe("captureResponseBody", () => {
-        function capRes() {
+        /** An error response (>= 400): only those bodies are captured. */
+        function capRes(statusCode = 500) {
             const written: unknown[] = [];
             const res: any = mkRes();
+            res.statusCode = statusCode;
             res.write = vi.fn((c: unknown) => { written.push(c); return true; });
             res.end = vi.fn();
+            res.getHeader = vi.fn();
             return res;
         }
         it("skips SSE requests", () => {
@@ -258,6 +261,23 @@ describe("ErrorHandlerMiddleware wave2", () => {
             expect(origEnd).toHaveBeenCalledWith("ef");
             expect(next).toHaveBeenCalled();
         });
+        it("does not buffer a success response (< 400): locals.body stays unset and chunks still forward", () => {
+            const res = capRes(200);
+            const origWrite = res.write, origEnd = res.end;
+            h.captureResponseBody(mkReq(), res, vi.fn());
+            res.write("ab");
+            res.end("cd");
+            expect(res.locals.body).toBeUndefined();
+            expect(origWrite).toHaveBeenCalledWith("ab");
+            expect(origEnd).toHaveBeenCalledWith("cd");
+        });
+        it("end(callback) on an error response does not throw while capturing", () => {
+            const res = capRes(502);
+            h.captureResponseBody(mkReq(), res, vi.fn());
+            const cb = vi.fn();
+            expect(() => res.end(cb)).not.toThrow();
+            expect(res.locals.body).toBe("");
+        });
         it("end() with no chunk captures what was written", () => {
             const res = capRes();
             h.captureResponseBody(mkReq(), res, vi.fn());
@@ -265,17 +285,30 @@ describe("ErrorHandlerMiddleware wave2", () => {
             res.end();
             expect(res.locals.body).toBe("only");
         });
-        it("caps capture at 64 KiB via write and via end", () => {
+        it("never truncates: a body over 64 KiB is captured whole via write and via end", () => {
             const a = capRes();
             h.captureResponseBody(mkReq(), a, vi.fn());
-            a.write(Buffer.alloc(64 * 1024 + 1));
-            a.write("more"); // already capped
+            a.write(Buffer.alloc(64 * 1024 + 1, "a"));
+            a.write("more");
             a.end("tail");
-            expect(a.locals.body).toMatch(/too large/);
+            expect(a.locals.body).toBe("a".repeat(64 * 1024 + 1) + "moretail");
             const b = capRes();
             h.captureResponseBody(mkReq(), b, vi.fn());
-            b.end(Buffer.alloc(64 * 1024 + 1));
-            expect(b.locals.body).toMatch(/too large/);
+            b.end(Buffer.alloc(64 * 1024 + 1, "b"));
+            expect(b.locals.body).toBe("b".repeat(64 * 1024 + 1));
+        });
+        it("ignores non-string/buffer chunks and marks attachment downloads without buffering", () => {
+            const a = capRes();
+            h.captureResponseBody(mkReq(), a, vi.fn());
+            a.write("x");
+            a.end(new Uint8Array([121]));
+            expect(a.locals.body).toBe("xy");
+            const d = capRes();
+            d.getHeader = vi.fn(() => "attachment; filename=a");
+            h.captureResponseBody(mkReq(), d, vi.fn());
+            d.write("zzz");
+            d.end("zzz");
+            expect(d.locals.body).toMatch(/attachment download/);
         });
     });
 });

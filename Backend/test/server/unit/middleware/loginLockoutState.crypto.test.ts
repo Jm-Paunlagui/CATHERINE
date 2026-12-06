@@ -6,7 +6,6 @@ const policy = new LoginLockoutPolicy({
     lockoutMode: "fixed",
     lockoutDurationMs: 10_000,
     lockoutMultiplier: 2,
-    maxLockoutCycles: 2,
     retryDecrement: 1,
 });
 const DAY = 24 * 60 * 60 * 1000;
@@ -39,12 +38,26 @@ describe("LoginLockoutState (primary-side store)", () => {
         expect(s.fail("u", 10_002)).toMatchObject({ engaged: true, cycles: 2 });
     });
 
-    it("flags hrReset once max cycles are exhausted", () => {
+    it("never reaches a permanent state: after many cycles an expired lock is simply unlocked", () => {
         const s = new LoginLockoutState({ policy });
         s.fail("u", 0);
         s.fail("u", 0);
         s.fail("u", 20_000);
-        expect(s.check("u", 40_000)).toEqual({ locked: false, hrReset: true });
+        expect(s.check("u", 40_000)).toEqual({ locked: false });
+        expect(s.fail("u", 40_001)).toMatchObject({ ignored: false });
+    });
+
+    it("caps one lock at the policy maximum however many cycles accumulate", () => {
+        const capped = new LoginLockoutPolicy({ maxAttempts: 1, lockoutMode: "incremental", lockoutDurationMs: 60_000, lockoutMultiplier: 10, maxLockMs: 900_000, retryDecrement: 0 });
+        const s = new LoginLockoutState({ policy: capped });
+        let now = 0;
+        let last = 0;
+        for (let i = 0; i < 12; i++) {
+            const r = s.fail("u", now) as { lockDurationMs: number };
+            last = r.lockDurationMs;
+            now += last + 1;
+        }
+        expect(last).toBe(900_000);
     });
 
     it("clear() gives a clean slate", () => {
@@ -100,11 +113,12 @@ describe("LoginLockoutState (primary-side store)", () => {
             expect(s.check("a", 11).locked).toBe(true);
         });
 
-        it("does not evict hr-reset entries either", () => {
-            const hr = new LoginLockoutPolicy({ maxAttempts: 1, lockoutMode: "fixed", lockoutDurationMs: 1, maxLockoutCycles: 1 });
-            const s = new LoginLockoutState({ policy: hr, maxKeys: 1 });
+        it("evicts an entry whose lock has lapsed (there is no permanent entry to protect)", () => {
+            const lapsed = new LoginLockoutPolicy({ maxAttempts: 1, lockoutMode: "fixed", lockoutDurationMs: 1 });
+            const s = new LoginLockoutState({ policy: lapsed, maxKeys: 1 });
             s.fail("a", 0);
-            expect(s.fail("b", 100)).toEqual({ fallback: true });
+            expect(s.fail("b", 100)).not.toEqual({ fallback: true });
+            expect(s.size).toBe(1);
         });
     });
 });

@@ -63,6 +63,7 @@ describe("AuthService (branches)", () => {
         vi.spyOn(loginLockout, "checkAsync").mockResolvedValue({ locked: false });
         vi.spyOn(loginLockout, "recordFailureAsync").mockResolvedValue();
         vi.spyOn(loginLockout, "recordSuccessAsync").mockResolvedValue();
+        vi.spyOn(loginLockout, "softDelayAsync").mockResolvedValue(0);
         vi.spyOn(AdminModel, "findByUsername").mockResolvedValue(null);
         vi.spyOn(UserModel, "findByUsername").mockResolvedValue(null);
         vi.spyOn(AdminModel, "updateCredentials").mockResolvedValue(undefined as never);
@@ -88,9 +89,10 @@ describe("AuthService (branches)", () => {
     });
 
     describe("login gates", () => {
-        it("permanent lockout -> 423 and no account lookup; temporary lockout -> 429 with retryAfter", async () => {
-            vi.mocked(loginLockout.checkAsync).mockResolvedValueOnce({ locked: true, hrReset: true });
-            expect((await rejects(AuthService.login("adm", "p"))).statusCode).toBe(423);
+        it("lock -> 429 with retryAfter and no account lookup; there is no 423 (permanent) path", async () => {
+            vi.mocked(loginLockout.checkAsync).mockResolvedValueOnce({ locked: true, retryAfter: 42, hrReset: true } as never);
+            const retired = await rejects(AuthService.login("adm", "p"));
+            expect(retired.statusCode).toBe(429); // a stray hrReset flag is not believed
             vi.mocked(loginLockout.checkAsync).mockResolvedValueOnce({ locked: true, retryAfter: 42 });
             const err = await rejects(AuthService.login("adm", "p"));
             expect(err.statusCode).toBe(429);
@@ -103,7 +105,8 @@ describe("AuthService (branches)", () => {
             const err = await rejects(AuthService.login("ghost", "p"));
             expect(err.statusCode).toBe(401);
             expect(err.message).toBe(AUTH_ERRORS.INVALID_CREDENTIALS);
-            expect(loginLockout.recordFailureAsync).toHaveBeenCalledWith("ghost");
+            expect(loginLockout.recordFailureAsync).toHaveBeenCalledWith("ghost", "unknown");
+            expect(loginLockout.softDelayAsync).toHaveBeenCalledWith("ghost");
         });
 
         it("admin: tampered signature -> 422 with no password comparison", async () => {
@@ -122,13 +125,43 @@ describe("AuthService (branches)", () => {
             expect(loginLockout.recordFailureAsync).not.toHaveBeenCalled();
         });
 
-        it("user: wrong password -> 401 plus lockout failure; inactive handled before hashing", async () => {
+        it("user: wrong password -> 401 plus lockout failure for (user, ip)", async () => {
             vi.mocked(UserModel.findByUsername).mockResolvedValue(user());
             vi.mocked(CryptoVault.verifyPassword).mockResolvedValueOnce(false);
             expect((await rejects(AuthService.login("usr", "bad"))).statusCode).toBe(401);
-            expect(loginLockout.recordFailureAsync).toHaveBeenCalledWith("usr");
+            expect(loginLockout.recordFailureAsync).toHaveBeenCalledWith("usr", "unknown");
+            vi.mocked(loginLockout.recordFailureAsync).mockClear();
+            vi.mocked(CryptoVault.verifyPassword).mockResolvedValueOnce(false);
+            await rejects(AuthService.login("usr", "bad", "203.0.113.5"));
+            expect(loginLockout.recordFailureAsync).toHaveBeenCalledWith("usr", "203.0.113.5");
+        });
+
+        it("user: inactive + WRONG password -> 401 and a recorded failure (same as an unknown user); inactive + CORRECT password -> 403", async () => {
             vi.mocked(UserModel.findByUsername).mockResolvedValue(user({ IS_ACTIVE: "N" }));
-            expect((await rejects(AuthService.login("usr", "p"))).statusCode).toBe(403);
+            vi.mocked(CryptoVault.verifyPassword).mockResolvedValueOnce(false);
+            const wrong = await rejects(AuthService.login("usr", "bad"));
+            expect(wrong.statusCode).toBe(401);
+            expect(wrong.message).toBe(AUTH_ERRORS.INVALID_CREDENTIALS);
+            expect(CryptoVault.verifyPassword).toHaveBeenCalled(); // the hash is spent before account state is revealed
+            expect(loginLockout.recordFailureAsync).toHaveBeenCalledWith("usr", "unknown");
+            vi.mocked(CryptoVault.verifyPassword).mockResolvedValueOnce(true);
+            expect((await rejects(AuthService.login("usr", "good"))).statusCode).toBe(403);
+        });
+
+        it("admin: inactive + wrong password -> 401 and a failure; inactive + correct password -> 403", async () => {
+            vi.mocked(AdminModel.findByUsername).mockResolvedValue(admin({ IS_ACTIVE: "N" }));
+            vi.mocked(CryptoVault.verifyAdminPassword).mockResolvedValueOnce({ matched: false, expired: false } as never);
+            expect((await rejects(AuthService.login("adm", "bad"))).statusCode).toBe(401);
+            expect(loginLockout.recordFailureAsync).toHaveBeenCalledWith("adm", "unknown");
+            vi.mocked(CryptoVault.verifyAdminPassword).mockResolvedValueOnce({ matched: true, expired: false } as never);
+            expect((await rejects(AuthService.login("adm", "good"))).statusCode).toBe(403);
+        });
+
+        it("admin: an expired temporary password with a deactivated account still answers the expiry only after the marker is proven", async () => {
+            vi.mocked(AdminModel.findByUsername).mockResolvedValue(admin({ IS_ACTIVE: "N" }));
+            vi.mocked(CryptoVault.verifyAdminPassword).mockResolvedValueOnce({ matched: false, expired: true } as never);
+            const err = await rejects(AuthService.login("adm", "p"));
+            expect(err.statusCode).toBe(403); // inactive is revealed after the password gate, ahead of the expiry notice
         });
     });
 

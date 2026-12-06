@@ -9,12 +9,17 @@ import type { NextFunction, Request, Response } from "express";
 import { SlidingWindowCounter } from "./SlidingWindowCounter";
 import { clusterRpc } from "../../utils/cluster/ClusterRpcClient";
 import { validateArgs } from "../../utils/cluster/ipcSchemas";
-import { CLUSTER_RPC_METHODS, CLUSTER_RPC_TIMEOUTS, CLUSTER_RPC_LIMITS } from "../../constants/clusterIpc";
+import { CLUSTER_RPC_METHODS, CLUSTER_RPC_TIMEOUTS, CLUSTER_RPC_LIMITS, CLUSTER_RL_FALLBACK_REASONS } from "../../constants/clusterIpc";
 import { clusterMessages } from "../../constants/messages/cluster.messages";
 import { middlewareMessages } from "../../constants/messages/middleware.messages";
 import { RATE_LIMIT_COUNT_MODES } from "../../constants/authRateLimits";
 import { getStatusTitle } from "../../constants/responses";
 import { logger } from "../../utils/logger";
+import { snowflake } from "../../utils/snowflake";
+import { ipBucket } from "../../utils/http/ipBucket";
+import { RATE_LIMIT_DEFAULTS } from "../../constants/rateLimits";
+import { requestContext } from "../../utils/requestContext";
+import { applyEarlyRefusalCors } from "./earlyRefusalCors";
 
 /**
  * Health-probe paths that bypass rate limiting.
@@ -38,7 +43,10 @@ import { logger } from "../../utils/logger";
 const HEALTH_PATH_RE = /^\/api\/v\d+\/health(\/|$)/;
 
 /** One counted hit: SlidingWindowCounter.hit() plus where it was counted. */
-type HitResult = ReturnType<SlidingWindowCounter["hit"]> & { source: "local" | "shared" };
+type HitResult = ReturnType<SlidingWindowCounter["hit"]> & { source: "local" | "shared"; storeFull?: boolean };
+/** What a limiter does with a client it cannot count because its counter store is full. */
+type StoreFullMode = "open" | "closed";
+const STORE_FULL_MODES: readonly StoreFullMode[] = Object.freeze(["open", "closed"]);
 type KeyGenerator = (req: Request) => string;
 type RateLimiterOptions = {
   max?: number;
@@ -51,7 +59,24 @@ type RateLimiterOptions = {
   label?: string;
   countMode?: "all" | "failures";
   maxKeys?: number;
+  /**
+   * Store at `maxKeys` and the client has no counter yet. "open" (default): admit it
+   * uncounted (availability first; generic limiter). "closed": refuse with 429 +
+   * Retry-After (auth limiters: a flood of fresh keys must not buy free guesses).
+   * Clients that already have a counter keep being counted either way.
+   */
+  onStoreFull?: StoreFullMode;
   store?: import("node-cache");
+  /** Count through the cluster primary (default true). false = per-worker local counting, no IPC. */
+  clusterShared?: boolean;
+  /**
+   * Minimum gap (ms) between per-request refusal log lines; 0 (default) logs every refusal.
+   * Refusals inside the gap are counted and summarised (count + distinct client buckets) on the
+   * next logged line or when the gap elapses, so a flood cannot fill the disk.
+   */
+  refusalLogGapMs?: number;
+  /** Mint req.id / X-Request-ID / body.requestId on a 429 (for limiters mounted above Traceability). */
+  stampRequestId?: boolean;
 };
 
 class RateLimiterMiddleware {
@@ -60,9 +85,17 @@ class RateLimiterMiddleware {
   declare _maxKeys: number;
   declare _countMode: "all" | "failures";
   declare _lastStoreFullLog: number;
+  declare _onStoreFull: StoreFullMode;
   declare _lastFallbackLog: number;
   declare _sharedLabel: string;
   declare _label: string;
+  declare _clusterShared: boolean;
+  declare _refusalLogGapMs: number;
+  declare _stampRequestId: boolean;
+  declare _lastRefusalLog: number;
+  declare _suppressed: number;
+  declare _suppressedBuckets: Set<string>;
+  declare _summaryTimer: ReturnType<typeof setTimeout> | null;
   declare _dryRun: boolean;
   declare _onLimit: RateLimiterOptions["onLimit"];
   declare _skip: RateLimiterOptions["skip"];
@@ -91,7 +124,18 @@ class RateLimiterMiddleware {
     if (!Object.values(RATE_LIMIT_COUNT_MODES).includes(this._countMode)) {
       throw new RangeError("Rate Limit countMode must be 'all' or 'failures'");
     }
-    this._maxKeys = options.maxKeys ?? -1;
+    this._onStoreFull = options.onStoreFull ?? "open";
+    if (!STORE_FULL_MODES.includes(this._onStoreFull)) {
+      throw new RangeError("Rate Limit onStoreFull must be 'open' or 'closed'");
+    }
+    this._maxKeys = options.maxKeys ?? RATE_LIMIT_DEFAULTS.MAX_KEYS;
+    this._clusterShared = options.clusterShared ?? true;
+    this._refusalLogGapMs = options.refusalLogGapMs ?? 0;
+    this._stampRequestId = options.stampRequestId ?? false;
+    this._lastRefusalLog = -Infinity;
+    this._suppressed = 0;
+    this._suppressedBuckets = new Set();
+    this._summaryTimer = null;
     // Window math lives in SlidingWindowCounter; `_store` stays the same
     // NodeCache for callers that read it directly.
     this._counter = new SlidingWindowCounter({ store: options.store, maxKeys: this._maxKeys });
@@ -113,7 +157,7 @@ class RateLimiterMiddleware {
     // Cluster: the primary owns the counters so the limit is per IP across all
     // workers. Single-process (clusterRpc inactive): the synchronous local path,
     // unchanged.
-    if (clusterRpc.active) return this._handleShared(req, res, next, key);
+    if (clusterRpc.active && this._clusterShared) return this._handleShared(req, res, next, key);
 
     return this._finish(req, res, next, key, this._slidingWindowCounter(key));
   }
@@ -162,6 +206,9 @@ class RateLimiterMiddleware {
         timeoutMs: CLUSTER_RPC_TIMEOUTS.RL_HIT_MS,
       });
       if (r.fallback === true) {
+        if (this._onStoreFull === "closed" && r.reason === CLUSTER_RL_FALLBACK_REASONS.STORE_FULL) {
+          return this._storeFullRefusal("shared");
+        }
         this._warnFallback("primary-declined");
         return this._slidingWindowCounter(key);
       }
@@ -207,16 +254,29 @@ class RateLimiterMiddleware {
       // Lets an earlier FAILURES-mode limiter on this request give its hit back.
       if (!this._dryRun && res.locals) res.locals.rateLimitedBy = this._label;
 
-      logger.warning(`[${this._label}] Limit exceeded`, {
-        key,
-        ip: RateLimiterMiddleware.extractIp(req),
-        path: req.path,
-        method: req.method,
-        count: result.count,
-        max: this._max,
-        windowMs: this._windowMs,
-        dryRun: this._dryRun,
-      });
+      // Mounted above Traceability (stampRequestId): no id exists yet, so mint one
+      // of the same shape BEFORE logging, and log inside its request context, so the
+      // refusal line carries the same id the client receives (same as SecurityFilter._refuse).
+      let requestId: string | undefined;
+      if (this._stampRequestId && !this._dryRun) {
+        if (!req.id) req.id = snowflake.nextId();
+        requestId = req.id;
+        try {
+          res.setHeader("X-Request-ID", requestId);
+        } catch {
+          // Headers already sent - keep refusing.
+        }
+      }
+
+      // A store-full refusal was already logged (once per window): one line per
+      // refused request would hand a key flood a log flood too.
+      if (result.storeFull) {
+        // no per-request line
+      } else if (requestId !== undefined) {
+        requestContext.run({ requestId }, () => this._logRefusal(req, key, result));
+      } else {
+        this._logRefusal(req, key, result);
+      }
 
       if (this._dryRun) return next();
 
@@ -229,20 +289,26 @@ class RateLimiterMiddleware {
         });
       }
 
-      return res.status(429).json({
-        status: "error",
-        code: 429,
-        title: getStatusTitle(429),
-        message: "Too many requests. Please try again later.",
-        error: {
-          type: "RateLimitExceeded",
-          details: [{ field: "retryAfter", issue: `${retryAfter} seconds` }],
-          hint: "Wait before retrying.",
-        },
+      // Step 2a sits above CORS (step 7): without this a browser sees the 429 as
+      // an opaque network error and cannot read Retry-After. No-op when CORS ran.
+      applyEarlyRefusalCors(req, res, () => {
+        res.status(429).json({
+          status: "error",
+          code: 429,
+          title: getStatusTitle(429),
+          message: "Too many requests. Please try again later.",
+          error: {
+            type: "RateLimitExceeded",
+            details: [{ field: "retryAfter", issue: `${retryAfter} seconds` }],
+            hint: "Wait before retrying.",
+          },
+          ...(requestId ? { requestId } : {}),
+        });
       });
+      return;
     }
 
-    logger.debug(`[${this._label}] Pass`, {
+    logger.debug(middlewareMessages.RATE_LIMIT_PASS(this._label), {
       key,
       count: result.count,
       remaining: result.remaining,
@@ -261,6 +327,59 @@ class RateLimiterMiddleware {
     }
 
     next();
+  }
+
+  /**
+   * Logs one refusal, honouring `refusalLogGapMs`. Inside the gap the refusal is
+   * only counted (and its client bucket remembered); the next logged line or the
+   * gap timer emits a summary carrying the count and EVERY distinct bucket, so no
+   * detail is lost, only the per-request volume. The bucket set is not capped
+   * (logs are never truncated) and stays bounded anyway: a client is only refused
+   * if it holds a counter entry, and the counter store holds at most `maxKeys`
+   * entries (on a generic limiter a full store fails open, i.e. refuses nobody;
+   * an `onStoreFull: "closed"` limiter instead refuses unseen keys, which hold
+   * no counter entry), so on the fail-open limiters the set holds at most
+   * `maxKeys` buckets between flushes.
+   */
+  _logRefusal(req: Request, key: string, result: HitResult) {
+    const now = Date.now();
+    const gap = this._refusalLogGapMs;
+    if (gap > 0 && now - this._lastRefusalLog < gap) {
+      this._suppressed++;
+      this._suppressedBuckets.add(RateLimiterMiddleware.clientKey(req));
+      if (this._summaryTimer === null) {
+        const t = setTimeout(() => this._flushSuppressed(), Math.max(1, this._lastRefusalLog + gap - now));
+        t.unref?.();
+        this._summaryTimer = t;
+      }
+      return;
+    }
+    this._flushSuppressed();
+    this._lastRefusalLog = now;
+    logger.warning(middlewareMessages.RATE_LIMIT_LIMIT_EXCEEDED(this._label), {
+      key,
+      ip: RateLimiterMiddleware.extractIp(req),
+      path: req.path,
+      method: req.method,
+      count: result.count,
+      max: this._max,
+      windowMs: this._windowMs,
+      dryRun: this._dryRun,
+    });
+  }
+
+  /** Emits and resets the suppressed-refusal summary (no-op when nothing was suppressed). */
+  _flushSuppressed() {
+    if (this._summaryTimer !== null) {
+      clearTimeout(this._summaryTimer);
+      this._summaryTimer = null;
+    }
+    if (this._suppressed === 0) return;
+    const n = this._suppressed;
+    const buckets = [...this._suppressedBuckets].join(", ");
+    this._suppressed = 0;
+    this._suppressedBuckets = new Set();
+    logger.warning(middlewareMessages.RATE_LIMIT_REFUSALS_SUPPRESSED(this._label, n, buckets));
   }
 
   /**
@@ -292,22 +411,35 @@ class RateLimiterMiddleware {
     return this._store.getStats();
   }
 
+  /**
+   * Frees one client. `key` is the BASE key a key generator produced (for
+   * example `rl:ip:10.0.0.1`); both live window keys are deleted. The primary is
+   * told the same way in a cluster.
+   *
+   * @param {string} key
+   * @returns {number} entries deleted
+   */
   clearKey(key: string) {
-    const n = this._store.del(key);
-    logger.info("Rate Limit Key cleared", { key, deleted: n });
+    const n = this._counter.clearKey(key, this._windowMs);
+    logger.info(middlewareMessages.RATE_LIMIT_KEY_CLEARED, { key, deleted: n });
     this._notifyClear(key);
     return n;
   }
 
   flushAll() {
     this._store.flushAll();
-    logger.warning("Rate Limit All data flushed");
+    logger.warning(middlewareMessages.RATE_LIMIT_ALL_FLUSHED);
     this._notifyClear(null);
   }
 
-  /** Cluster only: tells the primary to clear its counters for this limiter. */
+  /**
+   * Cluster only: tells the primary to clear its counters for this limiter.
+   * A limiter with `clusterShared: false` (e.g. `preParseRateLimiter`) never
+   * counted on the primary, so `clearKey` / `flushAll` clear only THIS worker's
+   * local store and send no RL_CLEAR (the primary has nothing to clear).
+   */
   _notifyClear(key: unknown) {
-    if (!clusterRpc.active) return;
+    if (!clusterRpc.active || !this._clusterShared) return;
     const args = { label: this._sharedLabel, key };
     if (validateArgs(CLUSTER_RPC_METHODS.RL_CLEAR, args).ok) {
       clusterRpc.notify(CLUSTER_RPC_METHODS.RL_CLEAR, args);
@@ -328,9 +460,11 @@ class RateLimiterMiddleware {
     try {
       return { ...this._counter.hit(key, this._max, this._windowMs), source: "local" };
     } catch (err) {
-      // Local store full (maxKeys): fail OPEN - lockout stays the brute-force
-      // control, and the cluster primary answers `{fallback:true}` the same way.
+      // Local store full (maxKeys) and this client has no counter yet.
       if (this._maxKeys > 0 && (err?.name === "ECACHEFULL" || err?.errorcode === "ECACHEFULL")) {
+        // Closed: refuse (auth limiters). Open: admit uncounted - lockout stays the
+        // brute-force control, and the cluster primary answers `{fallback:true}` the same way.
+        if (this._onStoreFull === "closed") return this._storeFullRefusal("local");
         this._warnStoreFull();
         return {
           allowed: true,
@@ -342,6 +476,22 @@ class RateLimiterMiddleware {
       }
       throw err;
     }
+  }
+
+  /**
+   * The refusal for a client that cannot be counted because the store is full
+   * (closed mode). Retry-After is the next window boundary: counters expire within
+   * two windows, and a retry after one window is the earliest that can find room.
+   * Logs RATE_LIMIT_STORE_FULL_CLOSED at most once per window.
+   */
+  _storeFullRefusal(source: "local" | "shared"): HitResult {
+    const now = Date.now();
+    if (now - this._lastStoreFullLog >= this._windowMs) {
+      this._lastStoreFullLog = now;
+      logger.warning(middlewareMessages.RATE_LIMIT_STORE_FULL_CLOSED(this._label, Math.round(this._windowMs / 1000)));
+    }
+    const resetAt = (Math.floor(now / this._windowMs) + 1) * this._windowMs;
+    return { allowed: false, count: this._max, remaining: 0, resetAt, retryAt: resetAt, source, storeFull: true };
   }
 
   /** RATE_LIMIT_STORE_FULL, at most once a minute per limiter label. */
@@ -389,22 +539,33 @@ class RateLimiterMiddleware {
     return req.ip || req.socket?.remoteAddress || "unknown";
   }
 
+  /**
+   * Client key for limiting: the IPv4 address, or the /64 for IPv6, so one host
+   * cannot rotate through 2^64 addresses to get fresh budgets.
+   *
+   * @param {import('express').Request} req
+   * @returns {string}
+   */
+  static clientKey(req: import('express').Request): string {
+    return ipBucket(RateLimiterMiddleware.extractIp(req));
+  }
+
   static keyGenerators = {
-    ip: (req: Request) => `rl:ip:${RateLimiterMiddleware.extractIp(req)}`,
+    ip: (req: Request) => `rl:ip:${RateLimiterMiddleware.clientKey(req)}`,
     user: (req: Request) =>
       req.user?.sub
         ? `rl:user:${req.user.sub}`
-        : `rl:ip:${RateLimiterMiddleware.extractIp(req)}`,
+        : `rl:ip:${RateLimiterMiddleware.clientKey(req)}`,
     apiKey: (req: Request) => {
       const key = req.headers["x-api-key"];
       return key
         ? `rl:apikey:${key}`
-        : `rl:ip:${RateLimiterMiddleware.extractIp(req)}`;
+        : `rl:ip:${RateLimiterMiddleware.clientKey(req)}`;
     },
     ipAndRoute: (req: Request) =>
-      `rl:ip+route:${RateLimiterMiddleware.extractIp(req)}:${req.route?.path || req.path}`,
+      `rl:ip+route:${RateLimiterMiddleware.clientKey(req)}:${req.route?.path || req.path}`,
     userAndRoute: (req: Request) => {
-      const id = req.user?.sub || RateLimiterMiddleware.extractIp(req);
+      const id = req.user?.sub || RateLimiterMiddleware.clientKey(req);
       return `rl:user+route:${id}:${req.route?.path || req.path}`;
     },
   };
@@ -414,6 +575,7 @@ class RateLimiterMiddleware {
 
 const defaultRateLimiter = new RateLimiterMiddleware({
   label: "RateLimit:default",
+  maxKeys: RATE_LIMIT_DEFAULTS.MAX_KEYS,
 });
 
 const burstRateLimiter = new RateLimiterMiddleware({
@@ -421,6 +583,7 @@ const burstRateLimiter = new RateLimiterMiddleware({
   windowMs: 60_000,
   keyBy: "user",
   label: "RateLimit:burst",
+  maxKeys: RATE_LIMIT_DEFAULTS.MAX_KEYS,
 });
 
 const perRouteRateLimiter = new RateLimiterMiddleware({
@@ -428,6 +591,7 @@ const perRouteRateLimiter = new RateLimiterMiddleware({
   windowMs: 60_000,
   keyBy: "ipAndRoute",
   label: "RateLimit:perRoute",
+  maxKeys: RATE_LIMIT_DEFAULTS.MAX_KEYS,
 });
 
 /**
@@ -442,6 +606,26 @@ const credentialEmailRateLimiter = new RateLimiterMiddleware({
   windowMs: 60_000,
   keyBy: "user",
   label: "RateLimit:credential-email",
+  maxKeys: RATE_LIMIT_DEFAULTS.MAX_KEYS,
+});
+
+/**
+ * Step 2a - cheap per-IP flood guard mounted ABOVE Traceability and the body
+ * parsers. Counted per worker (`clusterShared: false`, no IPC: a second round
+ * trip on every request would cost more than the flood it guards), so the
+ * effective limit is max x workers (so `clearKey` / `flushAll` on it clear the
+ * local worker only - there is no primary-side counter to clear). A refusal
+ * mints its own request id and logs
+ * at most one line per `refusalLogGapMs`, with a count + client-bucket summary.
+ */
+const preParseRateLimiter = new RateLimiterMiddleware({
+  max: RATE_LIMIT_DEFAULTS.PRE_PARSE.MAX,
+  windowMs: RATE_LIMIT_DEFAULTS.PRE_PARSE.WINDOW_MS,
+  label: RATE_LIMIT_DEFAULTS.PRE_PARSE.LABEL,
+  maxKeys: RATE_LIMIT_DEFAULTS.MAX_KEYS,
+  clusterShared: false,
+  refusalLogGapMs: RATE_LIMIT_DEFAULTS.PRE_PARSE.REFUSAL_LOG_GAP_MS,
+  stampRequestId: true,
 });
 
 /**
@@ -475,4 +659,4 @@ class RateLimiterGroup {
 }
 
 export type { KeyGenerator, RateLimiterOptions };
-export { RateLimiterMiddleware, RateLimiterGroup, defaultRateLimiter, burstRateLimiter, perRouteRateLimiter, credentialEmailRateLimiter };
+export { RateLimiterMiddleware, RateLimiterGroup, defaultRateLimiter, burstRateLimiter, perRouteRateLimiter, credentialEmailRateLimiter, preParseRateLimiter };

@@ -86,8 +86,6 @@ const AUTH_ERRORS = {
         "We couldn't verify your account right now. Please contact support so we can help.",
     ACCOUNT_LOCKED:
         "Too many sign-in attempts. Please wait a few minutes and try again.",
-    ACCOUNT_LOCKED_PERMANENTLY:
-        "Your account has been locked for security. Please contact an administrator to reset your password and restore access.",
     ACCOUNT_INACTIVE:
         "Your account is currently inactive. Please contact an administrator to restore access.",
     /** 401 — the temporary password matched but its 72 hours are up. Shown only after the password is proved. */
@@ -269,6 +267,8 @@ const REQUEST_ERRORS = {
         "Check whether the action completed before retrying it, especially for bulk actions.",
     /** 400 — GET/HEAD carried a body (Transfer-Encoding, or Content-Length > 0). SecurityFilterMiddleware, CVE-2026-123864 guard. */
     BODY_NOT_ALLOWED: "GET and HEAD requests must not include a request body.",
+    /** 414 — decoded request URL exceeded SECURITY_FILTER_MAX_URL_CHARS. SecurityFilterMiddleware. */
+    URL_TOO_LONG: "The request URL is too long.",
 };
 
 // ─── Data Purge & Restore error messages (SUPER_ADMIN only) ─────────────────

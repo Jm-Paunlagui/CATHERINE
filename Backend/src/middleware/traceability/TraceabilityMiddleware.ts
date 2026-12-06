@@ -145,11 +145,56 @@ class TraceabilityMiddleware {
      */
     _emitIncoming(req: import('express').Request) {
         if (req._incomingLogged) return;
+        // The message costs O(body); skip building it when the level filter would drop it.
+        if (!logger.isLevelEnabled("INFO")) return;
         req._incomingLogged = true;
-        logger.logIncomingRequest(
-            req,
-            TraceabilityMiddleware.createRequestMessage(req),
-        );
+        logger.logIncomingRequest(req, this._requestMessage(req));
+    }
+
+    /**
+     * The request message, built once per request and reused by the Incoming and
+     * Complete lines. The memo is valid only while `req.body` is the same object:
+     * multer replaces `req.body` on multipart routes, which must rebuild.
+     *
+     * @param {import('express').Request} req
+     * @returns {string}
+     */
+    _requestMessage(req: import('express').Request): string {
+        const memo = req._traceMessage;
+        if (memo && memo.body === req.body) return memo.text;
+        const text = TraceabilityMiddleware.createRequestMessage(req);
+        req._traceMessage = { body: req.body, text };
+        return text;
+    }
+
+    /** Placeholder when no copy of the response body is available. */
+    static BODY_NOT_CAPTURED = "[response body not captured]";
+
+    /**
+     * The response body text for the `[RESPONSE @ ...]` suffix of a >= 400
+     * Complete line. Never truncated. Sources, in order:
+     *   1. `res.locals.body` (captureResponseBody, step 10) - the full,
+     *      uncapped error body;
+     *   2. the chunk handed to `res.end` (a Buffer or string is the complete
+     *      single-chunk body, e.g. `res.json`; also covers refusals raised before
+     *      step 10, which have no `locals.body`);
+     *   3. the JSON text stashed by this middleware's own `res.json` wrapper
+     *      (compression, mounted between here and the socket, can swallow the end
+     *      chunk of a large body);
+     *   4. `[response body not captured]`.
+     *
+     * @param {import('express').Response} res
+     * @param {unknown} endChunk - first argument `res.end` was called with
+     * @returns {string}
+     */
+    static responseBodyText(res: import('express').Response, endChunk: unknown): string {
+        const captured = res.locals?.body;
+        if (typeof captured === "string") return captured;
+        if (Buffer.isBuffer(endChunk)) return endChunk.toString("utf8");
+        if (typeof endChunk === "string" && endChunk.length > 0) return endChunk;
+        const json = res.locals?.__traceResponseJson;
+        if (typeof json === "string") return json;
+        return TraceabilityMiddleware.BODY_NOT_CAPTURED;
     }
 
     /**
@@ -209,6 +254,15 @@ class TraceabilityMiddleware {
             if (body && typeof body === "object" && !Buffer.isBuffer(body)) {
                 body.requestId = req.id;
             }
+            // Error bodies are logged in full on the Complete line; keep their JSON
+            // text so it survives compression swallowing the end chunk.
+            if (res.statusCode >= 400 && logger.isLevelEnabled("ERROR")) {
+                try {
+                    res.locals.__traceResponseJson = JSON.stringify(body);
+                } catch {
+                    // Unserialisable body: res.json itself will fail the same way.
+                }
+            }
             return originalJson(body);
         };
 
@@ -225,9 +279,11 @@ class TraceabilityMiddleware {
 
             const originalEnd = res.end;
             const emitIncoming = () => this._emitIncoming(req);
+            const requestMessage = (r: import('express').Request) => this._requestMessage(r);
             res.end = function (this: unknown, ...args: unknown[]) {
                 const duration = Date.now() - startTime;
-                if (shouldLog && !isOptions) {
+                const failed = res.statusCode >= 400;
+                if (shouldLog && !isOptions && logger.isLevelEnabled(failed ? "ERROR" : "INFO")) {
                     // Safety net for requests that never reach `logIncoming`:
                     // a malformed-JSON 400 is raised by the body parser itself,
                     // which sits BELOW `handle` and ABOVE `logIncoming`. Without
@@ -235,12 +291,9 @@ class TraceabilityMiddleware {
                     // and its trace would open with no Incoming line at all.
                     // Idempotent — a no-op on the normal path.
                     emitIncoming();
-                    logger.logCompletedRequest(
-                        req,
-                        res,
-                        duration,
-                        TraceabilityMiddleware.createRequestMessage(req),
-                    );
+                    let message = requestMessage(req);
+                    if (failed) message += ` [RESPONSE @ ${TraceabilityMiddleware.responseBodyText(res, args[0])}]`;
+                    logger.logCompletedRequest(req, res, duration, message);
                 }
                 (originalEnd as (...a: unknown[]) => unknown).apply(this, args);
             } as typeof res.end;

@@ -9,10 +9,10 @@
  *
  * Covers:
  *   constructor — defaults, custom options, store injection
- *   check()     — unknown user, active lock, expired lock, HR-reset
+ *   check()     — unknown user, active lock, expired lock, no permanent state
  *   recordFailure() — increment, lockout engagement, cycle/duration progression
  *   recordSuccess() — clean slate
- *   Full progressive sequence: 3→2→1 attempts, then permanent HR-reset
+ *   Full progressive sequence: 3→2→1 attempts, never permanent
  *   Fixed-mode: constant duration across cycles
  *   currentMax floor: never drops below 1
  *
@@ -54,7 +54,8 @@ describe("LoginLockoutMiddleware — unit tests", function () {
             const l = makeLockout();
             expect(l._maxAttempts).toBeGreaterThan(0);
             expect(l._lockoutDurationMs).toBeGreaterThan(0);
-            expect(l._maxLockoutCycles).toBeGreaterThan(0);
+            expect(l._policy.maxLockMs).toBeGreaterThan(0);
+            expect(l._policy.maxLockMs).toBeLessThanOrEqual(900_000);
             expect(l._retryDecrement)
                 .toBeGreaterThanOrEqual(0);
         });
@@ -126,18 +127,21 @@ describe("LoginLockoutMiddleware — unit tests", function () {
             expect(state.failCount).toBe(0);
         });
 
-        it("HR-reset state (all cycles exhausted) → { locked: false, hrReset: true }", async function () {
+        it("there is NO permanent state: after many cycles an expired lock is simply unlocked, never hrReset", async function () {
             const l = makeLockout({
                 maxAttempts: 1,
                 lockoutDurationMs: 5,
-                maxLockoutCycles: 1,
+                lockoutMode: "fixed",
                 retryDecrement: 0,
             });
-            l.recordFailure("user-D"); // cycle 1 engaged immediately
-            await sleep(15);
+            for (let cycle = 0; cycle < 6; cycle++) {
+                l.recordFailure("user-D");
+                await sleep(12);
+            }
             const result = l.check("user-D");
-            expect(result.hrReset).toBe(true);
-            expect(result.locked).toBe(false);
+            expect(result).toEqual({ locked: false });
+            expect(result).not.toHaveProperty("hrReset");
+            expect(l._readState("user-D").cycles).toBe(6);
         });
 
         it("check() is read-only — calling it does not increment failCount", function () {
@@ -198,7 +202,6 @@ describe("LoginLockoutMiddleware — unit tests", function () {
                 lockoutDurationMs: BASE,
                 lockoutMode: "incremental",
                 lockoutMultiplier: 2,
-                maxLockoutCycles: 5,
                 retryDecrement: 0,
             });
 
@@ -224,7 +227,6 @@ describe("LoginLockoutMiddleware — unit tests", function () {
                 maxAttempts: 1,
                 lockoutDurationMs: FIXED,
                 lockoutMode: "fixed",
-                maxLockoutCycles: 5,
                 retryDecrement: 0,
             });
 
@@ -246,7 +248,6 @@ describe("LoginLockoutMiddleware — unit tests", function () {
                 maxAttempts: 3,
                 lockoutDurationMs: 5,
                 retryDecrement: 1,
-                maxLockoutCycles: 5,
                 lockoutMode: "fixed",
             });
 
@@ -271,7 +272,6 @@ describe("LoginLockoutMiddleware — unit tests", function () {
                 maxAttempts: 1,
                 lockoutDurationMs: 5,
                 retryDecrement: 99, // would go negative without the floor
-                maxLockoutCycles: 5,
             });
             l.recordFailure("user-M");
             await sleep(15);
@@ -317,14 +317,13 @@ describe("LoginLockoutMiddleware — unit tests", function () {
 
     // ── Full progressive lockout sequence ───────────────────────────────────────
 
-    describe("full progressive lockout sequence (incremental mode, 3 cycles → HR-reset)", function () {
-        it("3 fails → lock → 2 fails → lock → 1 fail → lock → HR-reset", async function () {
+    describe("full progressive lockout sequence (incremental mode, 3 cycles, never permanent)", function () {
+        it("3 fails → lock → 2 fails → lock → 1 fail → lock → unlocks again (no HR-reset)", async function () {
             const l = makeLockout({
                 maxAttempts: 3,
                 lockoutDurationMs: 15,
                 lockoutMode: "incremental",
                 lockoutMultiplier: 2,
-                maxLockoutCycles: 3,
                 retryDecrement: 1,
             });
             const USER = "progressive-user";
@@ -354,10 +353,10 @@ describe("LoginLockoutMiddleware — unit tests", function () {
 
             await sleep(100); // 15 * 2^2 = 60ms lock; wait 100ms
 
-            // ── All cycles exhausted → HR-reset ──────────────────────────────────────
+            // ── All cycles consumed → still NOT permanent: the account is open again ──
             const final = l.check(USER);
-            expect(final.hrReset).toBe(true); // should be hrReset after all cycles
-            expect(final.locked).toBe(false); // should not be locked in hrReset state
+            expect(final).toEqual({ locked: false });
+            expect(final).not.toHaveProperty("hrReset");
         });
     });
 

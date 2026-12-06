@@ -8,7 +8,6 @@ const mk = (o = {}) =>
         maxAttempts: 2,
         lockoutMode: "fixed",
         lockoutDurationMs: 10_000,
-        maxLockoutCycles: 2,
         retryDecrement: 1,
         store: new CacheStore("lockout-crypto", { ttl: 86400 }),
         ...o,
@@ -31,11 +30,12 @@ describe("LoginLockout cluster chaos (primary unavailable)", () => {
         const l = mk();
         call.mockResolvedValueOnce({ locked: true, retryAfter: 9 });
         await expect(l.checkAsync("alice")).resolves.toEqual({ locked: true, retryAfter: 9 });
+        // a primary that still sends the retired hrReset flag is not believed: no permanent state
         call.mockResolvedValueOnce({ locked: false, hrReset: true });
-        await expect(l.checkAsync("alice")).resolves.toEqual({ locked: false, hrReset: true });
+        await expect(l.checkAsync("alice")).resolves.toEqual({ locked: false });
         call.mockResolvedValueOnce({ locked: false });
         await expect(l.checkAsync("alice")).resolves.toEqual({ locked: false });
-        expect(call).toHaveBeenCalledWith("primary", M.LOCKOUT_CHECK, { key: "alice" }, expect.any(Object));
+        expect(call).toHaveBeenCalledWith("primary", M.LOCKOUT_CHECK, { key: "alice|unknown" }, expect.any(Object));
         call.mockResolvedValueOnce(undefined);
         await expect(l.checkAsync("alice")).resolves.toEqual({ locked: false });
     });
@@ -57,13 +57,17 @@ describe("LoginLockout cluster chaos (primary unavailable)", () => {
         await expect(l.checkAsync("carol")).resolves.toEqual({ locked: false });
     });
 
-    it("never sends an unsafe key over IPC: an over-long or empty id is counted locally", async () => {
+    it("never sends an unsafe key over IPC: an over-long id is hashed to a bounded key, an empty one still fits", async () => {
         const l = mk();
+        call.mockRejectedValue(Object.assign(new Error("rpc"), { code: "TIMEOUT" }));
         const huge = "x".repeat(5000);
         await l.recordFailureAsync(huge);
+        const sent = call.mock.calls[0][2] as { key: string };
+        expect(sent.key).toMatch(/^h\|[0-9a-f]{40}$/);
+        expect(sent.key.length).toBeLessThanOrEqual(CLUSTER_RPC_LIMITS.LOCKOUT_KEY_MAX);
+        expect(l._readState(huge).failCount).toBe(1); // primary down -> counted locally
         await l.checkAsync("");
-        expect(call).not.toHaveBeenCalled();
-        expect(l._readState(huge).failCount).toBe(1);
+        expect((call.mock.calls[1][2] as { key: string }).key.length).toBeGreaterThan(0);
     });
 
     it("logs the fallback at most once per REJECT_LOG_GAP_MS", async () => {
@@ -95,7 +99,7 @@ describe("LoginLockout cluster chaos (primary unavailable)", () => {
         call.mockRejectedValue(new Error("gone"));
         await expect(l.recordSuccessAsync("fay")).resolves.toBeUndefined();
         expect(l.check("fay")).toEqual({ locked: false });
-        expect(call).toHaveBeenCalledWith("primary", M.LOCKOUT_CLEAR, { key: "fay" }, expect.any(Object));
+        expect(call).toHaveBeenCalledWith("primary", M.LOCKOUT_CLEAR, { key: "fay|unknown" }, expect.any(Object));
     });
 });
 
@@ -120,7 +124,7 @@ describe("LoginLockoutMiddleware (single process)", () => {
         expect(l.check("7").locked).toBe(true);
     });
 
-    it("walks lock -> expiry -> relock -> permanent HR reset, never reopening a spent account", () => {
+    it("walks lock -> expiry -> relock -> expiry: every lock ends, the account is never spent", () => {
         const l = mk();
         l.recordFailure("z");
         l.recordFailure("z");
@@ -130,7 +134,7 @@ describe("LoginLockoutMiddleware (single process)", () => {
         l.recordFailure("z"); // currentMax dropped to 1
         expect(l.check("z").locked).toBe(true);
         vi.advanceTimersByTime(20_001);
-        expect(l.check("z")).toEqual({ locked: false, hrReset: true });
+        expect(l.check("z")).toEqual({ locked: false });
     });
 
     it("ignores failures that race in while already locked", () => {

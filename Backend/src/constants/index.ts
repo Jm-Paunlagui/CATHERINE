@@ -36,6 +36,7 @@ const HTTP_STATUS = {
     CONFLICT: 409,
     GONE: 410, // reserved — proxy/CDN only
     PAYLOAD_TOO_LARGE: 413, // emitted by ErrorHandlerMiddleware (body/file size)
+    URI_TOO_LONG: 414, // emitted by SecurityFilterMiddleware (decoded URL over the cap)
     UNPROCESSABLE: 422,
     LOCKED: 423,
     PRECONDITION_REQUIRED: 428,

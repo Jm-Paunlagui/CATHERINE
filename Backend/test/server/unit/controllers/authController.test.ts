@@ -40,10 +40,18 @@ describe("AuthController", () => {
     it("login sets both cookies and returns only the user (no tokens in the body)", async () => {
         const login = vi.spyOn(AuthService, "login").mockResolvedValue(tokens);
         const { res } = await run(AuthController.login, { body: { userId: "u", password: "p" } });
-        expect(login).toHaveBeenCalledWith("u", "p");
+        expect(login).toHaveBeenCalledWith("u", "p", "unknown");
         expect(res.cookies.map((c) => c[0])).toEqual([AuthService.COOKIE_NAMES.ACCESS, AuthService.COOKIE_NAMES.REFRESH]);
         expect(JSON.stringify(res.body)).not.toContain("AT");
         expect(res.body.data).toEqual({ user: tokens.user });
+    });
+
+    it("login passes the client address to the service (the hard lock is keyed on user + network)", async () => {
+        const login = vi.spyOn(AuthService, "login").mockResolvedValue(tokens);
+        await run(AuthController.login, { body: { userId: "u", password: "p" }, ip: "203.0.113.7" });
+        expect(login).toHaveBeenLastCalledWith("u", "p", "203.0.113.7");
+        await run(AuthController.login, { body: { userId: "u", password: "p" }, socket: { remoteAddress: "198.51.100.2" } as never });
+        expect(login).toHaveBeenLastCalledWith("u", "p", "198.51.100.2");
     });
 
     it("login failure reaches next() and sets no cookie", async () => {
