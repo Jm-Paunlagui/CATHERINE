@@ -95,7 +95,7 @@ export default function FrontendVitalsTab({ hook, text }: { hook: UseMetricsResu
                     {vitalsSummary.map((m, i) => {
                         const meta = ratingMeta(m.rating, text);
                         return (
-                            <div key={m.name} className={`rounded-xl p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
+                            <div key={m.name} className={`rounded-surface p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                                 <div className="flex items-center justify-between mb-1">
                                     <p className="text-[11px] text-grey-400 dark:text-white/40 font-aumovio">{m.name}</p>
                                     <span className={`${PILL_BASE} ${meta.pill}`}>{meta.label}</span>
@@ -121,12 +121,12 @@ export default function FrontendVitalsTab({ hook, text }: { hook: UseMetricsResu
             {rawVitals.length > 0 && (
                 <div>
                     <Button variant="ghost" size="sm" onClick={() => setShowRaw((v) => !v)}>
-                        {showRaw ? <ChevronUpIcon className="w-4 h-4 mr-1.5" /> : <ChevronDownIcon className="w-4 h-4 mr-1.5" />}
+                        {showRaw ? <ChevronUpIcon className="w-4 h-4" /> : <ChevronDownIcon className="w-4 h-4" />}
                         {showRaw ? text.hideRaw : text.showRaw} {text.rawEvents.replace("{count}", String(rawVitals.length))}
                     </Button>
                     {showRaw && (
                         <div className="mt-3 space-y-3">
-                            <Table columns={rawColumns} data={rawPagination.paginatedItems.map((v, i) => ({ ...v, id: i }))} stickyHeader striped compact />
+                            <Table columns={rawColumns} data={rawPagination.paginatedItems.map((v, i) => ({ ...v, id: i }))} stickyHeader striped compact scrollResetKey={`${rawPagination.page}:${rawPagination.pageSize}`} />
                             <div className="flex justify-end">
                                 <Pagination page={rawPagination.page} totalPages={rawPagination.totalPages} onChange={rawPagination.goToPage} pageSize={rawPagination.pageSize} pageSizeOptions={rawPageSizeOptions} onPageSizeChange={rawPagination.setPageSize} />
                             </div>
@@ -146,7 +146,7 @@ export default function FrontendVitalsTab({ hook, text }: { hook: UseMetricsResu
                             .slice()
                             .reverse()
                             .map((e, i) => (
-                                <details key={i} className={`group rounded-xl bg-danger-400/5 border border-danger-400/30 p-4 ${ANIMATE_ENTER_UP} ${staggerDelay(Math.min(i, 6))}`}>
+                                <details key={i} className={`group rounded-surface bg-danger-400/5 border border-danger-400/30 p-4 ${ANIMATE_ENTER_UP} ${staggerDelay(Math.min(i, 6))}`}>
                                     <summary className="flex items-center justify-between gap-3 cursor-pointer list-none">
                                         <span className="text-sm text-(--danger-foreground) font-medium truncate">{e.message || text.unknownError}</span>
                                         <span className="text-[11px] text-grey-500 dark:text-grey-400 shrink-0 font-mono">

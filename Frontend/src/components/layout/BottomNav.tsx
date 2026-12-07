@@ -35,7 +35,7 @@ export function BottomNav({ items = [], variant = "default" }: BottomNavProps) {
     const base: Record<BottomNavVariant, string> = {
         default: "fixed bottom-0 left-0 right-0 z-50 bg-(--surface-2) border-t border-(--border-elevation) px-2 py-1 flex justify-around",
         pill: "fixed bottom-4 left-1/2 -translate-x-1/2 z-50 bg-(--surface-2) shadow-2xl rounded-full border border-(--border-elevation) px-4 py-2 flex gap-1",
-        floating: "fixed bottom-6 left-4 right-4 z-50 bg-(--surface-2)/90 backdrop-blur-md shadow-2xl rounded-2xl border border-(--border-elevation) px-3 py-2 flex justify-around",
+        floating: "fixed bottom-6 left-4 right-4 z-50 bg-(--surface-2)/90 backdrop-blur-md shadow-2xl rounded-surface border border-(--border-elevation) px-3 py-2 flex justify-around",
     };
 
     return (
@@ -44,7 +44,7 @@ export function BottomNav({ items = [], variant = "default" }: BottomNavProps) {
                 <NavLink key={item.id} to={item.href}>
                     {({ isActive }) => (
                         <div
-                            className={`flex flex-col items-center gap-1 px-3 py-1 rounded-xl
+                            className={`flex flex-col items-center gap-1 px-3 py-1 rounded-control-lg
               ${TRANSITION_COLORS} cursor-pointer relative
               ${isActive ? "text-(--nav-active-text)" : "text-grey-400 hover:text-grey-600 dark:hover:text-grey-300"}`}
                         >

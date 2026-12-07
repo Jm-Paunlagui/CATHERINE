@@ -672,6 +672,7 @@ const text: SystemAdminText = {
             officeFileInsteadOfZip: "Sembra un documento Office (.xlsx?), non l'esportazione ZIP dei log.",
             zipEntryLimit: "Lo ZIP contiene {count} voci: supera il limite di sicurezza di {max}.",
             uncompressedLogLimit: "Il contenuto decompresso dei log supera il limite di sicurezza di 200 MB.",
+            excelTooLarge: "Il file Excel è troppo grande o si espande oltre il limite di sicurezza di 64 MB.",
             zipReadFailed: "Non è possibile leggere il file ZIP.",
             loadedAuditRecords: "Caricati {count} record di audit da {file}.",
             loadedLogLines: "Caricate {count} righe di log da {countFiles} file.",

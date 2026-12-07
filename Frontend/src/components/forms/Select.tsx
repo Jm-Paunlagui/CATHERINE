@@ -9,19 +9,23 @@
  *
  * Replaces native <select> with a fully styled custom dropdown that matches
  * the PageSizeSelect pattern in Pagination.tsx.
+ *
+ * Closing keeps the list mounted for POPOVER_EXIT_MS (`usePresence`) while it plays `animate-scale-out`;
+ * during the exit it is `inert` + `pointer-events-none`, never `aria-hidden`.
  */
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN, FIELD_OPEN_ERROR, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_SCALE_IN, ANIMATE_SCALE_OUT, FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN, FIELD_OPEN_ERROR, POPOVER_EXIT_MS, TRANSITION_COLORS, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
+import { usePresence } from "@/hooks/usePresence";
 import { useDictionary } from "@/i18n/LocaleProvider";
 
 const SZ = {
     // label + chevron + rounded track the size so the trigger matches a Button of
     // the same size (e.g. sm Select aligns in height/radius with a sm Button in a toolbar).
-    sm: { trigger: "py-2 text-xs", item: "py-1 text-xs px-3", label: "text-xs", chevron: "w-3.5 h-3.5", rounded: "rounded-lg" },
-    md: { trigger: "py-2 text-sm", item: "py-2 text-sm px-3", label: "text-sm", chevron: "w-4 h-4", rounded: "rounded-xl" },
-    lg: { trigger: "py-3 text-base", item: "py-2 text-base px-4", label: "text-base", chevron: "w-4 h-4", rounded: "rounded-xl" },
+    sm: { trigger: "py-2 text-xs", item: "py-1 text-xs px-2 rounded-control-lg", label: "text-xs", chevron: "w-3.5 h-3.5", rounded: "rounded-control" },
+    md: { trigger: "py-2 text-sm", item: "py-2 text-sm px-2 rounded-control-lg", label: "text-sm", chevron: "w-4 h-4", rounded: "rounded-control" },
+    lg: { trigger: "py-3 text-base", item: "py-2 text-base px-3 rounded-control-lg", label: "text-base", chevron: "w-4 h-4", rounded: "rounded-control-lg" },
 };
 
 export type SelectValue = string | number;
@@ -92,6 +96,8 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
     } = props;
     const resolvedPlaceholder = placeholder ?? dict.sharedControls.select;
     const [open, setOpen] = useState(false);
+    const presence = usePresence(open, POPOVER_EXIT_MS);
+    const exiting = presence.exiting;
     const ref = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     // Wraps the option list. In fixed mode the list is portaled to document.body,
@@ -187,7 +193,7 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
     return (
         <div className={`font-aumovio ${className}`.trim()}>
             {label && (
-                <label id={labelId} htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5 cursor-default">
+                <label id={labelId} htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-stack-sm cursor-default">
                     {label}
                 </label>
             )}
@@ -218,19 +224,22 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
                         </span>
                     </span>
                     <ChevronDownIcon
-                        className={`${chevronSz} shrink-0 ${TRANSITION_COLORS}
+                        className={`${chevronSz} shrink-0 ${TRANSITION_SMOOTH}
                             ${open ? "rotate-180" : ""} ${triggerClassName ? "opacity-80" : open ? "text-(--accent-foreground)" : "text-grey-400"}`}
                     />
                 </button>
 
-                {open &&
+                {presence.mounted &&
                     (() => {
                         const dropdownEl = (
                             <ul
                                 ref={dropdownRef}
-                                className={`${fixed ? "z-9999" : "absolute top-full mt-2 left-0 z-50 min-w-full w-max max-w-[20rem]"} max-h-52 overflow-y-auto overflow-x-hidden
+                                data-state={exiting ? "closed" : "open"}
+                                inert={exiting}
+                                onAnimationEnd={presence.onAnimationEnd}
+                                className={`${exiting ? `${ANIMATE_SCALE_OUT} pointer-events-none` : ANIMATE_SCALE_IN} origin-top ${fixed ? "z-9999" : "absolute top-full mt-2 left-0 z-50 min-w-full w-max max-w-[20rem]"} max-h-52 overflow-y-auto overflow-x-hidden
                                 bg-white dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700
-                                rounded-xl shadow-xl shadow-black/10 dark:shadow-black/40 py-1
+                                rounded-surface shadow-xl shadow-black/10 dark:shadow-black/40 p-1
                                 [&::-webkit-scrollbar]:hidden`}
                                 style={fixed ? { position: "fixed", top: fixedPos.top, left: fixedPos.left, width: fixedPos.width, scrollbarWidth: "none" } : { scrollbarWidth: "none" }}
                             >
@@ -254,7 +263,7 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
                                         {ungrouped.length > 0 && renderItems(ungrouped)}
                                         {groups.map((g) => (
                                             <li key={g}>
-                                                <div className="px-3 pt-2 pb-0.5 text-xs font-aumovio-bold text-black/40 dark:text-white/40 uppercase tracking-wider select-none">{g}</div>
+                                                <div className="px-2 pt-2 pb-0.5 text-xs font-aumovio-bold text-black/40 dark:text-white/40 uppercase tracking-wider select-none">{g}</div>
                                                 <ul>{renderItems(options.filter((o) => o.group === g))}</ul>
                                             </li>
                                         ))}
@@ -268,7 +277,7 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
                     })()}
             </div>
 
-            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-stack-xs text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

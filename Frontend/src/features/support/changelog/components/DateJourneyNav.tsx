@@ -42,7 +42,7 @@ function DateRailItem({ group, active, onSelect, text, typeLabels }: { group: Da
 
     return (
         <li>
-            <button ref={ref} type="button" onClick={() => onSelect(group.date)} aria-current={active ? "true" : undefined} title={formatDisplayDate(group.date)} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
+            <button ref={ref} type="button" onClick={() => onSelect(group.date)} aria-current={active ? "true" : undefined} title={formatDisplayDate(group.date)} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-control text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
                 {/* Rail dot — sits on the vertical connector drawn by the list */}
                 <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${active ? "bg-(--accent-icon)" : "bg-grey-300 dark:bg-white/20"}`} />
 
@@ -79,7 +79,7 @@ export function DateJourneyNav({ hook, text, typeLabels }: { hook: UseChangelogR
     }
 
     return (
-        <nav aria-label={text.landmark} className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}>
+        <nav aria-label={text.landmark} className={`rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}>
             {/* Header — a disclosure toggle on mobile, a plain heading on desktop */}
             <button type="button" onClick={() => setNavOpen(!navOpen)} aria-expanded={navOpen} className="w-full flex items-center justify-between gap-2 lg:pointer-events-none">
                 <span className="flex items-center gap-2">
@@ -100,7 +100,7 @@ export function DateJourneyNav({ hook, text, typeLabels }: { hook: UseChangelogR
                 {loading ? (
                     <div className="mt-4 space-y-2">
                         {[...Array(6)].map((_, i) => (
-                            <Skeleton key={i} className="h-9 w-full rounded-lg" />
+                            <Skeleton key={i} className="h-9 w-full rounded-control" />
                         ))}
                     </div>
                 ) : (

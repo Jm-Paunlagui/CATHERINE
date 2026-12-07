@@ -250,8 +250,8 @@ export function useHelpAssistant(): UseHelpAssistantResult {
     // DERIVED, not synced with an effect. `hidden` makes <HelpAssistant /> render
     // null, but rendering null does NOT unmount it, so its open-panel effect
     // never runs its cleanup — and that cleanup is what releases
-    // `document.body.style.overflow` and the #root blur. Reporting `open: true`
-    // while hidden would therefore strand the Help Center blurred and
+    // `document.body.style.overflow`. Reporting `open: true`
+    // while hidden would therefore strand the Help Center
     // unscrollable with no visible panel to close.
     //
     // Folding `hidden` in here instead means the consumer's effect sees `open`

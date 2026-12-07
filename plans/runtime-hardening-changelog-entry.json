@@ -1,0 +1,27 @@
+{
+  "displayDate": "2026-12-07",
+  "version": "1.0.0-dev.<next>",
+  "title": "Runtime Hardening: Floods, Lockout, Log Safety and Faster Admin Pages",
+  "message": "A security, reliability and performance pass. Every fix was proven with a failing test first. One request can no longer freeze the server through logging, the login lockout can no longer be used to lock a real user out, request sizes and per-client memory are bounded, and the two heaviest admin pages load much less code.",
+  "whatChanged": [
+    { "text": "Security: log redaction runs in linear time; a padded or very long request body or URL could stall a worker for seconds before (CWE-1333)" },
+    { "text": "Security: TRUST_PROXY=true is refused (it let a forged X-Forwarded-For choose the client address); use the proxy hop count" },
+    { "text": "Security: login lockout redesigned. The hard lock is keyed on user + client network and lasts at most 15 minutes; a per-username soft delay (max 3 s by default) slows repeated failures from anywhere; a critical alert fires when one account fails from 5+ networks or 30 times in 15 minutes. Locked sign-ins answer 429 with Retry-After; HTTP 423 and the administrator reset are gone" },
+    { "text": "Security: auth rate limiters refuse new clients when their store is full; IPv6 clients are keyed on their /64, with an extra /48 sign-in ceiling (600 per 15 min)" },
+    { "text": "Security: a deactivated account no longer answers differently from a wrong password (CWE-204)" },
+    { "text": "New: a cheap per-IP limiter (step 2a, 600/min per worker) runs before logging and body parsing; refusals carry a request id and CORS headers" },
+    { "text": "Changed: request bodies are limited to 100 KB (changelog writes 1 MB, client error reports 256 KB); URLs over 4096 characters get 414" },
+    { "text": "Changed: every per-client memory store is capped (rate limits, suspicious IPs, idempotency keys, lockout)" },
+    { "text": "Fixed: error response bodies are now logged in full on the Request Complete line; logs are never truncated" },
+    { "text": "Fixed: the audit buffer is bounded during a slow database, keeps sign-in/admin/purge rows longest, and abandons an insert after 15 s" },
+    { "text": "Performance: request logging builds each message once and skips lines the log level drops; the logger caches its file state" },
+    { "text": "Performance: tables over 200 rows render only the visible rows (they scroll inside their own box); exceljs and jszip load only when used (Logging & Observability first load 820 → 526 KiB, Data Integrity 544 → 313 KiB)" },
+    { "text": "Fixed: Archive Reader refuses zip bombs (200 MB text cap with streaming abort, 25 MB / 64 MB Excel caps) and no longer crashes on workbooks re-saved in Excel" },
+    { "text": "Operator action / breaking: TRUST_PROXY=true now stops the server in production; set a hop count. A deployed .env with BODY_LIMIT=10mb keeps 10 MB until changed to 100kb. LOGIN_MAX_LOCKOUT_CYCLES is retired and HTTP 423 is no longer returned. Tables over 200 rows scroll inside a bounded box. build:host needs a certs/ folder (pre-existing)" },
+    { "text": "Tests: backend 327 files / 5494 tests; frontend 172 files / 2311 tests; coverage thresholds pass" },
+    { "text": "No database update" }
+  ],
+  "type": "security",
+  "authors": ["John Moises Paunlagui"],
+  "coAuthors": ["Claude Opus 5.5"]
+}

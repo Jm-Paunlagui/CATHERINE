@@ -338,8 +338,10 @@ describe("RateLimiterMiddleware wave2", () => {
             const m = new RateLimiterMiddleware({ max: 1, windowMs: 60_000, label: "RL:c" });
             const notify = vi.spyOn(clusterRpc, "notify").mockReturnValue(true);
             m.handle(mkReq(), mkRes(), vi.fn());
-            const key = m._store.keys()[0];
-            expect(m.clearKey(key.split(":").slice(0, 3).join(":"))).toBeGreaterThanOrEqual(0);
+            expect(m._store.keys()).toHaveLength(1);
+            // the BASE key (what a key generator produces), not the windowed storage key
+            expect(m.clearKey("rl:ip:9.9.9.9")).toBe(1);
+            expect(m._store.keys()).toHaveLength(0);
             expect(notify).not.toHaveBeenCalled();
             vi.spyOn(clusterRpc, "active", "get").mockReturnValue(true);
             m.clearKey("rl:ip:9.9.9.9");

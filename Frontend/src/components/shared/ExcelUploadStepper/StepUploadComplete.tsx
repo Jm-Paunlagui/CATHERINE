@@ -110,7 +110,7 @@ function DetailSection({ bucket, rows, columnLabels, copy }: { bucket: DetailBuc
     );
 
     return (
-        <div className={`rounded-lg ${STANDARD_BORDER} overflow-hidden`} data-upload-detail={bucket} data-upload-value={rows.length}>
+        <div className={`rounded-surface ${STANDARD_BORDER} overflow-hidden`} data-upload-detail={bucket} data-upload-value={rows.length}>
             <button type="button" onClick={() => setOpen((v) => !v)} aria-expanded={open} className={`w-full flex items-center justify-between px-4 py-3 ${style.bar} ${TRANSITION_COLORS}`}>
                 <span className={`text-sm ${STATUS_TEXT_COLORS[style.tone]}`}>
                     {formatText(copy.detailHeaders[bucket], { count: rows.length })}
@@ -199,7 +199,7 @@ export function StepUploadComplete({ outcome, title, onReset, resetLabel, column
                 missing between the request and the response, which is a defect
                 the operator must see rather than discover later in the data. */}
             {(!balanced || !fileBalanced) && (
-                <div className={`rounded-lg p-4 ${STATUS_BG_COLORS.red} ${STATUS_BORDER_COLORS.red}`} role="alert">
+                <div className={`rounded-surface p-4 ${STATUS_BG_COLORS.red} ${STATUS_BORDER_COLORS.red}`} role="alert">
                     <p className={`text-sm ${STATUS_TEXT_COLORS.red}`}>
                         <FontAwesomeIcon icon={faTriangleExclamation} className="mr-2" />
                         {copy.reconciliation.heading}
@@ -223,7 +223,7 @@ export function StepUploadComplete({ outcome, title, onReset, resetLabel, column
             )}
 
             {/* Reconciliation strip — the whole arithmetic, always on screen */}
-            <div className={`flex flex-wrap items-center justify-center gap-1 py-3 rounded-xl ${STATUS_BG_COLORS.grey} ${STATUS_BORDER_COLORS.grey}`} data-upload-reconciliation>
+            <div className={`flex flex-wrap items-center justify-center gap-1 py-3 rounded-surface ${STATUS_BG_COLORS.grey} ${STATUS_BORDER_COLORS.grey}`} data-upload-reconciliation>
                 <ReconCell label={copy.reconciliation.parsed} value={file.parsed} />
                 <ReconOp>−</ReconOp>
                 <ReconCell label={copy.reconciliation.excluded} value={file.excluded} />
@@ -251,7 +251,7 @@ export function StepUploadComplete({ outcome, title, onReset, resetLabel, column
                     // but the cell itself is never removed.
                     const tone = counts[b.key] > 0 ? b.tone : "grey";
                     return (
-                        <div key={b.key} className={`p-4 rounded-xl text-center ${STATUS_BG_COLORS[tone]} ${STATUS_BORDER_COLORS[tone]}`} data-upload-count={b.key} data-upload-value={counts[b.key]}>
+                        <div key={b.key} className={`p-4 rounded-surface text-center ${STATUS_BG_COLORS[tone]} ${STATUS_BORDER_COLORS[tone]}`} data-upload-count={b.key} data-upload-value={counts[b.key]}>
                             <p className={`text-2xl ${STATUS_TEXT_COLORS[tone]}`}>{counts[b.key]}</p>
                             <p className="mt-1 text-xs text-black/50 dark:text-white/50">{copy.outcomeBuckets[b.key]}</p>
                         </div>
@@ -268,7 +268,7 @@ export function StepUploadComplete({ outcome, title, onReset, resetLabel, column
             {children}
 
             {/* Machine-readable ledger for the RPA tooling */}
-            <div className={`rounded-lg ${STANDARD_BORDER} overflow-hidden`}>
+            <div className={`rounded-surface ${STANDARD_BORDER} overflow-hidden`}>
                 <button type="button" onClick={() => setShowJson((v) => !v)} aria-expanded={showJson} className={`w-full flex items-center justify-between px-4 py-3 bg-grey-100 dark:bg-grey-400/5 hover:bg-grey-200 dark:hover:bg-grey-400/10 ${TRANSITION_COLORS}`}>
                     <span className="text-sm text-black/60 dark:text-white/60">{copy.machineReadableResult}</span>
                     <FontAwesomeIcon icon={showJson ? faChevronUp : faChevronDown} className="text-grey-400" />

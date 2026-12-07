@@ -48,12 +48,12 @@ export function NumberInput({ value = 0, onChange, min = -Infinity, max = Infini
     return (
         <div className="font-aumovio">
             {label && (
-                <label htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">
+                <label htmlFor={inputId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-stack-sm">
                     {label}
                 </label>
             )}
             <div
-                className={`inline-flex items-center border rounded-xl overflow-hidden
+                className={`inline-flex items-center border rounded-control overflow-hidden
         ${error ? `${FIELD_BORDER_ERROR} ${FIELD_FOCUS_WITHIN_ERROR}` : `${FIELD_BORDER} ${FIELD_FOCUS_WITHIN}`}
         bg-white dark:bg-(--bg-surface-2)`}
             >
@@ -93,7 +93,7 @@ export function NumberInput({ value = 0, onChange, min = -Infinity, max = Infini
                     <PlusIcon className="w-3.5 h-3.5" />
                 </button>
             </div>
-            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-stack-xs text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

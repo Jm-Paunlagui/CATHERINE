@@ -33,7 +33,6 @@ export interface UseAuthResult {
     logout: () => Promise<void>;
     rateLimitSeconds: number | null;
     clearRateLimit: () => void;
-    accountLocked: boolean;
 }
 
 const SESSION_TIMEOUT_MS = parseInt(process.env.NEXT_PUBLIC_SESSION_TIMEOUT_MS ?? String(30 * 60 * 1000), 10);
@@ -53,7 +52,6 @@ export const useAuth = (hookText: AuthHookText): UseAuthResult => {
     const [error, setError] = useState<ExtractedApiError | null>(null);
     const [integrityError, setIntegrityError] = useState(false);
     const [rateLimitSeconds, setRateLimitSeconds] = useState<number | null>(null);
-    const [accountLocked, setAccountLocked] = useState(false);
     const navigate = useNavigate();
 
     // Synchronous re-entrancy guard: the `loading` React state
@@ -87,7 +85,6 @@ export const useAuth = (hookText: AuthHookText): UseAuthResult => {
             setLoading(true);
             setError(null);
             setIntegrityError(false);
-            setAccountLocked(false);
             try {
                 const response = await authApi.login({
                     userId: credentials.username ?? credentials.userId,
@@ -134,8 +131,6 @@ export const useAuth = (hookText: AuthHookText): UseAuthResult => {
                     // Body detail first; the Retry-After header (now CORS-exposed) is the fallback.
                     const secs = retryDetail ? parseInt(String(retryDetail.issue), 10) : Math.ceil(parseRetryAfterSeconds(retryAfterHeaderOf(err)) ?? NaN);
                     if (!isNaN(secs)) setRateLimitSeconds(secs);
-                } else if (status === 423) {
-                    setAccountLocked(true);
                 }
                 // Only unlock the guard on FAILURE, so the user can retry.
                 // On success we deliberately leave it locked: the call above
@@ -177,5 +172,5 @@ export const useAuth = (hookText: AuthHookText): UseAuthResult => {
         setError(null);
     }, []);
 
-    return { loading, error, integrityError, login, logout, rateLimitSeconds, clearRateLimit, accountLocked };
+    return { loading, error, integrityError, login, logout, rateLimitSeconds, clearRateLimit };
 };

@@ -6,10 +6,14 @@
  *   items    — [{ id, label, icon?, shortcut?, divider?, danger?, disabled?, onClick }]
  *   placement — 'bottom-start'|'bottom-end'|'top-start'|'top-end'
  *   width    — 'auto'|'sm'|'md'|'lg' (sm=160,md=192,lg=224)
+ *
+ * Closing keeps the panel mounted for POPOVER_EXIT_MS (`usePresence`) while it plays `animate-scale-out`;
+ * during the exit it is `inert` + `pointer-events-none`, never `aria-hidden`.
  */
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import type { IconComponent } from "@/components/ui/types";
-import { TRANSITION_COLORS, TRANSITION_SNAP } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_SCALE_IN, ANIMATE_SCALE_OUT, POPOVER_EXIT_MS, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { usePresence } from "@/hooks/usePresence";
 
 const WIDTHS = { auto: "min-w-max", sm: "w-40", md: "w-48", lg: "w-56" };
 const PLACEMENT = {
@@ -42,6 +46,8 @@ export interface DropdownProps {
 export function Dropdown({ trigger, items = [], placement = "bottom-start", width = "md" }: DropdownProps) {
     const [open, setOpen] = useState(false);
     const ref = useRef<HTMLDivElement>(null);
+    const presence = usePresence(open, POPOVER_EXIT_MS);
+    const exiting = presence.exiting;
 
     useEffect(() => {
         const h = (e: MouseEvent) => {
@@ -57,14 +63,17 @@ export function Dropdown({ trigger, items = [], placement = "bottom-start", widt
                 {trigger}
             </div>
 
-            {open && (
+            {presence.mounted && (
                 <div
+                    data-state={exiting ? "closed" : "open"}
+                    inert={exiting}
+                    onAnimationEnd={presence.onAnimationEnd}
                     className={`absolute z-50 ${PLACEMENT[placement]} ${WIDTHS[width]}
           bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700
-          rounded-xl shadow-2xl py-2 animate-scale-in origin-top ${TRANSITION_SNAP}`}
+          rounded-surface shadow-2xl p-1 origin-top ${exiting ? `${ANIMATE_SCALE_OUT} pointer-events-none` : ANIMATE_SCALE_IN}`}
                 >
                     {items.map((item, i) => {
-                        if (item.divider) return <div key={i} className="my-1.5 border-t border-grey-200 dark:border-grey-700" />;
+                        if (item.divider) return <div key={i} className="my-1 border-t border-grey-200 dark:border-grey-700" />;
                         return (
                             <button
                                 key={item.id ?? i}
@@ -75,7 +84,7 @@ export function Dropdown({ trigger, items = [], placement = "bottom-start", widt
                                     }
                                 }}
                                 disabled={item.disabled}
-                                className={`w-full flex items-center gap-3 px-4 py-2 text-sm text-left
+                                className={`w-full flex items-center gap-3 px-3 py-2 text-sm text-left rounded-control-lg
                   ${TRANSITION_COLORS} font-aumovio
                   ${item.disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
                   ${item.danger ? "text-(--danger-foreground) hover:bg-danger-100 dark:hover:bg-danger-400/10" : "text-black/80 dark:text-white/80 hover:bg-orange-50 dark:hover:bg-orange-400/5 hover:text-(--accent-foreground)"}`}

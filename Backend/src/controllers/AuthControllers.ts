@@ -18,6 +18,7 @@ class AuthController {
         const { user, accessToken, refreshToken } = await AuthService.login(
             userId,
             password,
+            req.ip ?? req.socket?.remoteAddress ?? "unknown",
         );
 
         res.cookie(

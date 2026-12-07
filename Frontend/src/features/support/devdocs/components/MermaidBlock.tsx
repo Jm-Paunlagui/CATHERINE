@@ -262,7 +262,7 @@ export default function MermaidBlock({ code, copy }: MermaidBlockProps) {
         return (
             <div className="my-4">
                 <p className="text-xs mb-1 text-black/50 dark:text-white/50">{copy.renderError}</p>
-                <pre className="p-3 overflow-x-auto text-xs rounded-lg bg-grey-100 dark:bg-(--bg-surface-3) text-black/80 dark:text-white/80">
+                <pre className="p-3 overflow-x-auto text-xs rounded-control bg-grey-100 dark:bg-(--bg-surface-3) text-black/80 dark:text-white/80">
                     <code>{code}</code>
                 </pre>
             </div>
@@ -274,20 +274,20 @@ export default function MermaidBlock({ code, copy }: MermaidBlockProps) {
     // not flash a spinner over every diagram on the page.
     if (!fresh && !result.svg) {
         return (
-            <div className="flex items-center gap-2 my-4 p-4 rounded-lg bg-grey-100 dark:bg-(--bg-surface-3)">
+            <div className="flex items-center gap-2 my-4 p-4 rounded-surface bg-grey-100 dark:bg-(--bg-surface-3)">
                 <Spinner size="sm" />
                 <span className="text-xs text-black/60 dark:text-white/60">{copy.rendering}</span>
             </div>
         );
     }
 
-    const ctrl = "p-1.5 rounded-md text-black/70 dark:text-white/70 hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent";
+    const ctrl = "p-1.5 rounded-micro text-black/70 dark:text-white/70 hover:bg-black/10 dark:hover:bg-white/10 disabled:opacity-40 disabled:hover:bg-transparent";
 
     return (
         <div className="relative my-4">
             {/* Always present rather than revealed on hover: a touch screen has
                 no hover, and a control nobody can find is not a control. */}
-            <div className="absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-lg p-0.5 border bg-grey-100/90 border-grey-300/60 dark:bg-(--bg-surface-3)/90 dark:border-white/10 backdrop-blur">
+            <div className="absolute top-2 right-2 z-10 flex items-center gap-0.5 rounded-control p-0.5 border bg-grey-100/90 border-grey-300/60 dark:bg-(--bg-surface-3)/90 dark:border-white/10 backdrop-blur">
                 <button type="button" onClick={togglePan} aria-label={panMode ? copy.disablePan : copy.enablePan} aria-pressed={panMode} title={panMode ? copy.panModeOnTitle : copy.panModeOffTitle} className={`${ctrl} ${panMode ? "bg-(--accent-icon)/20 text-(--accent-foreground)" : ""}`}>
                     <LuHand size={15} />
                 </button>

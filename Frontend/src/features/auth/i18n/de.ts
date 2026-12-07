@@ -10,13 +10,9 @@ const de: AuthText = {
         username: { label: "Benutzername", placeholder: "Benutzername oder USER-ID", required: "Benutzername ist erforderlich" },
         password: { label: "Passwort", placeholder: "Passwort", required: "Passwort ist erforderlich" },
         rateLimit: { title: "Zu viele Anmeldeversuche", body: "Bitte warten Sie {time}, bevor Sie es erneut versuchen." },
-        locked: {
-            title: "Konto dauerhaft gesperrt",
-            body: "Ihr Konto wurde nach zu vielen fehlgeschlagenen Anmeldeversuchen gesperrt. Bitte wenden Sie sich an die Administration, um Ihr Passwort zurücksetzen zu lassen.",
-        },
         integrityTitle: "Kontoproblem erkannt",
         credentialsHint: "Melden Sie sich mit den Zugangsdaten Ihres {app}-Kontos an.",
-        submit: { idle: "Anmelden", busy: "Anmeldung läuft…", lockedOut: "Gesperrt – {time}", accountLocked: "Konto gesperrt" },
+        submit: { idle: "Anmelden", busy: "Anmeldung läuft…", lockedOut: "Gesperrt – {time}" },
     },
     logout: { signingOut: "Abmeldung läuft…" },
     hook: {

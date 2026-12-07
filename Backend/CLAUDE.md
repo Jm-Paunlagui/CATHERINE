@@ -53,7 +53,8 @@ Backend/
     ├── config/
     │   ├── index.ts                   # Adapter factory — exports active DB adapter
     │   ├── database.ts                # Connection registry: appDb + appDbBulk, POOL_NAMES, READINESS_GATING_POOLS
-    │   ├── bootGuard.ts               # validateSecrets (weak secrets refused at boot)
+    │   ├── bootGuard.ts               # validateSecrets (weak secrets, bad TRUST_PROXY / BODY_LIMIT refused at boot)
+    │   ├── trustProxy.ts              # parseTrustProxy — strict TRUST_PROXY parser shared by app.ts and bootGuard
     │   ├── demoMode.ts                # DEMO_MODE (no Oracle)
     │   ├── mira.ts                    # The Mira instance (pools from database.ts, driver, logger), created on first use
     │   ├── db.ts                      # Query library for models: Mira's API + createDb
@@ -63,7 +64,11 @@ Backend/
     ├── constants/
     │   ├── index.ts                   # Re-exports HTTP_STATUS + all sub-modules
     │   ├── authTokens.ts              # Cookie names, token types, issuer/audiences, revoke reasons
-    │   ├── authRateLimits.ts          # Limits for the four auth rate limiters
+    │   ├── authRateLimits.ts          # Limits for the five auth rate limiters
+    │   ├── rateLimits.ts              # RATE_LIMIT_DEFAULTS (store caps, step-2a PRE_PARSE), SECURITY_FILTER_MAX_URL_CHARS
+    │   ├── loginLockout.ts            # LOGIN_LOCKOUT_LIMITS (lock ceiling, soft delay, alert thresholds, account budget)
+    │   ├── bodyLimits.ts              # BODY_LIMITS (100kb default + per-route exceptions)
+    │   ├── auditLog.ts                # AUDIT_SECURITY_ENDPOINT_RE (audit rows kept longest on overflow)
     │   ├── errors/                    # AppError class + error message strings
     │   ├── responses/                 # sendSuccess / sendError helpers + response strings
     │   └── messages/                  # One <namespace>.messages.ts per area (auth, admin, auditLog,
@@ -75,7 +80,7 @@ Backend/
     │   │                              #   authRateLimiters, Idempotency, PreventRedirects
     │   ├── performance/               # Compression, ResponseTime
     │   ├── parsing/                   # BodyParser (json, urlencoded, defaultBodyHandler), CookieParser
-    │   ├── authentication/            # AuthMiddleware, LoginLockout{Middleware,Policy,State}
+    │   ├── authentication/            # AuthMiddleware, LoginLockout{Middleware,Policy,State}, LoginFailureSpread
     │   ├── traceability/              # Traceability (handle + logIncoming), AuditLog
     │   ├── metrics/                   # MetricsMiddleware, MetricsStore, metricsMerge
     │   ├── cache/                     # CacheStore, CacheRegistry, CacheMiddleware, CacheKeyBuilder,
@@ -91,6 +96,9 @@ Backend/
     │                                  #   Integrity, DataPurge/Restore, Backup*, Changelog, DevDocs, ...)
     └── utils/
         ├── logger.ts                  # Custom logger (daily rotation, no truncation)
+        ├── logRedaction.ts            # GID / EMP_ID / USERID pseudonyms + email masking (linear time)
+        ├── parseByteLimit.ts          # Body-size grammar shared by BodyParser and bootGuard
+        ├── http/ipBucket.ts           # ipBucket (IPv6 /64) and ipBucket48 (IPv6 /48) client keys
         ├── catchAsync.ts              # Async error wrapper for controllers
         ├── consoleManager.ts          # Class: ASCII art, process title, daily clear
         ├── runtimePaths.ts            # IS_COMPILED / APP_ROOT / appPath — every on-disk path
@@ -344,16 +352,38 @@ Refresh (`POST /auth/refresh`) reads **only** `req.signedCookies["app.refresh-to
 
 ### Auth rate limiters (`src/middleware/security/authRateLimiters.ts`)
 
-Limits live in `src/constants/authRateLimits.ts`; all four are grouped in `authRateLimiters = new RateLimiterGroup([...])`.
+Limits live in `src/constants/authRateLimits.ts` (constants, no env override); all five are grouped in `authRateLimiters = new RateLimiterGroup([...])`. `<ip>` is the client bucket from `ipBucket`: the IPv4 address, or the IPv6 /64.
 
-| Limiter | Limit | Counts |
+| Limiter | Key | Limit | Counts |
+| --- | --- | --- | --- |
+| `loginIpLimiter` | `rl:login:ip:<ip>` | 30 / 15 min | failures only |
+| `loginIp48Limiter` | `rl:login:ip48:<IPv6 /48>` | 600 / 15 min | failures only; IPv6 clients only (IPv4 is skipped) |
+| `loginUserLimiter` | `rl:login:u:<ip>:<canonical userId>` | 5 / 15 min | failures only |
+| `refreshRateLimiter` | `rl:refresh:f:<hash(family)>`, else `rl:refresh:ip:<ip>` | 20 / 15 min | all requests |
+| `changePasswordRateLimiter` | `rl:pwchange:<canonical sub>` | 5 / 15 min | all requests |
+
+"Failures only" is reserve-then-refund: the hit is taken before the credential check and given back when the request succeeds. The login order is `/64` ceiling, then the `/48` tier, then the per-user key, so a refused request never creates per-user keys. The `/48` tier exists because one site allocation holds 65 536 `/64`s; without it an attacker rotating `/64`s gets 30 × 65 536 guesses per window instead of 600.
+
+Every auth limiter caps its store at `AUTH_RATE_LIMITS.MAX_STORE_KEYS` (100 000) and fails **closed** when it is full (`onStoreFull: "closed"`): a client with no counter yet gets 429 with `Retry-After` (the next window boundary), and one `RATE_LIMIT_STORE_FULL_CLOSED` line is logged per window. Clients that already hold a counter keep being counted. The generic limiters stay **open** (see "Per-client state caps" under Middleware Stack).
+
+### Login lockout and soft delay (`LoginLockoutMiddleware`, `LoginFailureSpread`)
+
+Separate from the limiters above. Called from `AuthService.login` in this order: `checkAsync(userId, clientIp)` → `softDelayAsync(userId)` → credential check → `recordFailureAsync` / `recordSuccessAsync`.
+
+| Control | Keyed on | Behaviour |
 | --- | --- | --- |
-| `loginIpLimiter` | 30 / 15 min per IP | failures only |
-| `loginUserLimiter` | 5 / 15 min per username | failures only |
-| `refreshRateLimiter` | 20 / 15 min | all requests |
-| `changePasswordRateLimiter` | 5 / 15 min | all requests |
+| Hard lock | (canonical user, IP bucket) — `lockKey` | After `LOGIN_MAX_ATTEMPTS` failures from that bucket: lock for `LOGIN_LOCKOUT_DURATION_MS` (× `LOGIN_LOCKOUT_MULTIPLIER` per cycle in `incremental` mode), never longer than `LOGIN_LOCKOUT_MAX_DURATION_MS` (default and hard ceiling 900 000 ms = 15 min). Each cycle lowers the allowed attempts by `LOGIN_RETRY_DECREMENT` (minimum 1). No lock is permanent. Cluster-wide through the primary (`lockout.check|fail|clear`), local fallback if the primary is unreachable. |
+| Soft delay | canonical user, any address | First 3 failures in 15 min are free; then `min(LOGIN_SOFT_DELAY_MAX_MS, LOGIN_SOFT_DELAY_BASE_MS × 2^(failures − 3))` (max clamped to 5000 ms). Applied to every attempt on that username, right or wrong password, so it is no timing oracle and the owner is slowed, never refused. |
+| Distributed-failure alert | canonical user, distinct IP buckets | When failures on one username in 15 min come from ≥ `LOGIN_FAILURE_ALERT_DISTINCT_IPS` (default 5) buckets: one `logger.critical` `LOGIN_FAILURES_DISTRIBUTED` line per window (AlertNotifierService picks it up). |
+| Account budget | canonical user, any address | `LOGIN_LOCKOUT_LIMITS.ACCOUNT_FAILURE_BUDGET` (30, no env) failures in 15 min: maximum soft delay plus one `LOGIN_FAILURES_ACCOUNT_BUDGET` critical line. **Never a block** — a stranger must not be able to lock a real user out. |
 
-Login lockout (`LoginLockoutMiddleware`, env `LOGIN_*`) is separate from these limiters.
+Rules that follow from this design:
+
+- A locked attempt answers **429** `AccountLockedError` with a `Retry-After` header (`AppError.retryAfterSec`) and `details: [{ field: "retryAfter" }]`. **HTTP 423 and the administrator-reset state are gone**; `LOGIN_MAX_LOCKOUT_CYCLES` is retired and no longer read.
+- A failure arriving while already locked is ignored (race fix). A success clears the (user, bucket) lock but does **not** reset the spread (delay / alert state).
+- Unknown usernames take the identical path with the same hash cost; the password is verified before the active flag, so a deactivated account with a wrong password answers the same 401 as an unknown one (the 403 appears only after the correct password). Neither path enumerates accounts (CWE-204).
+- Spread state is bounded (`MAX_KEYS` 100 000 users, 32 buckets per user). Entries that alerted or reached the account budget are **pinned**: spraying usernames evicts the oldest unpinned entry, and when everything is pinned a new username is simply not tracked. The lock store (24 h TTL, 100 000 keys) treats a full store as "not recorded" and logs `LOCKOUT_STORE_FULL` at most once a minute.
+- The spread (soft delay, alert, account budget) is **per worker** (no IPC): in a cluster the effective budget and alert threshold scale with the worker count, and an alert can fire once per worker. Only the hard lock is cluster-wide.
 
 ---
 
@@ -421,6 +451,33 @@ Client request complete:
     // maxLength defaults to Infinity (no cut)
 }
 ```
+
+Never-truncate also covers the places a flood could tempt you to cut: the full over-long URL in a 414 line, every distinct client bucket in a rate-limit refusal summary, and the whole body of an error response (below). Bound the **volume** of lines instead (one line per gap, a summary line), never the **content** of a line.
+
+### Error response bodies — the `[RESPONSE @ …]` suffix
+
+A `[Request Complete]` line for a response with status ≥ 400 ends with ` [RESPONSE @ <body>]`. `TraceabilityMiddleware.responseBodyText` picks the body in this order:
+
+1. `res.locals.body` — set by `ErrorHandlerMiddleware.captureResponseBody` (step 10), which buffers every `res.write` / `res.end` chunk of a ≥ 400 response with **no size cap** (error bodies are server-generated, so they are bounded by the application, not by client input). Step 10 is below compression, so it sees the uncompressed chunks.
+2. The chunk handed to `res.end` (covers refusals raised before step 10, e.g. step 2 / 2a, which have no `locals.body`).
+3. The JSON text stashed by Traceability's own `res.json` wrapper (compression can swallow the end chunk of a large body).
+4. `[response body not captured]`.
+
+Success bodies are never buffered. SSE (`Accept: text/event-stream`) is not wrapped at all, and an `attachment` download logs the marker `RESPONSE_BODY_ATTACHMENT_NOT_CAPTURED` instead of its bytes.
+
+### Logger cost controls
+
+- `logger.isLevelEnabled(level)` answers whether a record at that level would be written. Call it before building an O(body) message: Traceability skips building the Incoming line when INFO is off, and the Complete line when its level (ERROR for ≥ 400, else INFO) is off. The request message is built **once** per request and reused by both lines (re-built only if `req.body` is replaced, e.g. by multer).
+- The logger caches the target file per level (`#fileState`): `stat` runs only for a new date or level, when the cached size reaches `MAX_FILE_SIZE` (50 MB), or every `FILE_RESYNC_MS` (5 s); `mkdir` only when the date directory changes. One `Intl.DateTimeFormat` is built per process.
+
+### Log redaction must stay linear (`src/utils/logRedaction.ts`)
+
+Every log line — including unauthenticated request bodies and full URLs — passes through `scrubString` before it is written, so a slow regex there freezes the worker for one request (CWE-1333; a padded `GID` once cost 1 s per 2000 characters). Rules for anyone touching it:
+
+- **No two adjacent optional or repeated pieces that can match the same character.** `["']?\s*[:=#]?\s*` is cubic because the spaces can be split between the `\s*`s in many ways. Write each optional piece so it **starts with its own distinct delimiter and owns the whitespace after it**: `\s*(?:["']\s*)?(?:[:=#]\s*)?(?:["']\s*)?`. Any input then has exactly one way to be split.
+- **Do not "fix" ReDoS with a length bound** (`\s{0,8}`): padding past the bound evades masking (CWE-532). Keep the pattern unbounded and unambiguous.
+- Email addresses are found by the linear `@`-anchored scanner (`maskEmails`), not a regex: no bounded regex can both stay linear and mask domains > 253 or TLDs > 24 characters.
+- A change ships with a parity test against the previous pattern and a timing test on a large padded input (see the existing logRedaction tests).
 
 ### Logger API
 
@@ -562,10 +619,16 @@ CORS_ORIGINS, CORS_ALLOW_BROAD_PATTERNS
 COOKIE_SECRET
 
 # ── Body Parsing ────────────────────────────────────────────────────
-BODY_LIMIT
+BODY_LIMIT                # default 100kb; route exceptions in constants/bodyLimits.ts; bootGuard refuses
+                          #   an unparseable or zero value (blank = default)
 
 # ── Rate Limiting ───────────────────────────────────────────────────
-RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS, TRUST_PROXY
+RATE_LIMIT_MAX, RATE_LIMIT_WINDOW_MS   # step-12 default limiter (100 / 15 min)
+TRUST_PROXY               # false | hop count 1-10 | list of loopback/linklocal/uniquelocal/IP/CIDR;
+                          #   "true" and wide CIDRs REFUSED (bootGuard; trust proxy stays off)
+PRE_PARSE_RATE_LIMIT_MAX, PRE_PARSE_RATE_LIMIT_WINDOW_MS   # step 2a (600 / 60 s, per worker)
+PRE_PARSE_REFUSAL_LOG_GAP_MS   # min gap between step-2a refusal lines (60000; 0 = log every refusal)
+RATE_LIMIT_MAX_KEYS       # counter keys per generic limiter store (200000)
 
 # ── IP Filtering ────────────────────────────────────────────────────
 ENABLE_IP_FILTER, ALLOWED_IPS
@@ -605,7 +668,11 @@ SYSTEM_LOG_MAX_READ_BYTES, SYSTEM_LOG_STREAM_POLL_MS, METRICS_EXCLUDE_PATHS
 
 # Login lockout
 LOGIN_MAX_ATTEMPTS, LOGIN_LOCKOUT_MODE, LOGIN_LOCKOUT_DURATION_MS, LOGIN_LOCKOUT_MULTIPLIER,
-LOGIN_MAX_LOCKOUT_CYCLES (→ HTTP 423, administrator reset), LOGIN_RETRY_DECREMENT
+LOGIN_RETRY_DECREMENT
+LOGIN_LOCKOUT_MAX_DURATION_MS   # longest single lock (default and hard ceiling 900000 = 15 min)
+LOGIN_SOFT_DELAY_BASE_MS, LOGIN_SOFT_DELAY_MAX_MS   # per-username delay (250 / 3000; max clamped to 5000)
+LOGIN_FAILURE_ALERT_DISTINCT_IPS   # distinct IP buckets failing one username before the critical alert (5)
+LOGIN_MAX_LOCKOUT_CYCLES  # RETIRED — no permanent lock, no HTTP 423; commented out, never read
 ADMIN_DEFAULT_PASSWORD    # retired, commented out — passwords are server-generated
 
 # Email / notifications / alerts
@@ -725,22 +792,34 @@ throw new AppError(AUTH_ERRORS.FORBIDDEN_ACCESS, HTTP_STATUS.FORBIDDEN, {
 ## Middleware Stack (order matters — do not reorder)
 
 **`src/app.ts` is the authority — read the numbered comments there, do not trust a
-count from this file.** The chain is 13 numbered steps plus sub-steps `3a`, `3b`, `4a`
-and `5a`; step 4 mounts three handlers. A sub-step exists where a later addition had to
-land *inside* an existing step's ordering constraint rather than after it.
+count from this file.** The chain is 13 numbered steps plus sub-steps `2a`, `3a`, `3b`,
+`4a` and `5a`; step 4 mounts three handlers. A sub-step exists where a later addition had
+to land *inside* an existing step's ordering constraint rather than after it.
 
-Before the chain, `TRUST_PROXY` is parsed into `app.set("trust proxy", ...)`. The
+Before the chain, `TRUST_PROXY` is parsed by `parseTrustProxy` (`src/config/trustProxy.ts`)
+into `app.set("trust proxy", ...)`. Accepted: unset / `false` / `0` (off, the default), a
+hop count `1`–`10`, or a comma list of `loopback`, `linklocal`, `uniquelocal`, IP addresses
+and CIDRs (IPv4 prefix ≥ 8, IPv6 prefix ≥ 32). **`true` is refused**, as are `/0` and other
+wide CIDRs: they trust every hop, so the client-forged leftmost `X-Forwarded-For` entry
+becomes `req.ip` and every per-IP limit, strike and lock can be dodged or aimed at a victim
+(CWE-348). A refused value leaves trust proxy **off** and logs `TRUST_PROXY_REFUSED`;
+`bootGuard.validateTrustProxy` adds a violation, so production refuses to boot. Behind a
+reverse proxy, set the hop count (usually `1`). The
 request watchdog is **not** an `app.use` step: it attaches to the HTTP server's
 `request` event in `server.ts`.
 
 ```js
 // app.ts — numbered exactly as the file comments them
 app.use(defaultHelmet.handle);            // 1.  Security headers
-app.use(defaultSecurityFilter.handle);    // 2.  Block scanners / traversal EARLY; refuses GET/HEAD with a body (400 BodyNotAllowedError, no strike, `SECURITY_FILTER_REJECT_GET_BODY`)
+app.use(defaultSecurityFilter.handle);    // 2.  Block scanners / traversal EARLY; refuses GET/HEAD with a body (400 BodyNotAllowedError, no strike, `SECURITY_FILTER_REJECT_GET_BODY`);
+                                          //     decoded URL > 4096 chars → 414 UriTooLongError (no strike, full URL logged)
+app.use(preParseRateLimiter.handle);      // 2a. Pre-parse per-IP flood guard (600 / 60 s per IP bucket, per worker).
+                                          //     BELOW SecurityFilter so scanners are struck first; ABOVE Traceability and the
+                                          //     body parsers so a flood costs no log line, audit row or body parse.
 app.use(defaultTraceability.handle);      // 3.  Request ID + request/response logging
 app.use(defaultAuditLog.handle);          // 3a. Audit-log DB persistence (setImmediate after res.end)
 app.use(defaultShutdownGate.handle);      // 3b. Refuse new work while draining (health paths stay reachable)
-app.use(defaultBodyParser.jsonHandler);   // 4.  Body parsing — before route handlers
+app.use(defaultBodyParser.jsonHandler);   // 4.  Body parsing — before route handlers (100kb default + per-route raises, see below)
 app.use(defaultBodyParser.urlencodedHandler);
 app.use(defaultBodyParser.defaultBodyHandler); //  req.body = {} when no parser ran (Express 5 leaves it undefined; API-REL-01)
 app.use(defaultTraceability.logIncoming); // 4a. Incoming-request log line — AFTER body parsers so req.body is populated
@@ -758,7 +837,8 @@ app.use(/* CSRF gate */);                 // 9.  CSRF — AFTER cookie-parser so
                                           //     utils/auth/csrfSessionBinding; IP fallback when no valid
                                           //     access cookie. Login / change-password / logout invalidate
                                           //     the token; client refetches (HttpClient 403 retry).
-app.use(defaultErrorHandler.captureResponseBody); // 10. Capture body for logging
+app.use(defaultErrorHandler.captureResponseBody); // 10. Capture the full body of >= 400 responses for the
+                                                  //     Complete line's [RESPONSE @ …] suffix (no cap; see Logger)
 app.use(defaultIpFilter.handle);          // 11. IP allowlist (ENABLE_IP_FILTER)
 app.use(defaultRateLimiter.handle);       // 12. Rate limiting — Sliding Window Counter over NodeCache
                                           //     OPTIONS and HEALTH_PATH_RE (/^\/api\/v\d+\/health(\/|$)/) exempt
@@ -774,10 +854,84 @@ app.use(defaultErrorHandler.handle);          // global error handler — everyt
 **Step 9 is a security step and must not be dropped when this list is summarised.**
 
 `HEALTH_PATH_RE` (`/^\/api\/v\d+\/health(\/|$)/`) is declared separately in
-`RateLimiterMiddleware.ts:38` and `ShutdownGateMiddleware.ts:27` — keep the two copies
-identical. Rate limiting exempts health paths; the shutdown gate lets probes answer during
+`RateLimiterMiddleware.ts:43` and `ShutdownGateMiddleware.ts:27` — keep the two copies
+identical. Rate limiting (steps 2a and 12) exempts health paths; the shutdown gate lets probes answer during
 a drain so the orchestrator sees the state change. The request watchdog exempts health
 paths through its own `EXEMPT_RULES`.
+
+### Refusals above step 7 (steps 2 and 2a)
+
+SecurityFilter (step 2) and the pre-parse limiter (step 2a) answer before Traceability,
+the body parsers and CORS, so each refusal does three things itself:
+
+- mints a request id from the same Snowflake generator (`X-Request-ID` header, `requestId`
+  in the body) and logs **inside** that request context, so the log line and the response
+  correlate;
+- applies the CORS allow-list through `applyEarlyRefusalCors`, so a browser can read the
+  403 / 414 / 429 and its `Retry-After` instead of seeing an opaque network error;
+- for step 2a, logs at most one refusal line per `PRE_PARSE_REFUSAL_LOG_GAP_MS` (default
+  60 s); refusals inside the gap are counted and summarised (`RATE_LIMIT_REFUSALS_SUPPRESSED`:
+  count plus **every** distinct client bucket, never truncated).
+
+Step 2a counts per worker (`clusterShared: false`, no IPC — a round trip per request would
+cost more than the flood it guards), so the effective limit is `PRE_PARSE_RATE_LIMIT_MAX` ×
+workers, and its `clearKey` / `flushAll` clear the local worker only. Step 12 is unchanged.
+
+The 414 guard: a decoded URL longer than `SECURITY_FILTER_MAX_URL_CHARS` (4096) is refused
+with **414** `UriTooLongError` before any path or injection scan. It gives **no strike** (a
+long URL alone is not proof of a scanner) and the full URL is logged
+(`URL_TOO_LONG_REFUSED`). The injection checks themselves are linear (`TwoStepPattern`).
+
+### Body size limits (`src/constants/bodyLimits.ts`)
+
+| Request | Limit |
+| --- | --- |
+| Every JSON / urlencoded body (`BODY_LIMITS.DEFAULT`, env `BODY_LIMIT`) | **100kb** |
+| `POST /api/v1/changelog`, `PUT /api/v1/changelog/:id` | 1mb |
+| `POST /api/v1/client/errors` | 256kb |
+
+The effective limit of a matching route is `max(global, route)`, so raising `BODY_LIMIT`
+never lowers a route exception. One json + urlencoded parser pair is built per distinct
+limit at construction. Over the limit → **413**. Multipart uploads use multer and are not
+governed by this table. `BODY_LIMIT` uses the `bytes` grammar (`parseByteLimit`: a number of
+bytes, or `b`/`kb`/`mb`/`gb`/`tb`, 1024-based, case-insensitive); blank means the default,
+and `bootGuard.validateBodyLimit` refuses anything that does not parse or is `0`. To let a
+new route accept a bigger body, add a row to `BODY_LIMITS.ROUTES` — do not raise the
+global limit, which applies before CSRF and authentication.
+
+### Per-client state caps
+
+Everything keyed on a client address uses `ipBucket`: IPv4 as-is, IPv4-mapped IPv6 unwrapped,
+IPv6 cut to its **/64** (one subscriber owns a whole /64, so keying on the full address lets
+one host rotate through 2^64 fresh budgets). The login tier `loginIp48Limiter` uses
+`ipBucket48` (**/48**). Every store is capped (CWE-400):
+
+| Store | Cap | When full |
+| --- | --- | --- |
+| Generic `RateLimiterMiddleware` counters (default, burst, perRoute, credential-email, step 2a) | `RATE_LIMIT_MAX_KEYS` (200 000) | **Fail open** (`onStoreFull: "open"`, the default): a client with no counter is admitted uncounted; `RATE_LIMIT_STORE_FULL` once a minute. Clients already counted stay counted. |
+| Auth limiters | `AUTH_RATE_LIMITS.MAX_STORE_KEYS` (100 000) | **Fail closed** (`onStoreFull: "closed"`): 429 + `Retry-After`; `RATE_LIMIT_STORE_FULL_CLOSED` once per window. In a cluster the primary answers `{ fallback: true, reason: "store-full" }` and the worker refuses. |
+| Cluster primary counters | `CLUSTER_RPC_LIMITS.MAX_RL_KEYS_PER_COUNTER` (200 000) | As above, per limiter mode |
+| `SuspiciousIpTracker` (strikes / blocks) | `RATE_LIMIT_DEFAULTS.SUSPICIOUS_IP_MAX_KEYS` (100 000) | Evicts the oldest non-blocked record; if every record is blocked the new offender is not tracked (`SUSPICIOUS_IP_STORE_FULL`). A block mirrored from the primary always applies, evicting the block that expires soonest (`SUSPICIOUS_IP_BLOCK_EVICTED`). |
+| `IdempotencyMiddleware` | `RATE_LIMIT_DEFAULTS.IDEMPOTENCY_MAX_KEYS` (50 000) | The outcome is not stored (warning logged); the request itself succeeds. |
+| Login lockout / failure spread | `LOGIN_LOCKOUT_LIMITS.MAX_KEYS` (100 000 each) | See "Login lockout and soft delay". |
+
+Choose the mode by asking what a full store buys an attacker: on an auth route, fresh keys
+would buy free password guesses, so refuse; on the generic limiter, refusing would let a
+key flood take the API down for everyone, and the auth limiters plus the lockout remain the
+brute-force controls, so admit.
+
+### Audit-log buffer (`AuditLogService`)
+
+Audit rows are buffered and inserted in batches (`FLUSH_MAX` 25 rows or `FLUSH_INTERVAL_MS`
+1 s). The buffer is bounded at `PENDING_MAX` (1000): past it the **oldest ordinary row** is
+dropped first; security rows — `ENDPOINT` matching `AUDIT_SECURITY_ENDPOINT_RE`
+(`/api/v<n>/auth`, `/admin-management`, `/data-purge`) — are dropped only when nothing else
+is left. Drops are counted and logged once per flush (`PENDING_OVERFLOW_DROPPED`, and
+`PENDING_OVERFLOW_SECURITY_DROPPED` when security rows went). A non-final batch insert is
+abandoned after `AUDIT_INSERT_TIMEOUT_MS` (15 s, `BATCH_INSERT_TIMED_OUT`) and **not**
+requeued (it may still commit); it blocks new inserts until it settles, so at most one audit
+DB call is outstanding. A failed batch goes back to the front of the queue; the flush timer
+always re-arms. The shutdown flush is one attempt capped at 2 s.
 
 Cache stores are registered in `src/config/cacheStores.ts`, a side-effect module that
 `app.ts` imports **above** `import routes from "./routes"` (routes call
@@ -795,7 +949,9 @@ Cache stores are registered in `src/config/cacheStores.ts`, a side-effect module
 ## Auth Routes (Standard)
 
 ```
-POST  /api/v1/auth/login            public    loginIpLimiter + loginUserLimiter + validateRequiredFields(["userId","password"]) + validatePasswordFields
+POST  /api/v1/auth/login            public    loginIpLimiter + loginIp48Limiter + loginUserLimiter
+                                    + validateRequiredFields(["userId","password"]) + validatePasswordFields;
+                                    lockout 429 (Retry-After) + soft delay in AuthService.login
 POST  /api/v1/auth/refresh          public    refreshRateLimiter; signed refresh cookie only
 POST  /api/v1/auth/logout           authenticatePendingPasswordChange
 GET   /api/v1/auth/me               authenticatePendingPasswordChange
@@ -1135,7 +1291,9 @@ Rules:
 
 - Always use `catchAsync` around async controller functions — missing it crashes on unhandled rejections
 - `cors()` origin patterns in `CorsMiddleware.ts` — add project-specific origins to `CORS_ORIGINS` env var
-- Rate limiter per-IP by default — create `new RateLimiterMiddleware({ max: 5 })` for strict routes
+- Rate limiter per-IP by default — create `new RateLimiterMiddleware({ max: 5 })` for strict routes; pass `maxKeys`, and `onStoreFull: "closed"` if the route guards a credential
+- Never set `TRUST_PROXY=true` — it is refused; use the proxy hop count
+- A deployed `.env` that still says `BODY_LIMIT=10mb` keeps 10 MB; change it to `100kb` and raise single routes in `constants/bodyLimits.ts`
 - Cache stores registered once at startup via `registry.registerAll({...})` — resolving unregistered name throws immediately
 - Always build cache keys with `CacheKeyBuilder` — never concatenate strings manually; parameters sorted alphabetically so call-site order never matters
 - `CacheMiddleware.read()` only caches 2xx JSON responses; errors never stored
@@ -2161,8 +2319,9 @@ const agent = require("../helpers/request");
 
 describe("Rate Limiting", function () {
     it("returns 429 after exceeding the configured limit from a single IP", async function () {
-        // authRateLimiter is set to max: 10 per 15 minutes
-        // We fire 15 requests and expect at least one 429
+        // the login-user limiter allows 5 failed sign-ins per IP + account per 15 minutes
+        // (AUTH_RATE_LIMITS.LOGIN_USER.MAX). We fire 15 failing logins for one
+        // account and expect at least one 429
         const responses = await Promise.all(
             Array.from({ length: 15 }, () =>
                 agent
@@ -2428,7 +2587,7 @@ describe("Unhandled Error Protection", function () {
     });
 
     it("sending an oversized body returns 413 not 500", async function () {
-        const huge = Buffer.alloc(11 * 1024 * 1024, "x").toString(); // 11 MB > 10MB limit
+        const huge = Buffer.alloc(101 * 1024, "x").toString(); // 101 KB > 100kb default limit
         const res = await agent
             .post("/api/v1/auth/login")
             .set("Content-Type", "application/json")

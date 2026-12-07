@@ -58,7 +58,7 @@ export function HelpArticlePanel({ hook, text }: { hook: UseHelpResult; text: He
     if (filteredCategories.length === 0) {
         const trimmed = searchQuery.trim();
         return (
-            <div className={`text-center py-20 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
+            <div className={`text-center py-20 rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
                 <MagnifyingGlassIcon className="w-10 h-10 mx-auto text-grey-300 dark:text-grey-600 mb-3" />
                 {trimmed ? (
                     <>

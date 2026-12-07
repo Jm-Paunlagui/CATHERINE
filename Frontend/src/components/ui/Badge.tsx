@@ -10,7 +10,7 @@
  *   outline  — boolean (border-only style)
  *   removable — boolean (× button)
  *   onRemove — () => void
- *   pill     — boolean (rounded-full instead of rounded-lg)
+ *   pill     — boolean (rounded-full instead of rounded-micro)
  *   title    — string (native hover tooltip, forwarded onto the outer <span>)
  *   children
  */
@@ -80,7 +80,7 @@ export interface BadgeProps {
     outline?: boolean;
     removable?: boolean;
     onRemove?: () => void;
-    /** rounded-full instead of rounded-lg. */
+    /** rounded-full instead of rounded-micro. */
     pill?: boolean;
     /** Native hover tooltip, forwarded onto the outer span. */
     title?: string;
@@ -96,7 +96,7 @@ export function Badge({ variant = "grey", size = "md", dot = false, outline = fa
         <span
             title={title}
             className={`inline-flex items-center font-aumovio-bold tracking-wide
-      border shadow-sm ${pill ? "rounded-full" : "rounded-lg"}
+      border shadow-sm ${pill ? "rounded-full" : "rounded-micro"}
       ${style} ${SZ[size] ?? SZ.md}`}
         >
             {dot && <span className={`w-1.5 h-1.5 rounded-full shrink-0 animate-pulse ${cfg.dot}`} />}

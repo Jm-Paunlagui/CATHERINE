@@ -2,6 +2,9 @@
 
 import type { NextFunction, Request, Response } from "express";
 import express from "express";
+import { logger } from "./utils/logger";
+import { serverMessages } from "./constants/messages/server.messages";
+import { parseTrustProxy } from "./config/trustProxy";
 const app = express();
 
 // ─── Trust proxy (H1) ─────────────────────────────────────────────────────────
@@ -10,21 +13,19 @@ const app = express();
 // the proxy's IP. Without this, rate limiting, IP filtering, security filter
 // blocking, and audit logging all operate on the wrong address.
 //
-// TRUST_PROXY values:
-//   false (default) — direct connection, no proxy
-//   true            — trust the first proxy hop
-//   1, 2, …         — number of trusted proxy hops
-//   "loopback"      — trust loopback addresses only
-//   "10.0.0.0/8"    — trust a specific CIDR range
-const trustProxy = process.env.TRUST_PROXY;
-if (trustProxy && trustProxy !== "false") {
-    // Numeric string → number, boolean string → boolean, else pass as-is
-    const parsed = /^\d+$/.test(trustProxy)
-        ? parseInt(trustProxy, 10)
-        : trustProxy === "true"
-          ? true
-          : trustProxy;
-    app.set("trust proxy", parsed);
+// TRUST_PROXY values (parsed by config/trustProxy.ts, shared with bootGuard):
+//   false / unset / 0 — direct connection, no proxy (default)
+//   1, 2, … (<= 10)   — number of trusted proxy hops from the socket peer
+//   list              — comma list of "loopback", "linklocal", "uniquelocal",
+//                       addresses, or CIDRs (IPv4 prefix >= 8, IPv6 >= 32)
+//   true              — REFUSED: trusts ALL hops, so the LEFTMOST
+//                       X-Forwarded-For entry (client-forged) becomes req.ip
+// A refused value leaves trust proxy OFF (fails closed to the socket peer).
+const trustProxy = parseTrustProxy(process.env.TRUST_PROXY);
+if (trustProxy.ok) {
+    if (trustProxy.value !== false) app.set("trust proxy", trustProxy.value);
+} else {
+    logger.critical(serverMessages.TRUST_PROXY_REFUSED(String(process.env.TRUST_PROXY), trustProxy.reason));
 }
 
 // ─── Security middleware ──────────────────────────────────────────────────────
@@ -33,7 +34,7 @@ import { defaultCors } from "./middleware/security/CorsMiddleware";
 import { defaultSecurityFilter } from "./middleware/security/SecurityFilterMiddleware";
 import { defaultIpFilter } from "./middleware/security/IpFilterMiddleware";
 import { defaultPreventRedirects } from "./middleware/security/PreventRedirectsMiddleware";
-import { defaultRateLimiter } from "./middleware/security/RateLimiterMiddleware";
+import { defaultRateLimiter, preParseRateLimiter } from "./middleware/security/RateLimiterMiddleware";
 
 // ─── Traceability middleware ──────────────────────────────────────────────────
 import { defaultTraceability } from "./middleware/traceability/TraceabilityMiddleware";
@@ -74,6 +75,14 @@ app.use(defaultHelmet.handle.bind(defaultHelmet));
 
 // 2. Security filter — block scanners & malicious requests EARLY
 app.use(defaultSecurityFilter.handle.bind(defaultSecurityFilter));
+
+// 2a. Pre-parse per-IP limiter. Below SecurityFilter so scanners are struck
+//     first; above Traceability and the body parsers so a flood costs no log
+//     line, audit row or body parse (a refusal mints its own request id and
+//     logs at most one line per gap). OPTIONS and health paths are exempt by the
+//     class. Counted per worker (no IPC), so the effective limit is max x workers.
+//     Step 12 is unchanged.
+app.use(preParseRateLimiter.handle);
 
 // 3. Request ID + ALS context + the "[Request Complete]" line.
 //    Deliberately ABOVE the body parsers: a malformed-JSON 400 is raised by the

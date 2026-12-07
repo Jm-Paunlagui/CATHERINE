@@ -17,7 +17,7 @@ import type { IconComponent } from "@/components/ui/types";
 import { TRANSITION_COLORS, TRANSITION_SMOOTH, TRANSITION_TRANSFORM_SPRING } from "@/assets/styles/pre-set-styles";
 
 const VARIANTS = {
-    default: "border border-grey-200 dark:border-grey-700 rounded-xl overflow-hidden divide-y divide-grey-200 dark:divide-grey-700",
+    default: "border border-grey-200 dark:border-grey-700 rounded-surface overflow-hidden divide-y divide-grey-200 dark:divide-grey-700",
     flush: "divide-y divide-grey-200 dark:divide-grey-700",
     separated: "space-y-2",
 };
@@ -25,7 +25,7 @@ const VARIANTS = {
 const ITEM_VARIANTS = {
     default: "",
     flush: "",
-    separated: "border border-grey-200 dark:border-grey-700 rounded-xl overflow-hidden",
+    separated: "border border-grey-200 dark:border-grey-700 rounded-surface overflow-hidden",
 };
 
 const SIZES = {

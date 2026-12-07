@@ -30,6 +30,7 @@ const HTTP_STATUS_TITLES = {
     409: "Conflict Detected",
     410: "Gone Permanently",
     413: "Payload Too Large",
+    414: "URI Too Long",
     422: "Unprocessable Entity",
     423: "Locked Resource",
     428: "Precondition Required",

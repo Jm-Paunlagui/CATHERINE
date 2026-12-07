@@ -34,13 +34,9 @@ const text = {
         username: { label: "Username", placeholder: "Username or USER ID", required: "Username is required" },
         password: { label: "Password", placeholder: "Password", required: "Password is required" },
         rateLimit: { title: "Too many sign-in attempts", body: "Please wait {time} before trying again." },
-        locked: {
-            title: "Account Permanently Locked",
-            body: "Your account has been locked after too many failed sign-in attempts. Please contact an administrator to reset your password.",
-        },
         integrityTitle: "Account Issue Detected",
         credentialsHint: "Use your {app} account credentials to sign in.",
-        submit: { idle: "Sign In", busy: "Signing In…", lockedOut: "Locked out — {time}", accountLocked: "Account Locked" },
+        submit: { idle: "Sign In", busy: "Signing In…", lockedOut: "Locked out — {time}" },
     },
     logout: { signingOut: "Signing out…" },
     hook: {

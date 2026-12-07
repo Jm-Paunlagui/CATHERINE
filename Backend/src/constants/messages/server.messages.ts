@@ -7,6 +7,11 @@
  */
 
 const serverMessages = {
+  BOOT_GUARD_FAILED: "Boot guard failed — server refused to start",
+  BOOT_GUARD_PLACEHOLDER_SECRETS: (count: unknown) =>
+    `Boot guard: ${count} secret(s) using placeholder values — rotate before deploying`,
+  TRUST_PROXY_REFUSED: (value: unknown, reason: unknown) =>
+    `TRUST_PROXY=${value} refused: ${reason}. Trust proxy stays OFF (client address = socket peer).`,
   SHUTDOWN_EXITING: (signal: unknown, code: unknown) =>
     `Shutdown (${signal}) complete — exiting with code ${code}.`,
   SHUTDOWN_BUDGET: (phaseMs: unknown, graceMs: unknown, pendingTasks: unknown) =>

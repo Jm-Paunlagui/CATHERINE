@@ -32,6 +32,7 @@ import Text from "@/components/ui/typography/Text";
 import { RequestIdTag } from "@/components/feedback/RequestIdTag";
 import { consumeErrorPagePayload, type ErrorPagePayload } from "@/utils/storage";
 import type { ErrorArt } from "@/views/errors/art/types";
+import { loopCount, loopDur } from "@/views/errors/art/shared";
 
 import AuthService from "@/lib/auth/AuthService";
 import CsrfService from "@/lib/security/CsrfService";
@@ -63,10 +64,10 @@ const KEYFRAMES = `
   @keyframes err-wander   { 0%,100%{transform:translate(0,0) rotate(0deg)} 25%{transform:translate(12px,-8px) rotate(5deg)} 75%{transform:translate(-8px,6px) rotate(-3deg)} }
   @keyframes err-static   { 0%,100%{opacity:.7} 25%{opacity:.3} 50%{opacity:1} 75%{opacity:.4} }
   @keyframes err-spark    { 0%,100%{transform:scale(1);opacity:.6} 50%{transform:scale(1.4);opacity:1} }
-  @keyframes err-twinkle  { 0%,100%{opacity:.1;transform:scale(0.6)} 50%{opacity:1;transform:scale(1.4)} }
+  @keyframes err-twinkle  { 50%{opacity:.1;transform:scale(0.6)} }
   @keyframes err-shoot    { 0%{transform:translate(0,0);opacity:1} 70%{opacity:.8} 100%{transform:translate(160px,160px);opacity:0} }
   @keyframes err-fly      { 0%,100%{transform:translate(0,0) rotate(-12deg)} 50%{transform:translate(8px,-18px) rotate(-6deg)} }
-  @keyframes err-laser    { 0%,100%{opacity:.08} 50%{opacity:.5} }
+  @keyframes err-laser    { 50%{opacity:.08} }
   @keyframes err-code-fall{ 0%{transform:translateY(-30px);opacity:0} 15%{opacity:.6} 85%{opacity:.6} 100%{transform:translateY(320px);opacity:0} }
   @keyframes err-bob      { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-12px) rotate(3deg)} }
   @keyframes err-flicker  { 0%,100%{opacity:.8} 30%{opacity:.2} 60%{opacity:.9} 80%{opacity:.3} }
@@ -463,7 +464,7 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
                 style={{
                     right: 10,
                     top: "5%",
-                    animation: "err-floatxs 4s ease-in-out infinite",
+                    animation: "err-floatxs 4s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="150" height="110" viewBox="0 0 150 110" fill="none">
@@ -475,8 +476,8 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
                     {/* Lightning bolts + rain: fade out on recovery, then unmount */}
                     {!stormGone && (
                         <>
-                            <path d="M65 65 L55 82 L62 82 L52 100" stroke="var(--err-warn-soft)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className={fade} style={recovered ? undefined : { animation: "err-thunder 2s ease-in-out infinite" }} />
-                            <path d="M90 62 L82 76 L88 76 L80 92" stroke="var(--err-warn-soft)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={fade} style={recovered ? undefined : { animation: "err-thunder 2s 0.5s ease-in-out infinite" }} />
+                            <path d="M65 65 L55 82 L62 82 L52 100" stroke="var(--err-warn-soft)" strokeWidth="3.5" strokeLinecap="round" strokeLinejoin="round" className={fade} style={recovered ? undefined : { animation: "err-thunder 2s ease-in-out 2 forwards" }} />
+                            <path d="M90 62 L82 76 L88 76 L80 92" stroke="var(--err-warn-soft)" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round" className={fade} style={recovered ? undefined : { animation: "err-thunder 2s 0.5s ease-in-out 2 forwards" }} />
                             {/* Rain drops */}
                             {(
                                 [
@@ -487,7 +488,7 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
                                     [45, 100],
                                 ] as const
                             ).map(([x, y], i) => (
-                                <line key={i} x1={x} y1={y} x2={x - 3} y2={y + 10} stroke="var(--err-blue-bright)" strokeWidth="1.5" opacity="0.5" className={fade} style={recovered ? undefined : { animation: `err-drop ${0.8 + i * 0.2}s ${i * 0.15}s ease-in-out infinite` }} />
+                                <line key={i} x1={x} y1={y} x2={x - 3} y2={y + 10} stroke="var(--err-blue-bright)" strokeWidth="1.5" opacity="0.5" className={fade} style={recovered ? undefined : { animation: `err-drop ${loopDur(0.8 + i * 0.2)}s ${i * 0.15}s ease-in-out ${loopCount(0.8 + i * 0.2)} forwards` }} />
                             ))}
                         </>
                     )}
@@ -500,7 +501,7 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
                 style={{
                     right: 20,
                     top: "42%",
-                    animation: "err-floatxs 5s ease-in-out infinite",
+                    animation: "err-floatxs 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="90" height="130" viewBox="0 0 90 130" fill="none">
@@ -518,7 +519,7 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
                                 style={
                                     i === 0
                                         ? {
-                                              animation: "err-pulse-op 1.5s ease-in-out infinite",
+                                              animation: "err-pulse-op 1.5s ease-in-out 3 forwards",
                                           }
                                         : {}
                                 }
@@ -543,7 +544,7 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
                             fontWeight="bold"
                             fontFamily="sans-serif"
                             style={{
-                                animation: `err-zzz 2.5s ${d} ease-in-out infinite`,
+                                animation: `err-zzz 2.5s ${d} ease-in-out 2 forwards`,
                             }}
                         >
                             z
@@ -561,7 +562,7 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
                 style={{
                     right: 15,
                     top: "72%",
-                    animation: "err-wander 6s 1s ease-in-out infinite",
+                    animation: "err-wander 5s 1s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="24" height="80" viewBox="0 0 24 80" fill="none" style={{ transform: "rotate(20deg)" }}>
@@ -585,7 +586,7 @@ function ServerRightDecor({ recovered = false }: { recovered?: boolean }) {
                     color: recovered ? "var(--err-green)" : "var(--err-warn-bright)",
                     opacity: recovered ? 0.8 : 0.5,
                     transform: "rotate(-4deg)",
-                    animation: recovered ? "none" : "err-pulse-op 2s ease-in-out infinite",
+                    animation: recovered ? "none" : "err-pulse-op 2s ease-in-out 2 forwards",
                     whiteSpace: "nowrap",
                 }}
             >
@@ -876,7 +877,7 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta:
             <div className="mt-4 space-y-3">
                 {/* Countdown — the primary content, because waiting is the only
                     action that clears this state. */}
-                <div className="p-4 text-center border bg-white/60 dark:bg-white/5 border-(--turquoise-foreground)/20 rounded-xl" aria-live="polite">
+                <div className="p-4 text-center border bg-white/60 dark:bg-white/5 border-(--turquoise-foreground)/20 rounded-surface" aria-live="polite">
                     <p className="mb-1 text-xs tracking-wide uppercase text-grey-500 dark:text-grey-400 font-aumovio">{expired ? pageCopy.countdown.tryAgain : pageCopy.countdown.tryAgainIn}</p>
                     <p className={`font-aumovio-bold tabular-nums text-3xl ${expired ? "text-(--success-foreground)" : "text-(--turquoise-foreground)"}`}>{expired ? pageCopy.countdown.ready : formatCountdown(shownRemaining)}</p>
                 </div>
@@ -885,7 +886,7 @@ export function TooManyRequests({ title: titleProp, subtitle: subtitleProp, cta:
                     {expired ? pageCopy.countdown.tryAgainAction : formatText(pageCopy.countdown.pleaseWait, { time: formatCountdown(shownRemaining) })}
                 </Button>
 
-                <div className="p-4 text-sm text-left border bg-white/60 dark:bg-white/5 border-(--turquoise-foreground)/20 rounded-xl text-grey-600 dark:text-grey-400 font-aumovio">
+                <div className="p-4 text-sm text-left border bg-white/60 dark:bg-white/5 border-(--turquoise-foreground)/20 rounded-surface text-grey-600 dark:text-grey-400 font-aumovio">
                     <p className="mb-2 font-aumovio-bold text-black/70 dark:text-white/70">{pageCopy.waiting.title}</p>
                     <ul className="space-y-1 list-disc list-inside">
                         <li>{pageCopy.waiting.avoidRefreshing}</li>
@@ -989,7 +990,7 @@ export function ServiceUnavailable({ title: titleProp, subtitle: subtitleProp, c
             {!available && <p className="text-sm italic text-grey-600 dark:text-grey-400 font-aumovio">{pageCopy.kicker}</p>}
             <ServiceStatusPanel status={status} meta={meta} cause={cause} statusText={statusText} cadenceText={pageCopy.cadence} />
             {!available && (
-                <div className="p-4 mt-4 text-sm text-left border bg-white/60 dark:bg-white/5 border-purple-400/20 rounded-xl text-grey-600 dark:text-grey-400 font-aumovio">
+                <div className="p-4 mt-4 text-sm text-left border bg-white/60 dark:bg-white/5 border-purple-400/20 rounded-surface text-grey-600 dark:text-grey-400 font-aumovio">
                     <p className="mb-2 font-aumovio-bold text-black/70 dark:text-white/70">{pageCopy.incidentNoteTitle}</p>
                     <ul className="space-y-1 list-disc list-inside">
                         <li>{pageCopy.incidentDetails.time}</li>
@@ -1035,11 +1036,11 @@ function ServiceUnavailableIllustration({ status = "checking", attempt = 0 }: { 
     return (
         <div data-service-illustration className="relative flex items-center justify-center" aria-hidden="true" style={{ width: 220, height: 220 }}>
             {pinging && <div key={attempt} className={`absolute w-36 h-36 rounded-full border-2 border-(--accent-muted) ${ANIMATE_PING} [animation-iteration-count:1]! motion-reduce:hidden`} />}
-            <div className="relative" style={{ animation: "err-float 4s ease-in-out infinite" }}>
+            <div className="relative" style={{ animation: "err-float 4s ease-in-out 1 forwards" }}>
                 <div className="relative overflow-hidden border-2 bg-grey-100 dark:bg-(--bg-surface-3) border-grey-300 dark:border-grey-600 rounded-xl" style={{ width: 110, height: 130 }}>
                     {[0, 1, 2, 3].map((i) => (
                         <div key={i} className="flex items-center gap-2 px-3 py-2 border-b border-grey-200 dark:border-grey-700">
-                            <div className={`w-2 h-2 rounded-full ${led(i)}`} style={!available && !restarting && i === 1 ? { animation: "err-pulse-op 1.5s ease-in-out infinite" } : undefined} />
+                            <div className={`w-2 h-2 rounded-full ${led(i)}`} style={!available && !restarting && i === 1 ? { animation: "err-pulse-op 1.5s ease-in-out 3 forwards" } : undefined} />
                             <div className="flex-1 h-1.5 rounded-full bg-grey-200 dark:bg-grey-700" />
                         </div>
                     ))}
@@ -1064,7 +1065,7 @@ function ServiceUnavailableIllustration({ status = "checking", attempt = 0 }: { 
                 { text: "Z", size: 20, style: { left: 158, top: 55, animationDelay: ".5s" } },
                 { text: "Z", size: 26, style: { left: 172, top: 24, animationDelay: "1s" } },
             ].map(({ text, size, style }, i) => (
-                <div key={i} className={`absolute text-(--secondary-foreground) font-aumovio-bold ${available ? `${ANIMATE_FADE_OUT} motion-reduce:hidden` : "motion-reduce:animate-none!"}`} style={{ fontSize: size, ...(available ? { left: style.left, top: style.top } : { animation: `err-zzz 2.5s ${style.animationDelay} ease-in-out infinite`, ...style }) }}>
+                <div key={i} className={`absolute text-(--secondary-foreground) font-aumovio-bold ${available ? `${ANIMATE_FADE_OUT} motion-reduce:hidden` : "motion-reduce:animate-none!"}`} style={{ fontSize: size, ...(available ? { left: style.left, top: style.top } : { animation: `err-zzz 2.5s ${style.animationDelay} ease-in-out 2 forwards`, ...style }) }}>
                     {text}
                 </div>
             ))}
@@ -1081,7 +1082,7 @@ function ServiceUnavailableIllustration({ status = "checking", attempt = 0 }: { 
                     </div>
                 </>
             ) : (
-                <div className="absolute bottom-4 left-8 motion-reduce:animate-none!" style={{ animation: "err-shake 2s ease-in-out infinite" }}>
+                <div className="absolute bottom-4 left-8 motion-reduce:animate-none!" style={{ animation: "err-shake 2s ease-in-out 2 forwards" }}>
                     <svg width="28" height="32" viewBox="0 0 28 32" fill="none">
                         <path d="M14 2L26 30H2L14 2Z" fill="var(--err-warn-soft)" stroke="var(--err-wood-dark)" strokeWidth="1.5" />
                         <rect x="2" y="24" width="24" height="4" rx="2" fill="var(--err-warn-soft)" stroke="var(--err-wood-dark)" strokeWidth="1" />
@@ -1121,7 +1122,7 @@ export function SignatureMismatch({ title: titleProp, subtitle: subtitleProp, ct
             rightDecor={art?.right}
         >
             {pageCopy && (
-                <div className="p-4 mt-2 text-sm text-left border bg-white/60 dark:bg-white/5 border-(--accent)/20 rounded-xl text-grey-600 dark:text-grey-400 font-aumovio space-y-1">
+                <div className="p-4 mt-2 text-sm text-left border bg-white/60 dark:bg-white/5 border-(--accent)/20 rounded-surface text-grey-600 dark:text-grey-400 font-aumovio space-y-1">
                     <p className="font-aumovio-bold text-black/70 dark:text-white/70 mb-2">{pageCopy.commonCausesTitle}</p>
                     <ul className="space-y-1 list-disc list-inside">
                         <li>{pageCopy.payloadModified}</li>

@@ -96,7 +96,7 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder, clear
         // actually runs the sweep — it fades in on the first keystroke and fades
         // out ~COMET_IDLE_MS after the user pauses, even if text remains. Effect
         // is theme-aware and honours reduced-motion. Opt out with `comet={false}`.
-        <div className={`relative w-full font-aumovio${comet ? " ai-ring ai-ring-focus rounded-xl" : ""}${comet && typing ? " ai-typing" : ""}`}>
+        <div className={`relative w-full font-aumovio${comet ? " ai-ring ai-ring-focus rounded-control" : ""}${comet && typing ? " ai-typing" : ""}`}>
             <MagnifyingGlassIcon className={`absolute top-1/2 -translate-y-1/2 ${ICON[size]} text-grey-400 pointer-events-none`} />
             <input
                 type="search"
@@ -120,7 +120,7 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder, clear
                 onBlur={() => setTimeout(() => setShowSug(false), 150)}
                 placeholder={placeholder ?? dict.sharedControls.searchPlaceholder}
                 disabled={disabled}
-                className={`w-full rounded-xl border font-aumovio
+                className={`w-full rounded-control border font-aumovio
           bg-white dark:bg-(--bg-surface-2) text-black/85 dark:text-(--text-primary) placeholder-grey-400
           ${FIELD_BORDER}
           focus:outline-none focus:ring-2 focus:ring-orange-400/30 focus:border-orange-400
@@ -142,7 +142,7 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder, clear
                                 setLocal("");
                                 onChange?.("");
                             }}
-                            className="flex items-center justify-center"
+                            className="relative hit-area rounded-micro flex items-center justify-center"
                         >
                             <XMarkIcon className={`w-4 h-4 ${TRANSITION_COLORS} text-grey-400 hover:text-(--accent-foreground)`} />
                         </button>
@@ -152,7 +152,7 @@ export function SearchInput({ value = "", onChange, onSubmit, placeholder, clear
             {showSug && suggestions.length > 0 && (
                 <ul
                     className="absolute top-full left-0 right-0 mt-1 z-50 bg-white dark:bg-(--bg-surface-2)
-          border border-grey-200 dark:border-grey-700 rounded-xl shadow-2xl overflow-hidden"
+          border border-grey-200 dark:border-grey-700 rounded-surface shadow-2xl overflow-hidden"
                 >
                     {suggestions.map((s, i) => (
                         <li

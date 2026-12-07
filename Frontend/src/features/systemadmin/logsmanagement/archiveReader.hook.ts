@@ -9,8 +9,8 @@
  */
 
 import { useMemo, useState } from "react";
-import JSZip from "jszip";
 import { toast } from "@/components/ui/toast.utils";
+import { loadExcelJS } from "@/utils/excelUtils";
 import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
 import type { RequestLogsModalHook, TraceRow } from "@/features/systemadmin/logsmanagement/logmanagement.hook";
 
@@ -18,7 +18,119 @@ import type { RequestLogsModalHook, TraceRow } from "@/features/systemadmin/logs
 
 const MAX_ZIP_ENTRIES = 2000;
 const MAX_UNCOMPRESSED_BYTES = 200 * 1024 * 1024; // 200 MB
+const MAX_XLSX_FILE_BYTES = 25 * 1024 * 1024; // 25 MB compressed
+const MAX_XLSX_UNCOMPRESSED_BYTES = 64 * 1024 * 1024; // 64 MB declared XML (sheets + sharedStrings)
+const XLSX_PARSED_PARTS_RE = /^xl\/(?:worksheets\/[^/]+\.xml|sharedStrings\.xml)$/;
 const DEFAULT_PAGE_SIZE = 20;
+
+/**
+ * Marks the hook's OWN validation failures (bad signature, missing sheet, size caps...) whose localized
+ * message is safe to show verbatim. Anything else (chunk-load failure, library/parse errors) is shown as
+ * the generic localized fallback instead of a raw `err.message`.
+ */
+export class ArchiveValidationError extends Error {
+    constructor(message: string) {
+        super(message);
+        this.name = "ArchiveValidationError";
+    }
+}
+
+/** Minimal view of the jszip stream helper (`internalStream` is not in jszip's public typings). */
+interface EntryStream {
+    on(event: "data", listener: (chunk: unknown) => void): EntryStream;
+    on(event: "end", listener: () => void): EntryStream;
+    on(event: "error", listener: (error: unknown) => void): EntryStream;
+    pause(): EntryStream;
+    resume(): EntryStream;
+}
+
+/** A jszip entry that can be read as a character stream. */
+interface StreamableEntry {
+    internalStream(type: "string"): EntryStream;
+}
+
+/**
+ * Type guard: does this jszip entry expose `internalStream`?
+ * @param entry - Value from `zip.files`.
+ */
+function isStreamableEntry(entry: unknown): entry is StreamableEntry {
+    return typeof entry === "object" && entry !== null && "internalStream" in entry && typeof entry.internalStream === "function";
+}
+
+/**
+ * Reads the uncompressed size the archive HEADER declares for an entry (jszip keeps it on the private
+ * `_data` record). The header is attacker-controlled: use it to refuse early, never to trust.
+ * @param entry - Value from `zip.files`.
+ * @returns Declared size in bytes, or `undefined` when unavailable or not a finite non-negative number.
+ * @example
+ * const declared = declaredUncompressedSize(entry);
+ * if (declared !== undefined && totalBytes + declared > MAX_UNCOMPRESSED_BYTES) throw new ArchiveValidationError(limitMessage);
+ */
+export function declaredUncompressedSize(entry: unknown): number | undefined {
+    if (typeof entry !== "object" || entry === null || !("_data" in entry)) return undefined;
+    const data = entry._data;
+    if (typeof data !== "object" || data === null || !("uncompressedSize" in data)) return undefined;
+    const size = data.uncompressedSize;
+    return typeof size === "number" && Number.isFinite(size) && size >= 0 ? size : undefined;
+}
+
+/**
+ * Inflates one entry as a character stream, counting characters as chunks arrive. Once more than `budget`
+ * characters have been produced the stream is paused (jszip propagates the pause upstream to the inflater,
+ * so no further work is done) and the promise rejects, so a lying header cannot force a full inflate.
+ * Big-O: O(n) time in characters read up to budget + one chunk; O(min(n, budget)) space.
+ * @param entry - A jszip entry.
+ * @param budget - Max characters this entry may still contribute.
+ * @param limitMessage - Localized message for the over-budget rejection.
+ * @returns The entry text.
+ * @throws {ArchiveValidationError} When the budget is exceeded.
+ * @throws {Error} When the entry is not streamable, a chunk is not a string, or the stream errors.
+ * @example
+ * const text = await readEntryText(entry, MAX_UNCOMPRESSED_BYTES - totalBytes, messages.uncompressedLogLimit);
+ * totalBytes += text.length;
+ */
+export function readEntryText(entry: unknown, budget: number, limitMessage: string): Promise<string> {
+    return new Promise<string>((resolve, reject) => {
+        if (!isStreamableEntry(entry)) {
+            reject(new Error("jszip entry is not streamable"));
+            return;
+        }
+        const chunks: string[] = [];
+        let count = 0;
+        let settled = false;
+        const stream = entry.internalStream("string");
+        stream
+            .on("data", (chunk) => {
+                if (settled) return;
+                if (typeof chunk !== "string") {
+                    settled = true;
+                    stream.pause();
+                    reject(new Error("unexpected jszip chunk type"));
+                    return;
+                }
+                count += chunk.length;
+                if (count > budget) {
+                    settled = true;
+                    stream.pause();
+                    chunks.length = 0;
+                    reject(new ArchiveValidationError(limitMessage));
+                    return;
+                }
+                chunks.push(chunk);
+            })
+            .on("error", (error) => {
+                if (settled) return;
+                settled = true;
+                reject(error instanceof Error ? error : new Error("jszip stream error"));
+            })
+            .on("end", () => {
+                if (settled) return;
+                settled = true;
+                resolve(chunks.join(""));
+            })
+            .resume();
+    });
+}
 
 /** Audit column keys the Archive Reader reads out of the Excel export. */
 export type ArchiveColumnKey = "CREATED_AT" | "REQUEST_ID" | "USERNAME" | "METHOD" | "ENDPOINT" | "STATUS_CODE" | "RESPONSE_TIME_MS" | "CLIENT_IP";
@@ -28,6 +140,41 @@ export type ArchiveColumnKey = "CREATED_AT" | "REQUEST_ID" | "USERNAME" | "METHO
  * any column may be absent; present cells are scalars ("" for empty cells).
  */
 export type ArchiveRow = Partial<Record<ArchiveColumnKey, string | number>>;
+
+/** Max nesting followed when unwrapping a cell (hyperlink → rich text → …). */
+const MAX_CELL_DEPTH = 4;
+
+/**
+ * Flattens an exceljs cell value to a renderable scalar.
+ * Workbooks are untrusted: a file re-saved in Excel can hold rich-text,
+ * formula, hyperlink or error cells, which are objects and would crash React
+ * if rendered as-is.
+ * @param value - Raw `cell.value` from exceljs.
+ * @param depth - Current nesting depth (internal).
+ * @returns A string or number; `""` for empty or unrecognised values.
+ * @example
+ * toArchiveCell({ richText: [{ text: "GET " }, { text: "/api" }] }); // "GET /api"
+ * toArchiveCell({ formula: "A1+1", result: 42 });                     // 42
+ * toArchiveCell({ error: "#N/A" });                                   // "#N/A"
+ * toArchiveCell(null);                                                // ""
+ */
+export function toArchiveCell(value: unknown, depth = 0): string | number {
+    if (value === null || value === undefined) return "";
+    if (typeof value === "string" || typeof value === "number") return value;
+    if (typeof value === "boolean") return String(value);
+    if (value instanceof Date) return value.toISOString();
+    if (typeof value !== "object" || depth >= MAX_CELL_DEPTH) return "";
+    if ("richText" in value && Array.isArray(value.richText)) {
+        return value.richText
+            .map((part: unknown) => (part && typeof part === "object" && "text" in part ? String(part.text ?? "") : ""))
+            .join("");
+    }
+    if ("error" in value) return String(value.error);
+    if ("result" in value) return toArchiveCell(value.result, depth + 1);
+    if ("formula" in value || "sharedFormula" in value) return "";
+    if ("text" in value) return toArchiveCell(value.text, depth + 1);
+    return "";
+}
 
 /** Return value of {@link useArchiveReader}. */
 export interface UseArchiveReaderResult {
@@ -168,25 +315,38 @@ export default function useArchiveReader(messages: SystemAdminText["logsManageme
         setExcelError("");
         setExcelRows([]);
         try {
+            // CWE-409: cheap guards BEFORE exceljs inflates + parses everything into memory.
+            if (file.size > MAX_XLSX_FILE_BYTES) throw new ArchiveValidationError(messages.excelTooLarge);
             const buf = await file.arrayBuffer();
-            if (!hasZipMagic(buf)) throw new Error(messages.excelBadSignature);
+            if (!hasZipMagic(buf)) throw new ArchiveValidationError(messages.excelBadSignature);
 
-            const ExcelJS = await import("exceljs");
-            const workbook = new (ExcelJS.Workbook ?? ExcelJS.default.Workbook)();
+            const { default: JSZip } = await import("jszip");
+            const archive = await JSZip.loadAsync(buf); // central directory only; nothing inflated
+            let declaredXml = 0;
+            for (const entry of Object.values(archive.files)) {
+                if (entry.dir || !XLSX_PARSED_PARTS_RE.test(entry.name)) continue;
+                // Unknown size is treated as hostile: there is no streaming guard on the exceljs path.
+                declaredXml += declaredUncompressedSize(entry) ?? Number.POSITIVE_INFINITY;
+                if (declaredXml > MAX_XLSX_UNCOMPRESSED_BYTES) throw new ArchiveValidationError(messages.excelTooLarge);
+            }
+
+            const { Workbook } = await loadExcelJS();
+            const workbook = new Workbook();
             await workbook.xlsx.load(buf);
 
             const sheet = workbook.getWorksheet("Audit Records");
-            if (!sheet) throw new Error(messages.missingAuditSheet);
+            if (!sheet) throw new ArchiveValidationError(messages.missingAuditSheet);
 
             // Map header row → column keys
             const headerRow = sheet.getRow(1);
             const colKeys: Record<number, ArchiveColumnKey> = {};
             headerRow.eachCell((cell, colNumber) => {
-                const key = EXCEL_HEADER_TO_KEY[String(cell.value ?? "").trim()];
+                const header = String(cell.value ?? "").trim();
+                const key = Object.hasOwn(EXCEL_HEADER_TO_KEY, header) ? EXCEL_HEADER_TO_KEY[header] : undefined;
                 if (key) colKeys[colNumber] = key;
             });
             if (Object.keys(colKeys).length === 0) {
-                throw new Error(messages.missingAuditColumns);
+                throw new ArchiveValidationError(messages.missingAuditColumns);
             }
 
             const rows: ArchiveRow[] = [];
@@ -196,11 +356,7 @@ export default function useArchiveReader(messages: SystemAdminText["logsManageme
                 row.eachCell({ includeEmpty: true }, (cell, colNumber) => {
                     const key = colKeys[colNumber];
                     if (!key) return;
-                    let v: unknown = cell.value;
-                    if (v instanceof Date) v = v.toISOString();
-                    else if (v && typeof v === "object" && "text" in v) v = v.text;
-                    // Workbook cells are untrusted/unschematised; scalars are what the export writes.
-                    obj[key] = (v ?? "") as string | number;
+                    obj[key] = toArchiveCell(cell.value);
                 });
                 rows.push(obj);
             });
@@ -210,7 +366,7 @@ export default function useArchiveReader(messages: SystemAdminText["logsManageme
             setPage(1);
             toast.success(messages.loadedAuditRecords.replace("{count}", String(rows.length)).replace("{file}", file.name));
         } catch (err: unknown) {
-            const msg = (err instanceof Error ? err.message : "") || messages.excelReadFailed;
+            const msg = err instanceof ArchiveValidationError && err.message ? err.message : messages.excelReadFailed;
             setExcelError(msg);
             setExcelFileName("");
             toast.error(msg);
@@ -221,8 +377,8 @@ export default function useArchiveReader(messages: SystemAdminText["logsManageme
 
     /**
      * Parse the log ZIP export (entries named YYYY/MM/DD/<level>.log) in the
-     * browser with zip-bomb guards: entry-count cap, uncompressed-size cap,
-     * and .log-only reads. Rejects Office documents (contain [Content_Types].xml).
+     * browser with zip-bomb guards: entry-count cap, declared-size pre-check,
+     * streaming uncompressed-size cap (CWE-409), and .log-only reads. Rejects Office documents (contain [Content_Types].xml).
      * @param {File} file
      */
     const handleZipFile = async (file: File | null | undefined): Promise<void> => {
@@ -233,34 +389,38 @@ export default function useArchiveReader(messages: SystemAdminText["logsManageme
         setZipFileCount(0);
         try {
             const buf = await file.arrayBuffer();
-            if (!hasZipMagic(buf)) throw new Error(messages.zipBadSignature);
+            if (!hasZipMagic(buf)) throw new ArchiveValidationError(messages.zipBadSignature);
 
+            const { default: JSZip } = await import("jszip");
             const zip = await JSZip.loadAsync(buf);
 
             // XLSX/DOCX are also ZIPs — an Office container is the wrong artifact here.
             if (zip.file("[Content_Types].xml")) {
-                throw new Error(messages.officeFileInsteadOfZip);
+                throw new ArchiveValidationError(messages.officeFileInsteadOfZip);
             }
 
             const entries = Object.values(zip.files).filter((e) => !e.dir);
             if (entries.length > MAX_ZIP_ENTRIES) {
-                throw new Error(messages.zipEntryLimit.replace("{count}", String(entries.length)).replace("{max}", String(MAX_ZIP_ENTRIES)));
+                throw new ArchiveValidationError(messages.zipEntryLimit.replace("{count}", String(entries.length)).replace("{max}", String(MAX_ZIP_ENTRIES)));
             }
 
             // Only log entries in the exporter's YYYY/MM/DD/<name>.log layout are read.
             const logEntries = entries.filter((e) => /^\d{4}\/\d{2}\/\d{2}\/[^/]+\.log$/.test(e.name));
             if (logEntries.length === 0) {
-                throw new Error(messages.missingLogEntries);
+                throw new ArchiveValidationError(messages.missingLogEntries);
             }
 
             const lines = [];
             let totalBytes = 0;
             for (const entry of logEntries) {
-                const text = await entry.async("string");
-                totalBytes += text.length;
-                if (totalBytes > MAX_UNCOMPRESSED_BYTES) {
-                    throw new Error(messages.uncompressedLogLimit);
+                // 1) Header check: refuse before inflating anything (header is untrusted, so also 2).
+                const declared = declaredUncompressedSize(entry);
+                if (declared !== undefined && totalBytes + declared > MAX_UNCOMPRESSED_BYTES) {
+                    throw new ArchiveValidationError(messages.uncompressedLogLimit);
                 }
+                // 2) Streaming check: count characters as they inflate and abort past the cap.
+                const text = await readEntryText(entry, MAX_UNCOMPRESSED_BYTES - totalBytes, messages.uncompressedLogLimit);
+                totalBytes += text.length;
                 for (const line of text.split("\n")) {
                     const trimmed = line.trim();
                     if (trimmed) lines.push(trimmed);
@@ -272,7 +432,7 @@ export default function useArchiveReader(messages: SystemAdminText["logsManageme
             setZipFileName(file.name);
             toast.success(messages.loadedLogLines.replace("{count}", String(lines.length)).replace("{countFiles}", String(logEntries.length)));
         } catch (err: unknown) {
-            const msg = (err instanceof Error ? err.message : "") || messages.zipReadFailed;
+            const msg = err instanceof ArchiveValidationError && err.message ? err.message : messages.zipReadFailed;
             setZipError(msg);
             setZipFileName("");
             toast.error(msg);

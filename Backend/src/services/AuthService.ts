@@ -97,36 +97,37 @@ class AuthService {
      *
      * @param {string} userId - Login identifier (USERNAME)
      * @param {string} password
+     * @param {string} [clientIp="unknown"] - Client address; the hard lock is keyed on (user, network)
      * @returns {Promise<{ user: object, accessToken: string, refreshToken: string, refreshRecord: object }>}
      */
-    static async login(userId: string, password: string): Promise<{ user: Record<string, unknown>; accessToken: string; refreshToken: string; refreshRecord: RefreshRecord; }> {
-        const lockState = await loginLockout.checkAsync(userId);
-
-        if (lockState.hrReset) {
-            throw new AppError(AUTH_ERRORS.ACCOUNT_LOCKED_PERMANENTLY, 423, {
-                type: "AccountLockedError",
-            });
-        }
+    static async login(userId: string, password: string, clientIp: string = "unknown"): Promise<{ user: Record<string, unknown>; accessToken: string; refreshToken: string; refreshRecord: RefreshRecord; }> {
+        const lockState = await loginLockout.checkAsync(userId, clientIp);
 
         if (lockState.locked) {
             throw new AppError(AUTH_ERRORS.ACCOUNT_LOCKED, 429, {
                 type: "AccountLockedError",
+                retryAfterSec: lockState.retryAfter,
                 details: [
                     { field: "retryAfter", issue: `${lockState.retryAfter}` },
                 ],
             });
         }
 
+        // Per-username soft delay (any address): every attempt on a username that
+        // keeps failing waits the same few seconds, right or wrong password, so the
+        // owner is slowed but never refused and there is no timing oracle.
+        await loginLockout.softDelayAsync(userId);
+
         const admin = await AdminModel.findByUsername(userId);
-        if (admin) return AuthService._loginAdmin(admin, userId, password);
+        if (admin) return AuthService._loginAdmin(admin, userId, password, clientIp);
 
         const user = await UserModel.findByUsername(userId);
-        if (user) return AuthService._loginUser(user, userId, password);
+        if (user) return AuthService._loginUser(user, userId, password, clientIp);
 
         // Unknown username — same error and the same hash cost as a wrong
         // password, so neither the message nor the timing enumerates accounts.
         await AuthService._equaliseHashWork(password);
-        await loginLockout.recordFailureAsync(userId);
+        await loginLockout.recordFailureAsync(userId, clientIp);
         throw new AppError(AUTH_ERRORS.INVALID_CREDENTIALS, 401, {
             type: "AuthenticationError",
         });
@@ -319,8 +320,7 @@ class AuthService {
 
     // ─── Login helpers ────────────────────────────────────────────────────────
 
-    static async _loginAdmin(admin: import("../models/admin.model").AdminRow, userId: string, password: string) {
-        AuthService._assertAdminActive(admin, userId);
+    static async _loginAdmin(admin: import("../models/admin.model").AdminRow, userId: string, password: string, clientIp: string = "unknown") {
         // Integrity before any password comparison — a tampered row is refused
         // without becoming a timing oracle.
         await AuthService._assertAdminSignature(admin, userId, "login");
@@ -332,14 +332,18 @@ class AuthService {
             newHash,
             expired: tempExpired,
         } = await CryptoVault.verifyAdminPassword(password, admin.PASSWORD);
-        if (tempExpired) {
-            AuthService._refuseExpiredTemporary(userId, "login");
-        }
-        if (!matched) {
-            await loginLockout.recordFailureAsync(userId);
+        if (!matched && !tempExpired) {
+            await loginLockout.recordFailureAsync(userId, clientIp);
             throw new AppError(AUTH_ERRORS.INVALID_CREDENTIALS, 401, {
                 type: "AuthenticationError",
             });
+        }
+        // Account state is revealed ONLY after the password (or the temporary
+        // marker) was proven: a deactivated account answers like an unknown one
+        // until the correct password is given (CWE-204).
+        AuthService._assertAdminActive(admin, userId);
+        if (tempExpired) {
+            AuthService._refuseExpiredTemporary(userId, "login");
         }
 
         let credentialHash = admin.PASSWORD;
@@ -363,20 +367,20 @@ class AuthService {
         });
 
         await AuthService._persistSession(tokens);
-        await loginLockout.recordSuccessAsync(userId);
+        await loginLockout.recordSuccessAsync(userId, clientIp);
         return tokens;
     }
 
-    static async _loginUser(user: import("../models/user.model").UserRow, userId: string, password: string) {
-        AuthService._assertUserActive(user, userId);
-
+    static async _loginUser(user: import("../models/user.model").UserRow, userId: string, password: string, clientIp: string = "unknown") {
         const matched = await CryptoVault.verifyPassword(password, user.PASSWORD);
         if (!matched) {
-            await loginLockout.recordFailureAsync(userId);
+            await loginLockout.recordFailureAsync(userId, clientIp);
             throw new AppError(AUTH_ERRORS.INVALID_CREDENTIALS, 401, {
                 type: "AuthenticationError",
             });
         }
+        // Only the correct password reveals that the account is deactivated.
+        AuthService._assertUserActive(user, userId);
 
         const isDefaultPassword = await AuthService._checkIsDefaultPassword(user.PASSWORD);
 
@@ -389,7 +393,7 @@ class AuthService {
         });
 
         await AuthService._persistSession(tokens);
-        await loginLockout.recordSuccessAsync(userId);
+        await loginLockout.recordSuccessAsync(userId, clientIp);
         return tokens;
     }
 
@@ -577,7 +581,7 @@ class AuthService {
             return true;
         } catch (err) {
             logger.warning(
-                `Admin hash upgrade failed for ${admin.USERNAME}: ${err?.message}`,
+                authMessages.ADMIN_HASH_UPGRADE_FAILED(admin.USERNAME, err?.message),
             );
             return false;
         }

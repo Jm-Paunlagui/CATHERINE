@@ -65,7 +65,6 @@ beforeEach(() => {
 afterEach(() => {
     resetHelpArticlesStore();
     document.body.style.overflow = "";
-    document.getElementById("root")?.classList.remove("blur-sm");
 });
 
 describe("helpArticles.store — lazy per-locale cache", () => {

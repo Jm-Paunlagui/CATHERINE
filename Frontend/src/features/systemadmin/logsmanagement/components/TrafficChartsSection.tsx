@@ -76,7 +76,7 @@ function fmtNum(n: number | null | undefined): string {
  */
 function VolumeTile({ label, value, accent = "text-black dark:text-white", index = 0 }: { label: string; value: string | number; accent?: string; index?: number }) {
     return (
-        <div className={`rounded-xl p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm ${ANIMATE_ENTER_UP} ${staggerDelay(index)} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
+        <div className={`rounded-surface p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm ${ANIMATE_ENTER_UP} ${staggerDelay(index)} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
             <p className="text-[11px] text-black/45 dark:text-white/40 font-aumovio mb-0.5 truncate">{label}</p>
             <p className={`text-[19px] font-aumovio-bold leading-tight ${accent}`}>{value}</p>
         </div>

@@ -21,14 +21,14 @@ export default function HealthTab({ hook, text }: { hook: UseMetricsResult; text
     if (healthLoading && !liveness && !readiness) {
         return (
             <div className="mt-6 space-y-3">
-                <div className="h-20 rounded-xl skeleton" />
-                <div className="h-36 rounded-xl skeleton" />
+                <div className="h-20 rounded-surface skeleton" />
+                <div className="h-36 rounded-surface skeleton" />
             </div>
         );
     }
 
     if (healthError && !readiness) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.loadFailed}</div>;
+        return <div className="mt-6 p-4 rounded-surface bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.loadFailed}</div>;
     }
 
     // liveness/readiness are the response envelopes' `data` payloads from the hook.
@@ -48,7 +48,7 @@ export default function HealthTab({ hook, text }: { hook: UseMetricsResult; text
             </div>
 
             {/* Liveness */}
-            <div className={`p-5 rounded-2xl border ${ANIMATE_ENTER_UP} ${staggerDelay(0)} ${liveOk ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) border-(--color-card-surface-border) dark:border-white/10" : "bg-danger-400/5 border-danger-400/30 dark:border-danger-400/40"}`}>
+            <div className={`p-5 rounded-surface border ${ANIMATE_ENTER_UP} ${staggerDelay(0)} ${liveOk ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) border-(--color-card-surface-border) dark:border-white/10" : "bg-danger-400/5 border-danger-400/30 dark:border-danger-400/40"}`}>
                 <div className="flex items-center gap-3 mb-3">
                     <Badge variant={liveOk ? "green" : "red"}>{liveOk ? text.live : text.down}</Badge>
                     <h3 className="font-semibold text-grey-800 dark:text-white">
@@ -72,7 +72,7 @@ export default function HealthTab({ hook, text }: { hook: UseMetricsResult; text
             </div>
 
             {/* Readiness */}
-            <div className={`p-5 rounded-2xl border ${ANIMATE_ENTER_UP} ${staggerDelay(1)} ${readyOk ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) border-(--color-card-surface-border) dark:border-white/10" : "bg-danger-400/5 border-danger-400/30 dark:border-danger-400/40"}`}>
+            <div className={`p-5 rounded-surface border ${ANIMATE_ENTER_UP} ${staggerDelay(1)} ${readyOk ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) border-(--color-card-surface-border) dark:border-white/10" : "bg-danger-400/5 border-danger-400/30 dark:border-danger-400/40"}`}>
                 <div className="flex items-center gap-3 mb-4">
                     <Badge variant={readyOk ? "green" : "red"}>{readyOk ? text.ready : text.notReady}</Badge>
                     <h3 className="font-semibold text-grey-800 dark:text-white">
@@ -85,7 +85,7 @@ export default function HealthTab({ hook, text }: { hook: UseMetricsResult; text
                 ) : (
                     <div className="space-y-2">
                         {Object.entries(checks).map(([name, check]) => (
-                            <div key={name} className={`flex items-center justify-between px-3 py-3 rounded-lg border ${check.status === "up" ? "bg-grey-50 dark:bg-white/5 border-(--color-card-surface-border) dark:border-white/10" : "bg-danger-400/10 border-danger-400/30"}`}>
+                            <div key={name} className={`flex items-center justify-between px-3 py-3 rounded-control border ${check.status === "up" ? "bg-grey-50 dark:bg-white/5 border-(--color-card-surface-border) dark:border-white/10" : "bg-danger-400/10 border-danger-400/30"}`}>
                                 <span className={`font-mono text-xs ${check.status === "up" ? "text-grey-700 dark:text-grey-300" : "text-(--danger-foreground)"}`}>{name}</span>
                                 <div className="flex items-center gap-3">
                                     {check.latencyMs != null && <span className={`${PILL_BASE} ${getHealthLatencyStyle(check.latencyMs)}`}>{check.latencyMs}ms</span>}

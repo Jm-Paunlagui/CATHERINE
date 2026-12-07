@@ -72,14 +72,14 @@ function StepBackup({ hook, text }: { hook: UseAdminManagementResult; text: Syst
                 <p className="text-sm mt-1">{text.backupRequirement}</p>
             </Alert>
 
-            <div className="p-4 rounded-xl bg-grey-50 dark:bg-(--bg-surface-3) border border-grey-200 dark:border-grey-700 space-y-1 text-sm">
+            <div className="p-4 rounded-surface bg-grey-50 dark:bg-(--bg-surface-3) border border-grey-200 dark:border-grey-700 space-y-1 text-sm">
                 <p className="font-aumovio-bold text-black/80 dark:text-white/80">{admin.firstName || admin.lastName ? `${admin.firstName ?? ""} ${admin.lastName ?? ""}`.trim() : text.noProfileName}</p>
                 <p className="text-black/50 dark:text-white/50">
                     {text.username} {admin.username} &middot; {text.role} {admin.role}
                 </p>
             </div>
 
-            <div className="p-3 rounded-lg bg-danger-100/40 dark:bg-danger-400/10 border border-danger-400/25 flex items-start gap-3">
+            <div className="p-3 rounded-surface bg-danger-100/40 dark:bg-danger-400/10 border border-danger-400/25 flex items-start gap-3">
                 <LockClosedIcon className="w-4 h-4 mt-1 text-(--danger-icon) shrink-0" />
                 <p className="text-xs text-(--danger-foreground)">
                     {text.credentialWarningBefore}<span className="font-aumovio-bold">{text.passwordHashLabel}</span>{text.credentialWarningBetween}<span className="font-aumovio-bold">{text.integritySignatureLabel}</span>{text.credentialWarningAfter}
@@ -123,7 +123,7 @@ function StepAction({ hook, text }: { hook: UseAdminManagementResult; text: Syst
             )}
 
             {/* Revoke — PRIMARY action */}
-            <div className="p-4 rounded-xl border-2 border-(--accent-icon)/40 bg-orange-50/40 dark:bg-orange-400/5 space-y-2">
+            <div className="p-4 rounded-surface border-2 border-(--accent-icon)/40 bg-orange-50/40 dark:bg-orange-400/5 space-y-2">
                 <div className="flex items-center gap-2">
                     <FontAwesomeIcon icon={faShieldHalved} className="text-(--accent-icon)" />
                     <p className="text-sm font-aumovio-bold text-black/85 dark:text-white/85">{text.revokeRecommended}</p>
@@ -132,7 +132,7 @@ function StepAction({ hook, text }: { hook: UseAdminManagementResult; text: Syst
             </div>
 
             {/* Delete — SECONDARY / edge-case action */}
-            <div className="p-3 rounded-lg border border-grey-200 dark:border-grey-700 space-y-2">
+            <div className="p-3 rounded-control border border-grey-200 dark:border-grey-700 space-y-2">
                 <div className="flex items-center gap-2">
                     <FontAwesomeIcon icon={faTrashCan} className="text-grey-400" />
                     <p className="text-xs font-aumovio-bold text-black/60 dark:text-white/60">{text.deleteAdvanced}</p>
@@ -202,11 +202,11 @@ function StepFooter({ hook, text }: { hook: UseAdminManagementResult; text: Syst
                 <>
                     {/* Visible text is self-describing — no aria-label override. */}
                     <Button variant="ghost" onClick={hook.confirmDeletePermanently} type="button">
-                        <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5 mr-1.5" />
+                        <FontAwesomeIcon icon={faTrashCan} className="w-3.5 h-3.5" />
                         {text.deletePermanently}
                     </Button>
                     <Button variant="primary" onClick={hook.confirmRevokeAccess} type="button">
-                        <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 h-3.5 mr-1.5" />
+                        <FontAwesomeIcon icon={faShieldHalved} className="w-3.5 h-3.5" />
                         {text.revokeAccess}
                     </Button>
                 </>

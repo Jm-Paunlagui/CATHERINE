@@ -40,7 +40,7 @@ export function Clipboard({ value = "", label, showCode = false, variant = "inli
     // caller can pass either `variant="block"` or `showCode` to get it.
     if (variant === "block" || showCode) {
         return (
-            <div className="relative font-mono border rounded-xl bg-grey-900 dark:bg-black border-grey-700">
+            <div className="relative font-mono border rounded-surface bg-grey-900 dark:bg-black border-grey-700">
                 <div className="flex items-center justify-between px-4 py-2 border-b border-grey-700">
                     <span className="text-xs text-grey-400">{label ?? dict.sharedControls.code}</span>
                     <button
@@ -68,11 +68,11 @@ export function Clipboard({ value = "", label, showCode = false, variant = "inli
     }
 
     return (
-        <div className="inline-flex items-center gap-2 px-3 py-2 border rounded-lg bg-grey-100 dark:bg-(--bg-surface-3) border-grey-200 dark:border-grey-700 font-aumovio">
+        <div className="inline-flex items-center gap-2 px-3 py-2 border rounded-control bg-grey-100 dark:bg-(--bg-surface-3) border-grey-200 dark:border-grey-700 font-aumovio">
             <span className="max-w-xs font-mono text-sm truncate text-black/70 dark:text-white/70">{label ?? value}</span>
             <button
                 onClick={copy}
-                className={`transition-all duration-200 shrink-0
+                className={`transition-all duration-(--duration-fast) shrink-0
           ${copied ? "text-success-400 scale-110" : "text-grey-400 hover:text-(--accent-foreground)"}`}
                 aria-label={copied ? dict.sharedControls.copied : dict.sharedControls.copyToClipboard}
             >

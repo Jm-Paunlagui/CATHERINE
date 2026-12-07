@@ -1,5 +1,5 @@
 /* Server-compatible error-page art (no hooks, no handlers, deterministic output). */
-import { round2 } from "./shared";
+import { loopCount, loopDur, round2 } from "./shared";
 
 /* ══════════════════════════════════════════════════════════════════════════════
    TIME DECORS  (440)
@@ -13,7 +13,7 @@ export function TimeLeftDecor() {
                 style={{
                     left: 8,
                     top: "6%",
-                    animation: "err-floatxs 5s ease-in-out infinite",
+                    animation: "err-floatxs 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="170" height="170" viewBox="0 0 170 170" fill="none">
@@ -48,7 +48,7 @@ export function TimeLeftDecor() {
                         strokeLinecap="round"
                         style={{
                             transformOrigin: "85px 85px",
-                            animation: "err-hand-min 60s linear infinite",
+                            animation: "err-hand-min 60s linear 0.0833 forwards",
                         }}
                     />
                     {/* Minute hand */}
@@ -62,7 +62,7 @@ export function TimeLeftDecor() {
                         strokeLinecap="round"
                         style={{
                             transformOrigin: "85px 85px",
-                            animation: "err-hand-sec 8s linear infinite",
+                            animation: "err-hand-sec 8s linear 0.625 forwards",
                         }}
                     />
                     {/* Second hand (red) */}
@@ -76,7 +76,7 @@ export function TimeLeftDecor() {
                         strokeLinecap="round"
                         style={{
                             transformOrigin: "85px 85px",
-                            animation: "err-hand-sec 4s linear infinite",
+                            animation: "err-hand-sec 4s linear 1 forwards",
                         }}
                     />
                     <circle cx="85" cy="85" r="5" fill="var(--err-orange)" />
@@ -93,7 +93,7 @@ export function TimeLeftDecor() {
                     style={{
                         left: 20 + i * 30,
                         top: `${52 + i * 10}%`,
-                        animation: `err-page-fall ${3 + i * 0.8}s ${i * 0.7}s ease-in infinite`,
+                        animation: `err-page-fall ${loopDur(3 + i * 0.8)}s ${i * 0.7}s ease-in ${loopCount(3 + i * 0.8)} forwards`,
                     }}
                 >
                     <svg width="40" height="44" viewBox="0 0 40 44" fill="none">
@@ -115,7 +115,7 @@ export function TimeLeftDecor() {
                 style={{
                     left: 20,
                     top: "84%",
-                    animation: "err-shake 1.5s ease-in-out infinite",
+                    animation: "err-shake 1.5s ease-in-out 3 forwards",
                 }}
             >
                 <svg width="70" height="70" viewBox="0 0 70 70" fill="none">
@@ -135,7 +135,7 @@ export function TimeLeftDecor() {
                         strokeLinecap="round"
                         style={{
                             transformOrigin: "35px 38px",
-                            animation: "err-hand-min 30s linear infinite",
+                            animation: "err-hand-min 30s linear 0.1667 forwards",
                         }}
                     />
                     <line
@@ -148,7 +148,7 @@ export function TimeLeftDecor() {
                         strokeLinecap="round"
                         style={{
                             transformOrigin: "35px 38px",
-                            animation: "err-hand-sec 6s linear infinite",
+                            animation: "err-hand-sec 6s linear 0.8333 forwards",
                         }}
                     />
                     <circle cx="35" cy="38" r="3" fill="var(--err-orange)" />
@@ -164,7 +164,7 @@ export function TimeLeftDecor() {
                 style={{
                     left: 55,
                     top: "5%",
-                    animation: "err-floatxs 6s ease-in-out infinite",
+                    animation: "err-floatxs 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="80" height="130" viewBox="0 0 80 130" fill="none" opacity="0.6">
@@ -185,7 +185,7 @@ export function TimeLeftDecor() {
                         strokeLinecap="round"
                         style={{
                             transformOrigin: "40px 118px",
-                            animation: "err-hand-min 20s linear infinite",
+                            animation: "err-hand-min 20s linear 0.25 forwards",
                         }}
                     />
                     <line
@@ -198,7 +198,7 @@ export function TimeLeftDecor() {
                         strokeLinecap="round"
                         style={{
                             transformOrigin: "40px 118px",
-                            animation: "err-hand-sec 5s linear infinite",
+                            animation: "err-hand-sec 5s linear 1 forwards",
                         }}
                     />
                     <circle cx="40" cy="118" r="2" fill="var(--err-orange)" />
@@ -214,7 +214,7 @@ export function TimeLeftDecor() {
                         fontSize: [28, 18, 32, 20, 24, 16][i],
                         left: [8, 60, 15, 90, 40, 100][i],
                         top: [`${72 + i * 3}%`, `${65 + i * 2}%`, `${70 + i * 4}%`, `${68 + i * 2}%`, `${74 + i * 2}%`, `${66 + i * 3}%`][i],
-                        animation: `err-drift-${i % 2 === 0 ? "l" : "r"} ${3 + i * 0.5}s ${i * 0.3}s ease-in-out infinite`,
+                        animation: `err-drift-${i % 2 === 0 ? "l" : "r"} ${loopDur(3 + i * 0.5)}s ${i * 0.3}s ease-in-out ${loopCount(3 + i * 0.5)} forwards`,
                         transform: `rotate(${-20 + i * 8}deg)`,
                     }}
                 >
@@ -228,7 +228,7 @@ export function TimeLeftDecor() {
                 style={{
                     left: 10,
                     top: "44%",
-                    animation: "err-floatxs 5s 2s ease-in-out infinite",
+                    animation: "err-floatxs 5s 2s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="80" height="55" viewBox="0 0 80 55" fill="none" opacity="0.45">
@@ -264,7 +264,7 @@ export function TimeRightDecor() {
                 style={{
                     right: 20,
                     top: "5%",
-                    animation: "err-floatxs 6s ease-in-out infinite",
+                    animation: "err-floatxs 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="90" height="90" viewBox="0 0 90 90" fill="none">
@@ -280,7 +280,7 @@ export function TimeRightDecor() {
                     style={{
                         right,
                         top,
-                        animation: `err-twinkle ${1.4 + i * 0.5}s ${i * 0.22}s ease-in-out infinite`,
+                        animation: `err-twinkle ${loopDur(1.4 + i * 0.5)}s ${i * 0.22}s ease-in-out ${loopCount(1.4 + i * 0.5)} forwards`,
                     }}
                 >
                     <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
@@ -295,7 +295,7 @@ export function TimeRightDecor() {
                 style={{
                     right: 15,
                     top: "38%",
-                    animation: "err-bob 5s ease-in-out infinite",
+                    animation: "err-bob 5s ease-in-out 1 forwards",
                     transform: "rotate(15deg)",
                 }}
             >
@@ -317,7 +317,7 @@ export function TimeRightDecor() {
                         r="1.5"
                         fill="var(--err-orange)"
                         style={{
-                            animation: "err-drop .6s ease-in-out infinite",
+                            animation: "err-drop 0.6s ease-in-out 8 forwards",
                         }}
                     />
                 </svg>
@@ -340,7 +340,7 @@ export function TimeRightDecor() {
                         borderColor: "var(--err-orange)",
                         color: "var(--err-orange)",
                         opacity: 0.5,
-                        animation: `err-pulse-op ${2 + i * 0.6}s ${i * 0.4}s ease-in-out infinite`,
+                        animation: `err-pulse-op ${loopDur(2 + i * 0.6)}s ${i * 0.4}s ease-in-out ${loopCount(2 + i * 0.6)} forwards`,
                     }}
                 >
                     {text}
@@ -355,7 +355,7 @@ export function TimeRightDecor() {
                     style={{
                         right: [40, 10, 40, 70][i],
                         top: ["88%", "88%", "93%", "88%"][i],
-                        animation: `err-drift-${i % 2 === 0 ? "l" : "r"} ${3 + i * 0.4}s ${i * 0.3}s ease-in-out infinite`,
+                        animation: `err-drift-${i % 2 === 0 ? "l" : "r"} ${loopDur(3 + i * 0.4)}s ${i * 0.3}s ease-in-out ${loopCount(3 + i * 0.4)} forwards`,
                     }}
                 >
                     {n}
@@ -368,12 +368,12 @@ export function TimeRightDecor() {
                 style={{
                     right: 12,
                     top: "55%",
-                    animation: "err-floatxs 4s ease-in-out infinite",
+                    animation: "err-floatxs 4s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="110" height="50" viewBox="0 0 110 50" fill="none" opacity="0.55">
                     <rect x="0" y="0" width="110" height="50" rx="6" fill="var(--err-chrome-2)" stroke="var(--err-orange)" strokeWidth="1.5" />
-                    <text x="10" y="30" fontFamily="monospace" fontSize="22" fontWeight="bold" fill="var(--err-orange)" style={{ animation: "err-blink 1s step-end infinite" }}>
+                    <text x="10" y="30" fontFamily="monospace" fontSize="22" fontWeight="bold" fill="var(--err-orange)" style={{ animation: "err-blink 1s step-end 5 forwards" }}>
                         00:00
                     </text>
                     <text x="75" y="18" fontFamily="monospace" fontSize="8" fill="var(--err-chrome-text)">
@@ -391,7 +391,7 @@ export function TimeRightDecor() {
                 style={{
                     right: 18,
                     top: "26%",
-                    animation: "err-bob 6s 1s ease-in-out infinite",
+                    animation: "err-bob 5s 1s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="60" height="90" viewBox="0 0 60 90" fill="none" opacity="0.6">
@@ -417,7 +417,7 @@ export function TimeRightDecor() {
                         strokeLinecap="round"
                         style={{
                             transformOrigin: "30px 42px",
-                            animation: "err-hand-min 20s linear infinite",
+                            animation: "err-hand-min 20s linear 0.25 forwards",
                         }}
                     />
                     <line
@@ -430,7 +430,7 @@ export function TimeRightDecor() {
                         strokeLinecap="round"
                         style={{
                             transformOrigin: "30px 42px",
-                            animation: "err-hand-sec 5s linear infinite",
+                            animation: "err-hand-sec 5s linear 1 forwards",
                         }}
                     />
                     <circle cx="30" cy="42" r="2.5" fill="var(--err-orange)" />
@@ -451,7 +451,7 @@ export function TimeRightDecor() {
                 style={{
                     right: 40,
                     top: "73%",
-                    animation: "err-floatxs 5s 2s ease-in-out infinite",
+                    animation: "err-floatxs 5s 2s ease-in-out 1 forwards",
                     transform: "rotate(20deg)",
                 }}
             >
@@ -469,7 +469,7 @@ export function TimeRightDecor() {
 export function LoginTimeOutIllustration() {
     return (
         <div className="relative flex items-center justify-center" style={{ width: 200, height: 220 }}>
-            <div className="relative flex flex-col items-center" style={{ animation: "err-float 3s ease-in-out infinite" }}>
+            <div className="relative flex flex-col items-center" style={{ animation: "err-float 3s ease-in-out 1 forwards" }}>
                 <div className="w-24 h-3 bg-(--accent) rounded-t-lg" />
                 <div
                     className="relative overflow-hidden border-l-2 border-r-2 bg-orange-50 dark:bg-orange-950/40 border-(--accent)/50"
@@ -483,7 +483,7 @@ export function LoginTimeOutIllustration() {
                         className="absolute bottom-0 left-0 right-0 bg-(--accent)"
                         style={{
                             height: "30%",
-                            animation: "err-sand 2s ease-in-out infinite alternate",
+                            animation: "err-sand 2s ease-in-out 2 forwards alternate",
                         }}
                     />
                 </div>
@@ -492,7 +492,7 @@ export function LoginTimeOutIllustration() {
                     <div
                         className="w-2 h-2 bg-(--accent) rounded-full"
                         style={{
-                            animation: "err-drop .8s ease-in-out infinite",
+                            animation: "err-drop 0.8s ease-in-out 6 forwards",
                         }}
                     />
                 </div>
@@ -513,7 +513,7 @@ export function LoginTimeOutIllustration() {
                 style={{
                     width: 190,
                     height: 190,
-                    animation: "err-spin-slow 20s linear infinite",
+                    animation: "err-spin-slow 20s linear 0.25 forwards",
                 }}
             />
             {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg, i) => (
@@ -537,7 +537,7 @@ export function LoginTimeOutIllustration() {
                     {i % 3 === 0 ? "—" : "·"}
                 </div>
             ))}
-            <div className="absolute px-3 py-1 text-xs text-(--on-accent-text) bg-(--accent) rounded-full -bottom-2 font-aumovio-bold" style={{ animation: "err-pulse-op 1.5s ease-in-out infinite" }}>
+            <div className="absolute px-3 py-1 text-xs text-(--on-accent-text) bg-(--accent) rounded-full -bottom-2 font-aumovio-bold" style={{ animation: "err-pulse-op 1.5s ease-in-out 3 forwards" }}>
                 SESSION EXPIRED
             </div>
         </div>

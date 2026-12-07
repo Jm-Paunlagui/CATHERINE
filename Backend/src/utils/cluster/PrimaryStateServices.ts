@@ -12,7 +12,7 @@
  * @author senior-nodejs-engineer
  */
 
-import { CLUSTER_RPC_METHODS, CLUSTER_TOPICS, CLUSTER_RPC_LIMITS } from "../../constants/clusterIpc";
+import { CLUSTER_RPC_METHODS, CLUSTER_TOPICS, CLUSTER_RPC_LIMITS, CLUSTER_RL_FALLBACK_REASONS } from "../../constants/clusterIpc";
 import { clusterMessages } from "../../constants/messages/cluster.messages";
 import { SlidingWindowCounter } from "../../middleware/security/SlidingWindowCounter";
 import { SuspiciousIpTracker } from "../../middleware/security/SuspiciousIpTracker";
@@ -127,9 +127,11 @@ class PrimaryStateServices {
             }
             try {
                 return counter.hit(key, max, windowMs, this._now());
-            } catch {
-                // Key cap reached: fail open to the worker's local count.
-                return { fallback: true };
+            } catch (err) {
+                // Key cap reached: the worker decides (auth limiters fail closed on
+                // `reason: "store-full"`, the rest fall back to their local count).
+                const full = (err as { name?: string })?.name === "ECACHEFULL";
+                return full ? { fallback: true, reason: CLUSTER_RL_FALLBACK_REASONS.STORE_FULL } : { fallback: true };
             }
         });
         hub.register<RlRefundArgs>(M.RL_REFUND, ({ label, key, windowMs, bucket }) => {
@@ -141,7 +143,7 @@ class PrimaryStateServices {
             for (const [id, counter] of this._counters) {
                 if (!id.startsWith(`${label}|`)) continue;
                 if (key === null) counter.flushAll();
-                else counter.del(key);
+                else counter.clearKey(key, Number(id.slice(id.lastIndexOf("|") + 1)), this._now());
             }
             return null;
         });

@@ -248,7 +248,7 @@ export default function SystemMapCanvas({ hook, copy, diagram, diagramFallback }
     const kinds = map.edgeKinds;
 
     return (
-        <div ref={wrapRef} className="smap-canvas relative h-full w-full overflow-hidden rounded-2xl">
+        <div ref={wrapRef} className="smap-canvas relative h-full w-full overflow-hidden rounded-surface">
             {/* ── Toolbar ─────────────────────────────────────────────────── */}
             <div ref={toolbarRef} className="absolute top-3 left-3 right-3 z-10 flex flex-wrap items-center gap-2 pointer-events-none">
                 <form
@@ -261,7 +261,7 @@ export default function SystemMapCanvas({ hook, copy, diagram, diagramFallback }
                 >
                     <SearchBar value={search} onChange={setSearch} onClear={() => setSearch("")} placeholder={copy.searchPlaceholder} />
                 </form>
-                <div className="pointer-events-auto flex items-center gap-1 rounded-lg border border-(--color-card-surface-border) bg-(--bg-surface) p-1 shadow-sm">
+                <div className="pointer-events-auto flex items-center gap-1 rounded-control border border-(--color-card-surface-border) bg-(--bg-surface) p-1 shadow-sm">
                     <Button variant="ghost" size="xs" onClick={() => zoomCentre(0.8)} aria-label={copy.zoomOut} title={copy.zoomOut}>
                         −
                     </Button>
@@ -275,7 +275,7 @@ export default function SystemMapCanvas({ hook, copy, diagram, diagramFallback }
                         {copy.clear}
                     </Button>
                 </div>
-                <div className="pointer-events-auto hidden md:flex flex-wrap gap-1 rounded-lg border border-(--color-card-surface-border) bg-(--bg-surface) p-1 shadow-sm" role="group" aria-label={copy.layers}>
+                <div className="pointer-events-auto hidden md:flex flex-wrap gap-1 rounded-control border border-(--color-card-surface-border) bg-(--bg-surface) p-1 shadow-sm" role="group" aria-label={copy.layers}>
                     {map.layers.map((l) => {
                         const off = hiddenLayers.has(l.id);
                         return (
@@ -393,7 +393,7 @@ export default function SystemMapCanvas({ hook, copy, diagram, diagramFallback }
             </svg>
 
             {edgeTip && (
-                <div role="tooltip" className="pointer-events-none absolute z-20 max-w-xs rounded-md border border-(--color-card-surface-border) bg-(--bg-surface) px-2.5 py-1.5 text-xs text-(--text-primary) shadow-lg" style={{ left: edgeTip.x, top: edgeTip.y }}>
+                <div role="tooltip" className="pointer-events-none absolute z-20 max-w-xs rounded-micro border border-(--color-card-surface-border) bg-(--bg-surface) px-2.5 py-1.5 text-xs text-(--text-primary) shadow-lg" style={{ left: edgeTip.x, top: edgeTip.y }}>
                     <div className="font-aumovio-bold">
                         {nodeById[edgeTip.edge.source]?.label} → {nodeById[edgeTip.edge.target]?.label}
                     </div>
@@ -403,7 +403,7 @@ export default function SystemMapCanvas({ hook, copy, diagram, diagramFallback }
             )}
 
             {/* ── Legend ──────────────────────────────────────────────────── */}
-            <div ref={legendRef} className="absolute bottom-3 left-3 z-10 hidden md:grid grid-cols-3 gap-x-4 gap-y-1 rounded-lg border border-(--color-card-surface-border) bg-(--bg-surface) px-3 py-2 text-[11px] text-(--text-primary) shadow-sm">
+            <div ref={legendRef} className="absolute bottom-3 left-3 z-10 hidden md:grid grid-cols-3 gap-x-4 gap-y-1 rounded-surface border border-(--color-card-surface-border) bg-(--bg-surface) px-3 py-2 text-[11px] text-(--text-primary) shadow-sm">
                 {Object.entries(kinds).map(([k, v]) => (
                     <div key={k} className="flex items-center gap-1.5">
                         <span className="inline-block w-4 border-t-2" style={{ borderColor: toneOf(kindTone, k).text, borderTopStyle: toneOf(kindTone, k).dashed ? "dashed" : "solid" }} />

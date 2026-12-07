@@ -285,6 +285,7 @@ export default function AuditLogTable({ hook, text }: { hook: UseLogsManagementR
                         stickyHeader
                         striped
                         compact
+                        scrollResetKey={`${page}:${pageSize}`}
                     />
                 </div>
             )}

@@ -19,9 +19,9 @@ import { useDictionary } from "@/i18n/LocaleProvider";
 // Matches the SZ scale used by Input.tsx / SearchInput.tsx / ButtonGroup.tsx
 // so a Timepicker dropped next to those components lines up visually.
 const SZ = {
-    sm: "px-3 py-2 text-xs rounded-lg",
-    md: "px-3 py-2 text-sm rounded-xl",
-    lg: "px-4 py-3 text-base rounded-xl",
+    sm: "px-3 py-2 text-xs rounded-control",
+    md: "px-3 py-2 text-sm rounded-control",
+    lg: "px-4 py-3 text-base rounded-control-lg",
 };
 
 export interface TimepickerProps {
@@ -78,7 +78,7 @@ export function Timepicker({ value = "", onChange, label, error, disabled = fals
     return (
         <div ref={ref} className="relative w-full font-aumovio">
             {label && (
-                <label id={labelId} htmlFor={triggerId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">
+                <label id={labelId} htmlFor={triggerId} className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-stack-sm">
                     {label}
                 </label>
             )}
@@ -94,7 +94,7 @@ export function Timepicker({ value = "", onChange, label, error, disabled = fals
                 disabled={disabled}
                 onClick={() => setOpen((o) => !o)}
                 className={`w-full flex items-center gap-2 border text-left
-          bg-white dark:bg-(--bg-surface-2) text-black/80 dark:text-white/80 transition-all duration-200
+          bg-white dark:bg-(--bg-surface-2) text-black/80 dark:text-white/80 transition-all duration-(--duration-fast)
           ${SZ[size] ?? SZ.md}
           ${FIELD_FOCUS_VISIBLE} ${open ? (error ? FIELD_OPEN_ERROR : FIELD_OPEN) : error ? FIELD_BORDER_ERROR : FIELD_BORDER}
           ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
@@ -110,7 +110,7 @@ export function Timepicker({ value = "", onChange, label, error, disabled = fals
                     role="dialog"
                     aria-labelledby={label ? labelId : undefined}
                     className="absolute top-full left-0 mt-2 z-50 bg-white dark:bg-(--bg-surface-2)
-          border border-grey-200 dark:border-grey-700 rounded-xl shadow-2xl overflow-hidden animate-scale-in"
+          border border-grey-200 dark:border-grey-700 rounded-surface shadow-2xl overflow-hidden animate-scale-in"
                 >
                     <div className="flex">
                         {/* Hours */}
@@ -164,7 +164,7 @@ export function Timepicker({ value = "", onChange, label, error, disabled = fals
                 </div>
             )}
             {error && (
-                <p id={errorId} className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">
+                <p id={errorId} className="mt-stack-xs text-xs text-(--danger-foreground) font-aumovio-bold">
                     {error}
                 </p>
             )}

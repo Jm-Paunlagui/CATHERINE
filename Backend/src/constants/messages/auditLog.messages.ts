@@ -1,12 +1,18 @@
 
 
 const auditLogMessages = {
+  BATCH_INSERT_TIMED_OUT: (count: unknown, ms: unknown) =>
+    `Audit log batch insert of ${count} record(s) did not finish in ${ms}ms - not requeued (the insert may still commit); new inserts wait for it.`,
+  TIMED_OUT_BATCH_FAILED: (count: unknown, reason: unknown) =>
+    `Audit log batch of ${count} record(s) that had timed out later failed (${reason}) and is lost.`,
   INSERT_FAILED: (requestId: unknown, err: unknown) =>
     `Audit log insert failed for REQUEST_ID ${requestId}: ${err}.`,
   BATCH_INSERT_FAILED: (count: unknown, err: unknown) =>
     `Audit log batch insert failed for ${count} record(s): ${err}.`,
   PENDING_OVERFLOW_DROPPED: (dropped: unknown, cap: unknown) =>
     `Audit log queue over cap ${cap} during DB outage — ${dropped} oldest record(s) dropped.`,
+  PENDING_OVERFLOW_SECURITY_DROPPED: (dropped: unknown, cap: unknown) =>
+    `Audit log queue over cap ${cap} with no ordinary rows left to shed - ${dropped} security (auth/admin) record(s) dropped.`,
   SHUTDOWN_ROWS_UNPERSISTED: (count: unknown, reason: unknown) =>
     `Shutdown: ${count} audit record(s) could not be persisted (${reason}) and are lost.`,
   INSERT_SKIPPED_DISABLED: () =>

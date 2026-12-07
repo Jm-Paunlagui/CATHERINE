@@ -114,19 +114,19 @@ function GroupDropdown({ group, isBar }: { group: NavGroupConfig; isBar: boolean
 
     return (
         <div className="relative group/crumb">
-            <button type="button" className={`flex items-center gap-1 cursor-pointer transition-colors duration-200 ${isBar ? "text-(--chrome-from-text-muted) hover:text-(--chrome-from-text)" : "text-grey-500 dark:text-grey-400 hover:text-(--text-accent)"}`}>
+            <button type="button" className={`flex items-center gap-1 cursor-pointer transition-colors duration-(--duration-fast) ${isBar ? "text-(--chrome-from-text-muted) hover:text-(--chrome-from-text)" : "text-grey-500 dark:text-grey-400 hover:text-(--text-accent)"}`}>
                 {group.label}
             </button>
 
             {/* Dropdown panel — appears on hover */}
-            <div className="absolute left-0 top-full pt-2 z-50 invisible opacity-0 translate-y-1 group-hover/crumb:visible group-hover/crumb:opacity-100 group-hover/crumb:translate-y-0 transition-all duration-200 min-w-52">
-                <div className="bg-(--bg-surface-2) rounded-xl shadow-2xl ring-1 ring-black/5 dark:ring-(--color-dark-muted)/20 overflow-hidden py-2 px-1.5">
+            <div className="absolute left-0 top-full pt-2 z-50 invisible opacity-0 translate-y-1 group-hover/crumb:visible group-hover/crumb:opacity-100 group-hover/crumb:translate-y-0 transition-all duration-(--duration-fast) min-w-52">
+                <div className="bg-(--bg-surface-2) rounded-surface shadow-2xl ring-1 ring-black/5 dark:ring-(--color-dark-muted)/20 overflow-hidden py-2 px-1.5">
                     <p className="px-3 mb-1.5 text-[10px] font-aumovio-bold uppercase tracking-widest text-grey-400">{group.label}</p>
                     {group.items.map((item) => {
                         const active = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href + "/"));
                         return (
                             <NavLink key={item.name} to={item.href}>
-                                <div className={`flex items-center gap-3 px-3 py-2 rounded-lg text-sm font-aumovio ${TRANSITION_COLORS} hover:bg-(--side-hover-bg) ${active ? "text-(--text-accent) font-aumovio-bold" : "text-grey-700 dark:text-grey-300 hover:text-(--text-accent)"}`}>
+                                <div className={`flex items-center gap-3 px-3 py-2 rounded-control-lg text-sm font-aumovio ${TRANSITION_COLORS} hover:bg-(--side-hover-bg) ${active ? "text-(--text-accent) font-aumovio-bold" : "text-grey-700 dark:text-grey-300 hover:text-(--text-accent)"}`}>
                                     {item.icon && <span className="shrink-0 flex items-center justify-center">{item.icon}</span>}
                                     <div className="min-w-0">
                                         <p className="truncate">{item.name}</p>
@@ -194,7 +194,7 @@ export function Breadcrumb({ items, auto = false, separator = "chevron", size = 
         <nav aria-label={dict.sharedControls.breadcrumb} className={`flex items-center gap-2 flex-wrap font-aumovio ${textSz}`}>
             {/* Sidebar toggle — only shown in sidebar layout (tablet/mobile) */}
             {isSidebar && (
-                <button onClick={toggleSidebar} aria-label={sidebarOpen ? dict.sharedControls.closeSidebar : dict.sharedControls.openSidebar} className={`p-2 -ml-1 mr-1 rounded-lg shrink-0 ${TRANSITION_COLORS} ${isBar ? "text-(--chrome-from-text-muted) hover:text-(--chrome-from-text) hover:bg-(--chrome-from-hover-bg)" : "text-grey-500 hover:text-(--text-accent) hover:bg-(--side-hover-bg)"}`}>
+                <button onClick={toggleSidebar} aria-label={sidebarOpen ? dict.sharedControls.closeSidebar : dict.sharedControls.openSidebar} className={`p-2 -ml-1 mr-1 rounded-control shrink-0 ${TRANSITION_COLORS} ${isBar ? "text-(--chrome-from-text-muted) hover:text-(--chrome-from-text) hover:bg-(--chrome-from-hover-bg)" : "text-grey-500 hover:text-(--text-accent) hover:bg-(--side-hover-bg)"}`}>
                     {sidebarOpen ? <XMarkIcon className="w-4 h-4" /> : <Bars3Icon className="w-4 h-4" />}
                 </button>
             )}
@@ -216,7 +216,7 @@ export function Breadcrumb({ items, auto = false, separator = "chevron", size = 
                                 {item.label}
                             </span>
                         ) : item.href ? (
-                            <NavLink to={item.href} className={`flex items-center gap-1 transition-colors duration-200 ${isBar ? "text-(--chrome-from-text-muted) hover:text-(--chrome-from-text)" : "text-grey-500 dark:text-grey-400 hover:text-(--text-accent)"}`}>
+                            <NavLink to={item.href} className={`flex items-center gap-1 transition-colors duration-(--duration-fast) ${isBar ? "text-(--chrome-from-text-muted) hover:text-(--chrome-from-text)" : "text-grey-500 dark:text-grey-400 hover:text-(--text-accent)"}`}>
                                 {i === 0 && homeIcon ? <HomeIcon className="w-3.5 h-3.5" /> : item.icon && <item.icon className="w-3.5 h-3.5" />}
                                 {item.label}
                             </NavLink>

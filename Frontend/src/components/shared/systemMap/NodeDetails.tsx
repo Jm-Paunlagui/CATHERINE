@@ -125,7 +125,7 @@ export default function NodeDetails({ hook, copy }: NodeDetailsProps) {
                     <SectionTitle>{copy.inFlows}</SectionTitle>
                     <div className="flex flex-wrap gap-1.5">
                         {flows.map((f) => (
-                            <button key={f.id} type="button" onClick={() => enterFlow(f.id)} className={`rounded-md border border-(--color-card-surface-border) px-2 py-1 text-xs hover:border-(--accent-icon) ${BASE_COLOR_TEXT} ${TRANSITION_COLORS}`}>
+                            <button key={f.id} type="button" onClick={() => enterFlow(f.id)} className={`rounded-control border border-(--color-card-surface-border) px-2 py-1 text-xs hover:border-(--accent-icon) ${BASE_COLOR_TEXT} ${TRANSITION_COLORS}`}>
                                 {f.name}
                             </button>
                         ))}

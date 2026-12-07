@@ -54,7 +54,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
     return (
         <>
             <LazyToastContainerHost />
-            <div className={`flex flex-col bg-(--bg-surface) transition-colors duration-300 ${fixedShell ? "h-screen overflow-hidden" : "min-h-screen"}`}>
+            <div className={`flex flex-col bg-(--bg-surface) transition-colors duration-(--duration-normal) ${fixedShell ? "h-screen overflow-hidden" : "min-h-screen"}`}>
                 <ScrollToTop pathname={pathname} />
                 {/* Global API reachability banner (every route, incl. auth) */}
                 <ServerStatusBanner />
@@ -68,7 +68,7 @@ export default function AppShell({ children }: { children: ReactNode }) {
 
                 <div className="relative flex flex-1 overflow-hidden">
                     {showSidebar && <Sidebar />}
-                    <div ref={scrollRef} id="app-main-scroll" className="flex flex-col flex-1 min-w-0 overflow-y-auto transition-all duration-300">
+                    <div ref={scrollRef} id="app-main-scroll" className="flex flex-col flex-1 min-w-0 overflow-y-auto transition-all duration-(--duration-normal)">
                         <main className="grow">
                             {/* Route-level errors: src/app/[lang]/error.tsx (Next resets it on navigation). No Suspense and no
                                 [lang]/loading.tsx on purpose: any Suspense boundary here makes the export stream each page into a

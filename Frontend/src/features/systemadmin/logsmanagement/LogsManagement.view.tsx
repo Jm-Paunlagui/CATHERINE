@@ -17,7 +17,7 @@
 
 import { ArchiveBoxXMarkIcon, ArrowPathIcon, ChartBarIcon, FolderOpenIcon, HeartIcon, QueueListIcon, Squares2X2Icon } from "@heroicons/react/24/outline";
 import { useState } from "react";
-import { ANIMATE_PAGE_ENTER } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_PAGE_ENTER, PAGE_GUTTER } from "@/assets/styles/pre-set-styles";
 import ApiErrorAlert from "@/components/feedback/ApiErrorAlert";
 import ErrorBoundary from "@/components/feedback/ErrorBoundary";
 import Button from "@/components/ui/Button";
@@ -114,7 +114,7 @@ function LogsManagementView({ text }: { text: SystemAdminText["logsManagement"] 
     ];
 
     return (
-        <div className={`p-6 flex flex-col gap-4 h-full ${ANIMATE_PAGE_ENTER}`}>
+        <div className={`${PAGE_GUTTER} py-6 flex flex-col gap-4 h-full ${ANIMATE_PAGE_ENTER}`}>
             {/* ── Page header ──────────────────────────────────────────────── */}
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
                 <div>
@@ -125,7 +125,7 @@ function LogsManagementView({ text }: { text: SystemAdminText["logsManagement"] 
                 {activeTab !== "retention" && activeTab !== "archive-reader" && (
                     <div className="flex items-center gap-2">
                         <Button variant="ghost" size="sm" onClick={handleRefreshAll} disabled={logsHook.isRefreshing}>
-                            <ArrowPathIcon className={`w-3.5 h-3.5 mr-1.5 ${logsHook.isRefreshing ? "animate-spin text-(--accent-icon)" : ""}`} />
+                            <ArrowPathIcon className={`w-3.5 h-3.5 ${logsHook.isRefreshing ? "animate-spin text-(--accent-icon)" : ""}`} />
                             {logsHook.isRefreshing ? text.ui.refreshing : text.ui.refresh}
                         </Button>
                     </div>

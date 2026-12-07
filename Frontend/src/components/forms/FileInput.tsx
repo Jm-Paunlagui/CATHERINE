@@ -51,7 +51,7 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
     if (!dropzone)
         return (
             <div className="font-aumovio">
-                {label && <label className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">{label}</label>}
+                {label && <label className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-stack-sm">{label}</label>}
                 <input
                     type="file"
                     name={name}
@@ -59,14 +59,14 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
                     multiple={multiple}
                     disabled={disabled}
                     onChange={(e: ChangeEvent<HTMLInputElement>) => handle(e.target.files)}
-                    className={`block w-full text-sm text-grey-500 dark:text-grey-400 file:mr-4 file:py-2 file:px-4 file:rounded-lg file:border-0 file:font-aumovio-bold file:text-xs file:bg-orange-400/10 file:text-(--accent-foreground) hover:file:bg-orange-400 hover:file:text-(--on-accent-text) file:cursor-pointer ${TRANSITION_COLORS}`}
+                    className={`block w-full text-sm text-grey-500 dark:text-grey-400 file:mr-4 file:py-2 file:px-4 file:rounded-control file:border-0 file:font-aumovio-bold file:text-xs file:bg-orange-400/10 file:text-(--accent-foreground) hover:file:bg-orange-400 hover:file:text-(--on-accent-text) file:cursor-pointer ${TRANSITION_COLORS}`}
                 />
             </div>
         );
 
     return (
         <div className="font-aumovio">
-            {label && <label className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-1.5">{label}</label>}
+            {label && <label className="block text-xs font-aumovio-bold text-black/70 dark:text-white/70 mb-stack-sm">{label}</label>}
             <div
                 onClick={() => !disabled && ref.current?.click()}
                 onDragOver={(e: DragEvent<HTMLDivElement>) => {
@@ -79,7 +79,7 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
                     setDragging(false);
                     handle(e.dataTransfer.files);
                 }}
-                className={`relative border-2 border-dashed rounded-xl p-8 text-center cursor-pointer
+                className={`relative border-2 border-dashed rounded-surface p-8 text-center cursor-pointer
           ${TRANSITION_SMOOTH}
           ${disabled ? "opacity-50 cursor-not-allowed" : ""}
           ${error ? `${FIELD_BORDER_ERROR} bg-danger-100/10` : ""}
@@ -91,13 +91,13 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
                 <p className="text-sm font-aumovio-bold text-black/60 dark:text-white/60">
                     {dict.sharedControls.dropFilesOr} <span className="text-(--accent-foreground)">{dict.sharedControls.browse}</span>
                 </p>
-                {accept && <p className="mt-1 text-xs text-grey-400">{formatText(dict.sharedControls.acceptedTypes, { types: accept })}</p>}
+                {accept && <p className="mt-stack-xs text-xs text-grey-400">{formatText(dict.sharedControls.acceptedTypes, { types: accept })}</p>}
                 {maxSize && <p className="text-xs text-grey-400">{formatText(dict.sharedControls.maxFileSize, { size: (maxSize / 1024 / 1024).toFixed(1) })}</p>}
             </div>
             {files.length > 0 && (
                 <ul className="mt-3 space-y-2">
                     {files.map((f, i) => (
-                        <li key={i} className="flex items-center gap-2 px-3 py-2 text-sm border rounded-lg bg-grey-50 dark:bg-(--bg-surface-3) border-grey-200 dark:border-grey-700">
+                        <li key={i} className="flex items-center gap-2 px-3 py-2 text-sm border rounded-control bg-grey-50 dark:bg-(--bg-surface-3) border-grey-200 dark:border-grey-700">
                             {preview && f.type.startsWith("image/") && <img src={URL.createObjectURL(f)} className="object-cover w-8 h-8 rounded" alt="" />}
                             <span className="flex-1 truncate text-black/70 dark:text-white/70">{f.name}</span>
                             <span className="text-xs text-grey-400 shrink-0">{(f.size / 1024).toFixed(0)} KB</span>
@@ -115,7 +115,7 @@ export function FileInput({ label, name, accept, multiple = false, disabled = fa
                     ))}
                 </ul>
             )}
-            {error && <p className="mt-2 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-stack-xs text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

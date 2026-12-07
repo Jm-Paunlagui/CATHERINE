@@ -202,7 +202,7 @@ const AUTH_RESULT_VARIANT: Record<string, "green" | "warning" | "red" | "grey"> 
  */
 function DetailPanel({ id, title, right, children }: { id: string; title: string; right?: ReactNode; children: ReactNode }) {
     return (
-        <div data-detail={id} className="mb-4 rounded-lg border border-(--color-card-surface-border) dark:border-white/10 overflow-hidden">
+        <div data-detail={id} className="mb-4 rounded-surface border border-(--color-card-surface-border) dark:border-white/10 overflow-hidden">
             <div className="bg-grey-50 dark:bg-white/5 p-3 border-b border-grey-100 dark:border-white/10 flex items-center justify-between gap-2">
                 <span className="text-xs font-semibold text-grey-500 dark:text-white/50">{title}</span>
                 {right}
@@ -354,7 +354,7 @@ export default function RequestLogsModal({ hook, offline = false, text }: { hook
                 offline ? null : (
                     <div className="flex justify-end">
                         <Button variant="ghost" size="sm" disabled={!canExport} onClick={() => handleExportTrace(selectedRow, date)}>
-                            <FontAwesomeIcon icon={faDownload} className="w-4 h-4 mr-1.5" />
+                            <FontAwesomeIcon icon={faDownload} className="w-4 h-4" />
                             {copy.exportTrace}
                         </Button>
                     </div>
@@ -382,7 +382,7 @@ export default function RequestLogsModal({ hook, offline = false, text }: { hook
                             { label: copy.summary.clientIp, value: selectedRow.CLIENT_IP || "—" },
                             { label: copy.summary.serverIp, value: selectedRow.SERVER_IP || "—" },
                         ].map(({ label, value }) => (
-                            <div key={label} className="rounded-lg border border-(--color-card-surface-border) dark:border-white/10 p-3">
+                            <div key={label} className="rounded-control border border-(--color-card-surface-border) dark:border-white/10 p-3">
                                 <p className="text-xs text-grey-400 dark:text-white/40 mb-0.5">{label}</p>
                                 <p className="font-mono text-grey-700 dark:text-white/85 truncate" title={value != null ? String(value) : "—"}>
                                     {value ?? "—"}
@@ -392,7 +392,7 @@ export default function RequestLogsModal({ hook, offline = false, text }: { hook
                     </div>
 
                     {/* Endpoint */}
-                    <div className="mb-4 rounded-lg border border-(--color-card-surface-border) dark:border-white/10 p-3">
+                    <div className="mb-4 rounded-control border border-(--color-card-surface-border) dark:border-white/10 p-3">
                         <p className="text-xs text-grey-400 dark:text-white/40 mb-0.5">{copy.summary.endpoint}</p>
                         <p className="font-mono text-xs text-grey-700 dark:text-white/85 break-all">{selectedRow.ENDPOINT ?? "—"}</p>
                     </div>
@@ -406,7 +406,7 @@ export default function RequestLogsModal({ hook, offline = false, text }: { hook
                     <AuthSection pairs={extractAuth(lines)} loading={requestLogsLoading} text={copy} />
 
                     {/* Log timeline */}
-                    <div className="rounded-lg border border-(--color-card-surface-border) dark:border-white/10 overflow-hidden">
+                    <div className="rounded-surface border border-(--color-card-surface-border) dark:border-white/10 overflow-hidden">
                         <div className="bg-grey-50 dark:bg-white/5 p-3 text-xs font-semibold text-grey-500 dark:text-white/50 border-b border-grey-100 dark:border-white/10">{copy.requestLogTrace}</div>
                         <div className="p-4">
                             {requestLogsLoading ? (

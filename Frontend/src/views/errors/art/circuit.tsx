@@ -1,5 +1,5 @@
 /* Server-compatible error-page art (no hooks, no handlers, deterministic output). */
-import { round2 } from "./shared";
+import { loopCount, loopDur, round2 } from "./shared";
 
 /* ══════════════════════════════════════════════════════════════════════════════
    CIRCUIT DECORS  (498)
@@ -22,7 +22,7 @@ export function CircuitLeftDecor() {
                         strokeWidth="2.5"
                         strokeLinecap="round"
                         style={{
-                            animation: "err-flicker 1.5s ease-in-out infinite",
+                            animation: "err-flicker 1.5s ease-in-out 3 forwards",
                         }}
                     />
                     {/* Component pads */}
@@ -52,7 +52,7 @@ export function CircuitLeftDecor() {
                         stroke="var(--err-danger)"
                         strokeWidth="1.5"
                         style={{
-                            animation: "err-pulse-op 1.5s ease-in-out infinite",
+                            animation: "err-pulse-op 1.5s ease-in-out 3 forwards",
                         }}
                     />
                 </svg>
@@ -67,7 +67,7 @@ export function CircuitLeftDecor() {
                     style={{
                         left: 10 + (i % 2) * 45,
                         top: `${62 + i * 8}%`,
-                        animation: `err-hexfall ${4 + i * 0.5}s ${i * 0.6}s linear infinite`,
+                        animation: `err-hexfall ${loopDur(4 + i * 0.5)}s ${i * 0.6}s linear ${loopCount(4 + i * 0.5)} forwards`,
                     }}
                 >
                     {hex}
@@ -80,7 +80,7 @@ export function CircuitLeftDecor() {
                 style={{
                     left: 20,
                     top: "87%",
-                    animation: "err-corrupt 2s ease-in-out infinite",
+                    animation: "err-corrupt 2s ease-in-out 2 forwards",
                 }}
             >
                 <svg width="120" height="30" viewBox="0 0 120 30" fill="none">
@@ -109,7 +109,7 @@ export function CircuitLeftDecor() {
                 style={{
                     left: 50,
                     top: "35%",
-                    animation: "err-floatxs 4s ease-in-out infinite",
+                    animation: "err-floatxs 4s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="60" height="130" viewBox="0 0 60 130" fill="none" opacity="0.5">
@@ -134,7 +134,7 @@ export function CircuitLeftDecor() {
                 style={{
                     left: 5,
                     top: "58%",
-                    animation: "err-floatxs 5s 1s ease-in-out infinite",
+                    animation: "err-floatxs 5s 1s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="130" height="80" viewBox="0 0 130 80" fill="none" opacity="0.45">
@@ -160,7 +160,7 @@ export function CircuitLeftDecor() {
                         strokeWidth="2.5"
                         strokeLinecap="round"
                         style={{
-                            animation: "err-pulse-op 1.5s ease-in-out infinite",
+                            animation: "err-pulse-op 1.5s ease-in-out 3 forwards",
                         }}
                     />
                     <text x="52" y="44" fontFamily="monospace" fontSize="8" fill="var(--err-danger)" opacity="0.8">
@@ -181,7 +181,7 @@ export function CircuitLeftDecor() {
                         color: "var(--err-danger)",
                         opacity: 0.4,
                         transform: `rotate(${-3 + i * 6}deg)`,
-                        animation: `err-drift-l ${2.5 + i * 0.4}s ${i * 0.3}s ease-in-out infinite`,
+                        animation: `err-drift-l ${loopDur(2.5 + i * 0.4)}s ${i * 0.3}s ease-in-out ${loopCount(2.5 + i * 0.4)} forwards`,
                     }}
                 >
                     {label}
@@ -203,7 +203,7 @@ export function CircuitRightDecor() {
                     style={{
                         right: 8 + (i % 4) * 18,
                         top: `${i * 12}%`,
-                        animation: `err-hexfall ${3 + i * 0.6}s ${i * 0.4}s linear infinite`,
+                        animation: `err-hexfall ${loopDur(3 + i * 0.6)}s ${i * 0.4}s linear ${loopCount(3 + i * 0.6)} forwards`,
                     }}
                 >
                     {hex}
@@ -216,7 +216,7 @@ export function CircuitRightDecor() {
                 style={{
                     right: 10,
                     top: "30%",
-                    animation: "err-static 1.2s ease-in-out infinite",
+                    animation: "err-static 1.2s ease-in-out 4 forwards",
                 }}
             >
                 <svg width="120" height="70" viewBox="0 0 120 70" fill="none">
@@ -237,7 +237,7 @@ export function CircuitRightDecor() {
                 style={{
                     right: 5,
                     top: "55%",
-                    animation: "err-corrupt 3s ease-in-out infinite",
+                    animation: "err-corrupt 3s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="130" height="100" viewBox="0 0 130 100" fill="none">
@@ -257,7 +257,7 @@ export function CircuitRightDecor() {
                         strokeWidth="1.5"
                         opacity="0.5"
                         style={{
-                            animation: "err-laser 2s ease-in-out infinite",
+                            animation: "err-laser 2s ease-in-out 2 forwards",
                         }}
                     />
                 </svg>
@@ -275,7 +275,7 @@ export function CircuitRightDecor() {
                         color: "var(--err-danger)",
                         opacity: 0.4,
                         transform: `rotate(${-5 + i * 10}deg)`,
-                        animation: `err-pulse-op ${2 + i * 0.5}s ${i * 0.4}s ease-in-out infinite`,
+                        animation: `err-pulse-op ${loopDur(2 + i * 0.5)}s ${i * 0.4}s ease-in-out ${loopCount(2 + i * 0.5)} forwards`,
                     }}
                 >
                     {label}
@@ -288,7 +288,7 @@ export function CircuitRightDecor() {
                 style={{
                     right: 5,
                     top: "42%",
-                    animation: "err-floatxs 4s 2s ease-in-out infinite",
+                    animation: "err-floatxs 4s 2s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="140" height="75" viewBox="0 0 140 75" fill="none" opacity="0.5">
@@ -328,7 +328,7 @@ export function CircuitRightDecor() {
                         right: 8 + i * 22,
                         top: `${10 + i * 8}%`,
                         opacity: 0.25 + i * 0.08,
-                        animation: `err-hexfall ${4 + i * 0.7}s ${i * 0.5}s linear infinite`,
+                        animation: `err-hexfall ${loopDur(4 + i * 0.7)}s ${i * 0.5}s linear ${loopCount(4 + i * 0.7)} forwards`,
                     }}
                 >
                     {sym}
@@ -361,7 +361,7 @@ export function InvalidTokenIllustration() {
                 style={{
                     left: 30,
                     top: 30,
-                    animation: "err-drift-l 2.5s ease-in-out infinite",
+                    animation: "err-drift-l 2.5s ease-in-out 2 forwards",
                 }}
             >
                 <svg width="70" height="70" viewBox="0 0 70 70" fill="none">
@@ -375,7 +375,7 @@ export function InvalidTokenIllustration() {
                 style={{
                     right: 20,
                     bottom: 30,
-                    animation: "err-drift-r 3s ease-in-out infinite",
+                    animation: "err-drift-r 3s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="100" height="50" viewBox="0 0 100 50" fill="none">
@@ -393,7 +393,7 @@ export function InvalidTokenIllustration() {
                         fill="var(--err-danger)"
                         opacity=".3"
                         style={{
-                            animation: "err-static 1.5s ease-in-out infinite",
+                            animation: "err-static 1.5s ease-in-out 3 forwards",
                         }}
                     />
                 </svg>
@@ -403,13 +403,13 @@ export function InvalidTokenIllustration() {
                 style={{
                     width: 90,
                     height: 90,
-                    animation: "err-pulse-op 1.8s ease-in-out infinite",
+                    animation: "err-pulse-op 1.8s ease-in-out 2 forwards",
                 }}
             >
                 <div
                     className="absolute border rounded-full inset-4 bg-danger-400/20 border-danger-400/40"
                     style={{
-                        animation: "err-pulse-op 1.8s .4s ease-in-out infinite",
+                        animation: "err-pulse-op 1.8s .4s ease-in-out 2 forwards",
                     }}
                 />
             </div>
@@ -421,7 +421,7 @@ export function InvalidTokenIllustration() {
                     style={{
                         top: [10, 60, 140, 20, 160][i],
                         left: [120, 160, 140, 60, 40][i],
-                        animation: `err-${i % 2 ? "drift-l" : "drift-r"} ${2 + i * 0.3}s ${i * 0.2}s ease-in-out infinite`,
+                        animation: `err-${i % 2 ? "drift-l" : "drift-r"} ${loopDur(2 + i * 0.3)}s ${i * 0.2}s ease-in-out ${loopCount(2 + i * 0.3)} forwards`,
                         transform: `rotate(${[-15, 20, -10, 25, -5][i]}deg)`,
                     }}
                 >

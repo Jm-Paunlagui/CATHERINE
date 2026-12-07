@@ -155,7 +155,7 @@ function FileSlotCard({ icon, title, description, accept, fileName, loading, err
             {loading ? (
                 <Skeleton className="h-24 w-full" />
             ) : fileName ? (
-                <div className="flex items-center justify-between gap-3 rounded-lg border border-(--color-card-surface-border) dark:border-white/10 p-3">
+                <div className="flex items-center justify-between gap-3 rounded-control border border-(--color-card-surface-border) dark:border-white/10 p-3">
                     <div className="min-w-0">
                         <p className="text-sm font-aumovio-bold text-black/80 dark:text-white/85 truncate">{fileName}</p>
                         <p className="text-xs text-grey-400 dark:text-white/40">{summary}</p>
@@ -265,6 +265,7 @@ export default function ArchiveReaderTab({ hook, text }: { hook: UseArchiveReade
                                 stickyHeader
                                 striped
                                 compact
+                                scrollResetKey={`${hook.page}:${hook.pageSize}`}
                             />
                         </div>
                     )}

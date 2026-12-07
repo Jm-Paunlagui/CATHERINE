@@ -118,7 +118,7 @@ export function PurgeReportPanel({ mode, report, text }: PurgeReportPanelProps) 
 
 function StatTile({ icon: Icon, label, value }: { icon: IconComponent; label: string; value: ReactNode }) {
     return (
-        <div className="flex flex-col items-center gap-1 p-3 rounded-xl bg-grey-50 dark:bg-(--bg-surface-3) border border-(--color-card-surface-border)">
+        <div className="flex flex-col items-center gap-1 p-3 rounded-surface bg-grey-50 dark:bg-(--bg-surface-3) border border-(--color-card-surface-border)">
             <Icon className="w-4 h-4 text-(--accent-icon)" />
             <span className="text-base font-aumovio-bold text-black/85 dark:text-white/85">{value}</span>
             <span className="text-[10px] uppercase tracking-wide text-grey-400">{label}</span>

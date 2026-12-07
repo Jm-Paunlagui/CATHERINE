@@ -672,6 +672,7 @@ const text: SystemAdminText = {
             officeFileInsteadOfZip: "Dies scheint ein Office-Dokument (.xlsx?) und nicht der Protokoll-ZIP-Export zu sein.",
             zipEntryLimit: "Das ZIP enthält {count} Einträge – das Sicherheitslimit von {max} Einträgen wurde überschritten.",
             uncompressedLogLimit: "Der entpackte Protokollinhalt überschreitet das Sicherheitslimit von 200 MB.",
+            excelTooLarge: "Die Excel-Datei ist zu groß oder überschreitet entpackt das Sicherheitslimit von 64 MB.",
             zipReadFailed: "Die ZIP-Datei konnte nicht gelesen werden.",
             loadedAuditRecords: "Audit-Datensätze aus {file} geladen: {count}.",
             loadedLogLines: "Protokollzeilen aus {countFiles} Datei(en) geladen: {count}.",

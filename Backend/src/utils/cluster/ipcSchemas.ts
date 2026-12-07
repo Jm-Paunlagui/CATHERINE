@@ -277,6 +277,9 @@ const RESULT_VALIDATORS: Map<string, ResultValidator> = new Map<string, ResultVa
             return (
                 typeof r.locked === "boolean" &&
                 (r.retryAfter === undefined || isFiniteInRange(r.retryAfter, 0, Number.MAX_SAFE_INTEGER)) &&
+                // `hrReset` is a RETIRED field: an older primary (rolling upgrade, mixed
+                // versions in one deploy) may still send it, so it is tolerated here so
+                // the reply is not rejected. Nothing reads it; it is ignored.
                 (r.hrReset === undefined || typeof r.hrReset === "boolean")
             );
         },

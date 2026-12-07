@@ -1,7 +1,7 @@
 
 
 /**
- * @fileoverview The four auth-route rate limiters (shared-PC sign-in
+ * @fileoverview The auth-route rate limiters (shared-PC sign-in
  * limits). They replace the single per-IP `authRateLimiter`, which made
  * every user on a shared PC spend one 5-per-15-min budget and
  * counted successful sign-ins and refreshes against it.
@@ -9,6 +9,7 @@
  * | Limiter                  | Key                                   | Limit      | Counts   |
  * | ------------------------ | ------------------------------------- | ---------- | -------- |
  * | loginIpLimiter (first)   | login:ip:<ip>                         | 30 / 15 m  | failures |
+ * | loginIp48Limiter       | login:ip48:<ipv6 /48>                 | 600 / 15 m | failures |
  * | loginUserLimiter         | login:u:<ip>:<canonical userId>       | 5 / 15 m   | failures |
  * | refreshRateLimiter       | refresh:f:<hash(fid)> or refresh:ip:<ip>    | 20 / 15 m  | all      |
  * | changePasswordRateLimiter| pwchange:<canonical sub>              | 5 / 15 m   | all      |
@@ -31,6 +32,7 @@
 import type { Request, Response } from "express";
 import { RateLimiterMiddleware, RateLimiterGroup } from "./RateLimiterMiddleware";
 import { AUTH_RATE_LIMITS, RATE_LIMIT_COUNT_MODES } from "../../constants/authRateLimits";
+import { ipBucket48 } from "../../utils/http/ipBucket";
 import { canonicalUserKey } from "../../utils/auth/userKey";
 import { refreshFamilyOf } from "../../utils/auth/refreshFamily";
 import { getStatusTitle } from "../../constants/responses";
@@ -40,7 +42,7 @@ import { hashJti } from "../../utils/auth/tokenClaims";
 /** Name of the refresh cookie (shared constant; never import AuthService here). */
 const REFRESH_COOKIE = COOKIE_NAMES.REFRESH;
 
-const ipOf = (req: Request) => RateLimiterMiddleware.extractIp(req);
+const ipOf = (req: Request) => RateLimiterMiddleware.clientKey(req);
 
 /**
  * Canonical user segment for a login key, or `-` when unusable.
@@ -62,6 +64,11 @@ function userSegment(userId: unknown): string {
 /** @param {import("express").Request} req @returns {string} */
 function loginIpKey(req: import("express").Request): string {
   return `rl:login:ip:${ipOf(req)}`;
+}
+
+/** /48 key for IPv6 (IPv4 keeps its own address; IPv4-mapped IPv6 becomes IPv4). */
+function loginIp48Key(req: import("express").Request): string {
+  return `rl:login:ip48:${ipBucket48(RateLimiterMiddleware.extractIp(req))}`;
 }
 
 /** @param {import("express").Request} req @returns {string} */
@@ -100,6 +107,7 @@ const make = (
   cfg: { MAX: number; WINDOW_MS: number; LABEL: string },
   keyBy: import("./RateLimiterMiddleware").KeyGenerator,
   countMode: NonNullable<import("./RateLimiterMiddleware").RateLimiterOptions["countMode"]>,
+  skip: import("./RateLimiterMiddleware").RateLimiterOptions["skip"] = null,
 ) =>
   new RateLimiterMiddleware({
     max: cfg.MAX,
@@ -108,6 +116,9 @@ const make = (
     keyBy,
     countMode,
     maxKeys: AUTH_RATE_LIMITS.MAX_STORE_KEYS,
+    // A full store must not hand fresh keys free guesses (CWE-770 / CWE-307).
+    onStoreFull: "closed",
+    skip,
     onLimit,
   });
 
@@ -115,6 +126,13 @@ const loginIpLimiter = make(
   AUTH_RATE_LIMITS.LOGIN_IP,
   loginIpKey,
   RATE_LIMIT_COUNT_MODES.FAILURES,
+);
+/** IPv4 already has its own address key in `loginIpLimiter`; this tier only adds the IPv6 /48 ceiling. */
+const loginIp48Limiter = make(
+  AUTH_RATE_LIMITS.LOGIN_IP48,
+  loginIp48Key,
+  RATE_LIMIT_COUNT_MODES.FAILURES,
+  (req) => !ipBucket48(RateLimiterMiddleware.extractIp(req)).includes(":"),
 );
 const loginUserLimiter = make(
   AUTH_RATE_LIMITS.LOGIN_USER,
@@ -134,9 +152,10 @@ const changePasswordRateLimiter = make(
 
 const authRateLimiters = new RateLimiterGroup([
   loginIpLimiter,
+  loginIp48Limiter,
   loginUserLimiter,
   refreshRateLimiter,
   changePasswordRateLimiter,
 ]);
 
-export { loginIpKey, loginUserKey, refreshKey, changePasswordKey, loginIpLimiter, loginUserLimiter, refreshRateLimiter, changePasswordRateLimiter, authRateLimiters };
+export { loginIpKey, loginIp48Key, loginUserKey, refreshKey, changePasswordKey, loginIpLimiter, loginIp48Limiter, loginUserLimiter, refreshRateLimiter, changePasswordRateLimiter, authRateLimiters };

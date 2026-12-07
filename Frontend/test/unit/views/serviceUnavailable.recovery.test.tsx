@@ -133,7 +133,7 @@ describe("ServiceUnavailable — down states", () => {
         probe(never);
         renderPage();
         const c = panel().className;
-        for (const cls of ["p-4", "rounded-xl", "border", "border-(--color-card-surface-border)", "bg-white/60", "dark:bg-white/5", "border-l-4", "transition-colors-fast"]) expect(c).toContain(cls);
+        for (const cls of ["p-4", "rounded-surface", "border", "border-(--color-card-surface-border)", "bg-white/60", "dark:bg-white/5", "border-l-4", "transition-colors-fast"]) expect(c).toContain(cls);
     });
 
     it("primary action is 'Check again' (outline) with a secondary 'Go to home' link", () => {

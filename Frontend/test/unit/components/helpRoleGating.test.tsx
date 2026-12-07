@@ -127,7 +127,6 @@ describe("Help Assistant launcher — rendered for every template role", () => {
 
     afterEach(() => {
         document.body.style.overflow = "";
-        document.getElementById("root")?.classList.remove("blur-sm");
     });
 
     it("maps exactly the template roles onto the tier ladder", () => {

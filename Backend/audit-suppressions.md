@@ -9,22 +9,35 @@ This file is deliberately not empty-and-missing. A register that is *known* to b
 current is a different artifact from no register at all: it records that the
 audit was run, on what date, and what was decided.
 
-Last reviewed: **2026-11-21**
+Last reviewed: **2026-12-06**
 
 ---
 
-## Current status: no open advisories
+## Current status: 1 moderate + 1 low, both suppressed (no critical/high)
 
 ```
-bun audit --prod  -> No vulnerabilities found
-bun audit         -> No vulnerabilities found
+bun audit --prod  -> 1 moderate (glob)
+bun audit         -> 1 moderate (glob), 1 low (minimatch, dev only)
 ```
 
-Re-checked 2026-11-21 after moving the package manager from npm to Bun (`bun.lock`
-replaces `package-lock.json`). Rows closed in that pass:
+### Fixed by override
 
-- `qs` (GHSA-x5fp-wj9c-mxmx, GHSA-4mjr-xmp4-gh2g) — resolved; `qs` under `express@5` was
-  already at 6.16.1 in the last npm lockfile, so this row was stale.
+- `cross-spawn` 7.0.6 (GHSA-ghv9-86vm-4v8m critical, GHSA-m6qr-m48x-3xhh high,
+  GHSA-w3gc-668g-rf8f high) — all Windows command/argument injection. Reached via
+  `eslint` and `argon2 > cross-env`. Fixed by `"overrides": { "cross-spawn": "^7.1.2" }`
+  in `package.json` (installed 7.1.2). Both consumers use the stable 7.x API.
+
+### Suppressed (reachability analysis recorded)
+
+| Package | Advisory | Severity | Installed | Why suppressed | Re-evaluate |
+|---|---|---|---|---|---|
+| `glob` | GHSA-c6wh-w8c3-cv3g (absolute `ignore` pattern bypassed when `root`/`cwd` contains braces, `<=14.0.5`) | moderate | 8.1.0 (via `archiver > archiver-utils`), 7.2.3 (via `exceljs > unzipper > fstream > rimraf`) | **No override possible**: archiver-utils and rimraf call glob 7/8's callback API; the only fixed line is `>=14.0.6` (ESM, promise API) and would break them. **Not reachable**: `src/` never calls `glob` or `archiver.glob` (grep: no hits), so no caller-controlled `ignore` pattern exists; `rimraf` inside `unzipper/fstream` never passes absolute `ignore` patterns. | 2027-03-06, or when archiver / exceljs ship glob `>=14.0.6` |
+| `minimatch` | GHSA-3924-r96c-gp9w (proto key bypasses cache-key weighting in the shared matcher cache, `>=11.0.6 <=11.0.9`) | low | 11.0.9 (dev only, via `typescript-eslint > @typescript-eslint/utils > typescript-estree`) | **Dev-only** (lint toolchain, never in the production image or exe). `bun update typescript-eslint` (8.73.0 -> 8.74.0) still resolves 11.0.9, so no upgrade path yet. Matcher patterns are the repo's own tsconfig globs, not request input. | next `typescript-eslint` release (re-run `bun update typescript-eslint`) |
+
+The `minimatch` rows at 3.1.5 / 5.1.9 are outside the advisory's vulnerable range.
+
+Frontend note (not edited here): `Frontend/package.json` carries the same `glob`
+7.2.3 via `exceljs > archiver > glob`; same reasoning, suppress in the frontend register.
 
 ---
 

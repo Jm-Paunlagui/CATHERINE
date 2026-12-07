@@ -65,7 +65,7 @@ function ModeSelector({ mode, setMode, labels }: { mode: ThemeMode; setMode: (mo
                         type="button"
                         onClick={() => setMode(id)}
                         aria-pressed={active}
-                        className={["flex flex-col items-center gap-2 px-3 py-4 rounded-xl border-2 text-sm font-aumovio", TRANSITION_COLORS, active ? "border-(--nav-active-border) bg-(--nav-active-bg) text-(--nav-active-text)" : "border-grey-200 dark:border-grey-700 text-grey-600 dark:text-grey-400 hover:border-(--nav-active-border)/60 hover:text-(--nav-active-text)"].join(" ")}
+                        className={["flex flex-col items-center gap-2 px-3 py-4 rounded-control-lg border-2 text-sm font-aumovio", TRANSITION_COLORS, active ? "border-(--nav-active-border) bg-(--nav-active-bg) text-(--nav-active-text)" : "border-grey-200 dark:border-grey-700 text-grey-600 dark:text-grey-400 hover:border-(--nav-active-border)/60 hover:text-(--nav-active-text)"].join(" ")}
                     >
                         <Icon className="w-5 h-5 shrink-0" />
                         {labels[label]}
@@ -89,7 +89,7 @@ function LayoutSelector({ layout, setLayout, labels }: { layout: LayoutMode; set
                         type="button"
                         onClick={() => setLayout(id)}
                         aria-pressed={active}
-                        className={["flex flex-col items-center gap-2 px-3 py-4 rounded-xl border-2 text-sm font-aumovio", TRANSITION_COLORS, active ? "border-(--nav-active-border) bg-(--nav-active-bg) text-(--nav-active-text)" : "border-grey-200 dark:border-grey-700 text-grey-600 dark:text-grey-400 hover:border-(--nav-active-border)/60 hover:text-(--nav-active-text)"].join(" ")}
+                        className={["flex flex-col items-center gap-2 px-3 py-4 rounded-control-lg border-2 text-sm font-aumovio", TRANSITION_COLORS, active ? "border-(--nav-active-border) bg-(--nav-active-bg) text-(--nav-active-text)" : "border-grey-200 dark:border-grey-700 text-grey-600 dark:text-grey-400 hover:border-(--nav-active-border)/60 hover:text-(--nav-active-text)"].join(" ")}
                     >
                         <Icon className="w-5 h-5 shrink-0" />
                         {labels[label]}
@@ -112,7 +112,7 @@ function ColorStrip({ colors, active, isDark, children, darkPreviewLabels }: { c
     const list = [colors.primary, colors.secondary, colors.blue, colors.turquoise, colors.yellow];
     const showDarkPreview = isDark && colors.darkSurface;
     return (
-        <div className={["relative w-14 h-9 rounded-lg overflow-hidden flex shadow-md shrink-0 flex-col", active ? "ring-2 ring-offset-2 ring-(--accent) ring-offset-(--bg-surface-2)" : ""].join(" ")}>
+        <div className={["relative w-14 h-9 rounded-control overflow-hidden flex shadow-md shrink-0 flex-col", active ? "ring-2 ring-offset-2 ring-(--accent) ring-offset-(--bg-surface-2)" : ""].join(" ")}>
             <div className="flex flex-1">
                 {list.map((c, i) => (
                     <div key={i} className="flex-1" style={{ background: c }} />
@@ -137,7 +137,7 @@ const CHECK_OVERLAY = (
 function PaletteSwatch({ palette, active, isDark, onSelect, name, darkPreviewLabels }: { palette: Palette & { colors: PaletteColors }; active: boolean; isDark: boolean; onSelect: (id: string) => void; name: string; darkPreviewLabels: { surface: string; text: string; muted: string } }) {
     const { id, colors } = palette;
     return (
-        <button type="button" onClick={() => onSelect(id)} title={name} aria-label={name} aria-pressed={active} className={["flex flex-col items-center gap-2 p-1.5 rounded-xl", TRANSITION_COLORS].join(" ")}>
+        <button type="button" onClick={() => onSelect(id)} title={name} aria-label={name} aria-pressed={active} className={["flex flex-col items-center gap-2 p-1.5 rounded-control-lg", TRANSITION_COLORS].join(" ")}>
             <ColorStrip colors={colors} active={active} isDark={isDark} darkPreviewLabels={darkPreviewLabels}>
                 {active && CHECK_OVERLAY}
             </ColorStrip>
@@ -152,7 +152,7 @@ function CustomSwatch({ active, isDark, customColor, onSelect, name, darkPreview
     const derivedColors = customColor ? generateCustomColors(customColor) : CUSTOM_FALLBACK;
 
     return (
-        <button type="button" onClick={onSelect} aria-label={name} aria-pressed={active} className={["flex flex-col items-center gap-2 p-1.5 rounded-xl", TRANSITION_COLORS].join(" ")}>
+        <button type="button" onClick={onSelect} aria-label={name} aria-pressed={active} className={["flex flex-col items-center gap-2 p-1.5 rounded-control-lg", TRANSITION_COLORS].join(" ")}>
             <ColorStrip colors={derivedColors} active={active} isDark={isDark} darkPreviewLabels={darkPreviewLabels}>
                 {active ? (
                     CHECK_OVERLAY
@@ -254,7 +254,7 @@ export default function PersonalizeModal({ open, onClose }: { open: boolean; onC
             {/* Custom header — negative margins break out of Modal's px-6 py-5 body wrapper */}
             <div className="-mx-6 -mt-5 p-4 border-b border-grey-200 dark:border-grey-700">
                 <div className="flex items-center gap-3">
-                    <div className="w-8 h-8 rounded-lg bg-(--accent-subtle) flex items-center justify-center">
+                    <div className="w-8 h-8 rounded-control bg-(--accent-subtle) flex items-center justify-center">
                         <PaintBrushIcon className="w-4 h-4 text-(--nav-active-text)" />
                     </div>
                     <div>

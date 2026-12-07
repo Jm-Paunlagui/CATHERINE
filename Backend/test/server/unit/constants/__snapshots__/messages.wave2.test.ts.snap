@@ -39,6 +39,7 @@ exports[`constants/messages templates (wave 2) > architecture: every template re
 exports[`constants/messages templates (wave 2) > auditLog: every template renders deterministic, fully-interpolated text 1`] = `
 {
   "auditLog.auditLogMessages.BATCH_INSERT_FAILED": "Audit log batch insert failed for S1x record(s): S2x.",
+  "auditLog.auditLogMessages.BATCH_INSERT_TIMED_OUT": "Audit log batch insert of S1x record(s) did not finish in S2xms - not requeued (the insert may still commit); new inserts wait for it.",
   "auditLog.auditLogMessages.DELETE_DAY_FAILED": "Audit log day folder delete failed — S1x: S2x.",
   "auditLog.auditLogMessages.DELETE_RANGE_DONE": "Audit log delete complete — S1x DB rows, S2x log day(s) removed.",
   "auditLog.auditLogMessages.DELETE_RANGE_STARTED": "Audit log delete range started — S1x to S2x.",
@@ -52,6 +53,7 @@ exports[`constants/messages templates (wave 2) > auditLog: every template render
   "auditLog.auditLogMessages.LIST_FETCHED": "Audit log list fetched — S1x rows, page S2x.",
   "auditLog.auditLogMessages.LOG_TRACE_FETCHED": "Request log trace fetched — S1x: S2x line(s).",
   "auditLog.auditLogMessages.PENDING_OVERFLOW_DROPPED": "Audit log queue over cap S2x during DB outage — S1x oldest record(s) dropped.",
+  "auditLog.auditLogMessages.PENDING_OVERFLOW_SECURITY_DROPPED": "Audit log queue over cap S2x with no ordinary rows left to shed - S1x security (auth/admin) record(s) dropped.",
   "auditLog.auditLogMessages.SHUTDOWN_ROWS_UNPERSISTED": "Shutdown: S1x audit record(s) could not be persisted (S2x) and are lost.",
   "auditLog.auditLogMessages.SSE_BASELINE_ESTABLISHED": "Audit log SSE baseline established — userId: S1x, latestTs: S2x.",
   "auditLog.auditLogMessages.SSE_CONNECTED": "Audit log SSE connected — userId: S1x.",
@@ -75,6 +77,7 @@ exports[`constants/messages templates (wave 2) > auditLog: every template render
   "auditLog.auditLogMessages.SYSTEM_TAIL_STARTED": "System log tail poller started.",
   "auditLog.auditLogMessages.SYSTEM_TAIL_STOPPED": "System log tail poller stopped — no active connections.",
   "auditLog.auditLogMessages.SYSTEM_TAIL_TICK_ERROR": "System log tail poll tick error: S1x.",
+  "auditLog.auditLogMessages.TIMED_OUT_BATCH_FAILED": "Audit log batch of S1x record(s) that had timed out later failed (S2x) and is lost.",
 }
 `;
 
@@ -87,17 +90,21 @@ exports[`constants/messages templates (wave 2) > auth: every template renders de
   "auth.authMessages.ACCESS_SESSION_REVOKED_REFUSED": "Access token refused - USERNAME: S1x, session family S2x was ended.",
   "auth.authMessages.ACCESS_TTL_UNPARSEABLE": "JWT_EXPIRES_IN "S1x" is not in the s/m/h/d form; revoked sessions are kept for the refresh lifetime instead.",
   "auth.authMessages.ACCOUNT_INACTIVE_BLOCKED": "Login blocked — account S1x is inactive.",
+  "auth.authMessages.ADMIN_HASH_UPGRADE_FAILED": "Admin hash upgrade failed for S1x: S2x",
   "auth.authMessages.AUTH_DOWNLOAD_REJECTED": "S1x - S2x",
   "auth.authMessages.AUTH_LOGOUT": "USER S1x logged out.",
   "auth.authMessages.AUTH_SUCCESS": "USER S1x authenticated successfully.",
   "auth.authMessages.AUTH_TRACE": "[AUTH @ S1x]",
   "auth.authMessages.DEFAULT_PASSWORD_REJECTED": "USER S1x attempted to set the system default password as their new password — rejected.",
   "auth.authMessages.HASH_UPGRADED": "Password hash for S1x upgraded to current Argon2 parameters on login.",
+  "auth.authMessages.LOCKOUT_STORE_FULL": "Login lockout store is full (maxKeys=S1x) - this failure was not recorded; the strike and rate limits still apply until entries expire.",
   "auth.authMessages.LOGIN_ATTEMPT_FAILED": "Failed login attempt for USER S1x (S2x/S3x).",
+  "auth.authMessages.LOGIN_FAILURES_ACCOUNT_BUDGET": "CRITICAL: S2x failed logins for USER S1x across all client networks within S3x min - account failure budget spent; maximum soft delay applied (the account is NOT locked) - possible distributed credential attack.",
+  "auth.authMessages.LOGIN_FAILURES_DISTRIBUTED": "CRITICAL: failed logins for USER S1x arrived from S2x distinct client networks within S3x min - possible distributed credential attack.",
   "auth.authMessages.LOGIN_FAILURE_IGNORED_LOCKED": "Failed login for USER S1x not counted - account is already locked.",
   "auth.authMessages.LOGIN_LOCKOUT_CLEARED": "Lockout cleared for user S1x after successful login.",
   "auth.authMessages.LOGIN_LOCKOUT_ENGAGED": "USER S1x locked out for S2xms (cycle S3x).",
-  "auth.authMessages.LOGIN_LOCKOUT_PERMANENT": "USER S1x permanently locked after exhausting all retry cycles. HR reset required.",
+  "auth.authMessages.LOGIN_SOFT_DELAY_APPLIED": "Login soft delay of S2xms applied for USER S1x.",
   "auth.authMessages.PASSWORD_CHANGED": "USER S1x changed their password successfully.",
   "auth.authMessages.PASSWORD_CHANGE_GATE_BLOCKED": "Restricted session refused — USERNAME: S1x must set a new password before S2x S3x.",
   "auth.authMessages.PROFILE_FLAG_REFRESH_FAILED": "Permission-flag refresh failed for /auth/me — user S1x, falling back to token payload: S2x",
@@ -376,12 +383,19 @@ exports[`constants/messages templates (wave 2) > middleware: every template rend
   "middleware.middlewareMessages.IP_BLOCKED_SUSPICIOUS": "Security filter: request from blocked IP — S2x S3x from S1x.",
   "middleware.middlewareMessages.MALICIOUS_REQUEST_BLOCKED": "Security filter: malicious request blocked — S2x S3x from S1x.",
   "middleware.middlewareMessages.RATE_LIMIT_EXCEEDED": "Rate limit exceeded for S1x on S2x (S3x/S4x).",
+  "middleware.middlewareMessages.RATE_LIMIT_LIMIT_EXCEEDED": "[S1x] Limit exceeded",
+  "middleware.middlewareMessages.RATE_LIMIT_PASS": "[S1x] Pass",
+  "middleware.middlewareMessages.RATE_LIMIT_REFUSALS_SUPPRESSED": "[S1x] S2x refusal log line(s) suppressed in the last interval. Client buckets seen: S3x.",
   "middleware.middlewareMessages.RATE_LIMIT_STORE_FULL": "[S1x] Rate limit store is full - failing open (requests are admitted uncounted until entries expire).",
+  "middleware.middlewareMessages.RATE_LIMIT_STORE_FULL_CLOSED": "[S1x] Rate limit store is full - failing closed (unseen clients are refused with 429 until entries expire; logged once per S2xs window).",
   "middleware.middlewareMessages.SECURITY_FILTER_BLOCKED": "Security filter blocked S2x S3x from S1x.",
   "middleware.middlewareMessages.SUSPICIOUS_IP_BLOCKED": "IP S1x blocked until S2x.",
+  "middleware.middlewareMessages.SUSPICIOUS_IP_BLOCK_EVICTED": "Suspicious-IP tracker is full of blocks (S2x) - evicted the block for S1x (soonest to expire) to apply a block mirrored from the primary.",
   "middleware.middlewareMessages.SUSPICIOUS_IP_BLOCK_EXPIRED": "Suspicious-IP block expired for S1x — offence counter reset to 0.",
+  "middleware.middlewareMessages.SUSPICIOUS_IP_STORE_FULL": "Suspicious-IP tracker is full (S1x blocked records) - new offenders are not tracked until a block expires.",
   "middleware.middlewareMessages.SUSPICIOUS_IP_TRACKED": "Suspicious IP tracked: S1x (S2x offenses).",
   "middleware.middlewareMessages.SUSPICIOUS_IP_UNBLOCKED": "Suspicious-IP block manually cleared for S1x by S2x.",
+  "middleware.middlewareMessages.URL_TOO_LONG_REFUSED": "Security filter: URL too long (S3x chars) refused — S2x from S1x: S4x",
 }
 `;
 
@@ -535,6 +549,7 @@ exports[`constants/messages templates (wave 2) > resilience: every template rend
 exports[`constants/messages templates (wave 2) > server: every template renders deterministic, fully-interpolated text 1`] = `
 {
   "server.serverMessages.BOOT_ANNOUNCE_POOLS_PENDING": "[RunMarker] BOOT_ANNOUNCE_POOLS_PENDING Boot email sent before the database pools settled (waited S1x ms); recipients may fall back to SERVER_NOTIFY_TO; a still-settling pool can delay delivery.",
+  "server.serverMessages.BOOT_GUARD_PLACEHOLDER_SECRETS": "Boot guard: S1x secret(s) using placeholder values — rotate before deploying",
   "server.serverMessages.FORCED_EXIT_MS_CLAMPED": "SHUTDOWN_FORCED_EXIT_MS="S1x" invalid or out of [S3x, S4x] — using S2xms.",
   "server.serverMessages.NOTIFY_DRAIN_MS_CLAMPED": "NOTIFY_DRAIN_MS="S1x" invalid or out of [0, S2x] — clamped to S3xms.",
   "server.serverMessages.RUN_MARKER_FIRST_BOOT": "[RunMarker] RUN_MARKER_FIRST_BOOT no previous run record at S1x - first start with restart tracking.",
@@ -566,6 +581,7 @@ exports[`constants/messages templates (wave 2) > server: every template renders 
   "server.serverMessages.SHUTDOWN_WAITING": "Shutdown: still waiting for 111 in-flight request(s) after 0s (cap 0s). Oldest: none.",
   "server.serverMessages.STARTUP_NOTICE_THROTTLED": "Server started notice skipped: the last one was sent at S1x (under 15 minutes ago).",
   "server.serverMessages.STARTUP_NOTIFY_FAILED": "Startup alert email (S1x) failed: S2x.",
+  "server.serverMessages.TRUST_PROXY_REFUSED": "TRUST_PROXY=S1x refused: S2x. Trust proxy stays OFF (client address = socket peer).",
 }
 `;
 

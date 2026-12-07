@@ -91,7 +91,7 @@ export function Alert({ variant = "info", title, children, icon: CustomIcon, dis
         <div
             role="alert"
             className={`
-      flex gap-3 rounded-xl font-aumovio ${ANIMATE_FADE_IN}
+      flex gap-3 rounded-surface font-aumovio ${ANIMATE_FADE_IN}
       ${size === "sm" ? "p-3 text-xs" : "p-4 text-sm"}
       ${cfg.bg} ${bordered ? `border ${cfg.border}` : ""}
       ${className}
@@ -112,7 +112,7 @@ export function Alert({ variant = "info", title, children, icon: CustomIcon, dis
                 )}
             </div>
             {dismissible && (
-                <button onClick={dismiss} aria-label={dict.sharedControls.dismiss} className={`${TRANSITION_COLORS} shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300`}>
+                <button onClick={dismiss} aria-label={dict.sharedControls.dismiss} className={`relative hit-area rounded-micro ${TRANSITION_COLORS} shrink-0 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300`}>
                     <XMarkIcon className="w-4 h-4" />
                 </button>
             )}

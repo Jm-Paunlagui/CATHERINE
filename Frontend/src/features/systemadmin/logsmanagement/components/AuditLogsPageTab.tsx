@@ -93,7 +93,7 @@ function UserTrafficTab({ hook, text }: { hook: UseLogsManagementResult; text: S
 
                 {/* Time-range selector */}
                 <div className="flex flex-col gap-2">
-                    <div className="flex flex-wrap gap-1 p-1 bg-grey-100 dark:bg-(--bg-surface-3) rounded-xl w-fit">
+                    <div className="flex flex-wrap gap-1 p-1 bg-grey-100 dark:bg-(--bg-surface-3) rounded-control w-fit">
                         {presets.map((preset) => {
                             const isActive = activePreset === preset.id;
                             return (
@@ -101,7 +101,7 @@ function UserTrafficTab({ hook, text }: { hook: UseLogsManagementResult; text: S
                                     key={preset.id}
                                     type="button"
                                     onClick={() => handlePreset(preset)}
-                                    className={`p-3 rounded-lg text-xs font-aumovio-bold ${TRANSITION_COLORS}
+                                    className={`p-3 rounded-micro text-xs font-aumovio-bold ${TRANSITION_COLORS}
                                         ${isActive ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-(--accent-foreground) shadow-sm" : "text-grey-500 dark:text-white/45 hover:text-(--accent-foreground)"}`}
                                 >
                                     {preset.label}
@@ -128,7 +128,7 @@ function UserTrafficTab({ hook, text }: { hook: UseLogsManagementResult; text: S
                         <h2 className="text-xs font-aumovio-bold text-black/55 dark:text-white/55 tracking-widest uppercase">{text.ui.auditLog}</h2>
                     </div>
                     <Button variant="primary" size="sm" onClick={hook.refetchList} disabled={hook.listLoading}>
-                        <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${hook.listLoading ? "animate-spin" : ""}`} />
+                        <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 ${hook.listLoading ? "animate-spin" : ""}`} />
                         {text.ui.refresh}
                     </Button>
                 </div>

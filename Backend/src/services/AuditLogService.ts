@@ -9,6 +9,7 @@ import { requestContext } from "../utils/requestContext";
 import { runDetached } from "../utils/progress/progress";
 import { AppError, AUDIT_LOG_ERRORS } from "../constants/errors";
 import { auditLogMessages } from "../constants/messages";
+import { AUDIT_SECURITY_ENDPOINT_RE } from "../constants/auditLog";
 import AuditLogModel from "../models/audit.log.model";
 import { DATETIME_COL_WIDTH, setDateTimeCell } from "../utils/excelFormat";
 import { searchCandidates } from "../utils/logRedaction";
@@ -134,8 +135,8 @@ class AuditLogService {
     // A failed batch (DB outage, pool exhausted) is put back at the FRONT of
     // the queue — order preserved ahead of rows that arrived meanwhile — and
     // retried on the next normal flush tick, never in a tight loop. The queue
-    // is capped at PENDING_MAX: beyond it the OLDEST rows are dropped with one
-    // warning per flush, so a long outage costs bounded memory. The shutdown
+    // is capped at PENDING_MAX: beyond it the oldest ORDINARY rows are dropped (auth/admin rows
+    // only when nothing else is left) with one warning per flush, so a long outage costs bounded memory. The shutdown
     // flush is one attempt, capped at FINAL_FLUSH_TIMEOUT_MS, with no requeue.
 
     /** Max buffered records before an immediate flush. */
@@ -149,6 +150,101 @@ class AuditLogService {
 
     /** Cap on the single shutdown flush attempt. */
     static FINAL_FLUSH_TIMEOUT_MS = 2000;
+
+    /**
+     * Cap on one non-final batch insert. A slower insert is abandoned (NOT
+     * requeued: it may still commit, and requeueing would duplicate rows) and
+     * held in `_stuckInsert`, which blocks new DB inserts until it settles.
+     */
+    static AUDIT_INSERT_TIMEOUT_MS = 15_000;
+
+    /** A timed-out insert still pending; at most one audit DB call is ever outstanding. */
+    static _stuckInsert: Promise<unknown> | null = null;
+
+    /** Rows dropped by the buffer cap since the last overflow log line. */
+    static _droppedSinceLog = 0;
+
+    /** Of those, rows that were security-relevant (auth/admin) - only dropped when nothing else was left. */
+    static _securityDroppedSinceLog = 0;
+
+    /**
+     * Cursor for `_dropOne`: every row of `_cursorFor` before this index is a
+     * security row, so the oldest ordinary row is at or after it. Only moves
+     * forward over one array (a new array resets it), so finding the victim is
+     * amortised O(1) per insert, never a rescan from the front.
+     */
+    static _noiseCursor = 0;
+    static _cursorFor: unknown[] | null = null;
+
+    /** @returns {boolean} whether `record` is an auth / admin row (see AUDIT_SECURITY_ENDPOINT_RE) */
+    static isSecurityRecord(record: import("../models/audit.log.model").AuditRecord): boolean {
+        return typeof record?.ENDPOINT === "string" && AUDIT_SECURITY_ENDPOINT_RE.test(record.ENDPOINT);
+    }
+
+    /**
+     * Makes room for one row in a full buffer: drops the OLDEST ordinary row, or the
+     * oldest security row only when every buffered row is a security row.
+     *
+     * Complexity: the victim search is amortised O(1) (forward-only cursor); the
+     * removal is one `splice` (a memmove of at most PENDING_MAX pointers), never a
+     * per-insert scan.
+     */
+    static _dropOne() {
+        const buf = AuditLogService._pending;
+        if (AuditLogService._cursorFor !== buf || AuditLogService._noiseCursor > buf.length) {
+            AuditLogService._cursorFor = buf;
+            AuditLogService._noiseCursor = 0;
+        }
+        let i = AuditLogService._noiseCursor;
+        while (i < buf.length && AuditLogService.isSecurityRecord(buf[i])) i++;
+        AuditLogService._noiseCursor = i;
+        if (i < buf.length) {
+            buf.splice(i, 1);
+        } else {
+            buf.shift(); // nothing but security rows: the oldest of them goes
+            AuditLogService._securityDroppedSinceLog++;
+            AuditLogService._noiseCursor = 0;
+        }
+        AuditLogService._droppedSinceLog++;
+    }
+
+    /**
+     * Trims `rows` to `keep` entries when the requeue path overflows: removes the
+     * oldest ordinary rows first, then the oldest security rows. One O(n) pass per
+     * failed flush (not per insert).
+     *
+     * @param {AuditRecord[]} rows - oldest first
+     * @param {number} keep
+     * @returns {{kept: AuditRecord[], dropped: number, securityDropped: number}}
+     */
+    static _trimOldestOrdinaryFirst(rows: import("../models/audit.log.model").AuditRecord[], keep: number) {
+        const over = rows.length - keep;
+        if (over <= 0) return { kept: rows, dropped: 0, securityDropped: 0 };
+        let ordinaryToDrop = Math.min(over, rows.reduce((n, r) => n + (AuditLogService.isSecurityRecord(r) ? 0 : 1), 0));
+        let securityToDrop = over - ordinaryToDrop;
+        const dropped = over;
+        const securityDropped = securityToDrop;
+        const kept = rows.filter((r) => {
+            if (AuditLogService.isSecurityRecord(r)) {
+                if (securityToDrop > 0) {
+                    securityToDrop--;
+                    return false;
+                }
+                return true;
+            }
+            if (ordinaryToDrop > 0) {
+                ordinaryToDrop--;
+                return false;
+            }
+            return true;
+        });
+        return { kept, dropped, securityDropped };
+    }
+
+    /** @returns {number} rows currently buffered (for metrics). */
+    static get pendingCount(): number {
+        return AuditLogService._pending.length;
+    }
 
     /** @type {object[]} */
     static _pending: import("../models/audit.log.model").AuditRecord[] = [];
@@ -171,11 +267,18 @@ class AuditLogService {
      * @returns {Promise<void>}
      */
     static async insertAsync(record: import("../models/audit.log.model").AuditRecord): Promise<void> {
+        // The buffer is capped on EVERY path (not only after a failed flush): while a
+        // flush is slow no new flush can start, so an uncapped push grows with
+        // traffic. Beyond the cap the OLDEST row is dropped (counted, logged on flush).
+        if (AuditLogService._pending.length >= AuditLogService.PENDING_MAX) {
+            AuditLogService._dropOne();
+        }
         AuditLogService._pending.push(record);
 
         if (
             AuditLogService._pending.length >= AuditLogService.FLUSH_MAX &&
             !AuditLogService._flushing &&
+            !AuditLogService._stuckInsert &&
             Date.now() >= AuditLogService._retryNotBefore
         ) {
             // Detached: the batch holds OTHER requests' rows; a cut request's
@@ -194,10 +297,12 @@ class AuditLogService {
         // progress scope. If the request was cut, every flush DB call would be
         // refused. Arm outside any request context.
         AuditLogService._flushTimer = requestContext.exit(() =>
-            setTimeout(
-                () => AuditLogService.flushPending(),
-                AuditLogService.FLUSH_INTERVAL_MS,
-            ),
+            setTimeout(() => {
+                // Clear the fired handle: a stale non-null handle would make
+                // _armFlushTimer a no-op forever and strand buffered rows.
+                AuditLogService._flushTimer = null;
+                void AuditLogService.flushPending();
+            }, AuditLogService.FLUSH_INTERVAL_MS),
         );
         AuditLogService._flushTimer.unref();
     }
@@ -247,14 +352,32 @@ class AuditLogService {
             AuditLogService._flushTimer = null;
         }
 
-        const batch = AuditLogService._pending;
-        if (batch.length === 0) return;
-        AuditLogService._pending = [];
+        if (AuditLogService._droppedSinceLog > 0) {
+            logger.warning(auditLogMessages.PENDING_OVERFLOW_DROPPED(AuditLogService._droppedSinceLog, AuditLogService.PENDING_MAX));
+            AuditLogService._droppedSinceLog = 0;
+        }
+        if (AuditLogService._securityDroppedSinceLog > 0) {
+            logger.warning(auditLogMessages.PENDING_OVERFLOW_SECURITY_DROPPED(AuditLogService._securityDroppedSinceLog, AuditLogService.PENDING_MAX));
+            AuditLogService._securityDroppedSinceLog = 0;
+        }
+
+        // A previous insert timed out and is still pending: keep buffering
+        // (bounded) and try again later rather than stacking DB calls.
+        if (!final && AuditLogService._stuckInsert) {
+            if (AuditLogService._pending.length > 0) AuditLogService._armFlushTimer();
+            return;
+        }
+
+        if (AuditLogService._pending.length === 0) return;
+        // One batch per flush: the buffer never holds more than PENDING_MAX rows, so this
+        // takes ALL of it (it is a bound on the insert size, not a chunking loop).
+        const batch = AuditLogService._pending.splice(0, AuditLogService.PENDING_MAX);
 
         const insert = batch.length === 1
             ? AuditLogModel.insert(batch[0])
             : AuditLogModel.insertBatch(batch);
 
+        let timedOut = false;
         try {
             if (final) {
                 let timer;
@@ -271,10 +394,37 @@ class AuditLogService {
                     clearTimeout(timer);
                 }
             } else {
-                await insert;
+                let timer: NodeJS.Timeout | undefined;
+                const timeout = new Promise<never>((_, reject) => {
+                    timer = setTimeout(() => {
+                        timedOut = true;
+                        reject(new Error(`timed out after ${AuditLogService.AUDIT_INSERT_TIMEOUT_MS}ms`));
+                    }, AuditLogService.AUDIT_INSERT_TIMEOUT_MS);
+                    timer.unref?.();
+                });
+                try {
+                    await Promise.race([insert, timeout]);
+                } finally {
+                    clearTimeout(timer);
+                }
             }
             AuditLogService._retryNotBefore = 0;
         } catch (err) {
+            if (timedOut) {
+                // Not requeued: the insert may still commit. Hold it so no second
+                // DB call starts until it settles; a later rejection is logged as lost.
+                const stuck: Promise<unknown> = insert
+                    .then(() => undefined, (e: Error) => {
+                        logger.warning(auditLogMessages.TIMED_OUT_BATCH_FAILED(batch.length, e?.message));
+                    })
+                    .finally(() => {
+                        if (AuditLogService._stuckInsert === stuck) AuditLogService._stuckInsert = null;
+                    });
+                AuditLogService._stuckInsert = stuck;
+                logger.warning(auditLogMessages.BATCH_INSERT_TIMED_OUT(batch.length, AuditLogService.AUDIT_INSERT_TIMEOUT_MS));
+                if (AuditLogService._pending.length > 0) AuditLogService._armFlushTimer();
+                return;
+            }
             if (final) {
                 insert.catch(() => {}); // a timed-out insert may still reject later
                 logger.warning(auditLogMessages.SHUTDOWN_ROWS_UNPERSISTED(batch.length, err.message));
@@ -285,13 +435,17 @@ class AuditLogService {
                 auditLogMessages.BATCH_INSERT_FAILED(batch.length, err.message),
             );
 
-            const merged = batch.concat(AuditLogService._pending);
-            const over = merged.length - AuditLogService.PENDING_MAX;
-            if (over > 0) {
-                merged.splice(0, over);
-                logger.warning(auditLogMessages.PENDING_OVERFLOW_DROPPED(over, AuditLogService.PENDING_MAX));
+            const { kept, dropped, securityDropped } = AuditLogService._trimOldestOrdinaryFirst(
+                batch.concat(AuditLogService._pending),
+                AuditLogService.PENDING_MAX,
+            );
+            if (dropped > 0) {
+                logger.warning(auditLogMessages.PENDING_OVERFLOW_DROPPED(dropped, AuditLogService.PENDING_MAX));
             }
-            AuditLogService._pending = merged;
+            if (securityDropped > 0) {
+                logger.warning(auditLogMessages.PENDING_OVERFLOW_SECURITY_DROPPED(securityDropped, AuditLogService.PENDING_MAX));
+            }
+            AuditLogService._pending = kept;
             AuditLogService._retryNotBefore = Date.now() + AuditLogService.FLUSH_INTERVAL_MS;
         }
 

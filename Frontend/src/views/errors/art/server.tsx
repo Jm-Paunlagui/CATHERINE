@@ -37,7 +37,7 @@ export function ServerLeftDecor() {
                 style={{
                     left: 28,
                     top: "52%",
-                    animation: "err-bob 4s ease-in-out infinite",
+                    animation: "err-bob 4s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="80" height="58" viewBox="0 0 80 58" fill="none">
@@ -58,7 +58,7 @@ export function ServerLeftDecor() {
                 style={{
                     left: 15,
                     top: "70%",
-                    animation: "err-wander 5s ease-in-out infinite",
+                    animation: "err-wander 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="50" height="50" viewBox="0 0 50 50" fill="none">
@@ -74,7 +74,7 @@ export function ServerLeftDecor() {
                 style={{
                     left: 45,
                     top: "82%",
-                    animation: "err-shake 3s ease-in-out infinite",
+                    animation: "err-shake 3s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="50" height="60" viewBox="0 0 50 60" fill="none">
@@ -91,7 +91,7 @@ export function ServerLeftDecor() {
                 style={{
                     left: 5,
                     top: "36%",
-                    animation: "err-floatxs 5s 1s ease-in-out infinite",
+                    animation: "err-floatxs 5s 1s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="130" height="90" viewBox="0 0 130 90" fill="none" opacity="0.5">

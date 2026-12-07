@@ -84,8 +84,8 @@ function AuditMetricCard({ icon, label, value, colorKey, staggerIdx, loading }: 
     const c = COLOR[colorKey] ?? COLOR.orange;
 
     return (
-        <div className={`rounded-xl p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm flex items-start gap-3 ${ANIMATE_ENTER_UP} ${staggerDelay(staggerIdx)} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
-            <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${c.badge}`}>
+        <div className={`rounded-surface p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm flex items-start gap-3 ${ANIMATE_ENTER_UP} ${staggerDelay(staggerIdx)} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
+            <div className={`w-9 h-9 rounded-control flex items-center justify-center shrink-0 border ${c.badge}`}>
                 <FontAwesomeIcon icon={icon} className={`text-sm ${c.icon}`} />
             </div>
             <div className="flex-1 min-w-0">

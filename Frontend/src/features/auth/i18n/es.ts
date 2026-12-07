@@ -36,13 +36,9 @@ const es: AuthText = {
         username: { label: "Nombre de usuario", placeholder: "Nombre de usuario o USER ID", required: "El nombre de usuario es obligatorio" },
         password: { label: "Contraseña", placeholder: "Contraseña", required: "La contraseña es obligatoria" },
         rateLimit: { title: "Demasiados intentos de inicio de sesión", body: "Espera {time} antes de volver a intentarlo." },
-        locked: {
-            title: "Cuenta bloqueada permanentemente",
-            body: "Tu cuenta se bloqueó tras demasiados intentos fallidos de inicio de sesión. Ponte en contacto con un administrador para restablecer tu contraseña.",
-        },
         integrityTitle: "Se detectó un problema con la cuenta",
         credentialsHint: "Inicia sesión con las credenciales de tu cuenta de {app}.",
-        submit: { idle: "Iniciar sesión", busy: "Iniciando sesión…", lockedOut: "Bloqueada — {time}", accountLocked: "Cuenta bloqueada" },
+        submit: { idle: "Iniciar sesión", busy: "Iniciando sesión…", lockedOut: "Bloqueada — {time}" },
     },
     logout: { signingOut: "Cerrando sesión…" },
     hook: {

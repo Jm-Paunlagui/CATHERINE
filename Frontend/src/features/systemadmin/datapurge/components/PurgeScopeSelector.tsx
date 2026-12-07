@@ -79,7 +79,7 @@ export function PurgeScopeSelector({ hook, text }: { hook: UseDataPurgeResult; t
             <div className="flex flex-wrap items-center justify-between gap-3">
                 <p className="text-sm text-black/60 dark:text-white/60">{text.selectionDescription}</p>
                 <Button variant="ghost" size="sm" onClick={refetchScopes} disabled={scopesLoading}>
-                    <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${scopesLoading ? "animate-spin" : ""}`} />
+                    <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 ${scopesLoading ? "animate-spin" : ""}`} />
                     {text.refreshCounts}
                 </Button>
             </div>
@@ -92,7 +92,7 @@ export function PurgeScopeSelector({ hook, text }: { hook: UseDataPurgeResult; t
             </div>
 
             {/* Selection summary + action bar */}
-            <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 p-4 rounded-xl bg-white dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) shadow-lg">
+            <div className="sticky bottom-4 flex flex-wrap items-center justify-between gap-3 p-4 rounded-surface bg-white dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) shadow-lg">
                 <div className="flex items-center gap-2 text-sm">
                     <FontAwesomeIcon icon={faLayerGroup} className="text-(--accent-icon)" />
                     {selectedGroups.length === 0 ? (
@@ -112,7 +112,7 @@ export function PurgeScopeSelector({ hook, text }: { hook: UseDataPurgeResult; t
                         {text.clear}
                     </Button>
                     <Button variant="danger" size="sm" onClick={openPurgeModal} disabled={selectedGroups.length === 0}>
-                        <FontAwesomeIcon icon={faDatabase} className="w-3.5 h-3.5 mr-1.5" />
+                        <FontAwesomeIcon icon={faDatabase} className="w-3.5 h-3.5" />
                         {text.reviewPurgeSelected}
                     </Button>
                 </div>
@@ -141,7 +141,7 @@ function GroupCard({ group, text, selected, autoIncluded, onToggle, staggerIndex
 
     return (
         <div
-            className={`p-4 rounded-xl border ${TRANSITION_SPRING} ${HOVER_LIFT} ${ANIMATE_FADE_IN_UP} ${staggerDelay(staggerIndex)}
+            className={`p-4 rounded-surface border ${TRANSITION_SPRING} ${HOVER_LIFT} ${ANIMATE_FADE_IN_UP} ${staggerDelay(staggerIndex)}
             ${selected ? "border-danger-400/50 bg-danger-100/10 dark:bg-danger-400/10 shadow-md shadow-danger-400/10" : "border-(--color-card-surface-border) bg-white dark:bg-(--bg-surface-2)"}`}
         >
             <div className="flex items-start justify-between gap-3">

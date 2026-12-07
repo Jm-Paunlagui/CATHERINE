@@ -95,7 +95,7 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
     return (
         <div ref={ref} className="relative w-full font-aumovio">
             {/* Label */}
-            {label && <label className="block text-xs font-aumovio-bold text-grey-500 dark:text-grey-400 mb-1.5 tracking-wide">{label}</label>}
+            {label && <label className="block text-xs font-aumovio-bold text-grey-500 dark:text-grey-400 mb-stack-sm tracking-wide">{label}</label>}
 
             {/* Trigger button */}
             <button
@@ -104,16 +104,16 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
                 onClick={() => !disabled && setOpen((o) => !o)}
                 disabled={disabled}
                 className={[
-                    "group w-full flex items-center gap-3 px-4 py-2 rounded-lg border text-sm text-left",
+                    "group w-full flex items-center gap-3 px-4 py-2 rounded-control border text-sm text-left",
                     "bg-white dark:bg-(--bg-surface-2)",
-                    "transition-all duration-200",
+                    "transition-all duration-(--duration-fast)",
                     FIELD_FOCUS_VISIBLE,
                     open ? FIELD_OPEN : error ? `${FIELD_BORDER_ERROR} ring-2 ring-danger-400/30` : `${FIELD_BORDER} hover:border-(--field-focus-border)`,
                     disabled ? "opacity-50 cursor-not-allowed" : "cursor-pointer",
                 ].join(" ")}
             >
                 {/* Icon with accent tint when open */}
-                <span className={`shrink-0 transition-colors duration-200 ${open ? "text-(--accent-icon)" : "text-grey-400 group-hover:text-(--accent-icon)"}`}>
+                <span className={`shrink-0 transition-colors duration-(--duration-fast) ${open ? "text-(--accent-icon)" : "text-grey-400 group-hover:text-(--accent-icon)"}`}>
                     <CalendarDaysIcon className="w-4 h-4" />
                 </span>
 
@@ -122,7 +122,7 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
 
                 {/* Clear button — only when a value is selected */}
                 {value && !disabled && (
-                    <span role="button" tabIndex={0} onClick={handleClear} onKeyDown={(e) => e.key === "Enter" && handleClear(e)} className="shrink-0 p-0.5 rounded-md text-grey-400 hover:text-(--danger-icon) hover:bg-danger-400/10 transition-colors duration-150" aria-label={dict.sharedControls.clearDate}>
+                    <span role="button" tabIndex={0} onClick={handleClear} onKeyDown={(e) => e.key === "Enter" && handleClear(e)} className="shrink-0 p-0.5 rounded-micro text-grey-400 hover:text-(--danger-icon) hover:bg-danger-400/10 transition-colors duration-(--duration-fast)" aria-label={dict.sharedControls.clearDate}>
                         <XMarkIcon className="w-3.5 h-3.5" />
                     </span>
                 )}
@@ -139,11 +139,11 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
             {/* Calendar dropdown — rendered via portal to escape modal overflow clipping */}
             {open &&
                 createPortal(
-                    <div ref={dropdownRef} style={{ position: "fixed", top: dropdownPos.top, left: dropdownPos.left }} className={["z-[9999] w-70", "bg-(--bg-surface) dark:bg-(--bg-surface-2)", "border border-(--color-card-surface-border) dark:border-grey-700/60", "rounded-2xl shadow-2xl shadow-black/15 dark:shadow-black/40", "overflow-hidden animate-scale-in"].join(" ")}>
+                    <div ref={dropdownRef} style={{ position: "fixed", top: dropdownPos.top, left: dropdownPos.left }} className={["z-[9999] w-70", "bg-(--bg-surface) dark:bg-(--bg-surface-2)", "border border-(--color-card-surface-border) dark:border-grey-700/60", "rounded-surface shadow-2xl shadow-black/15 dark:shadow-black/40", "overflow-hidden animate-scale-in"].join(" ")}>
                         {/* ── Month/Year header ── */}
                         <div className="px-4 pt-4 pb-3 bg-linear-to-br from-orange-400/8 via-orange-400/5 to-purple-400/5 dark:from-orange-400/12 dark:via-orange-400/6 dark:to-purple-400/8 border-b border-grey-200/60 dark:border-grey-700/50">
                             <div className="flex items-center justify-between">
-                                <button onClick={() => setViewDate(subMonths(viewDate, 1))} className="p-2 rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-orange-400/10 dark:hover:bg-orange-400/15 transition-all duration-150 active:scale-90" aria-label={dict.sharedControls.previousMonth}>
+                                <button onClick={() => setViewDate(subMonths(viewDate, 1))} className="relative hit-area p-2 rounded-control text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-orange-400/10 dark:hover:bg-orange-400/15 transition-all duration-(--duration-fast) active:scale-90" aria-label={dict.sharedControls.previousMonth}>
                                     <ChevronLeftIcon className="w-4 h-4" />
                                 </button>
 
@@ -152,7 +152,7 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
                                     <p className="text-xs text-(--accent-foreground) font-aumovio-bold mt-1 leading-none">{format(viewDate, "yyyy")}</p>
                                 </div>
 
-                                <button onClick={() => setViewDate(addMonths(viewDate, 1))} className="p-2 rounded-lg text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-orange-400/10 dark:hover:bg-orange-400/15 transition-all duration-150 active:scale-90" aria-label={dict.sharedControls.nextMonth}>
+                                <button onClick={() => setViewDate(addMonths(viewDate, 1))} className="relative hit-area p-2 rounded-control text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:bg-orange-400/10 dark:hover:bg-orange-400/15 transition-all duration-(--duration-fast) active:scale-90" aria-label={dict.sharedControls.nextMonth}>
                                     <ChevronRightIcon className="w-4 h-4" />
                                 </button>
                             </div>
@@ -189,9 +189,9 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
                                             aria-label={format(day, "PPP", { locale })}
                                             aria-pressed={!!selected}
                                             className={[
-                                                "relative h-8 w-8 mx-auto flex items-center justify-center rounded-lg text-xs transition-all duration-150",
-                                                selected ? "bg-linear-to-br from-orange-400 to-orange-500 text-(--text-on-accent) font-aumovio-bold shadow-md shadow-orange-400/40 scale-105" : today ? "text-(--accent-foreground) font-aumovio-bold bg-orange-400/10 dark:bg-orange-400/15 ring-1 ring-orange-400/40" : outside ? "text-grey-300 dark:text-grey-600" : "text-black/75 dark:text-white/75",
-                                                !selected && !dis && !outside ? "hover:bg-orange-400/10 dark:hover:bg-orange-400/15 hover:text-(--accent-foreground) hover:scale-105" : "",
+                                                "relative h-8 w-8 mx-auto flex items-center justify-center rounded-control text-xs transition-all duration-(--duration-fast) enabled:active:scale-[0.98]",
+                                                selected ? "bg-linear-to-br from-orange-400 to-orange-500 text-(--text-on-accent) font-aumovio-bold shadow-md shadow-orange-400/40" : today ? "text-(--accent-foreground) font-aumovio-bold bg-orange-400/10 dark:bg-orange-400/15 ring-1 ring-orange-400/40" : outside ? "text-grey-300 dark:text-grey-600" : "text-black/75 dark:text-white/75",
+                                                !selected && !dis && !outside ? "hover:bg-orange-400/10 dark:hover:bg-orange-400/15 hover:text-(--accent-foreground)" : "",
                                                 dis ? "opacity-25 cursor-not-allowed" : "cursor-pointer",
                                             ].join(" ")}
                                         >
@@ -211,7 +211,7 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
                                     onChange?.(null);
                                     setOpen(false);
                                 }}
-                                className="text-xs text-grey-400 hover:text-(--danger-icon) font-aumovio transition-colors duration-150"
+                                className="text-xs text-grey-400 hover:text-(--danger-icon) font-aumovio transition-colors duration-(--duration-fast)"
                             >
                                 {dict.sharedControls.clearDate}
                             </button>
@@ -222,7 +222,7 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
                                     setViewDate(now);
                                     setOpen(false);
                                 }}
-                                className="text-xs text-(--accent-foreground) hover:opacity-70 font-aumovio-bold transition-opacity duration-150"
+                                className="text-xs text-(--accent-foreground) hover:opacity-70 font-aumovio-bold transition-opacity duration-(--duration-fast)"
                             >
                                 {dict.sharedControls.today}
                             </button>

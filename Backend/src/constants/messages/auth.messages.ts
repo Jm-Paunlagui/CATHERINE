@@ -6,6 +6,8 @@
  */
 
 const authMessages = {
+    ADMIN_HASH_UPGRADE_FAILED: (username: unknown, errMessage: unknown) =>
+        `Admin hash upgrade failed for ${username}: ${errMessage}`,
     AUTH_SUCCESS: (userId: unknown) => `USER ${userId} authenticated successfully.`,
     AUTH_LOGOUT: (userId: unknown) => `USER ${userId} logged out.`,
     TOKEN_REFRESHED: (userId: unknown) => `Token refreshed for user ${userId}.`,
@@ -23,8 +25,14 @@ const authMessages = {
         `USER ${userId} locked out for ${durationMs}ms (cycle ${cycles}).`,
     LOGIN_LOCKOUT_CLEARED: (userId: unknown) =>
         `Lockout cleared for user ${userId} after successful login.`,
-    LOGIN_LOCKOUT_PERMANENT: (userId: unknown) =>
-        `USER ${userId} permanently locked after exhausting all retry cycles. HR reset required.`,
+    LOGIN_FAILURES_DISTRIBUTED: (userId: unknown, ipCount: unknown, windowMin: unknown) =>
+        `CRITICAL: failed logins for USER ${userId} arrived from ${ipCount} distinct client networks within ${windowMin} min - possible distributed credential attack.`,
+    LOGIN_FAILURES_ACCOUNT_BUDGET: (userId: unknown, failures: unknown, windowMin: unknown) =>
+        `CRITICAL: ${failures} failed logins for USER ${userId} across all client networks within ${windowMin} min - account failure budget spent; maximum soft delay applied (the account is NOT locked) - possible distributed credential attack.`,
+    LOCKOUT_STORE_FULL: (maxKeys: unknown) =>
+        `Login lockout store is full (maxKeys=${maxKeys}) - this failure was not recorded; the strike and rate limits still apply until entries expire.`,
+    LOGIN_SOFT_DELAY_APPLIED: (userId: unknown, ms: unknown) =>
+        `Login soft delay of ${ms}ms applied for USER ${userId}.`,
     /**
      * Machine-readable authentication trace segment for the Request Log Trace.
      *

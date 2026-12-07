@@ -38,8 +38,23 @@ process.env.APP_DB_PASSWORD = "test_app_pw";
 // Rate-limit behaviour is tested separately via RateLimiterMiddleware instances
 // created with explicit { max, windowMs } in rate-limit.test.js.
 process.env.RATE_LIMIT_MAX = "99999";
+// The step-2a pre-parse limiter counts every request from 127.0.0.1; keep it out
+// of the way. Dedicated tests build their own instance or reset this env.
+process.env.PRE_PARSE_RATE_LIMIT_MAX = "99999";
+// Developer .env files may carry an old larger limit; the suite pins the default.
+process.env.BODY_LIMIT = "100kb";
+process.env.TRUST_PROXY = "false";
+// Soft delay on repeated login failures: keep the suite fast (tests that measure
+// the delay inject their own sleep and clock).
+process.env.LOGIN_SOFT_DELAY_MAX_MS = "20";
 process.env.RATE_LIMIT_WINDOW_MS = "60000";
 process.env.PORT = "4099";
 process.env.DATA_SIGNING_SECRET =
     process.env.DATA_SIGNING_SECRET ||
     "test-signing-secret-for-unit-tests-only-must-be-32-chars";
+// CryptoVault refuses to hash without a pepper (>= 32 chars). Local runs get one from the gitignored
+// .env; CI has no .env, so the suite must supply its own (cryptoVault.* tests that need a specific
+// or missing pepper override it per test).
+if (!process.env.ARGON2_PEPPER || process.env.ARGON2_PEPPER.trim().length < 32) {
+    process.env.ARGON2_PEPPER = "test-argon2-pepper-for-unit-tests-only-32+chars";
+}

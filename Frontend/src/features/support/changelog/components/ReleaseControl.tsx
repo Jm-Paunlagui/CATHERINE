@@ -35,7 +35,7 @@ export function ReleaseControl({ hook, text }: { hook: UseChangelogResult; text:
     const nextStage: StageId | null = curIdx >= 0 && curIdx < RELEASE_LADDER.length - 2 ? (RELEASE_LADDER[curIdx + 1] ?? null) : null;
 
     return (
-        <div className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-5 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
+        <div className={`rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} p-5 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
             {/* Header row */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2">
@@ -75,13 +75,13 @@ export function ReleaseControl({ hook, text }: { hook: UseChangelogResult; text:
             <div className="mt-4 flex flex-wrap items-center gap-2">
                 {drafts?.promote && nextStage && (
                     <Button variant="primary" size="sm" onClick={() => hook.openReleaseDraft(drafts.promote)}>
-                        <FontAwesomeIcon icon={faArrowUp} className="w-3.5 h-3.5 mr-1.5" />
+                        <FontAwesomeIcon icon={faArrowUp} className="w-3.5 h-3.5" />
                         {formatText(text.promote, { stage: STAGE_META[nextStage].label })}
                     </Button>
                 )}
                 {drafts?.cut && (
                     <Button variant="accent" size="sm" onClick={() => hook.openReleaseDraft(drafts.cut)}>
-                        <FontAwesomeIcon icon={faFlagCheckered} className="w-3.5 h-3.5 mr-1.5" />
+                        <FontAwesomeIcon icon={faFlagCheckered} className="w-3.5 h-3.5" />
                         {formatText(text.cut, { version: rs?.core ?? "" })}
                     </Button>
                 )}

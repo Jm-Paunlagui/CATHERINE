@@ -67,7 +67,7 @@ export interface PermissionFlagsFieldsetProps {
 export function PermissionFlagsFieldset({ form, onToggle, showAuditTrail = false, updatedAt = null, updatedBy = null, disabled = false, text }: PermissionFlagsFieldsetProps) {
     return (
         <div className="space-y-4">
-            <div className="flex items-start gap-2 p-3 rounded-lg bg-blue-400/8 dark:bg-blue-400/15 border border-blue-400/25">
+            <div className="flex items-start gap-2 p-3 rounded-surface bg-blue-400/8 dark:bg-blue-400/15 border border-blue-400/25">
                 <ShieldCheckIcon className="w-4 h-4 text-(--blue-foreground) shrink-0 mt-1" />
                 <p className="text-xs text-black/60 dark:text-white/60 font-aumovio">{text.securityNotice}</p>
             </div>

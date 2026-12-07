@@ -49,7 +49,7 @@ export function Checkbox({ id, name, label, checked = false, onChange, disabled 
     if (variant === "card")
         return (
             <label
-                className={`flex items-start gap-3 p-4 rounded-xl border cursor-pointer
+                className={`flex items-start gap-3 p-4 rounded-surface border cursor-pointer
       ${TRANSITION_COLORS} font-aumovio
       ${checked ? "border-orange-400 bg-orange-50 dark:bg-orange-400/5" : "border-(--field-border) bg-white dark:bg-(--bg-surface-2) hover:border-orange-300"}
       ${disabled ? "opacity-50 cursor-not-allowed" : ""}`}
@@ -76,7 +76,7 @@ export function Checkbox({ id, name, label, checked = false, onChange, disabled 
                     </div>
                 )}
             </label>
-            {error && <p className="mt-1 text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
+            {error && <p className="mt-stack-xs text-xs text-(--danger-foreground) font-aumovio-bold">{error}</p>}
         </div>
     );
 }

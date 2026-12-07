@@ -128,3 +128,46 @@ describe("Button — data-variant (server-lock hook)", () => {
         expect(screen.getByRole("button", { name: "X" })).toHaveAttribute("data-variant", "custom");
     });
 });
+
+describe("Button — Apple-style motion and sizing (WU-7)", () => {
+    it("presses in only: no hover lift or hover scale classes", () => {
+        render(<Button>Go</Button>);
+        const cls = screen.getByRole("button").className;
+        expect(cls).toContain("enabled:active:scale-[0.98]");
+        expect(cls).not.toMatch(/hover:-?translate|hover:scale/);
+    });
+
+    it("link variant carries no hover reset (nothing to reset)", () => {
+        render(<Button variant="link">Go</Button>);
+        expect(screen.getByRole("button").className).not.toMatch(/hover:translate|hover:scale/);
+    });
+
+    it("spaces icon and label with the inline-sm token, not gap-2", () => {
+        render(<Button>Go</Button>);
+        const cls = screen.getByRole("button").className;
+        expect(cls).toContain("gap-inline-sm");
+        expect(cls).not.toMatch(/(^|\s)gap-2(\s|$)/);
+    });
+
+    it.each(["sm", "md"] as const)("%s reaches 44 px on coarse pointers", (size) => {
+        render(<Button size={size}>Go</Button>);
+        expect(screen.getByRole("button").className).toContain("pointer-coarse:min-h-touch");
+    });
+
+    it("never carries hit-area (ripple host clips ::after)", () => {
+        for (const size of ["xs", "sm", "md", "lg", "xl"] as const) {
+            const { unmount } = render(<Button size={size}>Go</Button>);
+            expect(screen.getByRole("button").className).not.toContain("hit-area");
+            unmount();
+        }
+    });
+
+    it("uses semantic radius tokens per size", () => {
+        const expected = { xs: "rounded-micro", sm: "rounded-control", md: "rounded-control", lg: "rounded-control-lg", xl: "rounded-control-lg" } as const;
+        for (const [size, radius] of Object.entries(expected)) {
+            const { unmount } = render(<Button size={size as keyof typeof expected}>Go</Button>);
+            expect(screen.getByRole("button").className).toContain(radius);
+            unmount();
+        }
+    });
+});

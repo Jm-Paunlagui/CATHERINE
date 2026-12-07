@@ -83,10 +83,11 @@ describe("PrimaryStateServices", () => {
             run(M.RL_HIT, hit);
             run(M.RL_HIT, { ...hit, windowMs: 120_000 });
             run(M.RL_HIT, { ...hit, label: "other" });
-            const spies = new Map([...svc._counters].map(([id, c]) => [id, vi.spyOn(c, "del")]));
+            const spies = new Map([...svc._counters].map(([id, c]) => [id, vi.spyOn(c, "clearKey")]));
             run(M.RL_CLEAR, { label: "login", key: "ip1" });
-            expect(spies.get("login|60000")).toHaveBeenCalledWith("ip1");
-            expect(spies.get("login|120000")).toHaveBeenCalledWith("ip1");
+            // the base key plus each counter's own windowMs (parsed from its id): both live windows are cleared
+            expect(spies.get("login|60000")).toHaveBeenCalledWith("ip1", 60000, expect.any(Number));
+            expect(spies.get("login|120000")).toHaveBeenCalledWith("ip1", 120000, expect.any(Number));
             expect(spies.get("other|60000")).not.toHaveBeenCalled();
         });
 

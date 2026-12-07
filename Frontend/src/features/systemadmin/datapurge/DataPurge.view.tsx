@@ -18,7 +18,7 @@
  * Wrapped in ErrorBoundary (default export).
  */
 
-import { ANIMATE_PAGE_ENTER } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_PAGE_ENTER, PAGE_GUTTER } from "@/assets/styles/pre-set-styles";
 import ErrorBoundary from "@/components/feedback/ErrorBoundary";
 import { Tabs } from "@/components/ui/Tabs";
 import { BackupPanel } from "@/features/systemadmin/datapurge/components/BackupPanel";
@@ -59,7 +59,7 @@ function DataPurgeView({ text }: { text: SystemAdminText["dataPurge"] }) {
     ];
 
     return (
-        <div className={`p-6 flex flex-col gap-4 h-full ${ANIMATE_PAGE_ENTER}`}>
+        <div className={`${PAGE_GUTTER} py-6 flex flex-col gap-4 h-full ${ANIMATE_PAGE_ENTER}`}>
             {/* Page header */}
             <div className="flex flex-col gap-1">
                 <h1 className="text-xl font-aumovio-bold text-black dark:text-white tracking-tight">{text.title}</h1>

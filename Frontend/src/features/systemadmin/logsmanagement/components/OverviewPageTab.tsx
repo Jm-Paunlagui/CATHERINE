@@ -30,13 +30,13 @@ export default function OverviewPageTab({ metricsHook, logsHook, text }: { metri
         // banner and charts appear.
         return (
             <div className="space-y-6 mt-2">
-                <div className="h-[76px] rounded-xl skeleton" />
+                <div className="h-[76px] rounded-surface skeleton" />
                 <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                     {Array.from({ length: 4 }).map((_, i) => (
-                        <div key={i} className="rounded-xl p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm h-24 skeleton" />
+                        <div key={i} className="rounded-surface p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm h-24 skeleton" />
                     ))}
                 </div>
-                <div className="h-80 rounded-2xl skeleton" />
+                <div className="h-80 rounded-surface skeleton" />
             </div>
         );
     }
@@ -115,7 +115,7 @@ export default function OverviewPageTab({ metricsHook, logsHook, text }: { metri
     return (
         <div className="space-y-6">
             {/* ── Health + Apdex + Availability banner ───────────────────────── */}
-            <div className="flex flex-wrap items-center gap-3 p-4 rounded-xl bg-grey-50 dark:bg-(--bg-surface-2) border border-grey-200 dark:border-white/10">
+            <div className="flex flex-wrap items-center gap-3 p-4 rounded-surface bg-grey-50 dark:bg-(--bg-surface-2) border border-grey-200 dark:border-white/10">
                 <div className="flex items-center gap-3 min-w-0 flex-1">
                     <Badge variant={healthVariant} size="md">
                         {healthLabel}
@@ -137,8 +137,8 @@ export default function OverviewPageTab({ metricsHook, logsHook, text }: { metri
             {/* ── Four Golden Signals ────────────────────────────────────────── */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {signals.map((s, i) => (
-                    <div key={s.label} className={`rounded-xl p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm flex items-start gap-3 ${ANIMATE_ENTER_UP} ${staggerDelay(i)} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
-                        <div className={`w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border ${s.badgeCls}`}>
+                    <div key={s.label} className={`rounded-surface p-4 bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm flex items-start gap-3 ${ANIMATE_ENTER_UP} ${staggerDelay(i)} ${TRANSITION_SPRING} ${HOVER_LIFT}`}>
+                        <div className={`w-9 h-9 rounded-control flex items-center justify-center shrink-0 border ${s.badgeCls}`}>
                             <s.icon className={`w-4 h-4 ${s.iconCls}`} />
                         </div>
                         <div className="flex-1 min-w-0">
@@ -177,7 +177,7 @@ export default function OverviewPageTab({ metricsHook, logsHook, text }: { metri
                     <h2 className="text-sm font-semibold text-grey-700 dark:text-grey-300 mb-3">{text.overview.topSlowRoutes}</h2>
                     <div className="space-y-2">
                         {topSlowRoutes.map((r, i) => (
-                            <div key={r.route} className={`flex items-center justify-between p-4 rounded-xl bg-grey-50 dark:bg-white/5 border border-(--color-card-surface-border) dark:border-white/10 ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
+                            <div key={r.route} className={`flex items-center justify-between p-4 rounded-surface bg-grey-50 dark:bg-white/5 border border-(--color-card-surface-border) dark:border-white/10 ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                                 <span className="text-sm font-mono text-grey-700 dark:text-grey-300 truncate max-w-xs">{r.route}</span>
                                 <div className="flex items-center gap-3 shrink-0 ml-3">
                                     <span className="text-xs text-grey-500 dark:text-grey-400">{r.count} {text.overview.requestsShort}</span>

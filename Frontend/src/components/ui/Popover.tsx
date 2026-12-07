@@ -13,10 +13,14 @@
  * (button/a/input/role=button) trigger gains aria-haspopup / aria-expanded / aria-controls. Escape closes and
  * returns focus to the trigger element; hover mode also opens on focus and
  * closes on blur so keyboard users reach the content.
+ *
+ * Closing keeps the panel mounted for POPOVER_EXIT_MS (`usePresence`) while it plays `animate-scale-out`;
+ * during the exit it is `inert` + `pointer-events-none`, never `aria-hidden`.
  */
 
 import { cloneElement, isValidElement, useEffect, useId, useRef, useState, type FocusEvent, type HTMLAttributes, type ReactElement, type ReactNode } from "react";
-import { ANIMATE_SCALE_IN } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_SCALE_IN, ANIMATE_SCALE_OUT, POPOVER_EXIT_MS } from "@/assets/styles/pre-set-styles";
+import { usePresence } from "@/hooks/usePresence";
 
 const PLACEMENT = {
     top: "bottom-full left-1/2 -translate-x-1/2 mb-2",
@@ -41,6 +45,8 @@ export function Popover({ trigger, content, title, placement = "bottom", width =
     const ref = useRef<HTMLDivElement>(null);
     const id = useId();
     const titleId = `${id}-title`;
+    const presence = usePresence(open, POPOVER_EXIT_MS);
+    const exiting = presence.exiting;
 
     useEffect(() => {
         if (triggerOn !== "click") return;
@@ -85,15 +91,18 @@ export function Popover({ trigger, content, title, placement = "bottom", width =
     return (
         <div ref={ref} tabIndex={-1} className="relative inline-block font-aumovio outline-none" {...handlers}>
             {anchor}
-            {open && (
+            {presence.mounted && (
                 <div
                     id={id}
+                    data-state={exiting ? "closed" : "open"}
+                    inert={exiting}
+                    onAnimationEnd={presence.onAnimationEnd}
                     role="dialog"
                     onClick={(e) => e.stopPropagation()}
                     aria-labelledby={title ? titleId : undefined}
                     className={`absolute z-50 ${PLACEMENT[placement]} ${WIDTHS[width]}
           bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700
-          rounded-xl shadow-2xl ${ANIMATE_SCALE_IN}`}
+          rounded-surface shadow-2xl ${exiting ? `${ANIMATE_SCALE_OUT} pointer-events-none` : ANIMATE_SCALE_IN}`}
                 >
                     {title && (
                         <div className="px-4 py-3 border-b border-grey-200 dark:border-grey-700">

@@ -58,6 +58,7 @@ export const HTTP_STATUS_TITLES: Readonly<Record<number, string>> = Object.freez
     409: "Conflict Detected",
     410: "Gone Permanently",
     413: "Payload Too Large",
+    414: "URI Too Long",
     422: "Unprocessable Entity",
     423: "Locked Resource",
     428: "Precondition Required",
@@ -230,6 +231,7 @@ export const STATUS_SEVERITY: Readonly<Record<number, StatusSeverity>> = Object.
     409: "warning",
     410: "warning",
     413: "warning",
+    414: "warning",
     422: "danger",
     423: "warning",
     428: "warning",
@@ -268,7 +270,7 @@ export function getStatusSeverity(code: number | null | undefined): StatusSeveri
  *
  * The sign-in flow is the whole of this list and is exempt by explicit
  * requirement: `auth.hook.ts` shows an in-context lockout countdown for 429
- * and 423, and a full-page takeover on the sign-in screen would strip away the
+ * (lockout answers 429 + Retry-After), and a full-page takeover on the sign-in screen would strip away the
  * exact context a locked-out user needs. `auth/refresh` and
  * `auth/change-password` are exempt for the same reason — their owning flows
  * handle their own failures (`useSessionWarning`'s Extend Session catches any

@@ -187,6 +187,49 @@ These variables are computed per palette by `applyPaletteVars()` in `personalize
 > - **Palette families.** `applyPaletteVars()` re-shifts the orange/primary, purple/secondary, blue, turquoise and yellow families with the user's palette (blue and purple **are** palette-shifted: use `--blue-foreground` / `--secondary-foreground`). Success / danger / warn **fills** remain fixed, while their common and grade-specific foreground tokens are solved for the active palette and theme. Always-dark panels keep literal dark shades.
 >   The `text-orange-700 dark:text-orange-300` shade-pair pattern is acceptable where already used (it follows the "darkest readable shade" rule), but new code should prefer the tokens.
 
+### Radius tokens (`@theme`, `src/assets/styles/index.css`)
+
+Corners are semantic, never raw `rounded-sm/md/lg/xl/2xl/3xl` anywhere in `src/components`, `src/features` or `src/views` (`test/unit/styles/radiusTokens.test.ts` scans all of them). Plain `rounded` and `rounded-full` stay.
+
+| Utility | px | Use |
+| --- | --- | --- |
+| `rounded-micro` | 6 | Highlight layers and tiny chips: tooltips, badges, status pills, embedded buttons (input reveal toggle, search clear), underline tabs (`rounded-t-micro`), skeleton text |
+| `rounded-control` | 10 | Real controls: Button sm/md, Input/Textarea/NumberInput/PhoneInput, Select sm/md, ButtonGroup and boxed Tabs outer, close buttons, Card inner panels, modal footer buttons |
+| `rounded-control-lg` | 12 | Large controls (Button lg/xl, Input lg, FloatingLabel) and rows that sit inside a `rounded-surface` container (menu items, pill-tab items) |
+| `rounded-surface` | 16 | Containers: Card, Alert, popover/dropdown/select lists, pill-tab track, dropzones |
+| `rounded-overlay` | 24 | Modal, Drawer exposed edge (`rounded-l-overlay` for a right drawer, etc.), Help Assistant panel (`rounded-t-overlay sm:rounded-overlay`). A `size="full"` modal is `rounded-none` |
+| `rounded-pill` | 9999 | Pills |
+
+**Concentric rule:** inner radius = max(floor, outer − inset). Floor is `micro` for highlight layers and `control` for real controls and inner panels. Example: dropdown list `rounded-surface p-1` (16, inset 4) holds items `rounded-control-lg` (12).
+
+**Feature-file role rule (WU-12, complete).** Pick the token by the element's role, never by the old class: `rounded-xl` meant both control and surface.
+
+| Role | Token | Examples |
+| --- | --- | --- |
+| Alert / info box, card, panel, table or list wrapper, dropzone, stepper card, nav rail, skeleton block of that size | `rounded-surface` | `ExcelStepDropzone`, `StepUploadComplete`, `HealthTab` cards, `DocShell` rail |
+| Button-like, icon button, small tile or chip up to about 48 px, list row, inner sub-panel (`p-3`), code `pre`, toolbar | `rounded-control` | `DateJourneyPanel` icon buttons, `FlowPanel` rows, `PurgeStepperModal` inner boxes |
+| Tall selectable tile (about 80 px) | `rounded-control-lg` | `PersonalizeModal` theme / palette tiles |
+| Modal, drawer, large hero panel | `rounded-overlay` | (core `Modal`, `Drawer`) |
+| Tooltip, tag chip, control nested in a `rounded-control` toolbar | `rounded-micro` | `SystemMapCanvas` tooltip, `HelpArticleCard` tags, `MermaidBlock` toolbar buttons |
+
+Concentric pairs follow the rule above (boxed track `rounded-control p-1` holds `rounded-micro` items). Side variants (`rounded-t-micro`, `rounded-l-overlay`) compile from the `--radius-*` tokens. Error-page artwork under `src/views/errors/art` and the keyboard / stand shapes inside `ClientErrorResponses.tsx` keep raw radii on purpose; the test lists them in `LINE_ALLOWLIST`.
+
+### Spacing tokens (`@theme`)
+
+Never override `--spacing` or numeric keys. Tokens are used only where they encode a rule; ordinary numeric padding stays as is (`px-6 py-5` in Modal).
+
+| Utility family | Tokens | Use |
+| --- | --- | --- |
+| `*-hairline` | 1 px | Hairline offsets |
+| `*-inset-{xs,sm,md,lg,xl}` | 4 / 8 / 16 / 24 / 32 px | Padding inside a container (`p-inset-xs` menu inset) |
+| `*-stack-{xs,sm,md,lg,xl}` | 4 / 8 / 16 / 24 / 32 px | Vertical rhythm: label → field is `mb-stack-sm`, help / error text is `mt-stack-xs` |
+| `*-inline-{xs,sm,md,lg}` | 4 / 8 / 12 / 16 px | Horizontal gaps (`gap-inline-sm` between a Button's icon and label) |
+| `min-h-touch`, `--spacing-touch` | 44 px | Touch target floor: `pointer-coarse:min-h-touch` on Button sm/md |
+
+**Hit areas.** `hit-area` (an `@utility`) gives a small icon control an invisible 44 px target on coarse pointers: `relative hit-area rounded-control` on a real `<button>` (Modal, Drawer, Help Assistant close; Alert dismiss; Input reveal; SearchInput clear; Datepicker nav). The element must be positioned, must keep its 44 px inside any overflow-hidden ancestor padding, and is never used on `Button` (its `ripple-host` is `overflow:hidden` and clips the `::after`).
+
+**Page gutters.** Page-level containers use `PAGE_GUTTER` (`px-4 sm:px-6 lg:px-8`) from `pre-set-styles.ts` plus their own `py-*`.
+
 ### Card surface border token
 
 `--color-card-surface-border` — adaptive border for tinted card surfaces. Set to a higher-opacity accent tint automatically when the card surface contrast against white drops below 1.25:1 (washed-out palettes). Use on all card/panel containers:
@@ -387,6 +430,7 @@ toast.promise(apiCall(), {
   sortDir={sortDir}
   onSort={setSort}
   striped
+  scrollResetKey={`${page}:${pageSize}`}   // paginated table: jump back to the top on page change
 />
 
 // Wrap Table with Pagination
@@ -396,6 +440,18 @@ toast.promise(apiCall(), {
   onChange={setPage}
 />
 ```
+
+**Table virtualisation.** Above `virtualizeThreshold` rows (default `TABLE_VIRTUALIZE_THRESHOLD` = 200, exported from `components/ui/Table`) the body renders windowed through `@tanstack/react-virtual` (`components/ui/table/TableVirtualBody`): only the rows near the viewport (plus 10 overscan) are mounted, the scroller becomes height-bounded, the header turns sticky, column widths lock, and the table exposes `aria-rowcount` / `aria-rowindex`. At or below the threshold the DOM is unchanged. Rows fade in once as they first appear; reduced motion shows them instantly.
+
+| Prop | Type | Default | Notes |
+| --- | --- | --- | --- |
+| `virtualizeThreshold` | `number` | `200` | Rows above this render windowed. `Infinity` disables virtualisation for that table. |
+| `scrollResetKey` | `string \| number` | — | When the value changes, a virtualised table scrolls back to the top. Pass `` `${page}:${pageSize}` `` on every paginated table, otherwise page 2 opens at page 1's scroll offset. No-op when not virtualised. |
+
+- Never virtualised: a `loading` table and a table with `expandRow`. A `loading` table whose `loadingRows` exceeds the threshold shows `TABLE_SKELETON_MAX_ROWS` (30) skeleton rows.
+- The bounded scroller uses `TABLE_VIRTUAL_MAX_H` unless `wrapperClassName` already carries a `max-h-*` (any variant, e.g. `lg:max-h-96`).
+- Browser find (Ctrl+F) cannot reach rows that are not mounted; this is by design.
+- Tables over 200 rows now scroll inside their own box rather than growing the page.
 
 ### 4.4 Modals & Drawers
 
@@ -741,6 +797,23 @@ Strict-Transport-Security: max-age=31536000; includeSubDomains
 - Always set `cancelled` flag in `useEffect` async functions and check before calling `setState`. See `ProtectedRoute.tsx` for reference pattern.
 - `useRequest` hook deduplicates in-flight requests at module scope — use instead of raw `useEffect` + fetch for data loading.
 
+### 5.11 Untrusted files parsed in the browser (CWE-409, CWE-1321)
+
+The Archive Reader (`features/systemadmin/logsmanagement/archiveReader.hook.ts`) parses user-supplied Excel and ZIP files entirely in the browser. Any feature that does the same follows its guards:
+
+| Input | Guard (constant) | Limit |
+| --- | --- | --- |
+| ZIP | entry count (`MAX_ZIP_ENTRIES`) | 2000 entries |
+| ZIP | total uncompressed text (`MAX_UNCOMPRESSED_BYTES`) | 200 MB — checked against the header's declared size **before** inflating (`declaredUncompressedSize`), then counted while streaming (`readEntryText` pauses the inflater and rejects once the budget is spent, so a lying header cannot force a full inflate) |
+| XLSX | file size (`MAX_XLSX_FILE_BYTES`) | 25 MB, checked before reading |
+| XLSX | declared XML of sheets + `sharedStrings.xml` (`MAX_XLSX_UNCOMPRESSED_BYTES`) | 64 MB, read from the ZIP central directory before exceljs loads; an unknown size is treated as over the limit |
+
+- Check the magic bytes first; reject an Office container where a plain ZIP is expected (`[Content_Types].xml`).
+- Look up header names with `Object.hasOwn` on a fixed map, never `map[header]`, so a header named `__proto__` cannot select a prototype property.
+- Flatten every cell with `toArchiveCell(cell.value)` before rendering. A workbook re-saved in Excel holds rich-text, formula, hyperlink and error cells as **objects**; rendering one crashes React ("Objects are not valid as a React child"). `toArchiveCell` returns a string or number: rich text → joined text, formula → its result, error → its code, `Date` → ISO string, anything else (or nesting deeper than 4) → `""`.
+- Only the hook's own `ArchiveValidationError` messages (localized) are shown to the user; chunk-load and library errors show the generic localized fallback.
+- Known residual: exceljs inflates XLSX parts internally, so an XLSX whose header lies about its size is bounded only by the 25 MB file cap, not stream-counted.
+
 ---
 
 ## 6. Routing & Access Control
@@ -878,6 +951,26 @@ const LogsManagementView = lazy(() => import("./features/systemadmin/logsmanagem
 // ⚠ Never lazy-load shared UI components
 ```
 
+### Heavy libraries — load on use, never at module top level
+
+exceljs (~245 KiB gzipped) and jszip load only when a workbook or archive is actually parsed or exported. Static-importing either puts it in the first-load bundle of every route that imports the module (it once cost the Logging & Observability page ~300 KiB).
+
+```ts
+// ✅ exceljs — through the shared loader; only `import type` at top level
+import type * as ExcelJS from "exceljs";
+import { loadExcelJS } from "@/utils/excelUtils";
+const { Workbook } = await loadExcelJS();
+
+// ✅ jszip — dynamic import at the point of use
+const { default: JSZip } = await import("jszip");
+
+// ✗ Never
+import ExcelJS from "exceljs";
+import JSZip from "jszip";
+```
+
+A chunk can fail to load (offline, stale deploy). Every caller catches it and shows its localized error toast, never the raw `err.message`.
+
 ### Data fetching — use `useRequest`
 
 ```js
@@ -950,7 +1043,7 @@ src/
 │           ├── <ModalName>Modal.tsx     ← one file per modal
 │           └── shared/                  ← sub-components + pure helpers used by 2+ components
 ├── hooks/                  # useDebounce, useDocumentTitle, usePagination, useRequest, useLiveStream,
-│                           #   useSessionWarning, useExportAccess, useScrollportHeightVar, useHydrated
+│                           #   useSessionWarning, useExportAccess, useScrollportHeightVar, useHydrated, usePresence
 ├── app/                    # Next.js App Router — routes only
 │   ├── (root)/             # "/" → best-locale redirect (own root layout)
 │   ├── providers/          # AppProviders (provider chain + boot, ex-main.jsx)
@@ -1026,6 +1119,7 @@ When a tab needs a single primary action (e.g. Refresh), place it **inline with 
 - Use `variant="primary"` and `size="sm"` for the button — matches the Log Management pattern.
 - Use `faRotateRight` from `@fortawesome/free-solid-svg-icons`; apply `animate-spin` on the icon while loading.
 - Track the active tab via the hook's `activeTab` state (passed to `onChange`), **not** a separate local `useState` in the view.
+- Do **not** add a right margin to an icon inside `<Button>`: `Button` already spaces icon and label with `gap-inline-sm` (8 px).
 - Do **not** place the action button inside the tab's `content` — keep it at the view level so it sits on the nav bar row.
 
 ```jsx
@@ -1039,7 +1133,7 @@ import { Tabs } from "../../../components/ui/Tabs";
     {hook.activeTab === "masterfile" && (
         <div className="absolute top-0 right-0 z-10">
             <Button variant="primary" size="sm" onClick={hook.refetchMasterList} disabled={hook.masterListLoading}>
-                <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 mr-1.5 ${hook.masterListLoading ? "animate-spin" : ""}`} />
+                <FontAwesomeIcon icon={faRotateRight} className={`w-3.5 h-3.5 ${hook.masterListLoading ? "animate-spin" : ""}`} />
                 Refresh
             </Button>
         </div>
@@ -1062,24 +1156,22 @@ All animation, transition, motion constants defined in `src/assets/styles/index.
 
 ### 12.1 Easing Curves
 
-Easing library lives in `:root` as CSS custom properties. Reference in `style={{ transition: ... }}` or raw CSS. Never write raw `cubic-bezier(...)` — use token.
+Easing lives in `:root` as CSS custom properties. Reference in `style={{ transition: ... }}` or raw CSS. Never write a raw bezier curve; use a token.
+
+**There is no overshoot anywhere** (owner decision, 2026-12-07). `--ease-smooth` is a critically damped curve (a `linear()` spring where supported, a bezier fallback otherwise) that never exceeds 1. Every legacy spring / bounce / overshoot name is kept as an alias of it, so existing call sites and constants stay valid. Prefer `--ease-smooth` in new code.
 
 | CSS var              | Curve                                    | When to use                                                |
 | -------------------- | ---------------------------------------- | ---------------------------------------------------------- |
+| `--ease-smooth`      | `linear(...)` spring, fallback `cubic-bezier(0.32, 0.72, 0, 1)` | **Default for entrances, buttons, toggles, panels, cards** |
 | `--ease-standard`    | `cubic-bezier(0.4, 0, 0.2, 1)`           | General colour/opacity changes, nav links                  |
 | `--ease-decelerate`  | `cubic-bezier(0, 0, 0.2, 1)`             | Elements entering screen (ease-out)                        |
-| `--ease-accelerate`  | `cubic-bezier(0.4, 0, 1, 1)`             | Elements leaving screen (ease-in)                          |
-| `--ease-spring`      | `cubic-bezier(0.34, 1.56, 0.64, 1)`      | **Buttons, toggles, interactive cards** — spring overshoot |
-| `--ease-spring-soft` | `cubic-bezier(0.25, 1.4, 0.5, 1)`        | Gentle spring for menus and panels                         |
-| `--ease-spring-hard` | `cubic-bezier(0.5, 2.0, 0.6, 0.8)`       | Snappy spring for small badge pops                         |
-| `--ease-bounce`      | `cubic-bezier(0.68, -0.55, 0.265, 1.55)` | **Checkmarks, success states** — hard bounce               |
-| `--ease-bounce-out`  | `cubic-bezier(0.34, 1.4, 0.64, 1)`       | Settle after bounce                                        |
-| `--ease-snap`        | `cubic-bezier(0.2, 0, 0, 1)`             | **Dropdowns, tooltips** — instant snap                     |
-| `--ease-overshoot`   | `cubic-bezier(0.3, 1.8, 0.4, 0.9)`       | Overshoot + settle for counters                            |
+| `--ease-accelerate`  | `cubic-bezier(0.4, 0, 1, 1)`             | **Every exit** (ease-in)                                   |
+| `--ease-snap`        | `cubic-bezier(0.2, 0, 0, 1)`             | Tooltips, instant snap                                     |
+| `--ease-spring`, `--ease-spring-soft`, `--ease-spring-hard`, `--ease-bounce`, `--ease-bounce-out`, `--ease-overshoot` | alias of `var(--ease-smooth)` | Legacy names, kept so call sites need no change |
 
 ```jsx
 // Using a CSS easing token in an inline style
-<div style={{ transition: `transform 350ms var(--ease-spring)` }} />
+<div style={{ transition: `transform var(--duration-moderate) var(--ease-smooth)` }} />
 ```
 
 ---
@@ -1094,6 +1186,11 @@ Easing library lives in `:root` as CSS custom properties. Reference in `style={{
 | `--duration-moderate` | 350ms | Modals, drawers, slide animations         |
 | `--duration-slow`     | 500ms | Page enters, hero animations              |
 | `--duration-lazy`     | 700ms | Background decorations, ambient motion    |
+| `--duration-exit-fast`     | 100ms | Reduced-motion fade-out, tiny exits          |
+| `--duration-exit`          | 175ms | Exits of normal entrances (dropdown, popover, select list; `POPOVER_EXIT_MS`) |
+| `--duration-exit-moderate` | 250ms | Exits of moderate entrances (modal, drawer, toast; `OVERLAY_EXIT_MS`) |
+
+Exits run at about 70 % of the matching entrance and use `--ease-accelerate`. UI motion stays at or under 400 ms. Never hard-code a duration: `duration-(--duration-fast)` / `ease-(--ease-standard)` in Tailwind, `var(--duration-*)` in CSS and inline styles (`test/unit/styles/noHardcodedMotion.test.ts` enforces it). The JS constants `OVERLAY_EXIT_MS` and `POPOVER_EXIT_MS` in `pre-set-styles.ts` must equal the CSS tokens.
 
 ```jsx
 // Combining tokens
@@ -1106,16 +1203,19 @@ Easing library lives in `:root` as CSS custom properties. Reference in `style={{
 
 Import from `pre-set-styles.ts` or use class name directly.
 
+> **Tailwind v4 note:** `translate-*`, `scale-*` and `rotate-*` set the separate CSS properties `translate` / `scale` / `rotate`, not `transform`. Every custom transition class therefore lists all four, otherwise the motion jumps instead of animating. Never pair a `duration-(--x)` utility with a `TRANSITION_*` constant on one element.
+
 ```jsx
-import { TRANSITION_SMOOTH, TRANSITION_SPRING, TRANSITION_BOUNCE, TRANSITION_SNAP, TRANSITION_LAZY } from "../../assets/styles/pre-set-styles";
+import { TRANSITION_SMOOTH, TRANSITION_SPRING, TRANSITION_BOUNCE, TRANSITION_SNAP, TRANSITION_LAZY, TRANSITION_OVERLAY } from "../../assets/styles/pre-set-styles";
 ```
 
 | Constant            | Class               | What it transitions                       | Best for                            |
 | ------------------- | ------------------- | ----------------------------------------- | ----------------------------------- |
-| `TRANSITION_SMOOTH` | `transition-smooth` | transform + opacity + shadow + bg + color | Nav links, colour swaps, tabs       |
-| `TRANSITION_SPRING` | `transition-spring` | transform + shadow (spring easing)        | Buttons, toggles, interactive cards |
-| `TRANSITION_BOUNCE` | `transition-bounce` | transform + opacity (bounce easing)       | Modals, drawers, toasts             |
-| `TRANSITION_SNAP`   | `transition-snap`   | transform + opacity (snap easing, 150ms)  | Dropdowns, tooltips                 |
+| `TRANSITION_SMOOTH` | `transition-smooth` | transform, translate, scale, rotate + opacity + shadow + bg + color | Nav links, colour swaps, tabs, chevrons |
+| `TRANSITION_SPRING` | `transition-spring` | transform, translate, scale, rotate + shadow (smooth easing, legacy name) | Toggles, interactive cards |
+| `TRANSITION_BOUNCE` | `transition-bounce` | transform, translate, scale, rotate + opacity (smooth easing, legacy name) | Prefer `TRANSITION_OVERLAY` for panels |
+| `TRANSITION_OVERLAY` | `transition-overlay` | translate + transform + opacity; exit (`data-state="closed"`) is 250 ms accelerate | Always-mounted sliding panels (Drawer) |
+| `TRANSITION_SNAP`   | `transition-snap`   | transform + opacity (snap easing, 150ms)  | Tooltips                            |
 | `TRANSITION_LAZY`   | `transition-lazy`   | All, 700ms standard                       | Decorative, hero, ambient           |
 
 **Shorthand property constants:**
@@ -1141,23 +1241,25 @@ import { ANIMATE_FADE_IN, ANIMATE_SLIDE_UP, ANIMATE_SCALE_IN, ANIMATE_ENTER_UP, 
 | Constant                  | Class                     | Description                                           |
 | ------------------------- | ------------------------- | ----------------------------------------------------- |
 | `ANIMATE_FADE_IN`         | `animate-fade-in`         | Opacity 0 → 1. 250ms decelerate.                      |
-| `ANIMATE_FADE_OUT`        | `animate-fade-out`        | Opacity 1 → 0. 250ms accelerate.                      |
-| `ANIMATE_SLIDE_UP`        | `animate-slide-up`        | Y(16px) + fade. 350ms spring. Drawers, panels.        |
-| `ANIMATE_SLIDE_DOWN`      | `animate-slide-down`      | Y(-16px) + fade. 350ms spring. Top dropdowns.         |
+| `ANIMATE_FADE_OUT`        | `animate-fade-out`        | Opacity 1 → 0. 250ms accelerate. Modal backdrop exit. |
+| `ANIMATE_SLIDE_UP`        | `animate-slide-up`        | Y(16px) + fade. 350ms smooth. Panels.                 |
+| `ANIMATE_SLIDE_DOWN`      | `animate-slide-down`      | Y(-16px) + fade. 350ms smooth. Top dropdowns.         |
 | `ANIMATE_SLIDE_LEFT`      | `animate-slide-left`      | X(16px) + fade. Slides from right.                    |
 | `ANIMATE_SLIDE_RIGHT`     | `animate-slide-right`     | X(-16px) + fade. Slides from left.                    |
-| `ANIMATE_SCALE_IN`        | `animate-scale-in`        | Scale(0.95) + fade. 250ms spring. Modals, popovers.   |
-| `ANIMATE_SCALE_IN_CENTER` | `animate-scale-in-center` | Scale(0.85) + fade. 500ms spring. Hero / loading.     |
-| `ANIMATE_SCALE_OUT`       | `animate-scale-out`       | Scale(1) → scale(0.92) + fade. 150ms accelerate.      |
-| `ANIMATE_SCALE_SPRING`    | `animate-scale-spring`    | Spring with 4% overshoot. FABs, badges, pings.        |
+| `ANIMATE_SCALE_IN`        | `animate-scale-in`        | Scale(0.95) + fade. 250ms smooth. Dropdown, popover, select list. |
+| `ANIMATE_SCALE_IN_CENTER` | `animate-scale-in-center` | Scale(0.85) + fade. 500ms smooth. Hero / loading.     |
+| `ANIMATE_SCALE_OUT`       | `animate-scale-out`       | Scale(1) → scale(0.96) + fade. 175ms accelerate. Exit of dropdown, popover, select list. |
+| `ANIMATE_DIALOG_IN`       | `animate-dialog-in`       | Scale(0.96) + fade. 350ms smooth. Modal panel.        |
+| `ANIMATE_DIALOG_OUT`      | `animate-dialog-out`      | Reverse of dialog-in. 250ms accelerate. Modal panel exit. |
+| `ANIMATE_SCALE_SPRING`    | `animate-scale-spring`    | Scale(0.96) + fade, no overshoot. FABs, badges.       |
 | `ANIMATE_ENTER_UP`        | `animate-enter-up`        | Y(12px) + scale(0.97). **Preferred card/item enter.** |
 | `ANIMATE_ENTER_DOWN`      | `animate-enter-down`      | Y(-12px) + scale(0.97). Top-entering items.           |
-| `ANIMATE_BOUNCE_IN`       | `animate-bounce-in`       | Scale 0.3 → 1.08 → 1. 500ms bounce. Success states.   |
-| `ANIMATE_FADE_IN_UP`      | `animate-fade-in-up`      | Y(20px) + fade. **⚠ Sets `opacity:0` in CSS.**        |
+| `ANIMATE_BOUNCE_IN`       | `animate-bounce-in`       | Scale(0.9) + fade, no overshoot. 350ms. Success states (legacy name). |
+| `ANIMATE_FADE_IN_UP`      | `animate-fade-in-up`      | Y(20px) + fade. 350ms. **⚠ Sets `opacity:0` in CSS.** |
 | `ANIMATE_FADE_IN_DOWN`    | `animate-fade-in-down`    | Y(-20px) + fade.                                      |
 | `ANIMATE_FADE_IN_LEFT`    | `animate-fade-in-left`    | X(20px) + fade.                                       |
 | `ANIMATE_FADE_IN_RIGHT`   | `animate-fade-in-right`   | X(-20px) + fade.                                      |
-| `ANIMATE_PAGE_ENTER`      | `animate-page-enter`      | Route enter: Y(10px) + scale(0.99). 350ms spring.     |
+| `ANIMATE_PAGE_ENTER`      | `animate-page-enter`      | Route enter: Y(10px) + scale(0.99). 350ms smooth.     |
 | `ANIMATE_PAGE_EXIT`       | `animate-page-exit`       | Route exit: Y(-10px) + scale(0.99). 250ms accelerate. |
 
 > **Note on `animate-fade-in-*`:** These classes set `opacity: 0` in CSS as initial state — element invisible before animation plays. Intentional — do **not** add `opacity-0` manually, doubles effect.
@@ -1166,13 +1268,19 @@ import { ANIMATE_FADE_IN, ANIMATE_SLIDE_UP, ANIMATE_SCALE_IN, ANIMATE_ENTER_UP, 
 
 ### 12.5 Loop / Ambient Animations
 
+**Decorative loops stop after about 5 s** (owner decision): they carry a finite iteration count in the shorthand (float x1, float-sm x2, float-lg x1, bounce-slow x2, heartbeat x3, pulse-scale x3, ping x5, gradient x1, `.fab-hint::after` x2, `.ai-ring-active` x2). Loaders stay infinite: spin, spin-slow, spin-reverse, `.spinner`, pulse, shimmer / `.skeleton`, `.loader-dots`, `.loader-bars`, `.ai-ring`, `.ai-typing`, progress-indeterminate.
+
+**Inline loops follow the same cap.** Error-page art (`src/views/errors/art/*`, `ClientErrorResponses.tsx` `err-*` keyframes) and the coming-soon scaffold (`cs-*`) write `animation: "name Ns [delay] ease N forwards"`. `N = floor(5 / period)` (min 1) so a symmetric keyframe ends on its rest pose; a period over 5 s is compressed to 5 s x 1, except pure rotations (`err-spin-*`, `err-hand-*`, `err-orbit`, `cs-gear-*`) which keep their speed and stop at a fractional turn. `forwards` holds the last frame (no pop back to the base style). Dynamic periods use `loopDur(p)` / `loopCount(p)` from `src/views/errors/art/shared.ts`. Start delays are not counted in the 5 s. Exempt (stay `infinite`): `LoadingScreen` ring / rotate / shield / dots (boot loader), ComingSoon loading dots, progress-bar stripes and shine sweep, terminal typing cursor. `systemMap.css` (`smap-dash` flow dashes) is a separate follow-up. `test/unit/styles/decorativeLoopCap.test.ts` fails on any new `infinite` in `views`, `components/layout`, `components/shared` or `features` that is not on its allowlist. For a dot that must ping forever inside a loader, use `ANIMATE_PING_LOADER` (`animate-ping-loader`, 1 s infinite).
+
+**Rest-pose rule.** A capped loop ends with `forwards`, so its 100% frame is where the element parks. A decorative keyframe must therefore rest on the natural pose: omit the 0% / 100% frames (the element keeps its own opacity and transform) and put the dip or peak at 50%, e.g. `err-twinkle { 50%{opacity:.1;transform:scale(.6)} }`, `err-laser { 50%{opacity:.08} }`. Never write `0%,100%{opacity:<.3}` on a keyframe that is used with `forwards`; only explicit exit/fall keyframes may end hidden (`err-hexfall`, `err-code-fall`, `err-page-fall`, `err-shoot`, `err-zzz`). Enforced by `test/unit/styles/decorativeLoopCap.test.ts`. Related: buttons and anchor-buttons press (`HOVER_PRESS` / `BTN_MOTION`), they never use `hover:scale-*` or `HOVER_LIFT*` (`test/unit/styles/hoverOnButtons.test.ts`).
+
 ```jsx
 import { ANIMATE_FLOAT, ANIMATE_FLOAT_SM, ANIMATE_FLOAT_LG, ANIMATE_PULSE, ANIMATE_PULSE_SCALE, ANIMATE_PING, ANIMATE_SPIN, ANIMATE_SPIN_SLOW, ANIMATE_SPIN_REVERSE, ANIMATE_HEARTBEAT, ANIMATE_BOUNCE_SLOW, ANIMATE_SHIMMER, ANIMATE_GRADIENT } from "../../assets/styles/pre-set-styles";
 ```
 
 | Constant               | Class                  | Description                                          |
 | ---------------------- | ---------------------- | ---------------------------------------------------- |
-| `ANIMATE_FLOAT`        | `animate-float`        | Y ±8px loop, 3 s. Standard floating illustration.    |
+| `ANIMATE_FLOAT`        | `animate-float`        | Y ±8px, 3 s, once. Standard floating illustration.   |
 | `ANIMATE_FLOAT_SM`     | `animate-float-sm`     | Y ±4px loop, 2.5 s. Small icons, badges.             |
 | `ANIMATE_FLOAT_LG`     | `animate-float-lg`     | Y ±14px loop, 4 s. Large hero elements.              |
 | `ANIMATE_BOUNCE_SLOW`  | `animate-bounce-slow`  | Gentle bob 2 s loop. Buttons awaiting interaction.   |
@@ -1201,6 +1309,8 @@ import { ANIMATE_SHAKE, ANIMATE_SHAKE_H, ANIMATE_WOBBLE, ANIMATE_HEADSHAKE } fro
 | `ANIMATE_WOBBLE`    | `animate-wobble`    | ±5° rotation wobble. 600ms. Playful attention grab.                              |
 | `ANIMATE_HEADSHAKE` | `animate-headshake` | translateX + rotateY "head shake". 500ms.                                        |
 
+Under reduced motion `animate-shake` becomes a colour-only flash (`shake-color`, same danger colours, no movement); `animate-shake-h`, `animate-wobble` and `animate-headshake` become still (`attention-still`). Validation errors only; never use shake for decoration.
+
 ```jsx
 // Standard invalid form shake pattern
 const [shaking, setShaking] = useState(false);
@@ -1219,14 +1329,14 @@ const handleInvalidSubmit = () => {
 
 ### 12.7 Toast / Notification Animations
 
-Applied by `toast.utils.ts` and ToastContainer automatically. Reference when building custom notification layer.
+`ToastContainerChunk.tsx` passes `cssTransition({ enter: ANIMATE_TOAST_IN_RIGHT, exit: ANIMATE_TOAST_OUT, collapseDuration: 250 })` to react-toastify (not its default Bounce), so toasts use the token keyframes. react-toastify waits for `animationend`: see the reduced-motion contract in 12.14. Reference when building a custom notification layer.
 
 | Constant                 | Class                    | Description                         |
 | ------------------------ | ------------------------ | ----------------------------------- |
-| `ANIMATE_TOAST_IN_RIGHT` | `animate-toast-in-right` | Slides in from right. 350ms spring. |
+| `ANIMATE_TOAST_IN_RIGHT` | `animate-toast-in-right` | Slides in from right. 350ms smooth. |
 | `ANIMATE_TOAST_IN_LEFT`  | `animate-toast-in-left`  | Slides in from left.                |
 | `ANIMATE_TOAST_IN_UP`    | `animate-toast-in-up`    | Slides up from 80px below.          |
-| `ANIMATE_TOAST_OUT`      | `animate-toast-out`      | Slides out right, collapses height. |
+| `ANIMATE_TOAST_OUT`      | `animate-toast-out`      | Slides out right + fades, 250ms accelerate. Toastify collapses the height itself. |
 
 ---
 
@@ -1240,13 +1350,15 @@ import { HOVER_LIFT, HOVER_LIFT_SM, HOVER_LIFT_LG, HOVER_PRESS, HOVER_SCALE, HOV
 | -------------------- | -------------------- | --------------------------------------------------------- |
 | `HOVER_LIFT`         | `hover-lift`         | translateY(-3px) + shadow-lg on hover, -1px active.       |
 | `HOVER_LIFT_SM`      | `hover-lift-sm`      | translateY(-2px) + shadow-md. Compact list items.         |
-| `HOVER_LIFT_LG`      | `hover-lift-lg`      | translateY(-6px) + shadow-xl. Featured hero cards.        |
-| `HOVER_PRESS`        | `hover-press`        | scale(1.02) hover, scale(0.97) active. 150ms snap.        |
-| `HOVER_SCALE`        | `scale-hover`        | scale(1.05) hover, scale(0.97) active. 250ms spring.      |
+| `HOVER_LIFT_LG`      | `hover-lift-lg`      | translateY(-3px) + shadow-xl. Featured hero cards.        |
+| `HOVER_PRESS`        | `hover-press`        | Press only: scale(0.98) on `:active`, no hover change.    |
+| `HOVER_SCALE`        | `scale-hover`        | scale(1.05) hover, scale(0.97) active. 250ms smooth.      |
 | `HOVER_GLOW_ORANGE`  | `hover-glow-orange`  | Orange brand glow shadow on hover. CTAs, primary buttons. |
 | `HOVER_GLOW_PURPLE`  | `hover-glow-purple`  | Purple glow. Accent/secondary buttons.                    |
 | `HOVER_GLOW_BLUE`    | `hover-glow-blue`    | Blue glow. Info items, links.                             |
 | `HOVER_GLOW_SUCCESS` | `hover-glow-success` | Green glow. Positive actions.                             |
+
+> **Buttons press only** (owner decision): `Button` uses `BTN_MOTION` (`enabled:active:scale-[0.98]`) with `transition-button`; there is no hover lift or hover scale on buttons. Clickable cards keep the small `HOVER_LIFT`.
 
 ```jsx
 // Card with lift + spring transition
@@ -1271,8 +1383,8 @@ import { ANIM_DELAY_0, ANIM_DELAY_100, staggerDelay, staggerDelayDense } from ".
 ```
 
 Available constants: `ANIM_DELAY_0`, `ANIM_DELAY_50`, `ANIM_DELAY_75`, `ANIM_DELAY_100`,
-`ANIM_DELAY_150`, `ANIM_DELAY_200`, `ANIM_DELAY_300`, `ANIM_DELAY_400`, `ANIM_DELAY_500`,
-`ANIM_DELAY_600`, `ANIM_DELAY_700`, `ANIM_DELAY_1000`.
+`ANIM_DELAY_150`, `ANIM_DELAY_200`, `ANIM_DELAY_250`, `ANIM_DELAY_300`. `ANIM_DELAY_400` to
+`ANIM_DELAY_1000` still exist but are `@deprecated`: a stagger past 300 ms feels slow.
 
 ---
 
@@ -1282,7 +1394,7 @@ Available constants: `ANIM_DELAY_0`, `ANIM_DELAY_50`, `ANIM_DELAY_75`, `ANIM_DEL
 import { staggerDelay, staggerDelayDense } from "../../assets/styles/pre-set-styles";
 import { ANIMATE_FADE_IN_UP } from "../../assets/styles/pre-set-styles";
 
-// Standard stagger (0, 100, 200 … 500ms)
+// Standard stagger (0, 50, 100, 150, 200, 250, 300ms; caps at 300ms)
 {
     items.map((item, i) => (
         <div key={item.id} className={`${ANIMATE_FADE_IN_UP} ${staggerDelay(i)}`}>
@@ -1314,7 +1426,7 @@ import { CARD_ENTER, BUTTON_SPRING, MODAL_BACKDROP, SKELETON_SURFACE, RIPPLE_HOS
 | Constant           | Value                                                        | Description                                |
 | ------------------ | ------------------------------------------------------------ | ------------------------------------------ |
 | `CARD_ENTER`       | `animate-fade-in-up hover-lift`                              | Standard card: enters from below + lifts.  |
-| `BUTTON_SPRING`    | `transition-spring hover-glow-orange`                        | Interactive button motion + glow.          |
+| `BUTTON_SPRING`    | `transition-spring hover-glow-orange`                        | Glow + smooth transform transition for custom interactive elements. `Button` itself uses `BTN_MOTION` (press only), not this. |
 | `MODAL_BACKDROP`   | `animate-fade-in fixed inset-0 bg-black/50 backdrop-blur-sm` | Modal overlay.                             |
 | `SKELETON_SURFACE` | `skeleton`                                                   | Shimmer placeholder from index.css.        |
 | `RIPPLE_HOST`      | `ripple-host`                                                | Container for JS-injected ripple elements. |
@@ -1366,15 +1478,15 @@ function ItemList({ items }) {
 #### Modal with correct enter / backdrop
 
 ```jsx
-import { ANIMATE_SCALE_IN, MODAL_BACKDROP } from "../../assets/styles/pre-set-styles";
+import { ANIMATE_DIALOG_IN, MODAL_BACKDROP } from "../../assets/styles/pre-set-styles";
 
-// Modal component handles this internally.
+// Modal component handles this internally (including the exit: see 12.15).
 // Building custom overlay from scratch:
 function CustomModal({ open, onClose, children }) {
     if (!open) return null;
     return (
         <div className={MODAL_BACKDROP} onClick={onClose}>
-            <div className={`relative w-full max-w-md mx-auto mt-24 bg-white dark:bg-[#1a1030] rounded-2xl shadow-2xl ${ANIMATE_SCALE_IN}`} onClick={(e) => e.stopPropagation()}>
+            <div className={`relative w-full max-w-md mx-auto mt-24 bg-white dark:bg-[#1a1030] rounded-overlay shadow-2xl ${ANIMATE_DIALOG_IN}`} onClick={(e) => e.stopPropagation()}>
                 {children}
             </div>
         </div>
@@ -1389,7 +1501,7 @@ import { SKELETON_SURFACE } from "../../assets/styles/pre-set-styles";
 
 // Skeleton component wraps this automatically.
 // Raw shimmer surface:
-<div className={`${SKELETON_SURFACE} h-8 w-48 rounded-lg`} />;
+<div className={`${SKELETON_SURFACE} h-8 w-48`} />;
 ```
 
 #### Ambient floating icon
@@ -1424,7 +1536,7 @@ function RippleButton({ onClick, children }) {
     };
 
     return (
-        <button className={`${RIPPLE_HOST} px-4 py-2 bg-orange-400 text-white rounded-lg`} onClick={handleClick}>
+        <button className={`${RIPPLE_HOST} px-4 py-2 bg-orange-400 text-white rounded-control`} onClick={handleClick}>
             {children}
         </button>
     );
@@ -1438,15 +1550,21 @@ function RippleButton({ onClick, children }) {
 ```
 New element entering the screen?
   ├── Full page / route         → animate-page-enter
-  ├── Modal / dialog            → animate-scale-in  (+ backdrop: animate-fade-in)
-  ├── Drawer / side panel       → animate-slide-up / slide-left / slide-right
-  ├── Dropdown / popover        → animate-scale-in  (transition-snap on wrapper)
+  ├── Modal / dialog            → animate-dialog-in (+ backdrop animate-fade-in); exit via usePresence
+  ├── Drawer / side panel       → transition-overlay + data-state (always mounted, slides)
+  ├── Dropdown / popover / list → animate-scale-in; exit animate-scale-out via usePresence
   ├── Card or list item         → animate-enter-up  + staggerDelay(index)
-  └── Hero / large section      → animate-fade-in-up  (spring, 0.6s)
+  └── Hero / large section      → animate-fade-in-up  (smooth, 350ms)
+
+Element leaving the screen?
+  ├── Modal / dialog            → animate-dialog-out (250ms) + backdrop animate-fade-out
+  ├── Dropdown / popover / list → animate-scale-out (175ms)
+  ├── Toast                     → animate-toast-out (react-toastify drives it)
+  └── Route                     → animate-page-exit
 
 Interactive element hover/click?
   ├── Card surface              → HOVER_LIFT + TRANSITION_SPRING
-  ├── Primary CTA button        → BUTTON_SPRING  (already in Button.tsx)
+  ├── Button                    → press only: BTN_MOTION + transition-button (already in Button.tsx)
   ├── Icon button / FAB         → HOVER_PRESS + TRANSITION_SNAP
   └── Logo / avatar             → HOVER_SCALE
 
@@ -1460,9 +1578,56 @@ Element that loops / idles?
 Validation / error state?
   ├── Invalid form shake        → animate-shake  (onAnimationEnd → remove class)
   ├── General error wobble      → animate-shake-h
-  └── Success badge pop         → animate-bounce-in
+  └── Success badge pop         → animate-bounce-in  (no overshoot)
 ```
 
+---
+
+### 12.14 Reduced-motion contract
+
+One unlayered `@media (prefers-reduced-motion: reduce)` block sits at the very end of `index.css` and covers every animation class. Do **not** add per-component `motion-reduce:` utilities or new reduced-motion blocks; add the class to the right group in that block (`test/unit/styles/reducedMotionCss.test.ts` checks it).
+
+| Group | Classes | Reduced behaviour |
+| --- | --- | --- |
+| One-shot entrances | fade-in, slide-*, scale-in*, scale-spring, enter-*, bounce-in, fade-in-*, page-enter, toast-in-*, dialog-in, `[data-row-enter]` | `animation-name: fade-in`, `--duration-fast`, no delay |
+| Exits | fade-out, scale-out, page-exit, toast-out, dialog-out | `animation-name: fade-out`, `--duration-exit-fast` |
+| Decorative loops | float*, bounce-slow, heartbeat, pulse-scale, ping, gradient, shimmer, `.skeleton`, `.fab-hint::after` | `animation: none`; `.ripple` is `display: none`; the AI ring pauses |
+| Attention | `animate-shake` | colour-only flash (`shake-color`); shake-h, wobble, headshake become still (`attention-still`) |
+| Hover / press transforms | hover-lift*, hover-press, scale-hover, card-tilt, `hover:scale-*`, `active:scale-*`, `hover:rotate-*` | transform / scale / rotate reset |
+| Transition classes | transition-smooth, -spring, -bounce, -snap, -lazy, -button, -overlay, hover-*, fab parts | only opacity, colour, border, shadow transition |
+
+**Never `animation: none` or `animation-name: none` on a lifecycle class** (dialog, scale-out, page-exit, toast-out, shake). `usePresence` and react-toastify wait for `animationend`; if the animation is removed the event never fires and the overlay or toast would stay mounted (usePresence has a timer fallback, toastify does not). Swap the animation **name** to a fade instead. Do not reset `translate` in the hover rule: it would break `-translate-x-1/2` centring. `e2e/motion.spec.ts` checks both an entrance and a modal exit under `emulateMedia({ reducedMotion: "reduce" })`.
+
+---
+
+### 12.15 Overlay presence (exit animations)
+
+`usePresence(open, exitMs)` (`src/hooks/usePresence.ts`) returns `{ mounted, exiting, onAnimationEnd }` and keeps an overlay mounted while it animates out. Used by `Modal` (`OVERLAY_EXIT_MS` = 250), and `Dropdown`, `Popover`, `Select` (`POPOVER_EXIT_MS` = 175).
+
+```tsx
+const presence = usePresence(open, OVERLAY_EXIT_MS);
+if (!presence.mounted) return null;
+return (
+    <div data-state={presence.exiting ? "closed" : "open"} inert={presence.exiting} onAnimationEnd={presence.onAnimationEnd}
+         className={presence.exiting ? `${ANIMATE_DIALOG_OUT} pointer-events-none` : ANIMATE_DIALOG_IN} />
+);
+```
+
+- During the exit the root gets `inert`, `pointer-events-none` and `data-state="closed"`. **Never `aria-hidden` on a node that may hold focus.**
+- Escape handling, scroll lock and focus return stay keyed on `open`, so they release the moment the user closes; only the unmount is delayed.
+- The exit ends on the element's own `animationend` (bubbled child events are ignored) or after `exitMs + 50` ms. Reopening during the exit cancels it. Put `onAnimationEnd` on the element that carries the exit animation.
+- jsdom ignores `inert`: an overlay `onClick` must also check `exiting`. Tests that close an overlay must `await waitFor(...)` the removal (or use fake timers); there is deliberately no test-only switch that skips the exit.
+- `Drawer` is always mounted: it uses `transition-overlay`, `data-state` and `inert` while closed instead of `usePresence`.
+- The backdrop blur is `backdrop-blur-sm` on the portalled overlay (Modal, Help Assistant). The old `#root` blur and the `html[data-transparency="off"] #root` rule are gone; the transparency toggle's blanket `backdrop-filter: none` rule covers the overlays. That rule must be written with ONLY the standard `backdrop-filter: none !important` (the build adds the `-webkit-` twin); hand-writing both made the pipeline drop the standard property, so the toggle did nothing. `test/built/transparency-rule.test.ts` guards the compiled CSS.
+- Not animated on exit: the Help Assistant panel, the Gallery lightbox, and the five conditionally mounted modals (`SidebarHeader`, `Navbar`, `AppShell`), because their parent unmounts them. Do not change those callers.
+
+---
+
+### 12.16 Build and CSS notes
+
+- Style rules for `.skeleton`: only the **radius** lives in `@layer components` (`var(--radius-micro)`, so `rounded-full` on a circle wins); the shimmer rules stay unlayered.
+- Next 16 builds CSS into `out/_next/static/chunks/*.css` (not `static/css`). After a build, `grep -l "linear(" out/_next/static/chunks/*.css` must find the file that carries the `--ease-smooth` `@supports (transition-timing-function: linear(0, 1))` block (Lightning CSS must keep it).
+- `.claude` is in the ESLint ignores (skill scripts live there).
 ---
 
 ## 13. Money, live streaming, and the HTTP-status contract

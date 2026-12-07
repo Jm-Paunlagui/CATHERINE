@@ -18,17 +18,16 @@
  * All animation/transition constants map directly to the keyframes,
  * utility classes, and CSS custom properties defined in index.css.
  *
- * Easing curve reference (CSS vars, use in inline styles or raw CSS):
- *   --ease-standard    cubic-bezier(0.4, 0, 0.2, 1)        Material smooth
- *   --ease-decelerate  cubic-bezier(0, 0, 0.2, 1)          Ease out
- *   --ease-accelerate  cubic-bezier(0.4, 0, 1, 1)          Ease in
- *   --ease-spring      cubic-bezier(0.34, 1.56, 0.64, 1)   Spring overshoot ← buttons
- *   --ease-spring-soft cubic-bezier(0.25, 1.4, 0.5, 1)     Gentle spring
- *   --ease-spring-hard cubic-bezier(0.5, 2.0, 0.6, 0.8)    Snappy spring
- *   --ease-bounce      cubic-bezier(0.68, -0.55, 0.265, 1.55) Hard bounce ← checkmarks
- *   --ease-bounce-out  cubic-bezier(0.34, 1.4, 0.64, 1)    Bounce settle
- *   --ease-snap        cubic-bezier(0.2, 0, 0, 1)          Instant snap ← dropdowns
- *   --ease-overshoot   cubic-bezier(0.3, 1.8, 0.4, 0.9)   Overshoot settle
+ * Easing token reference (CSS vars, use in inline styles or raw CSS):
+ *   --ease-standard    colour / opacity changes
+ *   --ease-decelerate  entering the screen (ease-out)
+ *   --ease-accelerate  leaving the screen (ease-in)
+ *   --ease-smooth      critically damped spring (linear() with a cubic-bezier
+ *                      fallback); never overshoots. Default for movement.
+ *   --ease-snap        instant snap ← dropdowns
+ *   Legacy names --ease-spring, --ease-spring-soft, --ease-spring-hard,
+ *   --ease-bounce, --ease-bounce-out and --ease-overshoot are aliases of
+ *   --ease-smooth (no overshoot anywhere).
  *
  * Duration token reference (CSS vars):
  *   --duration-instant   80ms     micro feedback (ripple)
@@ -37,7 +36,23 @@
  *   --duration-moderate 350ms     modals, drawers, slides
  *   --duration-slow     500ms     page transitions, hero
  *   --duration-lazy     700ms     ambient, decorative motion
+ *   --duration-exit-fast      100ms   exits of fast entrances
+ *   --duration-exit           175ms   exits of normal entrances (popovers)
+ *   --duration-exit-moderate  250ms   exits of moderate entrances (modals)
  */
+
+// ============================================================================
+// OVERLAY TIMING / PAGE LAYOUT
+// ============================================================================
+
+/** Time (ms) a Modal / Drawer / Sheet stays mounted while it animates out. Must equal `--duration-exit-moderate` in index.css. */
+export const OVERLAY_EXIT_MS = 250;
+
+/** Time (ms) a Dropdown / Popover / Select list stays mounted while it animates out. Must equal `--duration-exit` in index.css. */
+export const POPOVER_EXIT_MS = 175;
+
+/** Horizontal page gutter shared by every page-level container: 16 / 24 / 32 px at base / sm / lg. */
+export const PAGE_GUTTER = "px-4 sm:px-6 lg:px-8";
 
 // ============================================================================
 // BACKGROUNDS
@@ -87,8 +102,8 @@ export const ACCENT_COLOR_BORDER = "border border-orange-400/25 shadow-sm";
 // ============================================================================
 // TRANSITIONS — legacy aliases (kept for backward compatibility)
 // ============================================================================
-export const DELAY_1 = "transition-all duration-300 ease-out delay-75";
-export const DELAY_3 = "transition-all duration-500 ease-out delay-150";
+export const DELAY_1 = "transition-all duration-(--duration-normal) ease-(--ease-decelerate) delay-75";
+export const DELAY_3 = "transition-all duration-(--duration-moderate) ease-(--ease-decelerate) delay-150";
 
 // ============================================================================
 // ICON PLACEMENT
@@ -114,16 +129,16 @@ export const FIELD_FOCUS_VISIBLE = "focus-visible:outline-none focus-visible:bor
 export const FIELD_OPEN = "border-(--field-focus-border) ring-1 ring-(--field-focus-border) shadow-md";
 export const FIELD_OPEN_ERROR = "border-(--field-error-focus-border) ring-2 ring-danger-400/30 shadow-md";
 
-export const TEXT_FIELD = `w-full p-2 font-aumovio-bold tracking-wider rounded-lg shadow-sm
+export const TEXT_FIELD = `w-full p-2 font-aumovio-bold tracking-wider rounded-control shadow-sm
   bg-white/95 dark:bg-(--bg-surface-2) dark:text-(--text-primary) backdrop-blur-sm
   ${FIELD_FOCUS}
-  transition-all duration-300`;
+  transition-all duration-(--duration-normal) ease-(--ease-standard)`;
 
 // ============================================================================
 // DEFAULT BUTTON BASE
 // ============================================================================
-export const DEFAULT_BUTTON_TRANSITION = `border border-transparent rounded-lg
-  hover:-translate-y-1 hover:scale-[1.02] active:scale-[0.98]
+export const DEFAULT_BUTTON_TRANSITION = `border border-transparent rounded-control
+  active:scale-[0.98]
   hover:shadow-lg transition-button`;
 
 // ============================================================================
@@ -185,14 +200,14 @@ export const BTN_DISABLED = "disabled:opacity-50 disabled:cursor-not-allowed dis
 export const BTN_DISABLED_SOLID = "disabled:cursor-not-allowed disabled:shadow-none disabled:bg-(--btn-disabled-bg) disabled:bg-none disabled:text-(--btn-disabled-fg) disabled:border-transparent";
 /** Busy (loading) look: keeps full colour, only the cursor changes. */
 export const BTN_BUSY = "cursor-progress";
-export const BTN_MOTION = "enabled:hover:-translate-y-0.5 enabled:hover:scale-[1.02] enabled:active:scale-[0.98]";
+export const BTN_MOTION = "enabled:active:scale-[0.98]";
 
 // Brand variants are TINTED (like the role badge), never solid: tint fill + accent label + accent border.
 export const BTN_PRIMARY = "bg-(--btn-primary-tint) text-(--btn-primary-fg) border-(--btn-primary-border) enabled:hover:bg-(--btn-primary-tint-hover) enabled:hover:shadow-md enabled:active:bg-(--btn-primary-tint-hover)";
 export const BTN_ACCENT = "bg-(--btn-accent-tint) text-(--btn-accent-fg) border-(--btn-accent-border) enabled:hover:bg-(--btn-accent-tint-hover) enabled:hover:shadow-md enabled:active:bg-(--btn-accent-tint-hover)";
 export const BTN_OUTLINE = "bg-transparent text-(--accent-foreground) border-(--accent-icon) enabled:hover:bg-(--btn-primary-bg) enabled:hover:text-(--btn-primary-on) enabled:hover:border-transparent enabled:hover:shadow-md";
 export const BTN_NEUTRAL = "bg-transparent text-(--btn-neutral-fg) border-(--btn-neutral-border) enabled:hover:bg-(--btn-neutral-bg-hover) enabled:hover:border-(--btn-neutral-border-hover) enabled:active:bg-(--btn-neutral-bg-active)";
-export const BTN_LINK = "bg-transparent border-transparent text-(--accent-foreground) underline underline-offset-2 enabled:hover:decoration-2 enabled:hover:translate-y-0 enabled:hover:scale-100";
+export const BTN_LINK = "bg-transparent border-transparent text-(--accent-foreground) underline underline-offset-2 enabled:hover:decoration-2";
 export const BTN_DANGER = "bg-danger-100/60 text-danger-600 border-danger-400 enabled:hover:bg-danger-500 enabled:hover:text-white enabled:hover:border-transparent enabled:active:bg-danger-600 enabled:hover:shadow-md dark:bg-danger-400/15 dark:text-danger-300 dark:border-danger-300 dark:enabled:hover:bg-danger-300 dark:enabled:hover:text-grey-900";
 export const BTN_SUCCESS = "bg-success-100/50 text-success-700 border-success-600 enabled:hover:bg-success-700 enabled:hover:text-white enabled:hover:border-transparent enabled:hover:shadow-md dark:bg-success-400/15 dark:text-success-300 dark:border-success-400 dark:enabled:hover:bg-success-400 dark:enabled:hover:text-grey-900";
 export const BTN_WARNING = "bg-warn-100 text-grey-900 border-warn-700 enabled:hover:bg-warn-400 enabled:hover:border-transparent enabled:hover:shadow-md dark:bg-warn-400/15 dark:text-warn-300 dark:border-warn-400 dark:enabled:hover:bg-warn-400 dark:enabled:hover:text-grey-900";
@@ -202,7 +217,7 @@ export const BTN_GRADIENT = "bg-linear-to-r from-(--btn-primary-bg) to-(--btn-ac
 // ============================================================================
 // ICON TILES (WCAG 1.4.11) — boundary follows the theme, not the palette
 // ============================================================================
-export const ICON_TILE = "w-9 h-9 rounded-xl flex items-center justify-center shrink-0 border";
+export const ICON_TILE = "w-9 h-9 rounded-control flex items-center justify-center shrink-0 border";
 export const ICON_TILE_NEUTRAL = "bg-(--tile-bg) border-(--tile-border)";
 
 /**
@@ -227,13 +242,13 @@ export const ICON_TILE_TONE = {
 // ============================================================================
 // STATUS BADGES
 // ============================================================================
-export const STATUS_GREEN = "font-aumovio-bold tracking-wide text-[var(--status-success-text)] bg-[var(--status-success-bg)] border border-[var(--status-success-base)]/20 rounded-lg shadow-sm";
-export const STATUS_RED = "font-aumovio-bold tracking-wide text-[var(--status-danger-text)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-base)]/20 rounded-lg shadow-sm";
-export const STATUS_WARNING = "font-aumovio-bold tracking-wide text-[var(--status-warning-text)] bg-[var(--status-warning-bg)] border border-[var(--status-warning-base)]/20 rounded-lg shadow-sm";
-export const STATUS_BLUE = "font-aumovio-bold tracking-wide text-[var(--status-info-text)] bg-[var(--status-info-bg)] border border-[var(--status-info-base)]/20 rounded-lg shadow-sm";
-export const STATUS_PURPLE = "font-aumovio-bold tracking-wide text-(--secondary-foreground) bg-purple-100/28 dark:bg-purple-400/15 border border-purple-400/35 dark:border-purple-400/25 rounded-lg shadow-sm";
-export const STATUS_CYAN = "font-aumovio-bold tracking-wide text-(--turquoise-foreground) bg-turquoise-100/22 dark:bg-turquoise-400/15 border border-turquoise-400/25 dark:border-turquoise-400/20 rounded-lg shadow-sm";
-export const STATUS_AMBER = "font-aumovio-bold tracking-wide text-(--yellow-foreground) bg-yellow-100 dark:bg-yellow-400/15 border border-yellow-400/30 dark:border-yellow-400/25 rounded-lg shadow-sm";
+export const STATUS_GREEN = "font-aumovio-bold tracking-wide text-[var(--status-success-text)] bg-[var(--status-success-bg)] border border-[var(--status-success-base)]/20 rounded-micro shadow-sm";
+export const STATUS_RED = "font-aumovio-bold tracking-wide text-[var(--status-danger-text)] bg-[var(--status-danger-bg)] border border-[var(--status-danger-base)]/20 rounded-micro shadow-sm";
+export const STATUS_WARNING = "font-aumovio-bold tracking-wide text-[var(--status-warning-text)] bg-[var(--status-warning-bg)] border border-[var(--status-warning-base)]/20 rounded-micro shadow-sm";
+export const STATUS_BLUE = "font-aumovio-bold tracking-wide text-[var(--status-info-text)] bg-[var(--status-info-bg)] border border-[var(--status-info-base)]/20 rounded-micro shadow-sm";
+export const STATUS_PURPLE = "font-aumovio-bold tracking-wide text-(--secondary-foreground) bg-purple-100/28 dark:bg-purple-400/15 border border-purple-400/35 dark:border-purple-400/25 rounded-micro shadow-sm";
+export const STATUS_CYAN = "font-aumovio-bold tracking-wide text-(--turquoise-foreground) bg-turquoise-100/22 dark:bg-turquoise-400/15 border border-turquoise-400/25 dark:border-turquoise-400/20 rounded-micro shadow-sm";
+export const STATUS_AMBER = "font-aumovio-bold tracking-wide text-(--yellow-foreground) bg-yellow-100 dark:bg-yellow-400/15 border border-yellow-400/30 dark:border-yellow-400/25 rounded-micro shadow-sm";
 
 // ============================================================================
 // HEALTH INDICATOR DOTS
@@ -298,28 +313,28 @@ export const HEALTH_STATUS_COLORS = {
 // ============================================================================
 // ALERT STYLES
 // ============================================================================
-export const ALERT_ERROR = "bg-danger-100 dark:bg-danger-400/15 border border-danger-400/30 text-(--danger-foreground) px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
-export const ALERT_SUCCESS = "bg-success-100 dark:bg-success-400/15 border border-success-400/30 text-(--success-foreground) px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
-export const ALERT_WARNING = "bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30 text-(--warn-foreground) px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
-export const ALERT_INFO = "bg-purple-100/15 dark:bg-purple-400/10 border border-purple-400/25 text-(--secondary-foreground) px-6 py-2 rounded-lg shadow-lg backdrop-blur-sm";
+export const ALERT_ERROR = "bg-danger-100 dark:bg-danger-400/15 border border-danger-400/30 text-(--danger-foreground) px-6 py-2 rounded-surface shadow-lg backdrop-blur-sm";
+export const ALERT_SUCCESS = "bg-success-100 dark:bg-success-400/15 border border-success-400/30 text-(--success-foreground) px-6 py-2 rounded-surface shadow-lg backdrop-blur-sm";
+export const ALERT_WARNING = "bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30 text-(--warn-foreground) px-6 py-2 rounded-surface shadow-lg backdrop-blur-sm";
+export const ALERT_INFO = "bg-purple-100/15 dark:bg-purple-400/10 border border-purple-400/25 text-(--secondary-foreground) px-6 py-2 rounded-surface shadow-lg backdrop-blur-sm";
 
 // ============================================================================
 // CARD STYLES
 // ============================================================================
-export const CARD_ERROR = "bg-danger-100 dark:bg-danger-400/15 p-6 rounded-lg shadow-xl border border-danger-400/20 dark:border-danger-400/30 backdrop-blur-sm";
-export const CARD_SUCCESS = "bg-success-100 dark:bg-success-400/15 p-6 rounded-lg shadow-xl border border-success-400/20 dark:border-success-400/30 backdrop-blur-sm";
-export const CARD_WARNING = "bg-warn-100/20 dark:bg-warn-400/15 p-6 rounded-lg shadow-xl border border-warn-400/20 dark:border-warn-400/30 backdrop-blur-sm";
-export const CARD_INFO = "bg-purple-100/15 dark:bg-purple-400/10 p-6 rounded-lg shadow-xl border border-purple-400/20 dark:border-purple-400/30 backdrop-blur-sm";
-export const CARD_PURPLE = "bg-purple-100/25 dark:bg-purple-400/15 p-6 rounded-lg shadow-xl border border-purple-400/25 dark:border-purple-400/35 backdrop-blur-sm";
+export const CARD_ERROR = "bg-danger-100 dark:bg-danger-400/15 p-6 rounded-surface shadow-xl border border-danger-400/20 dark:border-danger-400/30 backdrop-blur-sm";
+export const CARD_SUCCESS = "bg-success-100 dark:bg-success-400/15 p-6 rounded-surface shadow-xl border border-success-400/20 dark:border-success-400/30 backdrop-blur-sm";
+export const CARD_WARNING = "bg-warn-100/20 dark:bg-warn-400/15 p-6 rounded-surface shadow-xl border border-warn-400/20 dark:border-warn-400/30 backdrop-blur-sm";
+export const CARD_INFO = "bg-purple-100/15 dark:bg-purple-400/10 p-6 rounded-surface shadow-xl border border-purple-400/20 dark:border-purple-400/30 backdrop-blur-sm";
+export const CARD_PURPLE = "bg-purple-100/25 dark:bg-purple-400/15 p-6 rounded-surface shadow-xl border border-purple-400/25 dark:border-purple-400/35 backdrop-blur-sm";
 
 // ============================================================================
 // FORM VALIDATION
 // ============================================================================
 export const INPUT_ERROR = "outline-danger-400 placeholder:text-(--danger-foreground) text-(--danger-foreground) bg-danger-100/20 dark:bg-danger-400/10 border-danger-400/50";
-export const ERROR_MESSAGE = "font-aumovio-bold text-(--danger-foreground)  bg-danger-100 dark:bg-danger-400/15 border border-danger-400/30  rounded-lg p-4 wrap-break-word shadow-sm";
-export const SUCCESS_MESSAGE = "font-aumovio-bold text-(--success-foreground) bg-success-100 dark:bg-success-400/15 border border-success-400/30 rounded-lg shadow-sm";
-export const WARNING_MESSAGE = "font-aumovio-bold text-(--warn-foreground)    bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30    rounded-lg shadow-sm";
-export const INFO_MESSAGE = "font-aumovio-bold text-(--secondary-foreground)  bg-purple-100/15 dark:bg-purple-400/10 border border-purple-400/25 rounded-lg shadow-sm";
+export const ERROR_MESSAGE = "font-aumovio-bold text-(--danger-foreground)  bg-danger-100 dark:bg-danger-400/15 border border-danger-400/30  rounded-surface p-4 wrap-break-word shadow-sm";
+export const SUCCESS_MESSAGE = "font-aumovio-bold text-(--success-foreground) bg-success-100 dark:bg-success-400/15 border border-success-400/30 rounded-surface shadow-sm";
+export const WARNING_MESSAGE = "font-aumovio-bold text-(--warn-foreground)    bg-warn-100/20 dark:bg-warn-400/15 border border-warn-400/30    rounded-surface shadow-sm";
+export const INFO_MESSAGE = "font-aumovio-bold text-(--secondary-foreground)  bg-purple-100/15 dark:bg-purple-400/10 border border-purple-400/25 rounded-surface shadow-sm";
 
 // ============================================================================
 // RADIO / CHECKBOX
@@ -331,7 +346,7 @@ export const PRIMARY_RADIO = `bg-white dark:bg-(--bg-surface-2) border border-pu
   peer-checked:border-purple-400 peer-checked:shadow-lg
   ${DEFAULT_BUTTON_TRANSITION}`;
 
-export const DANGER_RADIO = `bg-white dark:bg-(--bg-surface-2) border border-danger-400/30 dark:border-danger-400/40 rounded-lg shadow-sm cursor-pointer focus:outline-none
+export const DANGER_RADIO = `bg-white dark:bg-(--bg-surface-2) border border-danger-400/30 dark:border-danger-400/40 rounded-control shadow-sm cursor-pointer focus:outline-none
   hover:bg-danger-100/70 dark:hover:bg-danger-400/15 hover:shadow-md
   peer-checked:ring-2 peer-checked:ring-danger-400/50
   peer-checked:text-(--danger-foreground) peer-checked:bg-danger-100 dark:peer-checked:bg-danger-400/20
@@ -356,13 +371,13 @@ export const ANIMATE_FADE_IN = "animate-fade-in";
 export const ANIMATE_FADE_OUT = "animate-fade-out";
 
 /**
- * Slides up 16 px + fades in. Duration: --duration-moderate (350ms), ease: spring.
+ * Slides up 16 px + fades in. Duration: --duration-moderate (350ms), ease: --ease-smooth.
  * Primary enter for drawers, panels, bottom-sheets.
  */
 export const ANIMATE_SLIDE_UP = "animate-slide-up";
 
 /**
- * Slides down 16 px + fades in. Duration: --duration-moderate (350ms), ease: spring.
+ * Slides down 16 px + fades in. Duration: --duration-moderate (350ms), ease: --ease-smooth.
  * Use for dropdowns opening downward from a trigger.
  */
 export const ANIMATE_SLIDE_DOWN = "animate-slide-down";
@@ -374,23 +389,23 @@ export const ANIMATE_SLIDE_LEFT = "animate-slide-left";
 export const ANIMATE_SLIDE_RIGHT = "animate-slide-right";
 
 /**
- * Scales from 0.95 → 1 + fades. Duration: --duration-normal (250ms), ease: spring.
+ * Scales from 0.95 → 1 + fades. Duration: --duration-normal (250ms), ease: --ease-smooth.
  * Best for modals, popovers, tooltips.
  */
 export const ANIMATE_SCALE_IN = "animate-scale-in";
 
 /**
- * Scales from 0.85 → 1 + fades. Duration: --duration-slow (500ms), ease: spring.
+ * Scales from 0.85 → 1 + fades. Duration: --duration-slow (500ms), ease: --ease-smooth.
  * Heavier version for hero sections and loading screens.
  */
 export const ANIMATE_SCALE_IN_CENTER = "animate-scale-in-center";
 
-/** Scales out to 0.92 + fades. Duration: --duration-fast (150ms), ease: accelerate. */
+/** Scales out to 0.96 + fades. Duration: --duration-exit (175ms), ease: accelerate. */
 export const ANIMATE_SCALE_OUT = "animate-scale-out";
 
 /**
- * Spring scale with 4 % overshoot at 60 %. Duration: --duration-moderate.
- * Use for FABs, badges, notification pings, anything that should feel "alive".
+ * Scales 0.96 → 1 + fades, critically damped (no overshoot). Duration: --duration-moderate,
+ * ease: --ease-smooth. Use for FABs, badges, notification pings.
  */
 export const ANIMATE_SCALE_SPRING = "animate-scale-spring";
 
@@ -404,12 +419,30 @@ export const ANIMATE_ENTER_UP = "animate-enter-up";
 export const ANIMATE_ENTER_DOWN = "animate-enter-down";
 
 /**
- * Scale from 0.3 → 1.08 → 0.97 → 1 with bounce easing.
- * Duration: --duration-slow (500ms). Perfect for success/error states.
+ * Scale 0.9 → 1 + fade, critically damped (no bounce). Duration: --duration-moderate
+ * (350ms), ease: --ease-smooth. Success/error state first appearance.
  */
 export const ANIMATE_BOUNCE_IN = "animate-bounce-in";
 
-// ── Fade-in from a direction (opacity starts at 0 in CSS, 0.6s spring) ───────
+/** Dialog panel enter: fade + scale 0.96 → 1. Duration: --duration-moderate, ease: --ease-smooth. */
+export const ANIMATE_DIALOG_IN = "animate-dialog-in";
+
+/**
+ * Dialog panel exit: fade + scale 1 → 0.96. Duration: --duration-exit-moderate (250ms),
+ * ease: accelerate. Pair with OVERLAY_EXIT_MS.
+ */
+export const ANIMATE_DIALOG_OUT = "animate-dialog-out";
+
+/**
+ * Attribute (NOT a class) that plays the one-shot table-row enter animation:
+ * fade + 0.5rem rise, --duration-normal, --ease-decelerate. Set via
+ * `el.setAttribute(ROW_ENTER_ATTR, "")` from a ref callback so React re-renders
+ * never strip or replay it. Disabled under prefers-reduced-motion (rows stay
+ * visible — unlike ANIMATE_FADE_IN_UP, no static opacity: 0).
+ */
+export const ROW_ENTER_ATTR = "data-row-enter";
+
+// ── Fade-in from a direction (opacity starts at 0 in CSS, --duration-moderate, --ease-smooth) ──
 
 /** Fades + rises from 20 px below. Sets opacity: 0 in CSS — element is hidden until animation plays. */
 export const ANIMATE_FADE_IN_UP = "animate-fade-in-up";
@@ -456,8 +489,11 @@ export const ANIMATE_PULSE = "animate-pulse";
 /** Scale 1 → 1.05 → 1. Subtle "breathing" for CTAs. */
 export const ANIMATE_PULSE_SCALE = "animate-pulse-scale";
 
-/** Scale 2 + opacity 0. Use as a ring behind a dot indicator. */
+/** Scale 2 + opacity 0. Use as a ring behind a dot indicator. Decorative: stops after 5 iterations. */
 export const ANIMATE_PING = "animate-ping";
+
+/** Same keyframes as ANIMATE_PING but loops forever. Only for a ring that signals active loading (Spinner). */
+export const ANIMATE_PING_LOADER = "animate-ping-loader";
 
 /** 360° spin, 0.75 s linear. Standard loading spinner. */
 export const ANIMATE_SPIN = "animate-spin";
@@ -504,7 +540,7 @@ export const ANIMATE_HEADSHAKE = "animate-headshake";
 // TOAST / NOTIFICATION ANIMATIONS
 // ============================================================================
 
-/** Slide in from right edge (110%). Duration: --duration-moderate, ease: spring. */
+/** Slide in from right edge (110%). Duration: --duration-moderate, ease: --ease-smooth. */
 export const ANIMATE_TOAST_IN_RIGHT = "animate-toast-in-right";
 
 /** Slide in from left edge. */
@@ -533,10 +569,16 @@ export const TRANSITION_SMOOTH = "transition-smooth";
 export const TRANSITION_SPRING = "transition-spring";
 
 /**
- * Bounce: transform 350ms + opacity 250ms (bounce easing).
- * Use for modals, drawers, notification toasts.
+ * Bounce (legacy name): transform/translate/scale/rotate 350ms + opacity 250ms. --ease-bounce now
+ * aliases --ease-smooth, so there is no overshoot.
  */
 export const TRANSITION_BOUNCE = "transition-bounce";
+
+/**
+ * Overlay: translate/transform/opacity for always-mounted sliding panels (Drawer). Enter moderate + smooth;
+ * with `data-state="closed"` the exit uses exit-moderate + accelerate. Pair with a `data-state` attribute.
+ */
+export const TRANSITION_OVERLAY = "transition-overlay";
 
 /**
  * Snap: transform 150ms + opacity 150ms (snap easing).
@@ -556,8 +598,8 @@ export const TRANSITION_LAZY = "transition-lazy";
 export const TRANSITION_COLORS = "transition-colors-fast";
 
 /**
- * Button: spring transform + shadow (350ms spring) + fast bg/color/border (150ms standard).
- * Gives physical lift feel while keeping colour swaps instant and crisp.
+ * Button: fast transform/translate/scale/rotate (150ms --ease-smooth), shadow + opacity at 250ms,
+ * fast bg/color/border (150ms standard). Press feedback is crisp; colour swaps stay instant.
  * Use on every interactive button element.
  */
 export const TRANSITION_BUTTON = "transition-button";
@@ -592,7 +634,7 @@ export const HOVER_LIFT_SM = "hover-lift-sm";
 export const HOVER_LIFT_LG = "hover-lift-lg";
 
 /**
- * Scale 1.02 on hover, scale 0.97 on active. 150ms snap easing.
+ * Press-in only: scale 0.98 on active, no hover growth. 150ms snap easing.
  * Use for icon buttons, inline interactive elements.
  */
 export const HOVER_PRESS = "hover-press";
@@ -625,11 +667,17 @@ export const ANIM_DELAY_75 = "delay-75";
 export const ANIM_DELAY_100 = "delay-100";
 export const ANIM_DELAY_150 = "delay-150";
 export const ANIM_DELAY_200 = "delay-200";
+export const ANIM_DELAY_250 = "delay-250";
 export const ANIM_DELAY_300 = "delay-300";
+/** @deprecated Delays above 300 ms make UI feel slow. Use staggerDelay or a smaller step. */
 export const ANIM_DELAY_400 = "delay-400";
+/** @deprecated Delays above 300 ms make UI feel slow. Use staggerDelay or a smaller step. */
 export const ANIM_DELAY_500 = "delay-500";
+/** @deprecated Delays above 300 ms make UI feel slow. Use staggerDelay or a smaller step. */
 export const ANIM_DELAY_600 = "delay-600";
+/** @deprecated Delays above 300 ms make UI feel slow. Use staggerDelay or a smaller step. */
 export const ANIM_DELAY_700 = "delay-700";
+/** @deprecated Delays above 300 ms make UI feel slow. Use staggerDelay or a smaller step. */
 export const ANIM_DELAY_1000 = "delay-1000";
 
 // ============================================================================
@@ -638,7 +686,7 @@ export const ANIM_DELAY_1000 = "delay-1000";
 
 /**
  * Returns the correct delay class for a list item at `index`.
- * Caps at index 5 (500ms). Use for staggered list/grid entrance.
+ * 50 ms steps, caps at index 6 (300 ms) so late items never wait long. Use for staggered list/grid entrance.
  *
  * @example
  * items.map((item, i) => (
@@ -648,7 +696,7 @@ export const ANIM_DELAY_1000 = "delay-1000";
  * ))
  */
 export const staggerDelay = (index: number): string => {
-    const delays = ["delay-0", "delay-100", "delay-200", "delay-300", "delay-400", "delay-500"];
+    const delays = ["delay-0", "delay-50", "delay-100", "delay-150", "delay-200", "delay-250", "delay-300"];
     return delays[Math.min(index, delays.length - 1)] ?? "delay-0";
 };
 

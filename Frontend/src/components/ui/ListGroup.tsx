@@ -33,7 +33,7 @@ export interface ListGroupProps {
 
 export function ListGroup({ items = [], variant = "default", selectable = false, numbered = false }: ListGroupProps) {
     const wrap = {
-        default: "border border-grey-200 dark:border-grey-700 rounded-xl overflow-hidden divide-y divide-grey-200 dark:divide-grey-700",
+        default: "border border-grey-200 dark:border-grey-700 rounded-surface overflow-hidden divide-y divide-grey-200 dark:divide-grey-700",
         flush: "divide-y divide-grey-200 dark:divide-grey-700",
         separated: "space-y-2",
     };
@@ -46,7 +46,7 @@ export function ListGroup({ items = [], variant = "default", selectable = false,
                     onClick={() => !item.disabled && item.onClick?.()}
                     className={`flex items-center gap-3 px-4 py-3 bg-(--bg-surface) dark:bg-(--bg-surface-2) text-sm
             ${TRANSITION_COLORS}
-            ${variant === "separated" ? "rounded-xl border border-grey-200 dark:border-grey-700" : ""}
+            ${variant === "separated" ? "rounded-surface border border-grey-200 dark:border-grey-700" : ""}
             ${selectable && !item.disabled ? "cursor-pointer hover:bg-orange-50 dark:hover:bg-orange-400/5 hover:text-(--accent-foreground)" : ""}
             ${item.active ? "bg-orange-50 dark:bg-orange-400/10 text-(--accent-foreground) border-l-4 border-orange-400" : ""}
             ${item.disabled ? "opacity-40 cursor-not-allowed" : ""}`}

@@ -57,20 +57,20 @@ export function Tabs({ tabs = [], defaultTab, activeTab: controlledTab, variant 
 
     const NAV_STYLES = {
         underline: "border-b border-grey-200 dark:border-grey-700 flex gap-1",
-        pill: "flex gap-1 p-1 bg-grey-100 dark:bg-(--bg-surface-3) rounded-xl w-fit",
-        boxed: "flex gap-0 border border-grey-200 dark:border-grey-700 rounded-xl overflow-hidden w-fit",
+        pill: "flex gap-1 p-1 bg-grey-100 dark:bg-(--bg-surface-3) rounded-surface w-fit",
+        boxed: "flex gap-0 border border-grey-200 dark:border-grey-700 rounded-control overflow-hidden w-fit",
         vertical: "flex flex-col gap-1 border-r border-grey-200 dark:border-grey-700 pr-2",
     };
 
     const TAB_STYLES: Record<NonNullable<TabsProps["variant"]>, (a: boolean) => string> = {
-        underline: (a) => `border-b-2 ${TRANSITION_COLORS} font-aumovio-bold
+        underline: (a) => `rounded-t-micro border-b-2 ${TRANSITION_COLORS} font-aumovio-bold
             ${a ? "border-(--accent) text-(--accent-foreground)" : "border-transparent text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground) hover:border-(--accent)/30"}`,
-        pill: (a) => `rounded-lg ${TRANSITION_COLORS} font-aumovio-bold
+        pill: (a) => `rounded-control-lg ${TRANSITION_COLORS} font-aumovio-bold
             ${a ? "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-(--accent-foreground) shadow-sm" : "text-grey-500 dark:text-grey-400 hover:text-(--accent-foreground)"}`,
         boxed: (a) => `border-r last:border-0 border-grey-200 dark:border-grey-700 font-aumovio-bold
             ${TRANSITION_COLORS}
             ${a ? "bg-(--accent) text-(--on-accent-text)" : "bg-(--bg-surface) dark:bg-(--bg-surface-2) text-grey-500 dark:text-grey-400 hover:bg-(--accent-subtle) hover:text-(--accent-foreground)"}`,
-        vertical: (a) => `rounded-lg text-left ${TRANSITION_COLORS} font-aumovio-bold
+        vertical: (a) => `rounded-control text-left ${TRANSITION_COLORS} font-aumovio-bold
             ${a ? "bg-(--accent-subtle) text-(--accent-foreground)" : "text-grey-500 dark:text-grey-400 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3) hover:text-(--accent-foreground)"}`,
     };
 
@@ -89,7 +89,7 @@ export function Tabs({ tabs = [], defaultTab, activeTab: controlledTab, variant 
                         disabled={tab.disabled}
                         className={`flex items-center gap-2 whitespace-nowrap
               disabled:opacity-40 disabled:cursor-not-allowed
-              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 rounded
+              focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40
               ${sz} ${fullWidth ? "flex-1 justify-center" : ""}
               ${(TAB_STYLES[variant] ?? TAB_STYLES.underline)(tab.id === active)}`}
                     >

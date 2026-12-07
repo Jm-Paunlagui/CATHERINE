@@ -17,6 +17,8 @@ import { createRoot } from "react-dom/client";
 
 import "../../src/assets/styles/index.css";
 import { ThemeProvider } from "../../src/contexts/theme/ThemeContext";
+import enUS from "../../src/i18n/dictionaries/en-US";
+import { LocaleProvider } from "../../src/i18n/LocaleProvider";
 import Card from "../../src/components/ui/Card";
 import Checkbox from "../../src/components/forms/Checkbox";
 import FileInput from "../../src/components/forms/FileInput";
@@ -87,15 +89,17 @@ const id = new URLSearchParams(window.location.search).get("c");
 createRoot(document.getElementById("root")).render(
     <StrictMode>
         <ThemeProvider>
-            <div style={{ minHeight: "100vh", padding: 48, background: "var(--bg-surface)" }}>
-                <div style={{ maxWidth: 420 }}>
-                    <Card variant="default" padding="lg">
-                        <div data-testid="mount" style={{ padding: 8 }}>
-                            <Harness id={id} />
-                        </div>
-                    </Card>
+            <LocaleProvider locale="en" dict={enUS}>
+                <div style={{ minHeight: "100vh", padding: 48, background: "var(--bg-surface)" }}>
+                    <div style={{ maxWidth: 420 }}>
+                        <Card variant="default" padding="lg">
+                            <div data-testid="mount" style={{ padding: 8 }}>
+                                <Harness id={id} />
+                            </div>
+                        </Card>
+                    </div>
                 </div>
-            </div>
+            </LocaleProvider>
         </ThemeProvider>
     </StrictMode>,
 );

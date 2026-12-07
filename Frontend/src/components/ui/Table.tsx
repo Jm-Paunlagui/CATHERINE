@@ -24,26 +24,27 @@
  *   rowTitle       — (row) => string | undefined  — title attr on each <tr>
  *   expandRow      — (row) => ReactNode  — optional sub-row rendered after each data row
  *   wrapperClassName — string  — extra classes appended to the outer wrapper div
+ *   scrollResetKey — string|number — when it changes, a virtualised table scrolls back to the top (pass `${page}:${pageSize}`)
+ *   virtualizeThreshold — number — rows above this count render windowed (default 200); Infinity disables
+ *
+ * VIRTUALISATION
+ *   With more than `virtualizeThreshold` rows (and no `expandRow`, not `loading`) only the rows near the
+ *   viewport are mounted (see ./table/TableVirtualBody). The scroller becomes height-bounded (unless the
+ *   caller passes its own `max-h-*`), the header turns sticky, column widths are locked, and the
+ *   table exposes aria-rowcount / aria-rowindex. At or below the threshold the DOM is unchanged.
+ *   A `loading` table with `loadingRows` above the threshold shows TABLE_SKELETON_MAX_ROWS skeleton rows.
  */
 
 import { ChevronDownIcon, ChevronUpIcon } from "@heroicons/react/24/outline";
-import { Fragment, memo, type ReactNode } from "react";
-import { TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { useRef, type ReactNode } from "react";
 import Skeleton from "@/components/ui/Skeleton";
+import { idOf, TableRow } from "@/components/ui/table/TableRow";
+import { hasBoundedHeight, shouldVirtualize, TABLE_SKELETON_MAX_ROWS, TABLE_VIRTUAL_MAX_H, TABLE_VIRTUAL_SCROLL_PT, TABLE_VIRTUALIZE_THRESHOLD } from "@/components/ui/table/tableVirtual";
+import { TableVirtualBody } from "@/components/ui/table/TableVirtualBody";
+import { useLockedColumnWidths } from "@/components/ui/table/useLockedColumnWidths";
 
-/**
- * TableRow — memoised per-row renderer.
- *
- * Receives only stable, pre-derived primitive/plain props (`isSelected` as a
- * boolean rather than the whole `selectedIds` Set, `customCls`/`title` as
- * already-computed strings rather than the `rowClassName`/`rowTitle`
- * functions themselves) so that when `Table`'s caller produces a genuinely
- * new `data` array reference (e.g. one row appended or excluded) but an
- * individual row's own object/derived values are unchanged, `React.memo`'s
- * default shallow prop comparison bails out and that row's `col.render()`
- * calls are skipped — turning a single-row mutation back into O(1) work
- * instead of O(rows).
- */
+export { TABLE_VIRTUALIZE_THRESHOLD };
+
 export type TableRowId = string | number;
 
 export interface TableColumn<T = Record<string, unknown>> {
@@ -82,55 +83,11 @@ export interface TableProps<T extends object = Record<string, unknown>> {
     expandRow?: (row: T) => ReactNode;
     /** Extra classes appended to the outer wrapper div. */
     wrapperClassName?: string;
+    /** Rows above this count render windowed (default 200); `Infinity` disables. */
+    virtualizeThreshold?: number;
+    /** When this value changes, a virtualised table scrolls back to the top (e.g. `${page}:${pageSize}`). No-op when not virtualised. */
+    scrollResetKey?: string | number;
 }
-
-/** Row cell lookup: rows are plain objects keyed by column `key`; `id` is the identity. */
-const cellOf = (row: object, key: string): unknown => (row as Record<string, unknown>)[key];
-const idOf = (row: object): TableRowId => (row as { id: TableRowId }).id;
-
-interface TableRowProps {
-    row: object;
-    ri: number;
-    columns: TableColumn<object>[];
-    selectable: boolean;
-    isSelected: boolean;
-    onSelect?(id: TableRowId, checked: boolean): void;
-    cellPad: string;
-    customCls: string;
-    title?: string;
-    striped: boolean;
-    expanded: ReactNode;
-}
-
-const TableRow = memo(function TableRow({ row, ri, columns, selectable, isSelected, onSelect, cellPad, customCls, title, striped, expanded }: TableRowProps) {
-    return (
-        <Fragment>
-            <tr
-                title={title}
-                className={
-                    customCls
-                        ? `${TRANSITION_COLORS} ${customCls}`
-                        : `${TRANSITION_COLORS}
-                       ${striped && ri % 2 === 1 ? "bg-grey-50/50 dark:bg-white/3" : "bg-(--bg-surface) dark:bg-(--bg-surface-2)"}
-                       ${isSelected ? "bg-orange-50 dark:bg-orange-400/5" : ""}
-                       hover:bg-orange-50/60 dark:hover:bg-orange-400/5`
-                }
-            >
-                {selectable && (
-                    <td className={cellPad}>
-                        <input type="checkbox" checked={isSelected} onChange={(e) => onSelect?.(idOf(row), e.target.checked)} className="w-4 h-4 cursor-pointer accent-orange-400" />
-                    </td>
-                )}
-                {columns.map((col) => (
-                    <td key={col.key} className={`${cellPad} text-black/75 dark:text-white/75`}>
-                        {col.render ? col.render(row) : ((cellOf(row, col.key) as ReactNode) ?? "—")}
-                    </td>
-                ))}
-            </tr>
-            {expanded}
-        </Fragment>
-    );
-});
 
 export function Table<T extends object = Record<string, unknown>>({
     columns = [],
@@ -152,19 +109,31 @@ export function Table<T extends object = Record<string, unknown>>({
     rowTitle,
     expandRow,
     wrapperClassName = "",
+    virtualizeThreshold = TABLE_VIRTUALIZE_THRESHOLD,
+    scrollResetKey,
 }: TableProps<T>) {
+    const wrapperRef = useRef<HTMLDivElement>(null);
+    const tableRef = useRef<HTMLTableElement>(null);
     const allSelected = data.length > 0 && data.every((r) => selectedIds.has(idOf(r)));
     const someSelected = data.some((r) => selectedIds.has(idOf(r)));
     const cellPad = compact ? "px-4 py-2" : "px-5 py-3.5";
 
+    const virtual = shouldVirtualize(data.length, virtualizeThreshold, { loading, hasExpandRow: Boolean(expandRow) });
+    const bigSkeleton = loading && loadingRows > virtualizeThreshold;
+    const bounded = (virtual || bigSkeleton) && !hasBoundedHeight(wrapperClassName);
+    const scrollPad = virtual ? (compact ? TABLE_VIRTUAL_SCROLL_PT.compact : TABLE_VIRTUAL_SCROLL_PT.regular) : "";
+    const wrapperExtra = [wrapperClassName, bounded ? TABLE_VIRTUAL_MAX_H : "", scrollPad].filter(Boolean).join(" ");
+    const columnSignature = columns.map((c) => c.key).join("|") + (selectable ? "|__sel" : "");
+    useLockedColumnWidths(tableRef, virtual, columnSignature);
+
     return (
-        <div className={`w-full overflow-x-auto border rounded-xl border-grey-200 dark:border-grey-700 font-aumovio${wrapperClassName ? ` ${wrapperClassName}` : ""}`}>
-            <table className="w-full text-sm">
+        <div ref={wrapperRef} data-table-scroller={virtual ? "" : undefined} className={`w-full overflow-x-auto border rounded-surface border-grey-200 dark:border-grey-700 font-aumovio${wrapperExtra ? ` ${wrapperExtra}` : ""}`}>
+            <table ref={tableRef} aria-rowcount={virtual ? data.length + 1 : undefined} className="w-full text-sm">
                 <thead
-                    className={`${stickyHeader ? "sticky top-0 z-10" : ""}
+                    className={`${stickyHeader || virtual ? "sticky top-0 z-10" : ""}
           bg-grey-50 dark:bg-(--bg-surface-3) border-b border-grey-200 dark:border-grey-700`}
                 >
-                    <tr>
+                    <tr aria-rowindex={virtual ? 1 : undefined}>
                         {selectable && (
                             <th className={cellPad}>
                                 <input
@@ -200,32 +169,49 @@ export function Table<T extends object = Record<string, unknown>>({
                         ))}
                     </tr>
                 </thead>
-                <tbody className="divide-y divide-grey-100 dark:divide-grey-800">
-                    {loading ? (
-                        Array.from({ length: Math.max(1, loadingRows) }, (_, i) => (
-                            <tr key={i} className="bg-(--bg-surface) dark:bg-(--bg-surface-2)">
-                                {selectable && (
-                                    <td className={cellPad}>
-                                        <Skeleton variant="rect" width="1rem" height="1rem" />
-                                    </td>
-                                )}
-                                {columns.map((col) => (
-                                    <td key={col.key} className={cellPad}>
-                                        <Skeleton variant="rect" height="0.875rem" />
-                                    </td>
-                                ))}
+                {virtual ? (
+                    <TableVirtualBody
+                        rows={data}
+                        columns={columns as TableColumn<object>[]}
+                        scrollElementRef={wrapperRef}
+                        compact={compact}
+                        selectable={selectable}
+                        selectedIds={selectedIds}
+                        onSelect={onSelect}
+                        cellPad={cellPad}
+                        striped={striped}
+                        rowClassName={rowClassName as ((row: object) => string | undefined) | undefined}
+                        rowTitle={rowTitle as ((row: object) => string | undefined) | undefined}
+                        scrollResetKey={scrollResetKey}
+                    />
+                ) : (
+                    <tbody className="divide-y divide-grey-100 dark:divide-grey-800">
+                        {loading ? (
+                            Array.from({ length: bigSkeleton ? TABLE_SKELETON_MAX_ROWS : Math.max(1, loadingRows) }, (_, i) => (
+                                <tr key={i} className="bg-(--bg-surface) dark:bg-(--bg-surface-2)">
+                                    {selectable && (
+                                        <td className={cellPad}>
+                                            <Skeleton variant="rect" width="1rem" height="1rem" />
+                                        </td>
+                                    )}
+                                    {columns.map((col) => (
+                                        <td key={col.key} className={cellPad}>
+                                            <Skeleton variant="rect" height="0.875rem" />
+                                        </td>
+                                    ))}
+                                </tr>
+                            ))
+                        ) : data.length === 0 ? (
+                            <tr>
+                                <td colSpan={columns.length + (selectable ? 1 : 0)} className="py-16 text-center text-grey-400 dark:text-grey-500">
+                                    {emptyText}
+                                </td>
                             </tr>
-                        ))
-                    ) : data.length === 0 ? (
-                        <tr>
-                            <td colSpan={columns.length + (selectable ? 1 : 0)} className="py-16 text-center text-grey-400 dark:text-grey-500">
-                                {emptyText}
-                            </td>
-                        </tr>
-                    ) : (
-                        data.map((row, ri) => <TableRow key={idOf(row) ?? ri} row={row} ri={ri} columns={columns as TableColumn<object>[]} selectable={selectable} isSelected={selectedIds.has(idOf(row))} onSelect={onSelect} cellPad={cellPad} customCls={rowClassName?.(row) ?? ""} title={rowTitle?.(row)} striped={striped} expanded={expandRow?.(row) ?? null} />)
-                    )}
-                </tbody>
+                        ) : (
+                            data.map((row, ri) => <TableRow key={idOf(row) ?? ri} row={row} ri={ri} columns={columns as TableColumn<object>[]} selectable={selectable} isSelected={selectedIds.has(idOf(row))} onSelect={onSelect} cellPad={cellPad} customCls={rowClassName?.(row) ?? ""} title={rowTitle?.(row)} striped={striped} expanded={expandRow?.(row) ?? null} />)
+                        )}
+                    </tbody>
+                )}
             </table>
         </div>
     );

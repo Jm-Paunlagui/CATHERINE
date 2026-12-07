@@ -638,6 +638,7 @@ const text: SystemAdminText = {
             officeFileInsteadOfZip: "Il semble s’agir d’un document Office (.xlsx ?), et non de l’export ZIP des journaux.",
             zipEntryLimit: "Le ZIP contient {count} entrées — la limite de sécurité de {max} entrées est dépassée.",
             uncompressedLogLimit: "Le contenu décompressé des journaux dépasse la limite de sécurité de 200 Mo.",
+            excelTooLarge: "Le fichier Excel est trop volumineux ou dépasse, une fois décompressé, la limite de sécurité de 64 Mo.",
             zipReadFailed: "Échec de la lecture du fichier ZIP.",
             loadedAuditRecords: "{count} enregistrement(s) d’audit chargé(s) depuis {file}.",
             loadedLogLines: "{count} ligne(s) de journal chargée(s) depuis {countFiles} fichier(s).",

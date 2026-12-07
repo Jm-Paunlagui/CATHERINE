@@ -100,7 +100,7 @@ describe("SystemMapView localized copy contract", () => {
 
         expect(screen.getByRole("status")).toHaveAttribute("aria-busy", "true");
         expect(screen.getByText(copy.header.loading.replace("{noun}", noun))).toBeInTheDocument();
-        expect(container.querySelectorAll(".rounded-2xl")).toHaveLength(2);
+        expect(container.querySelectorAll(".rounded-surface")).toHaveLength(2);
     });
 
     it("uses localized error-title copy while preserving the API's error message", () => {

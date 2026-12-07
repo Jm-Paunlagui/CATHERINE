@@ -107,7 +107,7 @@ describe("auth session over HTTP", () => {
         expect(res.status).toBe(401);
         expect(res.body.message).toBe(AUTH_ERRORS.INVALID_CREDENTIALS);
         expect(cookieNames(res)).not.toContain("app.access-token");
-        expect(loginLockout.recordFailureAsync).toHaveBeenCalledWith("adm");
+        expect(loginLockout.recordFailureAsync).toHaveBeenCalledWith("adm", expect.any(String));
     });
 
     it("change-password is not reachable without authentication", async () => {

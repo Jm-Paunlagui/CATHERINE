@@ -38,15 +38,18 @@
  * The × button carries `data-lock-exempt` so the server-status lock (which
  * inerts controls during an outage) never prevents closing a dialog.
  *
- * Blur strategy: `filter: blur` is applied directly to #root and the modal is
- * portalled to document.body. This avoids the stacking-context limitation of
- * `backdrop-filter`, which breaks when any ancestor has transform/opacity/
- * will-change applied (common with animation classes).
+ * Blur: the overlay carries `backdrop-blur-sm`. The modal is portalled to document.body, so no
+ * ancestor transform/opacity/will-change can break the backdrop-filter stacking context.
+ *
+ * Exit: closing keeps the dialog mounted for OVERLAY_EXIT_MS (`usePresence`) while it plays
+ * `animate-dialog-out`. During the exit the overlay is `inert` + `pointer-events-none` (never
+ * `aria-hidden`); Escape, scroll lock and focus return are keyed on `open` and release at once.
  */
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useRef, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react";
 import { createPortal } from "react-dom";
-import { ANIMATE_FADE_IN, ANIMATE_SCALE_IN, FOCUS_RING, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_DIALOG_IN, ANIMATE_DIALOG_OUT, ANIMATE_FADE_IN, ANIMATE_FADE_OUT, FOCUS_RING, OVERLAY_EXIT_MS, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { usePresence } from "@/hooks/usePresence";
 import { useDictionary } from "@/i18n/LocaleProvider";
 
 const FOCUSABLE = 'a[href],button:not([disabled]),input:not([disabled]):not([type="hidden"]),select:not([disabled]),textarea:not([disabled]),[contenteditable="true"],[tabindex]:not([tabindex="-1"])';
@@ -74,7 +77,7 @@ const SIZES = {
     xl: "max-w-2xl",
     "2xl": "max-w-4xl",
     "3xl": "max-w-6xl",
-    full: "max-w-full min-h-screen rounded-none",
+    full: "max-w-full min-h-screen",
 };
 
 const VARIANTS = {
@@ -112,6 +115,8 @@ export function Modal({ open, onClose, title, size = "md", variant = "default", 
     const dict = useDictionary();
     const titleId = useId();
     const panelRef = useRef<HTMLDivElement>(null);
+    const presence = usePresence(open, OVERLAY_EXIT_MS);
+    const exiting = presence.exiting;
 
     // Focus management — separate effect keyed on [open, refs] ONLY (not onClose),
     // so an inline onClose from the caller never re-runs it and yanks focus.
@@ -165,34 +170,40 @@ export function Modal({ open, onClose, title, size = "md", variant = "default", 
         document.addEventListener("keydown", h);
         document.body.style.overflow = "hidden";
 
-        const root = document.getElementById("root");
-        if (root) root.classList.add("blur-sm");
-
         return () => {
             document.removeEventListener("keydown", h);
             document.body.style.overflow = "";
-            if (root) root.classList.remove("blur-sm");
         };
     }, [open, onClose]);
 
-    if (!open) return null;
+    if (!presence.mounted) return null;
 
     const section = headerVariant === "section";
     const closeButton = (
-        <button type="button" data-lock-exempt="" onClick={onClose} aria-label={dict.common.close} className={`flex items-center justify-center ${TRANSITION_COLORS} ${FOCUS_RING} rounded-lg w-7 h-7 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3)`}>
+        <button type="button" data-lock-exempt="" onClick={onClose} aria-label={dict.common.close} className={`relative hit-area flex items-center justify-center ${TRANSITION_COLORS} ${FOCUS_RING} rounded-control w-7 h-7 text-grey-400 hover:text-grey-600 dark:hover:text-grey-300 hover:bg-grey-100 dark:hover:bg-(--bg-surface-3)`}>
             <XMarkIcon className="w-4 h-4" />
         </button>
     );
 
     return createPortal(
-        <div className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 ${ANIMATE_FADE_IN}`} role="dialog" aria-modal="true" aria-labelledby={title ? titleId : undefined} aria-label={!title && ariaLabel ? ariaLabel : undefined} onClick={onClose}>
+        <div
+            className={`fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50 backdrop-blur-sm ${exiting ? `${ANIMATE_FADE_OUT} pointer-events-none` : ANIMATE_FADE_IN}`}
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
+            aria-label={!title && ariaLabel ? ariaLabel : undefined}
+            data-state={exiting ? "closed" : "open"}
+            inert={exiting}
+            onClick={exiting ? undefined : onClose}
+        >
             <div
                 ref={panelRef}
                 tabIndex={-1}
                 onKeyDown={handleTrapKeyDown}
+                onAnimationEnd={presence.onAnimationEnd}
                 className={`relative w-full ${SIZES[size] ?? SIZES.md}
-                    bg-(--bg-surface) dark:bg-(--bg-surface-2) rounded-2xl shadow-2xl
-                    ${ANIMATE_SCALE_IN} overflow-hidden font-aumovio focus:outline-none ${VARIANTS[variant]}`}
+                    bg-(--bg-surface) dark:bg-(--bg-surface-2) ${size === "full" ? "rounded-none" : "rounded-overlay"} shadow-2xl
+                    ${exiting ? ANIMATE_DIALOG_OUT : ANIMATE_DIALOG_IN} overflow-hidden font-aumovio focus:outline-none ${VARIANTS[variant]}`}
                 onClick={(e) => e.stopPropagation()}
             >
                 {/* Header */}

@@ -28,7 +28,7 @@
  *              3-line text block, so those placeholders never matched.
  */
 import { SKELETON_SURFACE } from "@/assets/styles/pre-set-styles";
-const base = `${SKELETON_SURFACE} rounded`;
+const base = SKELETON_SURFACE;
 
 // Deterministic per-column width (rem) for the table variant. Cycles a small
 // palette so an N-column skeleton reads like a real header row (mix of short
@@ -101,10 +101,10 @@ export function Skeleton({ variant = "text", width = "100%", height, lines, rows
 
     if (variant === "card")
         return (
-            <div className="bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700 rounded-xl overflow-hidden p-5 space-y-4" style={{ width }}>
+            <div className="bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700 rounded-surface overflow-hidden p-5 space-y-4" style={{ width }}>
                 {/* `height` overrides the default hero height so a card standing
                     in for a short tile isn't drawn taller than the real thing. */}
-                <div className={`${base} ${pulse} rounded-lg ${height ? "" : "h-36"}`} style={height ? { height } : undefined} />
+                <div className={`${base} ${pulse} rounded-control ${height ? "" : "h-36"}`} style={height ? { height } : undefined} />
                 <SkeletonLine w="60%" h="1.125rem" />
                 <SkeletonLine />
                 <SkeletonLine w="80%" />

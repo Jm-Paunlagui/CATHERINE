@@ -89,7 +89,7 @@ function PageSizeSelect({ value, options, onChange, selSz, radius }: PageSizeSel
                 type="button"
                 onClick={() => setOpen((o) => !o)}
                 aria-label={dict.sharedControls.pageSize}
-                className={`flex items-center gap-2 pl-2.5 pr-2 cursor-pointer font-aumovio-bold shrink-0
+                className={`relative hit-area flex items-center gap-2 pl-2.5 pr-2 cursor-pointer font-aumovio-bold shrink-0
                     border ${TRANSITION_COLORS} ${selSz} ${radius} ${DEFAULT_CLS}
                     ${open ? "border-orange-400 text-(--accent-foreground)" : ""}`}
             >
@@ -101,7 +101,7 @@ function PageSizeSelect({ value, options, onChange, selSz, radius }: PageSizeSel
                 <ul
                     className="absolute bottom-full mb-1.5 left-0 z-50 min-w-full max-h-52 overflow-y-auto overflow-x-hidden
                         bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700
-                        rounded-lg shadow-xl shadow-black/10 dark:shadow-black/40 py-1 font-aumovio
+                        rounded-surface shadow-xl shadow-black/10 dark:shadow-black/40 py-1 font-aumovio
                         [&::-webkit-scrollbar]:hidden"
                     style={{ scrollbarWidth: "none" }}
                 >
@@ -150,7 +150,7 @@ export function Pagination({ page, totalPages, onChange, siblingCount = 1, showE
     if (!hasNav && !hasPerPage) return null;
 
     const { btn: btnSz, sel: selSz } = SZ[size] ?? SZ.md;
-    const radius = variant === "rounded" ? "rounded-full" : "rounded-lg";
+    const radius = variant === "rounded" ? "rounded-full" : "rounded-control";
     const shared = `border font-aumovio-bold shrink-0 ${TRANSITION_COLORS} ${radius}`;
     const pages = hasNav ? getPages(page, totalPages, siblingCount) : [];
 
@@ -161,7 +161,7 @@ export function Pagination({ page, totalPages, onChange, siblingCount = 1, showE
             disabled={disabled}
             aria-label={typeof label === "string" && !isEllipsis(label) ? label : undefined}
             aria-current={label === page ? "page" : undefined}
-            className={`flex items-center justify-center whitespace-nowrap tabular-nums ${shared} ${btnSz}
+            className={`relative hit-area flex items-center justify-center whitespace-nowrap tabular-nums ${shared} ${btnSz}
                 ${disabled ? "opacity-40 cursor-not-allowed" : "cursor-pointer"}
                 ${label === page ? ACTIVE_CLS : isEllipsis(label) ? GHOST_CLS : DEFAULT_CLS}`}
         >

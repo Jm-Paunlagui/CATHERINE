@@ -66,7 +66,7 @@ export function HelpCategoryNav({ hook, text }: { hook: UseHelpResult; text: Nav
     const groups = visibleCategories.map((cat) => categoryGroup(cat, text));
 
     return (
-        <nav aria-label={text.landmark} className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
+        <nav aria-label={text.landmark} className={`rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
             {/* Header — disclosure toggle on mobile, plain heading on desktop */}
             <button type="button" onClick={() => setNavOpen(!navOpen)} aria-expanded={navOpen} className="w-full flex items-center justify-between gap-2 lg:pointer-events-none">
                 <span className="flex items-center gap-2">
@@ -92,7 +92,7 @@ export function HelpCategoryNav({ hook, text }: { hook: UseHelpResult; text: Nav
                 {/* Category list */}
                 <div className="mt-3 max-h-[22rem] lg:max-h-[calc(100vh-19rem)] overflow-y-auto pr-1">
                     {/* "All Categories" option */}
-                    <button type="button" onClick={() => selectCategory(null)} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${!selectedCategoryId ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
+                    <button type="button" onClick={() => selectCategory(null)} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-control text-left ${TRANSITION_COLORS} ${!selectedCategoryId ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
                         <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${!selectedCategoryId ? "bg-(--accent-icon)" : "bg-grey-300 dark:bg-white/20"}`} />
                         <span className={`flex-1 text-sm leading-tight ${!selectedCategoryId ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>{text.allCategories}</span>
                         {isSearching && (
@@ -123,7 +123,7 @@ export function HelpCategoryNav({ hook, text }: { hook: UseHelpResult; text: Nav
                                 <Fragment key={cat.id}>
                                     {divider}
                                     <li>
-                                        <button type="button" onClick={() => selectCategory(cat.id)} title={cat.description} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
+                                        <button type="button" onClick={() => selectCategory(cat.id)} title={cat.description} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-control text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
                                             {/* Rail dot */}
                                             <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${active ? dotColor : "bg-grey-300 dark:bg-white/20"}`} />
 

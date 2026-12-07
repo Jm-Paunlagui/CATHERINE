@@ -57,6 +57,15 @@
  *    re-mangle long digits, which is a documented Excel limitation, not a
  *    defect in this file). Includes a CWE-1236 formula-injection guard.
  *
+ * 9. `loadExcelJS()` — dynamic-imports exceljs on first use. exceljs is NEVER
+ *    value-imported at module top level.
+ *
+ * LAZY LOADING
+ * ------------
+ * Only `import type` from "exceljs" is allowed here; every runtime use goes
+ * through `await loadExcelJS()` so the library lands in an async chunk and is
+ * fetched only when a workbook is parsed or exported.
+ *
  * SECURITY NOTE
  * -------------
  * ExcelJS does not carry the prototype-pollution vulnerabilities present in
@@ -65,7 +74,25 @@
  * parsing here is for UX preview only; the server re-validates on submit.
  */
 
-import ExcelJS from "exceljs";
+import type * as ExcelJS from "exceljs";
+
+/**
+ * Loads exceljs on demand (dynamic import) so the ~1 MB library stays out of
+ * every route's first-load bundle. Handles both interop shapes (named export
+ * on the module, or on `.default`).
+ *
+ * @returns {Promise<typeof ExcelJS>} the exceljs module namespace
+ * @throws {Error} When the async chunk cannot be fetched (offline, stale deploy);
+ *   callers catch it and show a localized toast, never the raw message.
+ * @example
+ * const { Workbook } = await loadExcelJS();
+ * const workbook = new Workbook();
+ * await workbook.xlsx.load(buffer);
+ */
+export async function loadExcelJS(): Promise<typeof ExcelJS> {
+    const mod = await import("exceljs");
+    return (mod.Workbook ? mod : mod.default) as typeof ExcelJS;
+}
 
 /** A parsed worksheet row: header text -> cell value ("" for an empty cell). */
 export type ExcelRowObject = Record<string, ExcelJS.CellValue>;
@@ -151,7 +178,8 @@ function headersFromRow(row: ExcelJS.Row): string[] {
  * @returns {Promise<Array<object>>} Parsed rows (first row used as headers)
  */
 export async function parseExcelBuffer(buffer: ExcelJS.Buffer | ArrayBuffer): Promise<ExcelRowObject[]> {
-    const wb = new ExcelJS.Workbook();
+    const { Workbook } = await loadExcelJS();
+    const wb = new Workbook();
     await wb.xlsx.load(buffer as ExcelJS.Buffer);
 
     const ws = wb.worksheets[0];
@@ -207,7 +235,8 @@ export async function parseExcelBuffer(buffer: ExcelJS.Buffer | ArrayBuffer): Pr
  * @returns {Promise<Array<Array<any>>>}
  */
 export async function parseExcelBufferRaw(buffer: ExcelJS.Buffer | ArrayBuffer): Promise<ExcelJS.CellValue[][]> {
-    const wb = new ExcelJS.Workbook();
+    const { Workbook } = await loadExcelJS();
+    const wb = new Workbook();
     await wb.xlsx.load(buffer as ExcelJS.Buffer);
 
     const ws = wb.worksheets[0];
@@ -263,7 +292,8 @@ const PRECISION_WARNING_ISSUE = "stored as a number in Excel and may have been r
  * if (warnings.length) showPrecisionBanner(warnings);
  */
 export async function parseExcelBufferSafe(buffer: ExcelJS.Buffer | ArrayBuffer, { textColumns = [] }: { textColumns?: readonly string[] } = {}): Promise<ParsedExcelSafe> {
-    const wb = new ExcelJS.Workbook();
+    const { Workbook } = await loadExcelJS();
+    const wb = new Workbook();
     await wb.xlsx.load(buffer as ExcelJS.Buffer);
 
     const ws = wb.worksheets[0];
@@ -634,7 +664,8 @@ export async function exportRowsToFile({ format, header, rows, filenameBase, she
         return;
     }
 
-    const wb = new ExcelJS.Workbook();
+    const { Workbook } = await loadExcelJS();
+    const wb = new Workbook();
     buildTextSafeSheet(wb, sheetName ?? filenameBase, header, rows, { textColumns, colWidths });
     await downloadWorkbook(wb, `${filenameBase}_${today}.xlsx`);
 }

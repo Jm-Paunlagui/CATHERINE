@@ -81,7 +81,7 @@ class SlidingWindowCounter {
             };
         }
 
-        this._store.set(currKey, currCount + 1, windowSec * 2);
+        this._write(currKey, currCount, windowSec * 2);
         const newEstimate = prevCount * weight + (currCount + 1);
 
         return {
@@ -91,6 +91,28 @@ class SlidingWindowCounter {
             resetAt,
             bucket: windowStart,
         };
+    }
+
+    /**
+     * Stores `current + 1` for `currKey`. NodeCache refuses ANY `set` once it holds
+     * `maxKeys` entries, even for a key that already exists, which would leave a
+     * client with a live counter uncounted for as long as the store stays full.
+     * A key that already exists is therefore deleted first (freeing its own slot,
+     * synchronously, so nobody can take it); only a genuinely new key can still
+     * throw ECACHEFULL, and the caller decides what that means (fail open/closed).
+     *
+     * @param {string} currKey
+     * @param {number} current - count before this hit
+     * @param {number} ttlSec
+     */
+    _write(currKey: string, current: number, ttlSec: number) {
+        try {
+            this._store.set(currKey, current + 1, ttlSec);
+        } catch (err) {
+            if (current <= 0 || (err as { name?: string })?.name !== "ECACHEFULL") throw err;
+            this._store.del(currKey);
+            this._store.set(currKey, current + 1, ttlSec);
+        }
     }
 
     /**
@@ -144,6 +166,21 @@ class SlidingWindowCounter {
      */
     del(key: string | string[]): number {
         return this._store.del(key);
+    }
+
+    /**
+     * Frees a client: deletes both live window keys (`${key}:${ws}` and
+     * `${key}:${ws - windowMs}`) for the given BASE key. `del` takes the raw
+     * stored key and so cannot do this on its own.
+     *
+     * @param {string} key - base key (no window suffix)
+     * @param {number} windowMs
+     * @param {number} [now=Date.now()]
+     * @returns {number} entries deleted
+     */
+    clearKey(key: string, windowMs: number, now: number = Date.now()): number {
+        const windowStart = Math.floor(now / windowMs) * windowMs;
+        return this._store.del([`${key}:${windowStart}`, `${key}:${windowStart - windowMs}`]);
     }
 
     /** Drops every counter. */

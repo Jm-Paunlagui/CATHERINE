@@ -33,6 +33,8 @@ declare global {
             user?: AuthUser;
             /** TraceabilityMiddleware: the incoming line was already logged. */
             _incomingLogged?: boolean;
+            /** TraceabilityMiddleware: request message memo, valid while `req.body` is the same object. */
+            _traceMessage?: { body: unknown; text: string };
             /** routeLabel.captureRouteLabel: the matched route template, captured before the router unwinds. */
             _routeLabel?: string;
         }
