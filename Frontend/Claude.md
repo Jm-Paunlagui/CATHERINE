@@ -1618,7 +1618,7 @@ return (
 - The exit ends on the element's own `animationend` (bubbled child events are ignored) or after `exitMs + 50` ms. Reopening during the exit cancels it. Put `onAnimationEnd` on the element that carries the exit animation.
 - jsdom ignores `inert`: an overlay `onClick` must also check `exiting`. Tests that close an overlay must `await waitFor(...)` the removal (or use fake timers); there is deliberately no test-only switch that skips the exit.
 - `Drawer` is always mounted: it uses `transition-overlay`, `data-state` and `inert` while closed instead of `usePresence`.
-- The backdrop blur is `backdrop-blur-sm` on the portalled overlay (Modal, Help Assistant). The old `#root` blur and the `html[data-transparency="off"] #root` rule are gone; the transparency toggle's blanket `backdrop-filter: none` rule covers the overlays.
+- The backdrop blur is `backdrop-blur-sm` on the portalled overlay (Modal, Help Assistant). The old `#root` blur and the `html[data-transparency="off"] #root` rule are gone; the transparency toggle's blanket `backdrop-filter: none` rule covers the overlays. That rule must be written with ONLY the standard `backdrop-filter: none !important` (the build adds the `-webkit-` twin); hand-writing both made the pipeline drop the standard property, so the toggle did nothing. `test/built/transparency-rule.test.ts` guards the compiled CSS.
 - Not animated on exit: the Help Assistant panel, the Gallery lightbox, and the five conditionally mounted modals (`SidebarHeader`, `Navbar`, `AppShell`), because their parent unmounts them. Do not change those callers.
 
 ---
