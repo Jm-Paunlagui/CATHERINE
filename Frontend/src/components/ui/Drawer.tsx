@@ -25,7 +25,7 @@
  * the viewport again.
  */
 import { XMarkIcon } from "@heroicons/react/24/outline";
-import { useEffect, useId, type ReactNode } from "react";
+import { useEffect, useId, useRef, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import { TRANSITION_COLORS, TRANSITION_OPACITY, TRANSITION_OVERLAY } from "@/assets/styles/pre-set-styles";
 import { useDictionary } from "@/i18n/LocaleProvider";
@@ -90,6 +90,20 @@ export interface DrawerProps {
 export function Drawer({ open, onClose, side = "right", size = "md", title, backdrop = true, footer, children }: DrawerProps) {
     const dict = useDictionary();
     const titleId = useId();
+    const openerRef = useRef<HTMLElement | null>(null);
+
+    // Focus return (no trap): remember the opener when `open` flips true, restore it on close/unmount.
+    useEffect(() => {
+        if (!open) return;
+        const active = document.activeElement;
+        openerRef.current = active instanceof HTMLElement && active !== document.body ? active : null;
+        return () => {
+            const opener = openerRef.current;
+            openerRef.current = null;
+            if (opener?.isConnected && !opener.closest("[inert]")) opener.focus({ preventScroll: true });
+        };
+    }, [open]);
+
     useEffect(() => {
         if (!open) return;
         const h = (e: KeyboardEvent) => {

@@ -64,10 +64,10 @@ const KEYFRAMES = `
   @keyframes err-wander   { 0%,100%{transform:translate(0,0) rotate(0deg)} 25%{transform:translate(12px,-8px) rotate(5deg)} 75%{transform:translate(-8px,6px) rotate(-3deg)} }
   @keyframes err-static   { 0%,100%{opacity:.7} 25%{opacity:.3} 50%{opacity:1} 75%{opacity:.4} }
   @keyframes err-spark    { 0%,100%{transform:scale(1);opacity:.6} 50%{transform:scale(1.4);opacity:1} }
-  @keyframes err-twinkle  { 0%,100%{opacity:.1;transform:scale(0.6)} 50%{opacity:1;transform:scale(1.4)} }
+  @keyframes err-twinkle  { 50%{opacity:.1;transform:scale(0.6)} }
   @keyframes err-shoot    { 0%{transform:translate(0,0);opacity:1} 70%{opacity:.8} 100%{transform:translate(160px,160px);opacity:0} }
   @keyframes err-fly      { 0%,100%{transform:translate(0,0) rotate(-12deg)} 50%{transform:translate(8px,-18px) rotate(-6deg)} }
-  @keyframes err-laser    { 0%,100%{opacity:.08} 50%{opacity:.5} }
+  @keyframes err-laser    { 50%{opacity:.08} }
   @keyframes err-code-fall{ 0%{transform:translateY(-30px);opacity:0} 15%{opacity:.6} 85%{opacity:.6} 100%{transform:translateY(320px);opacity:0} }
   @keyframes err-bob      { 0%,100%{transform:translateY(0) rotate(-3deg)} 50%{transform:translateY(-12px) rotate(3deg)} }
   @keyframes err-flicker  { 0%,100%{opacity:.8} 30%{opacity:.2} 60%{opacity:.9} 80%{opacity:.3} }

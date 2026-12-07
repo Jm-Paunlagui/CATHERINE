@@ -189,9 +189,9 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
                                             aria-label={format(day, "PPP", { locale })}
                                             aria-pressed={!!selected}
                                             className={[
-                                                "relative h-8 w-8 mx-auto flex items-center justify-center rounded-control text-xs transition-all duration-(--duration-fast)",
-                                                selected ? "bg-linear-to-br from-orange-400 to-orange-500 text-(--text-on-accent) font-aumovio-bold shadow-md shadow-orange-400/40 scale-105" : today ? "text-(--accent-foreground) font-aumovio-bold bg-orange-400/10 dark:bg-orange-400/15 ring-1 ring-orange-400/40" : outside ? "text-grey-300 dark:text-grey-600" : "text-black/75 dark:text-white/75",
-                                                !selected && !dis && !outside ? "hover:bg-orange-400/10 dark:hover:bg-orange-400/15 hover:text-(--accent-foreground) hover:scale-105" : "",
+                                                "relative h-8 w-8 mx-auto flex items-center justify-center rounded-control text-xs transition-all duration-(--duration-fast) enabled:active:scale-[0.98]",
+                                                selected ? "bg-linear-to-br from-orange-400 to-orange-500 text-(--text-on-accent) font-aumovio-bold shadow-md shadow-orange-400/40" : today ? "text-(--accent-foreground) font-aumovio-bold bg-orange-400/10 dark:bg-orange-400/15 ring-1 ring-orange-400/40" : outside ? "text-grey-300 dark:text-grey-600" : "text-black/75 dark:text-white/75",
+                                                !selected && !dis && !outside ? "hover:bg-orange-400/10 dark:hover:bg-orange-400/15 hover:text-(--accent-foreground)" : "",
                                                 dis ? "opacity-25 cursor-not-allowed" : "cursor-pointer",
                                             ].join(" ")}
                                         >

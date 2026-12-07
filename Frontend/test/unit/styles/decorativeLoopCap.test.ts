@@ -89,3 +89,58 @@ describe("decorative loop cap (WCAG 2.2.2)", () => {
         }
     });
 });
+
+/* ─── Rest pose of capped keyframes ───────────────────────────────────────────────
+ * Capped loops end with `forwards`, so the 100% frame is where the element PARKS. A decorative
+ * keyframe whose 100% frame is dim/hidden would leave art invisible after the cap. Only explicit
+ * exit / fall / one-shot keyframes may end hidden. A keyframe with no 100% / `to` frame rests on the
+ * element's own pose, which is always fine.
+ */
+const ERRORS_SRC = fs.readFileSync(path.join(SRC, "views/errors/ClientErrorResponses.tsx"), "utf8");
+const REST_ALLOWLIST = ["err-hexfall", "err-code-fall", "err-page-fall", "err-shoot", "err-zzz"];
+/** Below this a parked element reads as dim / hidden. */
+const MIN_REST_OPACITY = 0.3;
+
+/** name -> opacity of the 100% / `to` frame (undefined when the keyframe has no such frame or no opacity there). */
+function restOpacities(): Map<string, number | undefined> {
+    const out = new Map<string, number | undefined>();
+    for (const m of ERRORS_SRC.matchAll(/@keyframes\s+([\w-]+)\s*\{((?:\s*[^{}]+\{[^}]*\})+)\s*\}/g)) {
+        const [, name = "", frames = ""] = m;
+        let rest: number | undefined;
+        for (const f of frames.matchAll(/([^{}]+)\{([^}]*)\}/g)) {
+            const [, sel = "", decl = ""] = f;
+            const selectors = sel.split(",").map((x) => x.trim());
+            if (!selectors.includes("100%") && !selectors.includes("to")) continue;
+            const op = /opacity\s*:\s*([\d.]+)/.exec(decl);
+            if (op?.[1]) rest = Number(op[1]);
+        }
+        out.set(name, rest);
+    }
+    return out;
+}
+
+describe("capped keyframes rest pose (forwards)", () => {
+    const rest = restOpacities();
+
+    it("parses the err-* keyframes", () => {
+        expect(rest.size).toBeGreaterThan(30);
+        for (const n of ["err-twinkle", "err-laser", "err-pulse-op"]) expect(rest.has(n)).toBe(true);
+    });
+
+    it("100% frame is not dim/hidden unless on the exit/fall allowlist", () => {
+        const bad = [...rest].filter(([name, op]) => op !== undefined && op < MIN_REST_OPACITY && !REST_ALLOWLIST.includes(name)).map(([name, op]) => `${name} rests at opacity ${op}`);
+        expect(bad).toEqual([]);
+    });
+
+    it("allowlist entries exist and really end hidden (keeps the list honest)", () => {
+        for (const n of REST_ALLOWLIST) {
+            expect(rest.has(n), n).toBe(true);
+            expect(rest.get(n), n).toBeLessThan(MIN_REST_OPACITY);
+        }
+    });
+
+    it("twinkle and laser rest on the element's natural pose (no explicit 100% frame)", () => {
+        expect(rest.get("err-twinkle")).toBeUndefined();
+        expect(rest.get("err-laser")).toBeUndefined();
+    });
+});
