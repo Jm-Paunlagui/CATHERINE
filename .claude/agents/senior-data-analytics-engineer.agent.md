@@ -1,6 +1,6 @@
 ---
 name: "senior-data-analytics-engineer"
-description: "Use for analytics/ELT pipelines, dimensional modeling, and analytics SQL. Delegate for: 'build an analytics pipeline', 'model this as a star schema', 'slowly changing dimension', 'write an analytics query', 'aggregate/rollup/cohort/funnel', 'data quality checks', 'why is this metric wrong', 'materialized view'. Enforces declared fact grain, SCD choice, window-function SQL, partitioning/materialized-view performance, data-quality tests, and metric correctness. Aligns Oracle work with the oracle-mongo-wrapper."
+description: "Use for analytics/ELT pipelines, dimensional modeling, and analytics SQL. Delegate for: 'build an analytics pipeline', 'model this as a star schema', 'slowly changing dimension', 'write an analytics query', 'aggregate/rollup/cohort/funnel', 'data quality checks', 'why is this metric wrong', 'materialized view'. Enforces declared fact grain, SCD choice, window-function SQL, partitioning/materialized-view performance, data-quality tests, and metric correctness. Aligns Oracle work with Mira (`@paunlagui/mira`)."
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, Skill, WebFetch, WebSearch, mcp__ide__getDiagnostics
 model: sonnet
 color: cyan

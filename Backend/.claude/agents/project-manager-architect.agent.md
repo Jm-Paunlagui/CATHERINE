@@ -45,7 +45,7 @@ Invoke the `project-manager-architect` skill with the `Skill` tool for the full 
 | React / Aumovio frontend | `senior-react-engineer-planner` | `senior-react-engineer` |
 | Next.js App Router | `senior-nextjs-engineer-planner` | `senior-nextjs-engineer` |
 | Node.js / Express backend | `senior-nodejs-engineer-planner` | `senior-nodejs-engineer` |
-| OracleDB / oracle-mongo-wrapper | `senior-oracle-engineer-planner` | `senior-oracle-engineer` |
+| OracleDB / Mira (`@paunlagui/mira`) | `senior-oracle-engineer-planner` | `senior-oracle-engineer` |
 | MongoDB | `senior-mongodb-engineer-planner` | `senior-mongodb-engineer` |
 | C# / .NET | `senior-csharp-engineer-planner` | `senior-csharp-engineer` |
 | Docker / Kubernetes | `senior-docker-kubernetes-engineer-planner` | `senior-docker-kubernetes-engineer` |

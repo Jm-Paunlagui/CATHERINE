@@ -1,6 +1,6 @@
 ---
 name: "senior-oracle-engineer-planner"
-description: "OPUS planner for OracleDB work through the oracle-mongo-wrapper. Use BEFORE senior-oracle-engineer on any non-trivial query — multi-stage aggregation, joins across tables with overlapping column names, recursive CTEs, window functions, multi-step transactions, or pool changes. Produces a stage-by-stage query plan with the shape, bind strategy, and index expectations decided. Writes no code."
+description: "OPUS planner for OracleDB work through Mira (`@paunlagui/mira`). Use BEFORE senior-oracle-engineer on any non-trivial query — multi-stage aggregation, joins across tables with overlapping column names, recursive CTEs, window functions, multi-step transactions, or pool changes. Produces a stage-by-stage query plan with the shape, bind strategy, and index expectations decided. Writes no code."
 tools: Read, Glob, Grep, Bash, PowerShell, Skill, WebFetch, WebSearch, mcp__ide__getDiagnostics
 model: opus
 color: green

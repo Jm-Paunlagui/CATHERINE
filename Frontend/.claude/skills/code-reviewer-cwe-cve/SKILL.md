@@ -46,7 +46,7 @@ Escalate to the `senior-cybersecurity-engineer` agent instead of reading across 
 - **Oracle injection:** `parseFilter`/`parseUpdate` bind-variable coverage. Flag raw string interpolation outside the `PIVOT IN` exception.
 - **CVE dependency check:** cross-reference `package.json` against known advisories. Prioritise via CVSS + EPSS + KEV. Flag unpatched critical/high.
 - **HttpClient compliance:** no feature file imports Axios directly.
-- **Middleware stack compliance:** 13-step chain intact and correctly ordered.
+- **Middleware stack compliance:** numbered middleware chain intact and correctly ordered.
 - **Cache security:** `CacheStore` never caches non-2xx responses. Invalidation keys use `CacheKeyBuilder`.
 - **Secret leakage:** no hard-coded API keys, passwords, or tokens.
 - **Anti-patterns:** god objects/components (view > 400 lines), swallowed errors, boolean-param traps, magic numbers, copy-paste blocks, callback pyramids.

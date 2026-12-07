@@ -14,7 +14,7 @@ Vitest + Supertest. Vitest's built-in `expect` replaces Chai; `vi` mocking/spies
 ## Backend test categories
 
 - **Unit:** isolate each middleware class with manual `req`/`res`/`next` mocks. No `.env` reads — config via constructor options. Unhappy path first.
-- **Integration:** `request(app)` supertest agent. Verify the response envelope, `X-Request-ID` presence, `Content-Type: application/json`. Per `constants/responses/index.js` the real shapes are `{ status, code, message, requestId, data }` on success and `{ status, code, title, message, requestId, error }` on failure — assert those keys as a required subset, not an exact match.
+- **Integration:** `request(app)` supertest agent. Verify the response envelope, `X-Request-ID` presence, `Content-Type: application/json`. Per `constants/responses/index.ts` the real shapes are `{ status, code, message, requestId, data }` on success and `{ status, code, title, message, requestId, error }` on failure — assert those keys as a required subset, not an exact match.
 - **Security:** adversarial — SQL injection payloads, path traversal, XSS via query strings, missing/forged/expired JWT, CSRF missing/forged/replayed, flood rate limiting, disallowed CORS origins, scanner path blocking.
 - **Performance:** P50 < 50ms, P95 < 200ms for health route. `X-Response-Time` numeric. 50 concurrent → zero 500s, unique `X-Request-ID` per request.
 - **Reliability:** malformed JSON → 400. Oversized body → 413. Server survives a single bad request.

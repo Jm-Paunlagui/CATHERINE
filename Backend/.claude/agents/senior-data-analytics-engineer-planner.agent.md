@@ -35,7 +35,7 @@ Invoke the `senior-data-analytics-engineer` skill with the `Skill` tool. It carr
 - **Load strategy:** full vs incremental, the merge key, the watermark column, late-arriving-data handling, and proof the load is idempotent.
 - **Performance:** partition/cluster column, whether a materialized view is warranted, and its refresh strategy.
 - **Data quality tests:** the specific not-null, uniqueness-on-grain, referential, range, and freshness checks that must pass before publish.
-- **Oracle specifics:** if this runs through the oracle-mongo-wrapper, bind-variable safety and which wrapper helpers apply.
+- **Oracle specifics:** if this runs through Mira (`@paunlagui/mira`), bind-variable safety and which Mira helpers apply.
 
 ## Output Format — the Implementation Plan
 

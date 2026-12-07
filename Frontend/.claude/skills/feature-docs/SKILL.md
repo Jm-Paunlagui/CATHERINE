@@ -97,7 +97,7 @@ Real files and what they do. Key components, where state lives, how the feature 
 what it calls on the backend. Use a small table for files when there are several:
 | File | Responsibility |
 | --- | --- |
-| `src/auth/LoginForm.jsx` | Collects credentials, calls POST /auth/login |
+| `src/features/auth/Login.view.tsx` | Collects credentials, calls POST /auth/login |
 | `src/auth/useAuth.js` | Holds token in memory/state, exposes login/logout |
 
 ## 4. Backend implementation

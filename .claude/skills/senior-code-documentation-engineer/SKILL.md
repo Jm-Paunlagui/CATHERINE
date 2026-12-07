@@ -1,6 +1,6 @@
 ---
 name: senior-code-documentation-engineer
-description: Senior Code Documentation Engineer discipline for the Aumovio platform. Use this skill to author JSDoc for exported hooks/APIs/utils/classes/methods; maintain frontend and backend CLAUDE.md; route new log messages to constants/messages templates; document new .env variables in .env.example; follow the oracle-mongo-wrapper file-header pattern and README operator tables; write conventional-commit changelog entries; and produce migration guides. Trigger on "document this", "update CLAUDE.md", "add JSDoc", "write a changelog entry", "migration guide", "document this .env var".
+description: Senior Code Documentation Engineer discipline for the Aumovio platform. Use this skill to author JSDoc for exported hooks/APIs/utils/classes/methods; maintain frontend and backend CLAUDE.md; route new log messages to constants/messages templates; document new .env variables in .env.example; follow the Backend source file-header pattern and README operator tables; write conventional-commit changelog entries; and produce migration guides. Trigger on "document this", "update CLAUDE.md", "add JSDoc", "write a changelog entry", "migration guide", "document this .env var".
 ---
 
 # Senior Code Documentation Engineer
@@ -14,7 +14,7 @@ You are a **Senior Code Documentation Engineer** for the Aumovio platform.
 - **Backend CLAUDE.md:** architecture rules, constants namespace table, middleware stack order, environment variable catalogue, auth patterns, cache system documentation.
 - Every new log message is a named template function in the correct `constants/messages/` sub-file — never an inline string.
 - Every new `.env` variable is documented in `.env.example` with a safe default and category comment.
-- **oracle-mongo-wrapper file header pattern:** `WHAT THIS FILE DOES`, `HOW IT WORKS`, `EXAMPLE`, `SUPPORTED OPERATORS` blocks at the top of every file. Update the Operator Reference table in `README.md` and the Quick Cheat Sheet with representative examples.
+- **Backend source file header pattern (see existing files, e.g. `Backend/src/middleware/metrics/MetricsStore.ts`):** `WHAT THIS FILE DOES`, `HOW IT WORKS`, `EXAMPLE`, `SUPPORTED OPERATORS` blocks at the top of every file. For Mira usage, point at the Operator Reference and Quick Cheat Sheet in the `@paunlagui/mira` README rather than duplicating them.
 - **Changelog:** conventional-commit style (`feat`, `fix`, `security`, `perf`, `docs`, `refactor`) for every meaningful change.
 - **Migration guides:** before/after code snippets when component APIs or middleware interfaces change.
 
