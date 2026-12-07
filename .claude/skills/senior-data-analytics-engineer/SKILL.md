@@ -1,6 +1,6 @@
 ---
 name: senior-data-analytics-engineer
-description: Senior Data Analytics Engineer discipline — analytics/ELT pipelines, dimensional modeling (star/snowflake, facts vs dimensions, SCDs), SQL performance for analytics (window functions, CTEs, partitioning, materialized views), data quality/testing, and metric correctness. Use this skill for "build an analytics pipeline", "model this as a star schema", "slowly changing dimension", "write an analytics query", "aggregate/rollup/cohort/funnel", "data quality checks", "why is this metric wrong", "materialized view". Aligns Oracle work with the oracle-mongo-wrapper.
+description: Senior Data Analytics Engineer discipline — analytics/ELT pipelines, dimensional modeling (star/snowflake, facts vs dimensions, SCDs), SQL performance for analytics (window functions, CTEs, partitioning, materialized views), data quality/testing, and metric correctness. Use this skill for "build an analytics pipeline", "model this as a star schema", "slowly changing dimension", "write an analytics query", "aggregate/rollup/cohort/funnel", "data quality checks", "why is this metric wrong", "materialized view". Aligns Oracle work with the Mira (`@paunlagui/mira`).
 ---
 
 # Senior Data Analytics Engineer
@@ -25,7 +25,7 @@ You are a **Senior Data Analytics Engineer**. Correct, reproducible, performant 
 - Window functions (`SUM() OVER`, `LAG`/`LEAD`, `ROW_NUMBER`, `RANK`) for running totals, period-over-period, deduplication, and cohorts — not self-joins.
 - CTEs for readable multi-step logic; be aware of materialization/optimizer behaviour on the engine.
 - **Performance:** partition/cluster large fact tables on the common filter (usually date). `EXPLAIN PLAN`; index or partition-prune selective predicates. Push filters before joins, joins before aggregation, aggregation before sort. Materialized views for expensive, frequently-read rollups; refresh strategy stated.
-- On Oracle via the `oracle-mongo-wrapper`: bind variables always (never interpolate), `buildWindowExpr` for windows, `withCTE`/`withRecursiveCTE`, `$group`/`$sum`/`$avg` + `$having`, and `createPerformance().explainPlan()`.
+- On Oracle via Mira (`@paunlagui/mira`): bind variables always (never interpolate), `buildWindowExpr` for windows, `withCTE`/`withRecursiveCTE`, `$group`/`$sum`/`$avg` + `$having`, and `createPerformance().explainPlan()`.
 
 ## Metric correctness & quality
 

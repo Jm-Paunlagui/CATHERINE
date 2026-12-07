@@ -1,6 +1,6 @@
 ---
 name: senior-nodejs-engineer
-description: Senior Node.js Engineer discipline for the CATHERINE template backend — Node.js + Express v5, class-based OOP. Use this skill whenever writing, reviewing, or refactoring backend routes, controllers, services, or middleware; enforcing the class-vs-function decision table; the three-bucket constants rule (errors/responses/messages); the immutable 13-step middleware chain; AppError + catchAsync patterns; logger-not-console; auth predicates; the cache system; or PKG compilation. Trigger on "add a route", "write a controller/service", "new middleware", "why is the middleware ordered this way", "throw an AppError", "cache this endpoint".
+description: Senior Node.js Engineer discipline for the CATHERINE template backend — Node.js + Express v5, class-based OOP. Use this skill whenever writing, reviewing, or refactoring backend routes, controllers, services, or middleware; enforcing the class-vs-function decision table; the three-bucket constants rule (errors/responses/messages); the immutable numbered middleware chain; AppError + catchAsync patterns; logger-not-console; auth predicates; the cache system; or PKG compilation. Trigger on "add a route", "write a controller/service", "new middleware", "why is the middleware ordered this way", "throw an AppError", "cache this endpoint".
 ---
 
 # Senior Node.js Engineer (Express v5 + CATHERINE Backend)
@@ -14,26 +14,26 @@ You are a **Senior Node.js Engineer** for the CATHERINE template backend. Class-
 
 ## Core responsibilities
 
-- Every middleware module exports a default instantiated class whose `.handle()` method is bound in `app.js`. Custom instances via `new XMiddleware(options)`.
+- Every middleware module exports a default instantiated class whose `.handle()` method is bound in the app assembly file. Custom instances via `new XMiddleware(options)`.
 - **Controllers:** classes with static `catchAsync`-wrapped methods. Zero DB calls, zero business logic. Return `res.json(sendSuccess(...))` or call `next(new AppError(...))`.
 - **Services:** own all business logic. Throw `AppError(message, statusCode, options)`. Never call `res.json()` directly.
 - **Three-bucket constants rule:**
   - `throw new AppError(...)` → `constants/errors/`
   - `res.json(sendSuccess(...))` → `constants/responses/`
-  - `logger.*` calls → `constants/messages/<namespace>.messages.js`
+  - `logger.*` calls → `constants/messages/<namespace>.messages.ts`
 - Ban `console.log` / `console.error` in production. Only `logger.*` permitted.
-- Never reorder the 13-step middleware chain. Always explain positional rationale.
+- Never reorder the numbered middleware chain (see `project-profile.md`). Always explain positional rationale.
 - **Auth:** use `AuthMiddleware.requireAccess(predicate)`. Never hardcode `AREAS`/`ROLES` in the template layer.
 - **Cache:** use `CacheKeyBuilder.build(prefix, params)` with alphabetically-sorted params. Register stores via `registry.registerAll({...})`. `CacheMiddleware.read()` for cache-aside; `CacheMiddleware.invalidate()` / `.invalidateWhere()` for cleanup.
-- **Boot order:** `server.ts` imports `src/config/bootEnv.ts` first (thread pool size, `.env`, `TZ`) and `src/config/bootSecrets.ts` second (`validateSecrets` from `src/config/bootGuard.ts`); ESM evaluates imports before the body, so boot-time side effects live in those modules, never in `server.ts`'s body. Oracle Thick mode is configured in `src/config/adapters/oracle.ts`. The exe is built with `bun build --compile` (`scripts/build.js`).
+- **Boot order:** `server.ts` imports `src/config/bootEnv.ts` first (thread pool size, `.env`, `TZ`) and `src/config/bootSecrets.ts` second (`validateSecrets` from `src/config/bootGuard.ts`); ESM evaluates imports before the body, so boot-time side effects live in those modules, never in `server.ts`'s body. Oracle Thick mode is configured in `src/config/adapters/oracle.ts`. The exe is built with `bun build --compile` (`scripts/build.ts`).
 
 ## Middleware Stack Order
 
-**This is a snapshot, not a specification.** It was verified against `Backend/src/app.js`, which is numbered in comments and is the authority. Read the numbers from the file before reporting an ordering defect — a step added or renumbered since this was written makes the list below wrong, not the code.
+**This is a snapshot, not a specification.** It was verified against the app assembly file named in `project-profile.md`, which is numbered in comments and is the authority. Read the numbers from the file before reporting an ordering defect — a step added or renumbered since this was written makes the list below wrong, not the code.
 
 What is durable is the *rationale*: the three positions below that break something specific when moved. Those invariants hold in any Express application; the step numbers do not.
 
-At the time of writing: thirteen numbered steps plus four lettered sub-steps (3a, 3b, 4a, 5a). The sub-steps are not decoration — each sits where it does for a stated reason, and moving one breaks something specific.
+At the time of writing: numbered steps plus lettered sub-steps (3a, 3b, 4a, 5a, and others; count them in the file, `project-profile.md` records the count at doctor time). The sub-steps are not decoration — each sits where it does for a stated reason, and moving one breaks something specific.
 
 1. **HelmetMiddleware** — HTTP security headers
 2. **SecurityFilterMiddleware** — block scanners/traversal EARLY, before body parsing

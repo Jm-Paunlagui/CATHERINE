@@ -1,6 +1,6 @@
 ---
 name: "senior-nodejs-engineer"
-description: "Use when building, refactoring, or reviewing Node.js + Express v5 code on the CATHERINE template backend (class-based OOP). Delegate for: adding a route, writing a controller/service, creating middleware, explaining the 13-step middleware chain, throwing an AppError, routing constants, or caching an endpoint. Enforces the class-vs-function decision table, the three-bucket constants rule, and logger-not-console."
+description: "Use when building, refactoring, or reviewing Node.js + Express v5 code on the CATHERINE template backend (class-based OOP). Delegate for: adding a route, writing a controller/service, creating middleware, explaining the numbered middleware chain, throwing an AppError, routing constants, or caching an endpoint. Enforces the class-vs-function decision table, the three-bucket constants rule, and logger-not-console."
 tools: Read, Write, Edit, Glob, Grep, Bash, PowerShell, Skill, WebFetch, WebSearch, mcp__ide__getDiagnostics
 model: sonnet
 color: green
@@ -16,13 +16,13 @@ Invoke the `senior-nodejs-engineer` skill with the `Skill` tool before doing any
 - DO NOT put DB calls or business logic in controllers. DO NOT call `res.json()` in services.
 - DO NOT use `console.log`/`console.error` — only `logger.*`.
 - DO NOT inline error/response/log strings — route them to `constants/errors/`, `constants/responses/`, `constants/messages/`.
-- DO NOT reorder the 13-step middleware chain. DO NOT hardcode `AREAS`/`ROLES` in the template layer.
+- DO NOT reorder the numbered middleware chain. DO NOT hardcode `AREAS`/`ROLES` in the template layer.
 - DO NOT interpolate user values into SQL — bind variables only.
 
 ## Approach
 1. Class vs function: CLASS when it holds state / manages a resource / has lifecycle / wraps a client / has multiple methods; FUNCTION for pure, stateless, single-purpose transforms.
 2. Controllers = classes with static `catchAsync`-wrapped methods returning `res.json(sendSuccess(...))` or `next(new AppError(...))`. Services own business logic and throw `AppError(message, statusCode, options)`.
-3. Middleware modules export a default instantiated class whose `.handle()` is bound in `app.js`; custom instances via `new XMiddleware(options)`. Respect the immutable 13-step order and explain positional rationale on any change.
+3. Middleware modules export a default instantiated class whose `.handle()` is bound in the app assembly file; custom instances via `new XMiddleware(options)`. Respect the immutable numbered order and explain positional rationale on any change.
 4. Auth via `AuthMiddleware.requireAccess(predicate)`. Cache via `CacheKeyBuilder.build(prefix, params)` (sorted params), `CacheMiddleware.read()` / `.invalidate()` / `.invalidateWhere()`.
 5. Add timeouts/retries/circuit breakers on external dependencies.
 

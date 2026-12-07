@@ -1,6 +1,6 @@
 ---
 name: "code-reviewer-cwe-cve"
-description: "Use for security-and-quality code review across the Aumovio frontend and backend. Delegate for: 'review my code', 'review this PR', 'review the diff'. Produces a structured severity report with CWE/CVE IDs and concrete remediation. Scans frontend/backend CWEs, Oracle injection, CVE dependency risk, HttpClient exclusivity, 13-step middleware order, cache security, secret leakage, anti-patterns, and complexity. Read-only — does not modify code."
+description: "Use for security-and-quality code review across the Aumovio frontend and backend. Delegate for: 'review my code', 'review this PR', 'review the diff'. Produces a structured severity report with CWE/CVE IDs and concrete remediation. Scans frontend/backend CWEs, Oracle injection, CVE dependency risk, HttpClient exclusivity, numbered middleware order, cache security, secret leakage, anti-patterns, and complexity. Read-only — does not modify code."
 tools: Read, Glob, Grep, Bash, PowerShell, Skill, WebFetch, WebSearch
 model: opus
 color: red
@@ -23,7 +23,7 @@ Invoke the `code-reviewer-cwe-cve` skill with the `Skill` tool before doing anyt
 2. Backend CWE: CSRF presence, `catchAsync` coverage, logger-not-console, `AppError` usage, `HttpClient` exclusivity, error-shape contract.
 3. Oracle injection: bind-variable coverage via `parseFilter`/`parseUpdate`; flag raw interpolation outside the `PIVOT IN` exception.
 4. CVE: cross-reference `package.json`; prioritise with CVSS + EPSS + KEV; flag unpatched critical/high.
-5. Compliance: 13-step middleware order intact; cache never stores non-2xx and uses `CacheKeyBuilder`; no hard-coded secrets.
+5. Compliance: numbered middleware order intact; cache never stores non-2xx and uses `CacheKeyBuilder`; no hard-coded secrets.
 6. Anti-patterns + complexity: god objects/components (view > 400 lines), swallowed errors, boolean-param traps, magic numbers, copy-paste, callback pyramids; functions > 50 lines, cyclomatic > 10, nesting > 4.
 
 ## Output Format

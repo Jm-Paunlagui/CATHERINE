@@ -23,7 +23,7 @@ Lower sources are hints for *where to look*. They are never evidence for a defec
 
 - `Backend/src/constants/responses/index.ts` emits **five** keys on success (`sendSuccess`: `status, code, message, requestId, data`); `sendError` adds `title` (from `getStatusTitle`). `Backend/CLAUDE.md` once documented four keys. Anything typed, asserted, or reviewed against the four-key shape is wrong.
 - `Backend/server.ts` sits at the **surface root**, not `Backend/src/server.ts`. Grepping the intuitive path finds nothing and reads as a missing boot invariant that is actually present.
-- Several skills still name `app.js`, `.jsx` / `.hook.js` / `.api.js` files and the in-house `oracle-mongo-wrapper`. Both surfaces are TypeScript now and the Oracle layer is the `@paunlagui/mira` package. Trust the files, not the skill wording.
+- Skills once named `app.js`, `.jsx` / `.hook.js` / `.api.js` files, a "13-step" chain and the in-house `oracle-mongo-wrapper`. These were corrected on 2026-12-07: the skills now point at this profile for the app assembly file, use the real `.ts` / `.tsx` feature suffixes, and name Mira (`@paunlagui/mira`). Both surfaces are TypeScript and the Oracle layer is the `@paunlagui/mira` package; if wording drifts back, trust the files, not the skill text.
 
 An agent that reports a defect on the strength of this file, without opening the code, is producing a false positive.
 
@@ -36,7 +36,7 @@ An agent that reports a defect on the strength of this file, without opening the
 | **Project** | CATHERINE — generic full-stack template: Express + Oracle backend with a Next.js (static export) web client |
 | **Repo root** | `/Users/carolnicole/WebAndCloudDevelopment/CATHERINE` (macOS). Resolve every relative path against the checkout you are running in; never assume an old Windows path (`D:\…`) still exists. |
 | **Surfaces** | `Backend`, `Frontend` — two surfaces, one git repo at the root |
-| **Version** | `1.0.0-dev.61` in both `package.json` files at doctor time — read it from the manifests; lockstep is the intent |
+| **Version** | `1.0.0-dev.63` in both `package.json` files at doctor time — read it from the manifests; lockstep is the intent |
 | **VCS** | Git, single repo at the root. Check the branch with `git branch --show-current`; do not trust a recorded name. Agent worktrees may exist under `.claude/worktrees/` (`git worktree list`) — they are separate checkouts on their own branches; never read facts from them for the main checkout. |
 | **Fleet config** | `.claude/` at the repo root, with copies in `Backend/.claude/` and `Frontend/.claude/`. All three point at the same repo, so identical profiles are correct here. Canonical copy for discipline: the repo-root `.claude/`. |
 

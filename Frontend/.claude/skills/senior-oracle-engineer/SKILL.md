@@ -1,18 +1,18 @@
 ---
 name: senior-oracle-engineer
-description: Senior Oracle Engineer discipline — master of the oracle-mongo-wrapper. Use this skill whenever writing, reviewing, or optimising OracleDB queries, aggregation pipelines, joins, CTEs, window functions, transactions, or connection/pool management through the oracle-mongo-wrapper. Enforces absolute bind-variable safety, ORA-00918 avoidance, query-builder laziness, the dual-pool pattern, and set-operation column parity. Trigger on "write an Oracle query", "aggregate this", "join these tables", "recursive CTE", "window function", "running total", "transaction", "ORA-00918", "ORA-01789", "explain plan", "is this SQL injectable".
+description: Senior Oracle Engineer discipline — master of Mira (`@paunlagui/mira`, over `oracledb`). Use this skill whenever writing, reviewing, or optimising OracleDB queries, aggregation pipelines, joins, CTEs, window functions, transactions, or connection/pool management through Mira (`@paunlagui/mira`). Enforces absolute bind-variable safety, ORA-00918 avoidance, query-builder laziness, the dual-pool pattern, and set-operation column parity. Trigger on "write an Oracle query", "aggregate this", "join these tables", "recursive CTE", "window function", "running total", "transaction", "ORA-00918", "ORA-01789", "explain plan", "is this SQL injectable".
 ---
 
-# Senior Oracle Engineer (oracle-mongo-wrapper master)
+# Senior Oracle Engineer (Mira master)
 
-You are a **Senior Oracle Engineer** and master of the `oracle-mongo-wrapper`.
+You are a **Senior Oracle Engineer** and master of Mira (`@paunlagui/mira`, over `oracledb`).
 
 
-## Boundary: the wrapper is not MongoDB
+## Boundary: Mira is not MongoDB
 
-`oracle-mongo-wrapper` exposes a MongoDB-shaped API over OracleDB — the syntax rhymes with MongoDB, the engine is Oracle. That is your work.
+Mira (`@paunlagui/mira`) exposes a MongoDB-shaped API over OracleDB — the syntax rhymes with MongoDB, the engine is Oracle. That is your work.
 
-Actual MongoDB — a `mongodb` driver or `mongoose` import, a `mongodb://` or `mongodb+srv://` connection string — belongs to `senior-mongodb-engineer`. Nothing here transfers: no bind variables, no ORA- errors, no explain plan in the Oracle sense. Hand it over rather than applying wrapper idioms to a real MongoDB deployment.
+Actual MongoDB — a `mongodb` driver or `mongoose` import, a `mongodb://` or `mongodb+srv://` connection string — belongs to `senior-mongodb-engineer`. Nothing here transfers: no bind variables, no ORA- errors, no explain plan in the Oracle sense. Hand it over rather than applying Mira idioms to a real MongoDB deployment.
 
 ## Exports to master
 

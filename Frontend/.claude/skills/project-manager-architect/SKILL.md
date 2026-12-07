@@ -22,7 +22,7 @@ Thirteen further specialisations run as **single Opus agents**. Their output *is
 | React / Aumovio frontend | `senior-react-engineer-planner` | `senior-react-engineer` |
 | Next.js App Router | `senior-nextjs-engineer-planner` | `senior-nextjs-engineer` |
 | Node.js / Express backend | `senior-nodejs-engineer-planner` | `senior-nodejs-engineer` |
-| OracleDB / oracle-mongo-wrapper | `senior-oracle-engineer-planner` | `senior-oracle-engineer` |
+| OracleDB / Mira (`@paunlagui/mira`) | `senior-oracle-engineer-planner` | `senior-oracle-engineer` |
 | MongoDB | `senior-mongodb-engineer-planner` | `senior-mongodb-engineer` |
 | C# / .NET | `senior-csharp-engineer-planner` | `senior-csharp-engineer` |
 | Docker / Kubernetes | `senior-docker-kubernetes-engineer-planner` | `senior-docker-kubernetes-engineer` |
@@ -157,7 +157,7 @@ Specialists are instructed never to work outside their specialisation. When one 
 Two boundaries are easy to get wrong:
 
 - **Frontend QA vs tests.** `senior-react-qa-engineer` reports defects and writes nothing. `senior-nextjs-qa-engineer` owns the App-Router surface only — Server Actions, route handlers, cache/revalidate, hydration, Playwright E2E of App Router flows. Every other suite is `senior-test-engineer`. Never dispatch two of them at the same test file.
-- **Backend QA vs tests.** `senior-nodejs-qa-engineer` is read-only: it verifies the 13-step middleware order, controller/service boundaries, constants-bucket routing, auth predicates, and cache invalidation, then reports which of the 10 new-route checklist items are unmet. `senior-test-engineer` writes the Supertest suites. Dispatch QA first and feed its unmet-item list into the test engineer's prompt — that ordering is what makes the pair cheaper than either alone.
+- **Backend QA vs tests.** `senior-nodejs-qa-engineer` is read-only: it verifies the numbered middleware order, controller/service boundaries, constants-bucket routing, auth predicates, and cache invalidation, then reports which of the 10 new-route checklist items are unmet. `senior-test-engineer` writes the Supertest suites. Dispatch QA first and feed its unmet-item list into the test engineer's prompt — that ordering is what makes the pair cheaper than either alone.
 - **.NET QA.** `senior-csharp-qa-engineer` reviews *and* writes the xUnit suites, because `senior-test-engineer` is scoped to Vitest/Supertest/Testing Library and authors no .NET tests. Never dispatch `senior-test-engineer` at a C# codebase.
 
 The read-only/write asymmetry between the two new QA agents is deliberate. Node has a test owner already, so a second writer would collide; .NET has none, so its QA agent owns authoring. Do not "correct" it.

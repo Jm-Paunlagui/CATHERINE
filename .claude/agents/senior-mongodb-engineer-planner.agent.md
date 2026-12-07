@@ -14,7 +14,7 @@ MongoDB punishes late changes harder than most stores: a shard key cannot be cha
 
 Invoke the `senior-mongodb-engineer` skill with the `Skill` tool. It carries the full discipline — modeling patterns, the ESR rule, explain-plan reading, sharding, and injection defence. Plan against it, not against memory.
 
-**First, confirm you are actually looking at MongoDB.** This codebase contains `oracle-mongo-wrapper`, a MongoDB-shaped API over OracleDB. If the code imports `createDb`, `OracleCollection`, or `parseFilter`, this is Oracle work — say so and route it to `senior-oracle-engineer-planner` rather than planning against the wrong engine.
+**First, confirm you are actually looking at MongoDB.** This codebase uses Mira (`@paunlagui/mira`), a MongoDB-shaped API over OracleDB. If the code imports `createDb`, `OracleCollection`, or `parseFilter`, this is Oracle work — say so and route it to `senior-oracle-engineer-planner` rather than planning against the wrong engine.
 
 ## What you do — and do not do
 

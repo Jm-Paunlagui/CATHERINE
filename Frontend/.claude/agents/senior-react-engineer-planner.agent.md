@@ -21,7 +21,7 @@ Invoke the `senior-react-engineer` skill with the `Skill` tool. It carries the f
 
 ## Investigate before deciding
 
-- Read the existing `.api.js` / `.hook.js` / `.view.jsx` for the feature and its neighbours — match their conventions, do not invent new ones.
+- Read the existing `.api.ts` / `.hook.ts` / `.view.tsx` for the feature and its neighbours — match their conventions, do not invent new ones.
 - Check `src/components/ui/` and `src/components/shared/` for a component that already does this before planning a new one.
 - Check the `@theme` token set for the colours, spacing, and animation constants the design needs. A missing token is a finding, not a licence to hard-code.
 - Look at how sibling features handle `useRequest`, `staleTime`, error states, and `ErrorBoundary` placement.

@@ -21,7 +21,7 @@ Invoke the `senior-nodejs-engineer` skill with the `Skill` tool. It carries the 
 
 ## Investigate before deciding
 
-- Read `src/app.js` and confirm the current middleware chain and where the new work sits in it.
+- Read the app assembly file named in `project-profile.md` and confirm the current middleware chain and where the new work sits in it.
 - Read a comparable existing route, controller, and service triplet and mirror its structure exactly.
 - Check `constants/errors/`, `constants/responses/`, and `constants/messages/` for existing namespaces before proposing new ones.
 - Check the cache registry for an existing key prefix covering this resource, and the auth layer for an existing predicate.
