@@ -52,3 +52,9 @@ process.env.PORT = "4099";
 process.env.DATA_SIGNING_SECRET =
     process.env.DATA_SIGNING_SECRET ||
     "test-signing-secret-for-unit-tests-only-must-be-32-chars";
+// CryptoVault refuses to hash without a pepper (>= 32 chars). Local runs get one from the gitignored
+// .env; CI has no .env, so the suite must supply its own (cryptoVault.* tests that need a specific
+// or missing pepper override it per test).
+if (!process.env.ARGON2_PEPPER || process.env.ARGON2_PEPPER.trim().length < 32) {
+    process.env.ARGON2_PEPPER = "test-argon2-pepper-for-unit-tests-only-32+chars";
+}
