@@ -123,14 +123,14 @@ export function SystemMapView({ hook, title, subtitle, noun, copy }: SystemMapVi
                 {hook.loading && !map && (
                     <div role="status" aria-live="polite" aria-busy="true" className="flex flex-col lg:flex-row gap-4">
                         <span className="sr-only">{formatText(copy.header.loading, { noun })}</span>
-                        <Skeleton className="h-[60vh] flex-1 rounded-2xl" />
-                        <Skeleton className="h-[60vh] w-full lg:w-[400px] rounded-2xl" />
+                        <Skeleton className="h-[60vh] flex-1 rounded-surface" />
+                        <Skeleton className="h-[60vh] w-full lg:w-[400px] rounded-surface" />
                     </div>
                 )}
 
                 {map && ready && (
                     <div className="flex flex-col lg:flex-row gap-4">
-                        <section aria-label={copy.header.diagram} className={`h-[62vh] min-h-[420px] flex-1 min-w-0 rounded-2xl ${STANDARD_BORDER} ${panelHeight}`}>
+                        <section aria-label={copy.header.diagram} className={`h-[62vh] min-h-[420px] flex-1 min-w-0 rounded-surface ${STANDARD_BORDER} ${panelHeight}`}>
                             <SystemMapCanvas hook={ready} copy={copy.canvas} diagram={copy.header.diagram} diagramFallback={copy.header.diagramFallback} />
                         </section>
 
@@ -141,7 +141,7 @@ export function SystemMapView({ hook, title, subtitle, noun, copy }: SystemMapVi
                             scroll away. Tabs renders the nav (its empty content
                             slot is the gap below it); the panel is rendered here
                             so it can take the remaining height. */}
-                        <aside aria-label={copy.header.rail} className={`flex w-full lg:w-[400px] shrink-0 flex-col lg:overflow-hidden rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${panelHeight}`}>
+                        <aside aria-label={copy.header.rail} className={`flex w-full lg:w-[400px] shrink-0 flex-col lg:overflow-hidden rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} ${panelHeight}`}>
                             <div className="shrink-0 px-4 pt-4">
                                 <Tabs
                                     variant="pill"

@@ -36,7 +36,7 @@ export function WhereToGoNext({ items }: WhereToGoNextProps) {
         <div className="grid gap-3 sm:grid-cols-2">
             {items.map((item) =>
                 item.to ? (
-                    <Link key={item.to} to={item.to} className={`group block p-4 rounded-xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SMOOTH} hover:border-orange-400/30`}>
+                    <Link key={item.to} to={item.to} className={`group block p-4 rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} ${TRANSITION_SMOOTH} hover:border-orange-400/30`}>
                         <div className="flex items-center justify-between gap-2">
                             <span className={`text-sm font-aumovio-bold ${TITLE_COLOR_TEXT}`}>{item.label}</span>
                             <FaArrowRight aria-hidden="true" focusable="false" className={`w-3.5 h-3.5 text-(--accent-icon) ${TRANSITION_SMOOTH} group-hover:translate-x-0.5`} />
@@ -44,7 +44,7 @@ export function WhereToGoNext({ items }: WhereToGoNextProps) {
                         <p className={`text-xs mt-1 ${BASE_COLOR_TEXT} opacity-70`}>{item.desc}</p>
                     </Link>
                 ) : (
-                    <div key={item.code} className={`p-4 rounded-xl ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
+                    <div key={item.code} className={`p-4 rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER}`}>
                         <code className="text-xs font-mono text-orange-400 dark:text-orange-300">{item.code}</code>
                         <p className={`text-xs mt-1 ${BASE_COLOR_TEXT} opacity-70`}>{item.desc}</p>
                     </div>

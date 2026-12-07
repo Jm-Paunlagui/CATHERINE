@@ -138,7 +138,7 @@ function StepScopeReview({ hook, text }: { hook: UseDataPurgeResult; text: Syste
 
             <div className="space-y-3 max-h-60 overflow-y-auto pr-1 hide-scrollbar">
                 {[...byGroup.entries()].map(([group, groupTables], i) => (
-                    <div key={group} className={`p-3 rounded-lg border border-grey-200 dark:border-grey-700 ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
+                    <div key={group} className={`p-3 rounded-control border border-grey-200 dark:border-grey-700 ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                         <div className="flex items-center gap-2 mb-1.5">
                             <span className="text-sm font-aumovio-bold text-black/80 dark:text-white/80">{getGroupLabel(group)}</span>
                             {!requestedGroups.includes(group) && (
@@ -166,7 +166,7 @@ function StepScopeReview({ hook, text }: { hook: UseDataPurgeResult; text: Syste
 
             <FidelityNoticePanel notes={hook.previewData.fidelityNotes} text={text.fidelity} />
 
-            <div className="p-3 rounded-lg bg-grey-50 dark:bg-(--bg-surface-3) border border-grey-200 dark:border-grey-700">
+            <div className="p-3 rounded-control bg-grey-50 dark:bg-(--bg-surface-3) border border-grey-200 dark:border-grey-700">
                 <p className="text-xs text-black/50 dark:text-white/50 mb-1">{text.purgeStepper.confirmPreview}</p>
                 <p className="font-mono text-sm text-black/70 dark:text-white/70">{confirmPhrase}</p>
             </div>
@@ -254,7 +254,7 @@ function StepFinalConfirm({ hook, text }: { hook: UseDataPurgeResult; text: Syst
             )}
 
             {hook.requiresLockoutAck && (
-                <div className="p-4 rounded-xl bg-danger-100 dark:bg-danger-400/15 border-2 border-danger-400/60 space-y-3">
+                <div className="p-4 rounded-surface bg-danger-100 dark:bg-danger-400/15 border-2 border-danger-400/60 space-y-3">
                     <div className="flex items-start gap-2">
                         <FontAwesomeIcon icon={faShieldHalved} className="text-(--danger-icon) mt-1 shrink-0" />
                         <div>
@@ -289,7 +289,7 @@ function StepFinalConfirm({ hook, text }: { hook: UseDataPurgeResult; text: Syst
                     <ExclamationTriangleIcon className="w-4 h-4 text-(--danger-icon) shrink-0" />
                     {text.exactPhrase}
                 </p>
-                <div className="p-3 rounded-lg bg-grey-900 dark:bg-black">
+                <div className="p-3 rounded-control bg-grey-900 dark:bg-black">
                     <code className="text-sm text-grey-100 break-all">{hook.purgeConfirmPhrase ?? "…"}</code>
                 </div>
                 <Input id="purgeConfirmPhrase" name="purgeConfirmPhrase" label={text.confirmationPhrase} type="text" value={hook.confirmPhraseTyped} onChange={(e) => hook.setConfirmPhraseTyped(e.target.value)} placeholder={text.confirmationPlaceholder} autoComplete="off" required />

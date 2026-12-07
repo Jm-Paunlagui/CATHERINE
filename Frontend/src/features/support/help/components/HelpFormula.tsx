@@ -53,7 +53,7 @@ export function Formula({ children, label }: { children?: ReactNode; label?: str
     return (
         <div className="my-2">
             {label && <span className={`block text-[10px] uppercase tracking-widest font-semibold ${BASE_COLOR_TEXT} opacity-40 mb-1`}>{label}</span>}
-            <div className={`font-mono text-sm leading-relaxed p-4 rounded-lg bg-purple-400/5 dark:bg-purple-400/10 border border-purple-400/15 dark:border-purple-400/20 text-(--secondary-foreground)`}>{children}</div>
+            <div className={`font-mono text-sm leading-relaxed p-4 rounded-surface bg-purple-400/5 dark:bg-purple-400/10 border border-purple-400/15 dark:border-purple-400/20 text-(--secondary-foreground)`}>{children}</div>
         </div>
     );
 }
@@ -117,7 +117,7 @@ const EXAMPLE_BADGE_VARIANT: Readonly<Record<string, NonNullable<BadgeProps["var
 export function WorkedExample({ title, variant = "blue", steps, result, exampleLabel, resultLabel }: { title: string; variant?: "success" | "danger" | "warn" | "info" | "blue" | "green" | "red" | "purple" | "orange" | "grey"; steps: ReadonlyArray<{ label: string; value: string }>; result?: string; exampleLabel: string; resultLabel: string }) {
     const badgeVariant = EXAMPLE_BADGE_VARIANT[variant] ?? "grey";
     return (
-        <div className={`my-2 rounded-lg ${STANDARD_BORDER} overflow-hidden`}>
+        <div className={`my-2 rounded-surface ${STANDARD_BORDER} overflow-hidden`}>
             <div className="p-4 bg-grey-50 dark:bg-white/3 flex items-center gap-2">
                 <Badge variant={badgeVariant} size="xs" pill>
                     {exampleLabel}
@@ -157,7 +157,7 @@ export function Callout({ children, variant = "info" }: { children?: ReactNode; 
         success: "bg-success-400/5 dark:bg-success-400/10 border-success-400/20 text-(--success-foreground-400)",
     };
 
-    return <div className={`my-2 p-4 rounded-lg border text-sm leading-relaxed ${styles[variant] ?? styles.info}`}>{children}</div>;
+    return <div className={`my-2 p-4 rounded-surface border text-sm leading-relaxed ${styles[variant] ?? styles.info}`}>{children}</div>;
 }
 
 // ── Inline highlight ──────────────────────────────────────────────────────────

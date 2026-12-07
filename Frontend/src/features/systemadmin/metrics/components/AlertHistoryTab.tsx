@@ -95,7 +95,7 @@ export default function AlertHistoryTab({ hook, text }: { hook: UseMetricsResult
             {hook.alertHistoryLoading ? (
                 <div className="space-y-2">
                     {Array.from({ length: 3 }).map((_, i) => (
-                        <div key={i} className="h-12 rounded-lg skeleton" />
+                        <div key={i} className="h-12 rounded-control skeleton" />
                     ))}
                 </div>
             ) : hook.alertHistoryError ? (
@@ -115,7 +115,7 @@ export default function AlertHistoryTab({ hook, text }: { hook: UseMetricsResult
                             <tr>
                                 <td colSpan={columns.length} className="p-4 bg-grey-50 dark:bg-white/5">
                                     {row.DESCRIPTION && <p className="text-xs text-black/70 dark:text-white/70 mb-2">{row.DESCRIPTION}</p>}
-                                    <pre className="text-xs font-mono whitespace-pre-wrap break-all text-grey-500 dark:text-white/50 bg-grey-100 dark:bg-white/5 rounded-lg p-2">{row.DETAILS ? JSON.stringify(row.DETAILS, null, 2) : text.noDetails}</pre>
+                                    <pre className="text-xs font-mono whitespace-pre-wrap break-all text-grey-500 dark:text-white/50 bg-grey-100 dark:bg-white/5 rounded-control p-2">{row.DETAILS ? JSON.stringify(row.DETAILS, null, 2) : text.noDetails}</pre>
                                     {row.EMAIL_ERROR && <p className="text-xs text-(--danger-foreground) mt-2">{row.EMAIL_ERROR}</p>}
                                 </td>
                             </tr>

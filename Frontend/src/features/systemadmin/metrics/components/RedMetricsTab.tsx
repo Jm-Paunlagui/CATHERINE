@@ -29,14 +29,14 @@ export default function RedMetricsTab({ hook, text }: { hook: UseMetricsResult; 
         return (
             <div className={`mt-6 space-y-2 ${ANIMATE_ENTER_UP} ${ANIM_DELAY_0}`}>
                 {Array.from({ length: 8 }).map((_, i) => (
-                    <div key={i} className="h-10 rounded-lg skeleton" />
+                    <div key={i} className="h-10 rounded-control skeleton" />
                 ))}
             </div>
         );
     }
 
     if (snapshotError) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.loadFailed}</div>;
+        return <div className="mt-6 p-4 rounded-surface bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.loadFailed}</div>;
     }
 
     const columns: TableColumn<RedRow>[] = [

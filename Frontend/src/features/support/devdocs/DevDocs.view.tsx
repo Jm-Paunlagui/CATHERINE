@@ -178,7 +178,7 @@ export default function DevDocsView({ text }: { text: DevDocsText }) {
                                         // `100vh - 8rem` assumed the sidebar-mode chrome and left the rail
                                         // taller than the scrollport in top-bar mode, where sticky then has
                                         // nothing to hold on to.
-                                        className={`hidden xl:block w-56 shrink-0 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 sticky top-6 max-h-[calc(var(--app-scroll-h,100vh)-4rem)] overflow-y-auto`}
+                                        className={`hidden xl:block w-56 shrink-0 rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 sticky top-6 max-h-[calc(var(--app-scroll-h,100vh)-4rem)] overflow-y-auto`}
                                     >
                                         <h2 className={`text-sm font-aumovio-bold ${BASE_COLOR_TEXT}`}>{text.onThisPage}</h2>
                                         <span className="block mt-1 w-10 h-0.5 rounded-full bg-(--accent-icon)" />

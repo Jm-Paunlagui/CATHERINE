@@ -46,10 +46,10 @@ function EntryActions({ entry, isSuperAdmin, onEdit, onDelete, text }: { entry: 
     if (!isSuperAdmin) return null;
     return (
         <div className="flex items-center gap-1 shrink-0">
-            <button onClick={() => onEdit(entry)} aria-label={text.editEntry} className="p-2 rounded-lg text-grey-400 hover:text-(--blue-foreground) hover:bg-blue-400/10 transition-colors duration-(--duration-fast)">
+            <button onClick={() => onEdit(entry)} aria-label={text.editEntry} className="p-2 rounded-control text-grey-400 hover:text-(--blue-foreground) hover:bg-blue-400/10 transition-colors duration-(--duration-fast)">
                 <FontAwesomeIcon icon={faPen} className="w-3 h-3" />
             </button>
-            <button onClick={() => onDelete(entry)} aria-label={text.deleteEntry} className="p-2 rounded-lg text-grey-400 hover:text-danger-400 hover:bg-danger-400/10 transition-colors duration-(--duration-fast)">
+            <button onClick={() => onDelete(entry)} aria-label={text.deleteEntry} className="p-2 rounded-control text-grey-400 hover:text-danger-400 hover:bg-danger-400/10 transition-colors duration-(--duration-fast)">
                 <FontAwesomeIcon icon={faTrashCan} className="w-3 h-3" />
             </button>
         </div>
@@ -154,7 +154,7 @@ function JourneySteps({ olderDate, newerDate, onSelect, text }: { olderDate: str
     if (!olderDate && !newerDate) return null;
 
     const step = (date: string, direction: "older" | "newer") => (
-        <button type="button" onClick={() => onSelect(date)} className={`flex-1 min-w-0 flex items-center gap-3 rounded-xl ${STANDARD_BORDER} p-4 text-left ${TRANSITION_COLORS} hover:bg-grey-100 dark:hover:bg-white/5 ${direction === "newer" ? "flex-row-reverse text-right" : ""}`}>
+        <button type="button" onClick={() => onSelect(date)} className={`flex-1 min-w-0 flex items-center gap-3 rounded-surface ${STANDARD_BORDER} p-4 text-left ${TRANSITION_COLORS} hover:bg-grey-100 dark:hover:bg-white/5 ${direction === "newer" ? "flex-row-reverse text-right" : ""}`}>
             <FontAwesomeIcon icon={direction === "older" ? faArrowLeft : faArrowRight} className="w-3 h-3 shrink-0 text-(--accent-icon)" />
             <span className="min-w-0">
                 <span className={`block text-[10px] uppercase tracking-widest ${BASE_COLOR_TEXT} opacity-40`}>{direction === "older" ? text.older : text.newer}</span>
@@ -204,7 +204,7 @@ export function DateJourneyPanel({ hook, text, typeLabels }: { hook: UseChangelo
 
     if (!activeGroup) {
         return (
-            <div className={`text-center py-20 rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
+            <div className={`text-center py-20 rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
                 <FontAwesomeIcon icon={faLock} className="text-4xl text-grey-300 dark:text-grey-600 mb-3" />
                 <p className={`${BASE_COLOR_TEXT} opacity-60`}>{text.empty}</p>
             </div>

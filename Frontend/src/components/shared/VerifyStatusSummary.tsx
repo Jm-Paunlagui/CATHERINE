@@ -78,7 +78,7 @@ export function VerifyStatusSummary({ rows = [], statuses = ["Create", "Update",
     return (
         <div className="flex flex-wrap gap-3">
             {chips.map(({ key, count }, i) => (
-                <div key={key} className={`px-4 py-2 rounded-xl text-sm font-aumovio-bold ${CHIP_COLORS[key]} ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
+                <div key={key} className={`px-4 py-2 rounded-control text-sm font-aumovio-bold ${CHIP_COLORS[key]} ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                     {count} {dict.verifyStatus.summary[key]}
                 </div>
             ))}

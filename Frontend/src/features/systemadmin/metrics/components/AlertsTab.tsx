@@ -39,14 +39,14 @@ function ActiveAlertsTab({ hook, onViewLogs, text }: { hook: UseMetricsResult; o
         return (
             <div className="mt-6 space-y-2">
                 {Array.from({ length: 3 }).map((_, i) => (
-                    <div key={i} className="h-12 rounded-lg skeleton" />
+                    <div key={i} className="h-12 rounded-control skeleton" />
                 ))}
             </div>
         );
     }
 
     if (alertsError) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.loadFailed}</div>;
+        return <div className="mt-6 p-4 rounded-surface bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.loadFailed}</div>;
     }
 
     const columns: TableColumn<MetricAlert & { id: number }>[] = [

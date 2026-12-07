@@ -114,7 +114,7 @@ export function ServiceStatusPanel({ status, meta, statusText, cadenceText, caus
     const cadence = inFlight ? formatCadenceLine(cadenceText.lineChecking, { time: formatClock(meta.lastProbeAt), attempt: meta.attempt }) : formatCadenceLine(cadenceText.line, { time: formatClock(meta.lastProbeAt), attempt: meta.attempt, seconds: secondsLeft });
 
     return (
-        <div data-testid={SERVICE_STATUS_TEST_IDS.panel} data-service-status={status} className={`p-4 mt-4 text-sm text-left border border-l-4 rounded-xl border-(--color-card-surface-border) bg-white/60 dark:bg-white/5 font-aumovio ${card.stripe} ${TRANSITION_COLORS}`}>
+        <div data-testid={SERVICE_STATUS_TEST_IDS.panel} data-service-status={status} className={`p-4 mt-4 text-sm text-left border border-l-4 rounded-surface border-(--color-card-surface-border) bg-white/60 dark:bg-white/5 font-aumovio ${card.stripe} ${TRANSITION_COLORS}`}>
             <div className="flex items-start gap-3">
                 <Icon className={`w-5 h-5 mt-0.5 shrink-0 ${card.iconClass}`} aria-hidden="true" />
                 <div>

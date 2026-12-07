@@ -35,7 +35,7 @@ export function QueueRightDecor() {
                         width: size,
                         height: size,
                         opacity: 0.35,
-                        animation: "err-float 5s ease-in-out infinite",
+                        animation: "err-float 5s ease-in-out 1 forwards",
                         ...style,
                     }}
                 />
@@ -49,9 +49,9 @@ export function TooManyRequestsIllustration() {
         <div className="relative flex items-center justify-center" style={{ width: 220, height: 220 }}>
             {/* Signal head — red lamp lit, amber and green dark. Fixed semantic
                 colours: a traffic signal reads wrong in any other palette. */}
-            <div className="relative" style={{ animation: "err-float 4s ease-in-out infinite" }}>
+            <div className="relative" style={{ animation: "err-float 4s ease-in-out 1 forwards" }}>
                 <div className="flex flex-col items-center gap-2 px-3 py-3 border-2 bg-grey-100 dark:bg-(--bg-surface-3) border-grey-300 dark:border-grey-600 rounded-xl" style={{ width: 62 }}>
-                    <div className="w-8 h-8 rounded-full bg-danger-400" style={{ animation: "err-pulse-op 1.6s ease-in-out infinite" }} />
+                    <div className="w-8 h-8 rounded-full bg-danger-400" style={{ animation: "err-pulse-op 1.6s ease-in-out 3 forwards" }} />
                     <div className="w-8 h-8 rounded-full bg-warn-400/25 dark:bg-warn-400/15" />
                     <div className="w-8 h-8 rounded-full bg-success-400/20 dark:bg-success-400/12" />
                 </div>
@@ -69,7 +69,7 @@ export function TooManyRequestsIllustration() {
                             width: 10,
                             height: 10,
                             opacity: 0.85 - i * 0.18,
-                            animation: `err-floatxs 2.4s ease-in-out ${i * 0.25}s infinite`,
+                            animation: `err-floatxs 2.4s ease-in-out ${i * 0.25}s 2 forwards`,
                         }}
                     />
                 ))}

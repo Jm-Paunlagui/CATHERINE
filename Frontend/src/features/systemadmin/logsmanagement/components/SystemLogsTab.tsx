@@ -232,7 +232,7 @@ export default function SystemLogsTab({ hook, text }: { hook: UseLogsManagementR
                                 <tr>
                                     <td colSpan={columns.length} className="p-4 bg-grey-50 dark:bg-white/5">
                                         <p className="text-xs font-mono whitespace-pre-wrap break-all text-black/75 dark:text-white/75">{row.message}</p>
-                                        {row.meta && <pre className="mt-2 text-xs font-mono whitespace-pre-wrap break-all text-grey-500 dark:text-white/50 bg-grey-100 dark:bg-white/5 rounded-lg p-2">{row.meta}</pre>}
+                                        {row.meta && <pre className="mt-2 text-xs font-mono whitespace-pre-wrap break-all text-grey-500 dark:text-white/50 bg-grey-100 dark:bg-white/5 rounded-control p-2">{row.meta}</pre>}
                                     </td>
                                 </tr>
                             );

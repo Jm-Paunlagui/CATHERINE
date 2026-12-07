@@ -5,7 +5,7 @@
  * "On This Page" rail, with an optional full-width header band above both.
  *
  * ── The rail deliberately mirrors Version History's DateJourneyNav ─────────
- * Same card shell (`BASE_COLOR_BG` + `STANDARD_BORDER`, rounded-2xl, p-4,
+ * Same card shell (`BASE_COLOR_BG` + `STANDARD_BORDER`, rounded-surface, p-4,
  * lg:w-72), same header treatment (accent icon + label + short accent
  * underline + a muted count line), same journey line: a 1px vertical connector
  * with a dot per item, an accent-tinted active row, and a trailing chevron.
@@ -72,7 +72,7 @@ interface SectionRailItemProps {
 function SectionRailItem({ section, active, onJump }: SectionRailItemProps) {
     return (
         <li>
-            <a href={`#${section.id}`} onClick={(e) => onJump(e, section.id)} aria-current={active ? "location" : undefined} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
+            <a href={`#${section.id}`} onClick={(e) => onJump(e, section.id)} aria-current={active ? "location" : undefined} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-control text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
                 {/* Rail dot — sits on the vertical connector drawn by the list */}
                 <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-(--bg-surface) ${active ? "bg-(--accent-icon)" : "bg-grey-300 dark:bg-white/20"}`} />
 
@@ -144,7 +144,7 @@ export function DocShell({ sections = [], title: titleProp, railTop, header = nu
                 then read"; lg:flex-row-reverse flips it to article-left on desktop. */}
             <div className="flex flex-col lg:flex-row-reverse lg:items-start gap-6 lg:gap-8">
                 {sections.length > 0 && (
-                    <nav aria-label={title} className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky ${resolvedRailTop}`}>
+                    <nav aria-label={title} className={`rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky ${resolvedRailTop}`}>
                         {/* Header — a disclosure toggle on mobile, a plain heading on desktop */}
                         <button type="button" onClick={() => setNavOpen(!navOpen)} aria-expanded={navOpen} className="w-full flex items-center justify-between gap-2 lg:pointer-events-none">
                             <span className="flex items-center gap-2">

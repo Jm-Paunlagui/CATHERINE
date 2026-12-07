@@ -70,7 +70,7 @@ export function BackupPanel({ hook, text }: { hook: UseDataPurgeResult; text: Sy
             {/* ── Header + actions ──────────────────────────────────────── */}
             <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
                 <div className="flex items-center gap-3">
-                    <div className="p-3 rounded-xl bg-blue-100/30 dark:bg-blue-400/10">
+                    <div className="p-3 rounded-surface bg-blue-100/30 dark:bg-blue-400/10">
                         <ServerStackIcon className="w-6 h-6 text-(--blue-foreground)" />
                     </div>
                     <div>
@@ -213,7 +213,7 @@ function ArchiveSection({ title, subtitle, archives, hook, text, columns }: Arch
     return (
         <div className="space-y-2">
             <h3 className="text-sm font-aumovio-bold text-black/70 dark:text-white/70">{title}</h3>
-            <div className="overflow-x-auto rounded-xl border border-(--color-card-surface-border)">
+            <div className="overflow-x-auto rounded-surface border border-(--color-card-surface-border)">
                 <table className="w-full text-sm">
                     <thead>
                         <tr className="bg-grey-50 dark:bg-(--bg-surface-3) text-left text-xs uppercase tracking-wider text-black/50 dark:text-white/50">

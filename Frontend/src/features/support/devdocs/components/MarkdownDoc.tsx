@@ -100,7 +100,7 @@ export default function MarkdownDoc({ markdown, mermaidCopy }: MarkdownDocProps)
             },
 
             pre({ children }) {
-                return <pre className="p-3 my-3 overflow-x-auto text-xs rounded-lg">{children}</pre>;
+                return <pre className="p-3 my-3 overflow-x-auto text-xs rounded-control">{children}</pre>;
             },
 
             // The corpus leans heavily on GFM tables. They are the one element

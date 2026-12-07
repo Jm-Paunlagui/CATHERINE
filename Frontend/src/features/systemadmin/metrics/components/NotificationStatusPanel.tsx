@@ -98,7 +98,7 @@ export default function NotificationStatusPanel({ hook, text }: { hook: UseMetri
             {/* Per-channel masked recipients */}
             <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
                 {Object.entries(status.recipients ?? {}).map(([channel, emails]) => (
-                    <div key={channel} className="rounded-lg border border-(--color-card-surface-border) dark:border-white/10 p-3">
+                    <div key={channel} className="rounded-control border border-(--color-card-surface-border) dark:border-white/10 p-3">
                         <p className="text-xs font-aumovio-bold text-grey-500 dark:text-white/50">{channelLabels[channel] ?? channel}</p>
                         <p className="text-xs font-mono text-black/70 dark:text-white/70 mt-1 break-all">{emails.length > 0 ? emails.join(", ") : text.noRecipients}</p>
                     </div>

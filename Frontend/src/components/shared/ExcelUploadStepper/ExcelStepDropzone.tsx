@@ -150,7 +150,7 @@ export function ExcelStepDropzone({
     return (
         <div className={`space-y-6 ${ANIMATE_FADE_IN_UP}`}>
             {/* Requirements info panel */}
-            <div className="p-4 rounded-lg bg-blue-50 dark:bg-blue-400/10 border border-blue-400/30 flex items-start gap-3">
+            <div className="p-4 rounded-surface bg-blue-50 dark:bg-blue-400/10 border border-blue-400/30 flex items-start gap-3">
                 <FontAwesomeIcon icon={faFileExcel} className="text-(--blue-foreground) text-xl mt-1 shrink-0" />
                 <div className="flex-1 min-w-0">
                     <p className="font-aumovio-bold text-(--blue-foreground) mb-1">{copy.dropzone.requiredColumns}</p>
@@ -173,7 +173,7 @@ export function ExcelStepDropzone({
                 {...getRootProps()}
                 onAnimationEnd={onShakingEnd}
                 aria-label={copy.dropzone.fileUploadArea}
-                className={`border-2 border-dashed rounded-xl p-16 text-center cursor-pointer select-none
+                className={`border-2 border-dashed rounded-surface p-16 text-center cursor-pointer select-none
                     ${TRANSITION_COLORS}
                     ${shaking ? `${ANIMATE_SHAKE} border-danger-400 bg-danger-100/10 dark:bg-danger-400/5` : ""}
                     ${isDragActive && !shaking ? "border-(--secondary-foreground) dark:border-orange-400 bg-orange-50 dark:bg-orange-400/5 scale-[1.01] shadow-lg" : ""}
@@ -200,7 +200,7 @@ export function ExcelStepDropzone({
 
             {/* File type / size error */}
             {fileError && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-danger-100 dark:bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">
+                <div className="flex items-center gap-2 p-3 rounded-surface bg-danger-100 dark:bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">
                     <FontAwesomeIcon icon={faExclamationTriangle} className="shrink-0" />
                     {fileError}
                 </div>
@@ -208,7 +208,7 @@ export function ExcelStepDropzone({
 
             {/* File info card */}
             {uploadFile && (
-                <div className="p-4 rounded-lg bg-success-100/20 dark:bg-success-400/10 border border-success-400/30 flex items-start gap-4">
+                <div className="p-4 rounded-surface bg-success-100/20 dark:bg-success-400/10 border border-success-400/30 flex items-start gap-4">
                     <FontAwesomeIcon icon={faFileExcel} className="text-2xl text-(--success-icon) mt-1 shrink-0" />
                     <div className="flex-1 min-w-0">
                         <p className="font-aumovio-bold text-black/85 dark:text-white/85 truncate">{uploadFile.name}</p>
@@ -278,7 +278,7 @@ export function ExcelStepDropzone({
 
             {/* Intra-file duplicate warning — only when parsedDuplicates is non-null */}
             {parsedDuplicates !== null && !parseError && !headersMissing.length && hasDuplicates && (
-                <div className="p-4 rounded-lg bg-warn-100/50 dark:bg-warn-400/10 border border-warn-400/30">
+                <div className="p-4 rounded-surface bg-warn-100/50 dark:bg-warn-400/10 border border-warn-400/30">
                     <div className="flex items-start gap-3">
                         <FontAwesomeIcon icon={faExclamationTriangle} className="text-(--warn-foreground) text-lg shrink-0 mt-1" />
                         <div className="flex-1 min-w-0">

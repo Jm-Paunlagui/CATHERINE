@@ -1,5 +1,5 @@
 /* Server-compatible error-page art (no hooks, no handlers, deterministic output). */
-import { round2 } from "./shared";
+import { loopCount, loopDur, round2 } from "./shared";
 
 /* ══════════════════════════════════════════════════════════════════════════════
    SPACE DECORS  (404)
@@ -26,7 +26,7 @@ export function SpaceLeftDecor() {
                 style={{
                     left: -30,
                     top: "12%",
-                    animation: "err-float 7s ease-in-out infinite",
+                    animation: "err-float 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="180" height="160" viewBox="0 0 180 160" fill="none">
@@ -83,7 +83,7 @@ export function SpaceLeftDecor() {
                         r={i === 2 || i === 4 ? 3 : 2}
                         fill="var(--err-blue-bright)"
                         style={{
-                            animation: `err-twinkle ${1.4 + i * 0.45}s ${i * 0.28}s ease-in-out infinite`,
+                            animation: `err-twinkle ${loopDur(1.4 + i * 0.45)}s ${i * 0.28}s ease-in-out ${loopCount(1.4 + i * 0.45)} forwards`,
                         }}
                     />
                 ))}
@@ -96,7 +96,7 @@ export function SpaceLeftDecor() {
                 style={{
                     left: 35,
                     top: "72%",
-                    animation: "err-wander 8s ease-in-out infinite",
+                    animation: "err-wander 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="38" height="26" viewBox="0 0 38 26" fill="none">
@@ -113,7 +113,7 @@ export function SpaceLeftDecor() {
                 style={{
                     left: 8,
                     top: "83%",
-                    animation: "err-wander 5.5s 1.5s ease-in-out infinite",
+                    animation: "err-wander 5s 1.5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="24" height="16" viewBox="0 0 24 16" fill="none">
@@ -141,7 +141,7 @@ export function SpaceLeftDecor() {
                 style={{
                     left: 60,
                     top: "30%",
-                    animation: "err-wander 9s 1s ease-in-out infinite",
+                    animation: "err-wander 5s 1s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="70" height="50" viewBox="0 0 70 50" fill="none" opacity="0.7">
@@ -167,7 +167,7 @@ export function SpaceLeftDecor() {
                         r="2.5"
                         fill="var(--err-blue-bright)"
                         style={{
-                            animation: "err-pulse-op 1.5s ease-in-out infinite",
+                            animation: "err-pulse-op 1.5s ease-in-out 3 forwards",
                         }}
                     />
                 </svg>
@@ -179,7 +179,7 @@ export function SpaceLeftDecor() {
                 style={{
                     left: 5,
                     top: "56%",
-                    animation: "err-drift-r 4s 2s ease-in-out infinite",
+                    animation: "err-drift-r 4s 2s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="100" height="20" viewBox="0 0 100 20" fill="none">
@@ -209,7 +209,7 @@ export function SpaceLeftDecor() {
                     style={{
                         left,
                         top,
-                        animation: `err-wander ${4 + i * 1.5}s ${i}s ease-in-out infinite`,
+                        animation: `err-wander ${loopDur(4 + i * 1.5)}s ${i}s ease-in-out ${loopCount(4 + i * 1.5)} forwards`,
                     }}
                 >
                     <svg width={size * 2} height={size * 1.4} viewBox={`0 0 ${size * 2} ${size * 1.4}`} fill="none">
@@ -229,7 +229,7 @@ export function SpaceLeftDecor() {
                         background: "var(--err-star)",
                         width: i % 4 === 0 ? 3 : i % 3 === 0 ? 2 : 1.5,
                         height: i % 4 === 0 ? 3 : i % 3 === 0 ? 2 : 1.5,
-                        animation: `err-twinkle ${1.2 + i * 0.4}s ${i * 0.18}s ease-in-out infinite`,
+                        animation: `err-twinkle ${loopDur(1.2 + i * 0.4)}s ${i * 0.18}s ease-in-out ${loopCount(1.2 + i * 0.4)} forwards`,
                     }}
                 />
             ))}
@@ -272,7 +272,7 @@ export function SpaceRightDecor() {
                 style={{
                     right: 30,
                     top: "8%",
-                    animation: "err-fly 5s ease-in-out infinite",
+                    animation: "err-fly 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="58" height="130" viewBox="0 0 58 130" fill="none">
@@ -300,7 +300,7 @@ export function SpaceRightDecor() {
                         fill="var(--err-orange-soft)"
                         opacity="0.85"
                         style={{
-                            animation: "err-pulse-op .35s ease-in-out infinite",
+                            animation: "err-pulse-op 0.35s ease-in-out 14 forwards",
                         }}
                     />
                     <path
@@ -308,7 +308,7 @@ export function SpaceRightDecor() {
                         fill="var(--err-warn-soft)"
                         opacity="0.95"
                         style={{
-                            animation: "err-pulse-op .28s .08s ease-in-out infinite",
+                            animation: "err-pulse-op 0.28s .08s ease-in-out 17 forwards",
                         }}
                     />
                     <path
@@ -316,7 +316,7 @@ export function SpaceRightDecor() {
                         fill="white"
                         opacity="0.6"
                         style={{
-                            animation: "err-pulse-op .22s .05s ease-in-out infinite",
+                            animation: "err-pulse-op 0.22s .05s ease-in-out 22 forwards",
                         }}
                     />
                 </svg>
@@ -328,7 +328,7 @@ export function SpaceRightDecor() {
                 style={{
                     right: 5,
                     top: "38%",
-                    animation: "err-spin-slow 40s linear infinite",
+                    animation: "err-spin-slow 40s linear 0.125 forwards",
                     opacity: 0.35,
                 }}
             >
@@ -355,7 +355,7 @@ export function SpaceRightDecor() {
                 style={{
                     right: 55,
                     top: "28%",
-                    animation: "err-floatxs 4s ease-in-out infinite",
+                    animation: "err-floatxs 4s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="42" height="42" viewBox="0 0 42 42" fill="none">
@@ -377,7 +377,7 @@ export function SpaceRightDecor() {
                 style={{
                     right: 18,
                     top: "60%",
-                    animation: "err-float 6s 2s ease-in-out infinite",
+                    animation: "err-float 5s 2s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="30" height="30" viewBox="0 0 30 30" fill="none">
@@ -398,7 +398,7 @@ export function SpaceRightDecor() {
                 style={{
                     right: 80,
                     top: "18%",
-                    animation: "err-shoot 4s 1.5s ease-in-out infinite",
+                    animation: "err-shoot 4s 1.5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="50" height="12" viewBox="0 0 50 12" fill="none">
@@ -419,7 +419,7 @@ export function SpaceRightDecor() {
                 style={{
                     right: 40,
                     top: "72%",
-                    animation: "err-shoot 5.5s 3s ease-in-out infinite",
+                    animation: "err-shoot 5s 3s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="35" height="8" viewBox="0 0 35 8" fill="none">
@@ -458,7 +458,7 @@ export function SpaceRightDecor() {
                         background: "var(--err-star)",
                         width: i % 4 === 0 ? 3 : i % 3 === 0 ? 2 : 1.5,
                         height: i % 4 === 0 ? 3 : i % 3 === 0 ? 2 : 1.5,
-                        animation: `err-twinkle ${1.3 + i * 0.38}s ${i * 0.22}s ease-in-out infinite`,
+                        animation: `err-twinkle ${loopDur(1.3 + i * 0.38)}s ${i * 0.22}s ease-in-out ${loopCount(1.3 + i * 0.38)} forwards`,
                     }}
                 />
             ))}
@@ -469,7 +469,7 @@ export function SpaceRightDecor() {
                 style={{
                     right: -20,
                     top: "85%",
-                    animation: "err-floatxs 7s 1s ease-in-out infinite",
+                    animation: "err-floatxs 5s 1s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="110" height="80" viewBox="0 0 110 80" fill="none">
@@ -498,7 +498,7 @@ export function SpaceRightDecor() {
                 style={{
                     right: 48,
                     top: "52%",
-                    animation: "err-wander 11s 2s ease-in-out infinite",
+                    animation: "err-wander 5s 2s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="55" height="70" viewBox="0 0 55 70" fill="none" opacity="0.65">
@@ -518,7 +518,7 @@ export function SpaceRightDecor() {
                         fill="var(--err-orange)"
                         opacity="0.5"
                         style={{
-                            animation: "err-pulse-op .4s ease-in-out infinite",
+                            animation: "err-pulse-op 0.4s ease-in-out 12 forwards",
                         }}
                     />
                 </svg>
@@ -546,7 +546,7 @@ export function SpaceRightDecor() {
                             fill="white"
                             opacity={0.3 + i * 0.08}
                             style={{
-                                animation: `err-twinkle ${1.2 + i * 0.4}s ${i * 0.2}s ease-in-out infinite`,
+                                animation: `err-twinkle ${loopDur(1.2 + i * 0.4)}s ${i * 0.2}s ease-in-out ${loopCount(1.2 + i * 0.4)} forwards`,
                             }}
                         />
                     ))}
@@ -561,7 +561,7 @@ export function SpaceRightDecor() {
                 style={{
                     right: 15,
                     top: "42%",
-                    animation: "err-spin-slow 25s linear infinite",
+                    animation: "err-spin-slow 25s linear 0.2 forwards",
                 }}
             >
                 <svg width="50" height="50" viewBox="0 0 50 50" fill="none" opacity="0.4">
@@ -598,7 +598,7 @@ export function PageNotFoundIllustration() {
                         height: i % 2 ? 3 : 2,
                         left: cx,
                         top: cy,
-                        animation: `err-pulse-op ${1 + i * 0.3}s ${i * 0.2}s ease-in-out infinite`,
+                        animation: `err-pulse-op ${loopDur(1 + i * 0.3)}s ${i * 0.2}s ease-in-out ${loopCount(1 + i * 0.3)} forwards`,
                     }}
                 />
             ))}
@@ -608,7 +608,7 @@ export function PageNotFoundIllustration() {
                 style={{
                     width: 180,
                     height: 180,
-                    animation: "err-orbit 6s linear infinite",
+                    animation: "err-orbit 6s linear 0.8333 forwards",
                 }}
             >
                 <div className="w-5 h-5 rounded-full bg-(--accent) shadow-lg shadow-(--accent)/40 -mt-2.5" />
@@ -618,7 +618,7 @@ export function PageNotFoundIllustration() {
                 style={{
                     width: 90,
                     height: 90,
-                    animation: "err-float 4s ease-in-out infinite",
+                    animation: "err-float 4s ease-in-out 1 forwards",
                 }}
             >
                 <div className="absolute w-5 h-5 border rounded-full border-blue-400/30 dark:border-blue-300/20" style={{ top: 16, left: 14 }} />
@@ -630,7 +630,7 @@ export function PageNotFoundIllustration() {
                 style={{
                     right: 8,
                     top: 30,
-                    animation: "err-wander 5s ease-in-out infinite",
+                    animation: "err-wander 5s ease-in-out 1 forwards",
                 }}
             >
                 <div className="relative">

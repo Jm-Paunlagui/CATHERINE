@@ -77,9 +77,9 @@ function ScaffoldIllustration({ feature = "" }) {
                 <ellipse cx="160" cy="252" rx="120" ry="8" fill="currentColor" className="text-black/5 dark:text-white/5" />
 
                 {/* Scaffold frame */}
-                <rect x="40" y="20" width="8" height="230" rx="4" fill="var(--accent)" opacity="0.7" style={{ animation: "cs-scaffold 3s ease-in-out infinite" }} />
-                <rect x="272" y="20" width="8" height="230" rx="4" fill="var(--accent)" opacity="0.7" style={{ animation: "cs-scaffold 3s 0.4s ease-in-out infinite" }} />
-                <rect x="140" y="20" width="8" height="230" rx="4" fill="var(--accent)" opacity="0.5" style={{ animation: "cs-scaffold 3s 0.8s ease-in-out infinite" }} />
+                <rect x="40" y="20" width="8" height="230" rx="4" fill="var(--accent)" opacity="0.7" style={{ animation: "cs-scaffold 3s ease-in-out 1 forwards" }} />
+                <rect x="272" y="20" width="8" height="230" rx="4" fill="var(--accent)" opacity="0.7" style={{ animation: "cs-scaffold 3s 0.4s ease-in-out 1 forwards" }} />
+                <rect x="140" y="20" width="8" height="230" rx="4" fill="var(--accent)" opacity="0.5" style={{ animation: "cs-scaffold 3s 0.8s ease-in-out 1 forwards" }} />
 
                 {/* Horizontal planks */}
                 <rect x="36" y="70" width="248" height="10" rx="3" fill="#c2440a" opacity="0.5" />
@@ -103,7 +103,7 @@ function ScaffoldIllustration({ feature = "" }) {
                         fill: "transparent",
                         backgroundImage: "repeating-linear-gradient(90deg,var(--accent) 0,var(--accent) 20px,#1a1a1a 20px,#1a1a1a 40px)",
                         backgroundSize: "40px 100%",
-                        animation: "cs-tape 1.2s linear infinite",
+                        animation: "cs-tape 1.2s linear 4 forwards",
                     }}
                 />
                 {/* SVG can't do bg-image, so overlay the tape via foreignObject pattern instead:
@@ -147,7 +147,7 @@ function ScaffoldIllustration({ feature = "" }) {
                     top: 0,
                     left: "50%",
                     transform: "translateX(-50%)",
-                    animation: "err-float 3s ease-in-out infinite",
+                    animation: "err-float 3s ease-in-out 1 forwards",
                     zIndex: 10,
                 }}
             >
@@ -178,7 +178,7 @@ function ScaffoldIllustration({ feature = "" }) {
                 style={{
                     left: 10,
                     bottom: 60,
-                    animation: "cs-gear-a 8s linear infinite",
+                    animation: "cs-gear-a 8s linear 0.625 forwards",
                     zIndex: 5,
                 }}
             >
@@ -197,7 +197,7 @@ function ScaffoldIllustration({ feature = "" }) {
                 style={{
                     right: 12,
                     bottom: 56,
-                    animation: "cs-gear-b 6s linear infinite",
+                    animation: "cs-gear-b 6s linear 0.8333 forwards",
                     zIndex: 5,
                 }}
             >
@@ -217,7 +217,7 @@ function ScaffoldIllustration({ feature = "" }) {
                     right: 50,
                     top: 60,
                     transformOrigin: "bottom left",
-                    animation: "cs-hammer 1.4s ease-in-out infinite",
+                    animation: "cs-hammer 1.4s ease-in-out 3 forwards",
                     zIndex: 8,
                 }}
             >
@@ -350,7 +350,7 @@ export function ComingSoon({ title, subtitle, eta = "", feature = "", variant = 
                     style={{
                         backgroundImage: "repeating-linear-gradient(90deg,var(--accent) 0,var(--accent) 20px,#1a1a1a 20px,#1a1a1a 40px)",
                         backgroundSize: "40px 100%",
-                        animation: "cs-tape 1s linear infinite",
+                        animation: "cs-tape 1s linear 5 forwards",
                         opacity: 0.7,
                     }}
                 />
@@ -359,7 +359,7 @@ export function ComingSoon({ title, subtitle, eta = "", feature = "", variant = 
                     style={{
                         backgroundImage: "repeating-linear-gradient(90deg,var(--accent) 0,var(--accent) 20px,#1a1a1a 20px,#1a1a1a 40px)",
                         backgroundSize: "40px 100%",
-                        animation: "cs-tape 1s linear infinite reverse",
+                        animation: "cs-tape 1s linear 5 forwards reverse",
                         opacity: 0.7,
                     }}
                 />
@@ -386,7 +386,7 @@ export function ComingSoon({ title, subtitle, eta = "", feature = "", variant = 
                 />
 
                 {/* Floating left gear ambient */}
-                <div className="absolute top-1/4 left-8 opacity-5 dark:opacity-10" style={{ animation: "cs-gear-a 20s linear infinite" }}>
+                <div className="absolute top-1/4 left-8 opacity-5 dark:opacity-10" style={{ animation: "cs-gear-a 20s linear 0.25 forwards" }}>
                     <svg width="120" height="120" viewBox="0 0 120 120" fill="none">
                         <circle cx="60" cy="60" r="28" fill="var(--accent)" />
                         {[0, 30, 60, 90, 120, 150, 180, 210, 240, 270, 300, 330].map((deg) => (
@@ -395,7 +395,7 @@ export function ComingSoon({ title, subtitle, eta = "", feature = "", variant = 
                     </svg>
                 </div>
                 {/* Floating right gear ambient */}
-                <div className="absolute bottom-1/4 right-8 opacity-5 dark:opacity-10" style={{ animation: "cs-gear-b 15s linear infinite" }}>
+                <div className="absolute bottom-1/4 right-8 opacity-5 dark:opacity-10" style={{ animation: "cs-gear-b 15s linear 0.3333 forwards" }}>
                     <svg width="90" height="90" viewBox="0 0 90 90" fill="none">
                         <circle cx="45" cy="45" r="20" fill="#4827AF" />
                         {[0, 45, 90, 135, 180, 225, 270, 315].map((deg) => (
@@ -456,7 +456,7 @@ export function ComingSoon({ title, subtitle, eta = "", feature = "", variant = 
                 {/* ETA chip */}
                 {eta && (
                     <div
-                        className={`flex items-center gap-2 px-4 py-2 rounded-xl border font-aumovio
+                        className={`flex items-center gap-2 px-4 py-2 rounded-control border font-aumovio
                             bg-purple-400/8 dark:bg-purple-400/15 border-purple-400/20 dark:border-purple-400/30
                             text-(--secondary-foreground) text-sm
                             ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_300}`}

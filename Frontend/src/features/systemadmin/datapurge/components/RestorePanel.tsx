@@ -99,7 +99,7 @@ export function RestorePanel({ hook, text }: { hook: UseDataPurgeResult; text: S
                     {...getRootProps()}
                     onAnimationEnd={() => hook.setRestoreShaking(false)}
                     aria-label={copy.uploadArea}
-                    className={`border-2 border-dashed rounded-xl p-16 text-center cursor-pointer select-none
+                    className={`border-2 border-dashed rounded-surface p-16 text-center cursor-pointer select-none
                         ${TRANSITION_COLORS}
                         ${hook.restoreShaking ? `${ANIMATE_SHAKE} border-danger-400 bg-danger-100/10 dark:bg-danger-400/5` : ""}
                         ${isDragActive && !hook.restoreShaking ? "border-orange-400 bg-orange-50 dark:bg-orange-400/5 scale-[1.01] shadow-lg" : ""}
@@ -126,7 +126,7 @@ export function RestorePanel({ hook, text }: { hook: UseDataPurgeResult; text: S
             )}
 
             {hook.restoreFileError && (
-                <div className="flex items-center gap-2 p-3 rounded-lg bg-danger-100 dark:bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">
+                <div className="flex items-center gap-2 p-3 rounded-surface bg-danger-100 dark:bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">
                     <ExclamationTriangleIcon className="w-4 h-4 shrink-0" />
                     {hook.restoreFileError}
                 </div>
@@ -134,7 +134,7 @@ export function RestorePanel({ hook, text }: { hook: UseDataPurgeResult; text: S
 
             {/* ── Selected file card ───────────────────────────────────────── */}
             {hook.restoreFile && (
-                <div className={`p-4 rounded-lg bg-success-100/20 dark:bg-success-400/10 border border-success-400/30 flex items-start gap-4 ${ANIMATE_SCALE_IN}`}>
+                <div className={`p-4 rounded-surface bg-success-100/20 dark:bg-success-400/10 border border-success-400/30 flex items-start gap-4 ${ANIMATE_SCALE_IN}`}>
                     <FontAwesomeIcon icon={faFileZipper} className="text-2xl text-(--success-icon) mt-1 shrink-0" />
                     <div className="flex-1 min-w-0">
                         <p className="font-aumovio-bold text-black/85 dark:text-white/85 truncate">{hook.restoreFile.name}</p>
@@ -202,7 +202,7 @@ function RestorePreviewReport({ hook, text }: { hook: UseDataPurgeResult; text: 
             )}
 
             {/* Per-table row counts */}
-            <div className="space-y-1 max-h-40 overflow-y-auto pr-1 hide-scrollbar border border-grey-200 dark:border-grey-700 rounded-lg p-3">
+            <div className="space-y-1 max-h-40 overflow-y-auto pr-1 hide-scrollbar border border-grey-200 dark:border-grey-700 rounded-control p-3">
                 {p.tables.map((table) => (
                     <div key={table} className="flex items-center justify-between gap-2 text-xs">
                         <span className="font-mono text-black/60 dark:text-white/60 inline-flex items-center gap-2 min-w-0">
@@ -254,7 +254,7 @@ function RestorePreviewReport({ hook, text }: { hook: UseDataPurgeResult; text: 
                         <ExclamationTriangleIcon className="w-4 h-4 text-(--danger-icon) shrink-0" />
                         {copy.exactPhrase}
                     </p>
-                    <div className="p-3 rounded-lg bg-grey-900 dark:bg-black">
+                    <div className="p-3 rounded-control bg-grey-900 dark:bg-black">
                         <code className="text-sm text-grey-100 break-all">{hook.restoreExpectedPhrase ?? "…"}</code>
                     </div>
                     <Input id="restoreConfirmPhrase" name="restoreConfirmPhrase" label={copy.confirmationPhrase} type="text" value={hook.restoreConfirmPhraseTyped} onChange={(e) => hook.setRestoreConfirmPhraseTyped(e.target.value)} placeholder={copy.confirmationPlaceholder} autoComplete="off" required />
@@ -284,7 +284,7 @@ function RestorePreviewReport({ hook, text }: { hook: UseDataPurgeResult; text: 
 
 function MetaTile({ label, value }: { label: string; value: ReactNode }) {
     return (
-        <div className="flex flex-col gap-1 p-3 rounded-lg bg-grey-50 dark:bg-(--bg-surface-3) border border-(--color-card-surface-border)">
+        <div className="flex flex-col gap-1 p-3 rounded-control bg-grey-50 dark:bg-(--bg-surface-3) border border-(--color-card-surface-border)">
             <span className="uppercase tracking-wide text-[10px] text-grey-400">{label}</span>
             <span className="font-aumovio-bold text-black/80 dark:text-white/80">{value}</span>
         </div>

@@ -35,7 +35,7 @@ export function ReleaseControl({ hook, text }: { hook: UseChangelogResult; text:
     const nextStage: StageId | null = curIdx >= 0 && curIdx < RELEASE_LADDER.length - 2 ? (RELEASE_LADDER[curIdx + 1] ?? null) : null;
 
     return (
-        <div className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-5 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
+        <div className={`rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} p-5 ${ANIMATE_FADE_IN_UP} ${ANIM_DELAY_100}`}>
             {/* Header row */}
             <div className="flex items-center justify-between gap-3 flex-wrap">
                 <div className="flex items-center gap-2">

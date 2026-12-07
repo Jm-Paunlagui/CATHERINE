@@ -23,16 +23,16 @@ export default function SystemTab({ hook, text }: { hook: UseMetricsResult; text
             <div className="mt-6 space-y-4">
                 <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                     {Array.from({ length: 4 }).map((_, i) => (
-                        <div key={i} className="h-36 rounded-2xl skeleton" />
+                        <div key={i} className="h-36 rounded-surface skeleton" />
                     ))}
                 </div>
-                <div className="h-40 rounded-2xl skeleton" />
+                <div className="h-40 rounded-surface skeleton" />
             </div>
         );
     }
 
     if (snapshotError || !snapshot) {
-        return <div className="mt-6 p-4 rounded-xl bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.unavailable}</div>;
+        return <div className="mt-6 p-4 rounded-surface bg-danger-400/10 border border-danger-400/30 text-(--danger-foreground) text-sm">{text.unavailable}</div>;
     }
 
     const { system } = snapshot;
@@ -136,7 +136,7 @@ export default function SystemTab({ hook, text }: { hook: UseMetricsResult; text
         <div className="mt-6 space-y-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {statCards.map((card, i) => (
-                    <Card key={card.title} className={`h-full bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 rounded-2xl ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
+                    <Card key={card.title} className={`h-full bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 rounded-surface ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                         <h3 className="text-sm font-semibold text-grey-600 dark:text-grey-400 mb-3">{card.title}</h3>
                         {card.content}
                     </Card>
@@ -144,7 +144,7 @@ export default function SystemTab({ hook, text }: { hook: UseMetricsResult; text
             </div>
 
             {/* Memory leak detector — post-major-GC live-set trend */}
-            <Card className={`bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 rounded-2xl ${ANIMATE_ENTER_UP} ${staggerDelay(4)}`}>
+            <Card className={`bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 rounded-surface ${ANIMATE_ENTER_UP} ${staggerDelay(4)}`}>
                 <div className="flex items-center justify-between mb-3">
                     <h3 className="text-sm font-semibold text-grey-600 dark:text-grey-400">{text.memoryTrend}</h3>
                     <span className={`${PILL_BASE} ${leakSuspected ? "bg-danger-400/15 text-(--danger-foreground-400)" : trendInsufficient ? "bg-grey-400/15 text-grey-400" : "bg-success-400/15 text-(--success-foreground-400)"}`}>{leakSuspected ? text.leakStatus : trendInsufficient ? text.gatheringStatus : text.stableStatus}</span>
@@ -173,7 +173,7 @@ export default function SystemTab({ hook, text }: { hook: UseMetricsResult; text
 
             {/* GC stats — supplementary row */}
             {gcCollections > 0 && (
-                <Card className={`bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 rounded-2xl ${ANIMATE_ENTER_UP} ${staggerDelay(5)}`}>
+                <Card className={`bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 rounded-surface ${ANIMATE_ENTER_UP} ${staggerDelay(5)}`}>
                     <h3 className="text-sm font-semibold text-grey-600 dark:text-grey-400 mb-3">{text.garbageCollection}</h3>
                     <div className="grid grid-cols-2 md:grid-cols-5 gap-4">
                         <div>

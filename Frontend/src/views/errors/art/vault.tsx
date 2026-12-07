@@ -1,4 +1,5 @@
 /* Server-compatible error-page art (no hooks, no handlers, deterministic output). */
+import { loopCount, loopDur } from "./shared";
 
 /* ══════════════════════════════════════════════════════════════════════════════
    VAULT DECORS  (401)
@@ -12,7 +13,7 @@ export function VaultLeftDecor() {
                 style={{
                     left: 30,
                     top: "12%",
-                    animation: "err-shake 5s ease-in-out infinite",
+                    animation: "err-shake 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="100" height="80" viewBox="0 0 100 80" fill="none">
@@ -33,7 +34,7 @@ export function VaultLeftDecor() {
                         r="3"
                         fill="var(--err-danger)"
                         style={{
-                            animation: "err-blink 1s ease-in-out infinite",
+                            animation: "err-blink 1s ease-in-out 5 forwards",
                         }}
                     />
                     {/* Scan beam */}
@@ -42,7 +43,7 @@ export function VaultLeftDecor() {
                         fill="var(--err-purple-soft)"
                         opacity="0.04"
                         style={{
-                            animation: "err-laser 2s ease-in-out infinite",
+                            animation: "err-laser 2s ease-in-out 2 forwards",
                         }}
                     />
                 </svg>
@@ -57,7 +58,7 @@ export function VaultLeftDecor() {
                         viewBox="0 0 260 6"
                         fill="none"
                         style={{
-                            animation: `err-laser ${1.8 + i * 0.4}s ${i * 0.5}s ease-in-out infinite`,
+                            animation: `err-laser ${loopDur(1.8 + i * 0.4)}s ${i * 0.5}s ease-in-out ${loopCount(1.8 + i * 0.4)} forwards`,
                         }}
                     >
                         <line x1="0" y1="3" x2="260" y2="3" stroke="var(--err-danger)" strokeWidth="1.5" opacity="0.4" strokeDasharray="6 4" />
@@ -71,7 +72,7 @@ export function VaultLeftDecor() {
                 style={{
                     left: 14,
                     top: "62%",
-                    animation: "err-floatxs 4s ease-in-out infinite",
+                    animation: "err-floatxs 4s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="90" height="120" viewBox="0 0 90 120" fill="none">
@@ -102,7 +103,7 @@ export function VaultLeftDecor() {
 
             {/* Tripwire laser grid */}
             <div className="absolute" style={{ left: 0, top: "35%" }}>
-                <svg width="280" height="120" viewBox="0 0 280 120" fill="none" opacity="0.15" style={{ animation: "err-laser 2.5s ease-in-out infinite" }}>
+                <svg width="280" height="120" viewBox="0 0 280 120" fill="none" opacity="0.15" style={{ animation: "err-laser 2.5s ease-in-out 2 forwards" }}>
                     {[0, 1, 2, 3, 4].map((i) => (
                         <line key={i} x1="0" y1={12 + i * 24} x2="280" y2={12 + i * 24} stroke="var(--err-danger)" strokeWidth="1" strokeDasharray="8 5" />
                     ))}
@@ -146,7 +147,7 @@ export function VaultLeftDecor() {
                             stroke="var(--err-purple-soft)"
                             strokeWidth="1.2"
                             style={{
-                                animation: `err-pulse-op ${1.5 + i * 0.3}s ${i * 0.2}s ease-in-out infinite`,
+                                animation: `err-pulse-op ${loopDur(1.5 + i * 0.3)}s ${i * 0.2}s ease-in-out ${loopCount(1.5 + i * 0.3)} forwards`,
                             }}
                         />
                     ))}
@@ -159,7 +160,7 @@ export function VaultLeftDecor() {
                 style={{
                     left: 22,
                     top: "90%",
-                    animation: "err-bob 4s ease-in-out infinite",
+                    animation: "err-bob 4s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="80" height="50" viewBox="0 0 80 50" fill="none" opacity="0.55">
@@ -191,7 +192,7 @@ export function VaultRightDecor() {
                 style={{
                     right: 10,
                     top: "8%",
-                    animation: "err-float 5s ease-in-out infinite",
+                    animation: "err-float 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="110" height="140" viewBox="0 0 110 140" fill="none">
@@ -216,7 +217,7 @@ export function VaultRightDecor() {
                         strokeLinecap="round"
                         opacity="0.8"
                         style={{
-                            animation: "err-pulse-op 2s ease-in-out infinite",
+                            animation: "err-pulse-op 2s ease-in-out 2 forwards",
                         }}
                     />
                     <path d="M48 80 L35 90" stroke="var(--err-danger)" strokeWidth="1.5" strokeLinecap="round" opacity="0.5" />
@@ -241,7 +242,7 @@ export function VaultRightDecor() {
                 style={{
                     right: 25,
                     top: "48%",
-                    animation: "err-pulse-op 2.5s ease-in-out infinite",
+                    animation: "err-pulse-op 2.5s ease-in-out 2 forwards",
                 }}
             >
                 <svg width="80" height="80" viewBox="0 0 80 80" fill="none" opacity="0.5">
@@ -256,7 +257,7 @@ export function VaultRightDecor() {
                             strokeWidth="1.5"
                             strokeDasharray={i % 2 === 0 ? "4 3" : "6 2"}
                             style={{
-                                animation: `err-twinkle ${1.5 + i * 0.3}s ${i * 0.2}s ease-in-out infinite`,
+                                animation: `err-twinkle ${loopDur(1.5 + i * 0.3)}s ${i * 0.2}s ease-in-out ${loopCount(1.5 + i * 0.3)} forwards`,
                             }}
                         />
                     ))}
@@ -271,7 +272,7 @@ export function VaultRightDecor() {
                         strokeWidth="1.5"
                         opacity="0.6"
                         style={{
-                            animation: "err-laser 1.5s ease-in-out infinite",
+                            animation: "err-laser 1.5s ease-in-out 3 forwards",
                         }}
                     />
                 </svg>
@@ -292,7 +293,7 @@ export function VaultRightDecor() {
                         right,
                         top,
                         transform: `rotate(${-8 + i * 12}deg)`,
-                        animation: `err-pulse-op ${2 + i * 0.5}s ${i * 0.4}s ease-in-out infinite`,
+                        animation: `err-pulse-op ${loopDur(2 + i * 0.5)}s ${i * 0.4}s ease-in-out ${loopCount(2 + i * 0.5)} forwards`,
                     }}
                 >
                     {text}
@@ -316,7 +317,7 @@ export function VaultRightDecor() {
                                 stroke="var(--err-purple-soft)"
                                 strokeWidth="1.8"
                                 style={{
-                                    animation: `err-pulse-op ${1.5 + i * 0.4}s ${i * 0.3}s ease-in-out infinite`,
+                                    animation: `err-pulse-op ${loopDur(1.5 + i * 0.4)}s ${i * 0.3}s ease-in-out ${loopCount(1.5 + i * 0.4)} forwards`,
                                 }}
                             />
                             <text x={cx} y={cy + 1} textAnchor="middle" fontSize="8" fill="var(--err-purple-soft)" fontWeight="bold">
@@ -333,7 +334,7 @@ export function VaultRightDecor() {
                 style={{
                     right: 20,
                     top: "38%",
-                    animation: "err-pulse-op 2s ease-in-out infinite",
+                    animation: "err-pulse-op 2s ease-in-out 2 forwards",
                 }}
             >
                 <svg width="90" height="55" viewBox="0 0 90 55" fill="none" opacity="0.55">
@@ -346,7 +347,7 @@ export function VaultRightDecor() {
                         r="4"
                         fill="var(--err-purple)"
                         style={{
-                            animation: "err-pulse-op 1.5s ease-in-out infinite",
+                            animation: "err-pulse-op 1.5s ease-in-out 3 forwards",
                         }}
                     />
                     {/* Scan lines */}
@@ -360,7 +361,7 @@ export function VaultRightDecor() {
                         strokeWidth="1"
                         opacity="0.5"
                         style={{
-                            animation: "err-laser 1.8s ease-in-out infinite",
+                            animation: "err-laser 1.8s ease-in-out 2 forwards",
                         }}
                     />
                     <line x1="5" y1="34" x2="85" y2="34" stroke="var(--err-purple-soft)" strokeWidth="0.8" opacity="0.3" />
@@ -382,7 +383,7 @@ export function VaultRightDecor() {
                         fill="var(--err-warn-soft)"
                         opacity="0.08"
                         style={{
-                            animation: "err-laser 2.5s ease-in-out infinite",
+                            animation: "err-laser 2.5s ease-in-out 2 forwards",
                         }}
                     />
                     {/* Light source */}
@@ -393,7 +394,7 @@ export function VaultRightDecor() {
                         fill="var(--err-warn-soft)"
                         opacity="0.4"
                         style={{
-                            animation: "err-pulse-op 1s ease-in-out infinite",
+                            animation: "err-pulse-op 1s ease-in-out 5 forwards",
                         }}
                     />
                     {/* Window */}
@@ -406,7 +407,7 @@ export function VaultRightDecor() {
                         fill="var(--err-warn-soft)"
                         opacity="0.3"
                         style={{
-                            animation: "err-blink 2s ease-in-out infinite",
+                            animation: "err-blink 2s ease-in-out 2 forwards",
                         }}
                     />
                 </svg>
@@ -426,7 +427,7 @@ export function VaultRightDecor() {
                                 stroke="var(--err-danger)"
                                 strokeWidth="1"
                                 style={{
-                                    animation: `err-spark ${1.5 + i * 0.2}s ${i * 0.15}s ease-in-out infinite`,
+                                    animation: `err-spark ${loopDur(1.5 + i * 0.2)}s ${i * 0.15}s ease-in-out ${loopCount(1.5 + i * 0.2)} forwards`,
                                 }}
                             />
                         </g>
@@ -448,7 +449,7 @@ export function UnauthorizedIllustration() {
                 style={{
                     width: 196,
                     height: 196,
-                    animation: "err-spin-slow 12s linear infinite",
+                    animation: "err-spin-slow 12s linear 0.4167 forwards",
                 }}
             />
             <div
@@ -456,7 +457,7 @@ export function UnauthorizedIllustration() {
                 style={{
                     width: 160,
                     height: 160,
-                    animation: "err-spin-rev 8s linear infinite",
+                    animation: "err-spin-rev 8s linear 0.625 forwards",
                 }}
             >
                 {[0, 60, 120, 180, 240, 300].map((deg) => (
@@ -476,7 +477,7 @@ export function UnauthorizedIllustration() {
                 style={{
                     width: 120,
                     height: 120,
-                    animation: "err-float 3.5s ease-in-out infinite",
+                    animation: "err-float 3.5s ease-in-out 1 forwards",
                 }}
             >
                 {[0, 45, 90, 135].map((deg) => (
@@ -499,7 +500,7 @@ export function UnauthorizedIllustration() {
                     </svg>
                 </div>
             </div>
-            <div className="absolute bottom-0 px-3 py-1 text-xs text-white -translate-x-1/2 rounded-full left-1/2 bg-danger-400 font-aumovio-bold" style={{ animation: "err-pulse-op 2s ease-in-out infinite" }}>
+            <div className="absolute bottom-0 px-3 py-1 text-xs text-white -translate-x-1/2 rounded-full left-1/2 bg-danger-400 font-aumovio-bold" style={{ animation: "err-pulse-op 2s ease-in-out 2 forwards" }}>
                 REJECTED
             </div>
         </div>

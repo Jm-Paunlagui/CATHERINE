@@ -44,7 +44,7 @@ export function Callout({ tone = "blue", icon, title, children }: CalloutProps) 
     const Icon = icon;
 
     return (
-        <div className={`mt-4 p-4 rounded-xl border ${TONES[tone]}`}>
+        <div className={`mt-4 p-4 rounded-surface border ${TONES[tone]}`}>
             <p className={`text-sm font-semibold flex items-center gap-2 ${TITLE_TONES[tone]}`}>
                 {Icon && <Icon aria-hidden="true" focusable="false" className="w-3.5 h-3.5" />}
                 {title}

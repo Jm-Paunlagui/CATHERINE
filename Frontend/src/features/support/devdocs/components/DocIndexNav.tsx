@@ -38,7 +38,7 @@ const SKELETON_ROWS: ReadonlyArray<readonly [string, readonly string[]]> = [
 function DocRow({ doc, active, onSelect, freshnessTip }: { doc: DevDocMeta; active: boolean; onSelect: (id: string) => void; freshnessTip: string }) {
     return (
         <li>
-            <button type="button" onClick={() => onSelect(doc.id)} aria-current={active ? "page" : undefined} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-lg text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
+            <button type="button" onClick={() => onSelect(doc.id)} aria-current={active ? "page" : undefined} className={`group relative w-full flex items-center gap-3 pl-6 pr-2 py-2 rounded-control text-left ${TRANSITION_COLORS} ${active ? "bg-orange-400/10 dark:bg-orange-400/10" : "hover:bg-grey-100 dark:hover:bg-white/5"}`}>
                 <span className={`absolute left-2 w-2 h-2 rounded-full ring-2 ring-white dark:ring-(--color-dark-surface-elevated) ${active ? "bg-(--accent-icon)" : "bg-grey-300 dark:bg-white/20"}`} />
                 <span className="flex-1 min-w-0">
                     <span className={`block text-sm leading-tight truncate ${active ? "font-semibold text-(--accent-foreground)" : `font-medium ${BASE_COLOR_TEXT} opacity-80`}`}>{doc.title}</span>
@@ -56,7 +56,7 @@ export function DocIndexNav({ hook, text }: { hook: UseDevDocsResult; text: DevD
     const docCount = sections.reduce((n, s) => n + (s.docs?.length ?? 0), 0);
 
     return (
-        <nav aria-label={text.ariaLabel} className={`rounded-2xl ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}>
+        <nav aria-label={text.ariaLabel} className={`rounded-surface ${BASE_COLOR_BG} ${STANDARD_BORDER} p-4 lg:w-72 lg:shrink-0 lg:sticky lg:top-6`}>
             <h2 className={`text-sm font-aumovio-bold ${BASE_COLOR_TEXT}`}>{text.title}</h2>
             <span className="block mt-1 w-10 h-0.5 rounded-full bg-(--accent-icon)" />
 
@@ -152,7 +152,7 @@ function SearchResults({ loading, results, total, truncated, onSelect, text }: {
             <ul className="space-y-0.5">
                 {results.map((r, i) => (
                     <li key={`${r.id}-${r.line}-${i}`}>
-                        <button type="button" onClick={() => onSelect(r.id)} className={`w-full text-left px-2 py-1.5 rounded-lg ${TRANSITION_COLORS} hover:bg-grey-100 dark:hover:bg-white/5`}>
+                        <button type="button" onClick={() => onSelect(r.id)} className={`w-full text-left px-2 py-1.5 rounded-control ${TRANSITION_COLORS} hover:bg-grey-100 dark:hover:bg-white/5`}>
                             <span className={`block text-sm font-medium truncate ${BASE_COLOR_TEXT} opacity-90`}>{r.title}</span>
                             {r.heading && <span className={`block text-[10px] uppercase tracking-wide truncate ${BASE_COLOR_TEXT} opacity-40`}>{r.heading}</span>}
                             <span className={`block text-xs truncate ${BASE_COLOR_TEXT} opacity-60`}>{r.snippet}</span>

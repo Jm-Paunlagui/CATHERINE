@@ -37,8 +37,8 @@ export default function DependenciesTab({ hook, text }: { hook: UseMetricsResult
     if (snapshotLoading && pools.length === 0) {
         return (
             <div className="mt-6 space-y-3">
-                <div className="h-28 rounded-2xl skeleton" />
-                <div className="h-28 rounded-2xl skeleton" />
+                <div className="h-28 rounded-surface skeleton" />
+                <div className="h-28 rounded-surface skeleton" />
             </div>
         );
     }
@@ -61,7 +61,7 @@ export default function DependenciesTab({ hook, text }: { hook: UseMetricsResult
                 const util = d.poolUtilization; // 0–1 or null until first poll
                 const hasPool = typeof util === "number";
                 return (
-                    <div key={name} className={`p-5 rounded-2xl bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
+                    <div key={name} className={`p-5 rounded-surface bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-(--color-card-surface-border) dark:border-white/10 shadow-sm ${ANIMATE_ENTER_UP} ${staggerDelay(i)}`}>
                         {/* Header: pool name + utilization pill */}
                         <div className="flex items-center justify-between gap-3 mb-3">
                             <div className="flex items-center gap-2 min-w-0">

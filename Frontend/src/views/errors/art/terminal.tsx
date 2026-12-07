@@ -1,4 +1,5 @@
 /* Server-compatible error-page art (no hooks, no handlers, deterministic output). */
+import { loopCount, loopDur } from "./shared";
 
 /* ══════════════════════════════════════════════════════════════════════════════
    TERMINAL DECORS  (400)
@@ -12,7 +13,7 @@ export function TerminalLeftDecor() {
                 style={{
                     left: 8,
                     top: "10%",
-                    animation: "err-shake 3s ease-in-out infinite",
+                    animation: "err-shake 3s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="150" height="110" viewBox="0 0 150 110" fill="none">
@@ -29,7 +30,7 @@ export function TerminalLeftDecor() {
                         fontSize="7"
                         fill="var(--err-danger)"
                         style={{
-                            animation: "err-glitch 4s ease-in-out infinite",
+                            animation: "err-glitch 4s ease-in-out 1 forwards",
                         }}
                     >
                         ERROR: Malformed request body
@@ -59,7 +60,7 @@ export function TerminalLeftDecor() {
                         left: 16 + col * 28,
                         top: "38%",
                         height: 200,
-                        animation: `err-code-fall ${3 + col * 0.8}s ${col * 0.6}s linear infinite`,
+                        animation: `err-code-fall ${loopDur(3 + col * 0.8)}s ${col * 0.6}s linear ${loopCount(3 + col * 0.8)} forwards`,
                     }}
                 >
                     {["1", "0", "1", "1", "0", "0", "1", "0", "1", "0", "1"].map((b, i) => (
@@ -79,7 +80,7 @@ export function TerminalLeftDecor() {
                     style={{
                         left: 10 + (i % 2) * 55,
                         top: `${60 + i * 8}%`,
-                        animation: `err-drift-${i % 2 === 0 ? "l" : "r"} ${2.5 + i * 0.4}s ${i * 0.3}s ease-in-out infinite`,
+                        animation: `err-drift-${i % 2 === 0 ? "l" : "r"} ${loopDur(2.5 + i * 0.4)}s ${i * 0.3}s ease-in-out ${loopCount(2.5 + i * 0.4)} forwards`,
                     }}
                 >
                     {tag}
@@ -92,7 +93,7 @@ export function TerminalLeftDecor() {
                 style={{
                     left: 20,
                     top: "88%",
-                    animation: "err-floatxs 3s ease-in-out infinite",
+                    animation: "err-floatxs 3s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="100" height="40" viewBox="0 0 100 40" fill="none" opacity="0.5">
@@ -110,7 +111,7 @@ export function TerminalLeftDecor() {
                             stroke="var(--err-warn-bright)"
                             strokeWidth="1.8"
                             style={{
-                                animation: `err-pulse-op ${1.5 + i * 0.5}s ${i * 0.3}s ease-in-out infinite`,
+                                animation: `err-pulse-op ${loopDur(1.5 + i * 0.5)}s ${i * 0.3}s ease-in-out ${loopCount(1.5 + i * 0.5)} forwards`,
                             }}
                         />
                     ))}
@@ -126,7 +127,7 @@ export function TerminalLeftDecor() {
                         style={{
                             color: i === 2 ? "var(--err-danger)" : i === 0 ? "var(--err-warn-bright)" : "var(--err-chrome-text)",
                             opacity: 0.5 + (i % 3) * 0.15,
-                            animation: `err-drift-l ${3 + i * 0.3}s ${i * 0.2}s ease-in-out infinite`,
+                            animation: `err-drift-l ${loopDur(3 + i * 0.3)}s ${i * 0.2}s ease-in-out ${loopCount(3 + i * 0.3)} forwards`,
                         }}
                     >
                         {line}
@@ -146,7 +147,7 @@ export function TerminalLeftDecor() {
                         rx="4"
                         fill="var(--err-danger)"
                         style={{
-                            animation: "err-static 1.2s ease-in-out infinite",
+                            animation: "err-static 1.2s ease-in-out 4 forwards",
                         }}
                     />
                     <rect
@@ -158,7 +159,7 @@ export function TerminalLeftDecor() {
                         fill="var(--err-warn-bright)"
                         opacity="0.6"
                         style={{
-                            animation: "err-static 0.9s 0.3s ease-in-out infinite",
+                            animation: "err-static 0.9s 0.3s ease-in-out 5 forwards",
                         }}
                     />
                     <text x="5" y="16" fontFamily="monospace" fontSize="6" fill="var(--err-chrome-text)">
@@ -173,7 +174,7 @@ export function TerminalLeftDecor() {
                 style={{
                     left: 30,
                     top: "95%",
-                    animation: "err-bob 5s ease-in-out infinite",
+                    animation: "err-bob 5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="60" height="30" viewBox="0 0 60 30" fill="none" opacity="0.5">
@@ -200,7 +201,7 @@ export function TerminalRightDecor() {
                     style={{
                         right: 12 + (i % 2) * 40,
                         top: `${8 + i * 15}%`,
-                        animation: `err-drift-${i % 2 === 0 ? "r" : "l"} ${2 + i * 0.5}s ${i * 0.25}s ease-in-out infinite`,
+                        animation: `err-drift-${i % 2 === 0 ? "r" : "l"} ${loopDur(2 + i * 0.5)}s ${i * 0.25}s ease-in-out ${loopCount(2 + i * 0.5)} forwards`,
                         color: i === 0 ? "var(--err-danger)" : i === 2 ? "var(--err-warn-bright)" : "var(--err-warn-soft)",
                         opacity: 0.5 + (i % 3) * 0.2,
                     }}
@@ -215,7 +216,7 @@ export function TerminalRightDecor() {
                 style={{
                     right: 5,
                     top: "35%",
-                    animation: "err-glitch 3s ease-in-out infinite",
+                    animation: "err-glitch 3s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="130" height="80" viewBox="0 0 130 80" fill="none" opacity="0.3">
@@ -233,7 +234,7 @@ export function TerminalRightDecor() {
                         fill="var(--err-danger)"
                         opacity="0.5"
                         style={{
-                            animation: "err-static 1s ease-in-out infinite",
+                            animation: "err-static 1s ease-in-out 5 forwards",
                         }}
                     />
                     <rect
@@ -245,7 +246,7 @@ export function TerminalRightDecor() {
                         fill="var(--err-danger)"
                         opacity="0.4"
                         style={{
-                            animation: "err-static 1.3s 0.2s ease-in-out infinite",
+                            animation: "err-static 1.3s 0.2s ease-in-out 3 forwards",
                         }}
                     />
                 </svg>
@@ -257,7 +258,7 @@ export function TerminalRightDecor() {
                 style={{
                     right: 20,
                     top: "60%",
-                    animation: "err-bob 4s ease-in-out infinite",
+                    animation: "err-bob 4s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="80" height="90" viewBox="0 0 80 90" fill="none">
@@ -271,7 +272,7 @@ export function TerminalRightDecor() {
                         r="3"
                         fill="var(--err-danger)"
                         style={{
-                            animation: "err-pulse-op 1s ease-in-out infinite",
+                            animation: "err-pulse-op 1s ease-in-out 5 forwards",
                         }}
                     />
                     {/* X eyes */}
@@ -292,7 +293,7 @@ export function TerminalRightDecor() {
                         r="3"
                         fill="var(--err-danger)"
                         style={{
-                            animation: "err-flicker 1.5s ease-in-out infinite",
+                            animation: "err-flicker 1.5s ease-in-out 3 forwards",
                         }}
                     />
                     <circle cx="40" cy="74" r="3" fill="var(--err-chrome-text)" />
@@ -302,7 +303,7 @@ export function TerminalRightDecor() {
                         r="3"
                         fill="var(--err-warn-bright)"
                         style={{
-                            animation: "err-pulse-op 2s ease-in-out infinite",
+                            animation: "err-pulse-op 2s ease-in-out 2 forwards",
                         }}
                     />
                     {/* Legs */}
@@ -317,7 +318,7 @@ export function TerminalRightDecor() {
                 style={{
                     right: 8,
                     top: "82%",
-                    animation: "err-drift-r 3.5s ease-in-out infinite",
+                    animation: "err-drift-r 3.5s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="150" height="60" viewBox="0 0 150 60" fill="none" opacity="0.4">
@@ -341,7 +342,7 @@ export function TerminalRightDecor() {
                             fontSize="9"
                             fill={i % 3 === 0 ? "var(--err-warn-bright)" : "var(--err-chrome-line)"}
                             style={{
-                                animation: `err-static ${1 + i * 0.1}s ${i * 0.05}s ease-in-out infinite`,
+                                animation: `err-static ${loopDur(1 + i * 0.1)}s ${i * 0.05}s ease-in-out ${loopCount(1 + i * 0.1)} forwards`,
                             }}
                         >
                             {i % 2 === 0 ? "1" : "0"}
@@ -356,7 +357,7 @@ export function TerminalRightDecor() {
                 style={{
                     right: 10,
                     top: "46%",
-                    animation: "err-floatxs 4s 1s ease-in-out infinite",
+                    animation: "err-floatxs 4s 1s ease-in-out 1 forwards",
                 }}
             >
                 <svg width="100" height="55" viewBox="0 0 100 55" fill="none" opacity="0.5">
@@ -403,7 +404,7 @@ export function BadRequestIllustration() {
                 className="overflow-hidden border rounded-xl border-warn-400/30 dark:border-warn-400/20 bg-grey-900 dark:bg-black/70"
                 style={{
                     width: 280,
-                    animation: "err-shake 2.4s ease-in-out infinite",
+                    animation: "err-shake 2.4s ease-in-out 2 forwards",
                 }}
             >
                 <div className="flex items-center gap-1.5 px-3 py-2 bg-grey-800/80">
@@ -421,7 +422,7 @@ export function BadRequestIllustration() {
                             style={
                                 l.glitch
                                     ? {
-                                          animation: `err-glitch 3s ${i * 0.4}s infinite`,
+                                          animation: `err-glitch 3s ${i * 0.4}s 1 forwards`,
                                       }
                                     : {}
                             }
@@ -431,11 +432,11 @@ export function BadRequestIllustration() {
                         </div>
                     ))}
                 </div>
-                <div aria-hidden="true" className="px-4 pb-3 font-mono text-xs text-warn-400" style={{ animation: "err-blink 1s step-end infinite" }}>
+                <div aria-hidden="true" className="px-4 pb-3 font-mono text-xs text-warn-400" style={{ animation: "err-blink 1s step-end 5 forwards" }}>
                     ▌
                 </div>
             </div>
-            <div className="absolute px-2 py-1 text-xs text-black rounded-full shadow-lg -top-3 -right-3 bg-warn-400 font-aumovio-bold" style={{ animation: "err-spark 1.5s ease-in-out infinite" }}>
+            <div className="absolute px-2 py-1 text-xs text-black rounded-full shadow-lg -top-3 -right-3 bg-warn-400 font-aumovio-bold" style={{ animation: "err-spark 1.5s ease-in-out 3 forwards" }}>
                 MALFORMED
             </div>
         </div>

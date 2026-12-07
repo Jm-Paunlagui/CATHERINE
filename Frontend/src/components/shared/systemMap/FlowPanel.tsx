@@ -42,7 +42,7 @@ function FlowList({ hook, copy }: FlowPanelProps) {
                             .filter((f) => f.category === c)
                             .map((f) => (
                                 <li key={f.id}>
-                                    <button type="button" onClick={() => enterFlow(f.id)} className={`w-full rounded-lg border border-(--color-card-surface-border) px-3 py-2 text-left hover:border-(--accent-icon) hover:bg-(--bg-surface-2) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 ${TRANSITION_COLORS}`}>
+                                    <button type="button" onClick={() => enterFlow(f.id)} className={`w-full rounded-control border border-(--color-card-surface-border) px-3 py-2 text-left hover:border-(--accent-icon) hover:bg-(--bg-surface-2) focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 ${TRANSITION_COLORS}`}>
                                         <span className="flex items-center gap-2">
                                             <span className={`text-sm font-aumovio-bold ${BASE_COLOR_TEXT}`}>{f.name}</span>
                                             <span className={`ml-auto shrink-0 text-[11px] ${BASE_COLOR_TEXT} opacity-60`}>{formatText(copy.stepsCount, { count: f.steps.length })}</span>
@@ -131,7 +131,7 @@ function FlowPlayer({ hook, flow, copy }: FlowPanelProps & { flow: SystemMapFlow
                                 data-step={i}
                                 aria-current={active ? "step" : undefined}
                                 onClick={() => goStep(i)}
-                                className={`flex w-full scroll-mt-3 scroll-mb-20 gap-3 rounded-lg border px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 ${TRANSITION_COLORS} ${active ? "border-(--accent-icon) bg-(--accent-subtle)" : "border-(--color-card-surface-border) hover:bg-(--bg-surface-2)"}`}
+                                className={`flex w-full scroll-mt-3 scroll-mb-20 gap-3 rounded-control border px-3 py-2 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-(--accent)/40 ${TRANSITION_COLORS} ${active ? "border-(--accent-icon) bg-(--accent-subtle)" : "border-(--color-card-surface-border) hover:bg-(--bg-surface-2)"}`}
                             >
                                 <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-full text-[11px] font-aumovio-bold ${active ? "bg-(--accent-icon) text-(--on-accent-icon-text)" : "bg-(--bg-surface-3) text-(--text-primary)"}`}>{s.step}</span>
                                 <span className="min-w-0">

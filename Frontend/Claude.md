@@ -189,7 +189,7 @@ These variables are computed per palette by `applyPaletteVars()` in `personalize
 
 ### Radius tokens (`@theme`, `src/assets/styles/index.css`)
 
-Corners are semantic, never raw `rounded-md/lg/xl/2xl` in core components (`ui`, `forms`, `layout`, `feedback`, `pre-set-styles`). Plain `rounded` and `rounded-full` stay.
+Corners are semantic, never raw `rounded-sm/md/lg/xl/2xl/3xl` anywhere in `src/components`, `src/features` or `src/views` (`test/unit/styles/radiusTokens.test.ts` scans all of them). Plain `rounded` and `rounded-full` stay.
 
 | Utility | px | Use |
 | --- | --- | --- |
@@ -202,7 +202,17 @@ Corners are semantic, never raw `rounded-md/lg/xl/2xl` in core components (`ui`,
 
 **Concentric rule:** inner radius = max(floor, outer − inset). Floor is `micro` for highlight layers and `control` for real controls and inner panels. Example: dropdown list `rounded-surface p-1` (16, inset 4) holds items `rounded-control-lg` (12).
 
-Feature, shared and view files outside the core folders may still carry raw radius classes until the feature-page migration lands (feature cards sit at 12 px beside the 16 px core Card).
+**Feature-file role rule (WU-12, complete).** Pick the token by the element's role, never by the old class: `rounded-xl` meant both control and surface.
+
+| Role | Token | Examples |
+| --- | --- | --- |
+| Alert / info box, card, panel, table or list wrapper, dropzone, stepper card, nav rail, skeleton block of that size | `rounded-surface` | `ExcelStepDropzone`, `StepUploadComplete`, `HealthTab` cards, `DocShell` rail |
+| Button-like, icon button, small tile or chip up to about 48 px, list row, inner sub-panel (`p-3`), code `pre`, toolbar | `rounded-control` | `DateJourneyPanel` icon buttons, `FlowPanel` rows, `PurgeStepperModal` inner boxes |
+| Tall selectable tile (about 80 px) | `rounded-control-lg` | `PersonalizeModal` theme / palette tiles |
+| Modal, drawer, large hero panel | `rounded-overlay` | (core `Modal`, `Drawer`) |
+| Tooltip, tag chip, control nested in a `rounded-control` toolbar | `rounded-micro` | `SystemMapCanvas` tooltip, `HelpArticleCard` tags, `MermaidBlock` toolbar buttons |
+
+Concentric pairs follow the rule above (boxed track `rounded-control p-1` holds `rounded-micro` items). Side variants (`rounded-t-micro`, `rounded-l-overlay`) compile from the `--radius-*` tokens. Error-page artwork under `src/views/errors/art` and the keyboard / stand shapes inside `ClientErrorResponses.tsx` keep raw radii on purpose; the test lists them in `LINE_ALLOWLIST`.
 
 ### Spacing tokens (`@theme`)
 
@@ -1258,7 +1268,9 @@ import { ANIMATE_FADE_IN, ANIMATE_SLIDE_UP, ANIMATE_SCALE_IN, ANIMATE_ENTER_UP, 
 
 ### 12.5 Loop / Ambient Animations
 
-**Decorative loops stop after about 5 s** (owner decision): they carry a finite iteration count in the shorthand (float x1, float-sm x2, float-lg x1, bounce-slow x2, heartbeat x3, pulse-scale x3, ping x5, gradient x1, `.fab-hint::after` x2, `.ai-ring-active` x2). Loaders stay infinite: spin, spin-slow, spin-reverse, `.spinner`, pulse, shimmer / `.skeleton`, `.loader-dots`, `.loader-bars`, `.ai-ring`, `.ai-typing`, progress-indeterminate. For a dot that must ping forever inside a loader, use `ANIMATE_PING_LOADER` (`animate-ping-loader`, 1 s infinite).
+**Decorative loops stop after about 5 s** (owner decision): they carry a finite iteration count in the shorthand (float x1, float-sm x2, float-lg x1, bounce-slow x2, heartbeat x3, pulse-scale x3, ping x5, gradient x1, `.fab-hint::after` x2, `.ai-ring-active` x2). Loaders stay infinite: spin, spin-slow, spin-reverse, `.spinner`, pulse, shimmer / `.skeleton`, `.loader-dots`, `.loader-bars`, `.ai-ring`, `.ai-typing`, progress-indeterminate.
+
+**Inline loops follow the same cap.** Error-page art (`src/views/errors/art/*`, `ClientErrorResponses.tsx` `err-*` keyframes) and the coming-soon scaffold (`cs-*`) write `animation: "name Ns [delay] ease N forwards"`. `N = floor(5 / period)` (min 1) so a symmetric keyframe ends on its rest pose; a period over 5 s is compressed to 5 s x 1, except pure rotations (`err-spin-*`, `err-hand-*`, `err-orbit`, `cs-gear-*`) which keep their speed and stop at a fractional turn. `forwards` holds the last frame (no pop back to the base style). Dynamic periods use `loopDur(p)` / `loopCount(p)` from `src/views/errors/art/shared.ts`. Start delays are not counted in the 5 s. Exempt (stay `infinite`): `LoadingScreen` ring / rotate / shield / dots (boot loader), ComingSoon loading dots, progress-bar stripes and shine sweep, terminal typing cursor. `systemMap.css` (`smap-dash` flow dashes) is a separate follow-up. `test/unit/styles/decorativeLoopCap.test.ts` fails on any new `infinite` in `views`, `components/layout`, `components/shared` or `features` that is not on its allowlist. For a dot that must ping forever inside a loader, use `ANIMATE_PING_LOADER` (`animate-ping-loader`, 1 s infinite).
 
 ```jsx
 import { ANIMATE_FLOAT, ANIMATE_FLOAT_SM, ANIMATE_FLOAT_LG, ANIMATE_PULSE, ANIMATE_PULSE_SCALE, ANIMATE_PING, ANIMATE_SPIN, ANIMATE_SPIN_SLOW, ANIMATE_SPIN_REVERSE, ANIMATE_HEARTBEAT, ANIMATE_BOUNCE_SLOW, ANIMATE_SHIMMER, ANIMATE_GRADIENT } from "../../assets/styles/pre-set-styles";

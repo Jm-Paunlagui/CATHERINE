@@ -230,7 +230,7 @@ function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, sea
                     {(searchLoading || (isDebouncing && searchQuery)) && <p className="text-xs text-grey-400 dark:text-grey-500 pl-1">{searchLoading ? text.searching : text.typing}</p>}
 
                     {!searchLoading && !isDebouncing && searchResults.length > 0 && (
-                        <ul className="border rounded-xl divide-y divide-grey-100 dark:divide-grey-700 overflow-hidden border-grey-200 dark:border-grey-700 max-h-48 overflow-y-auto">
+                        <ul className="border rounded-surface divide-y divide-grey-100 dark:divide-grey-700 overflow-hidden border-grey-200 dark:border-grey-700 max-h-48 overflow-y-auto">
                             {searchResults.map((acct, idx) => (
                                 <li key={`${acct.username}-${idx}`} className={`p-4 cursor-pointer flex items-center justify-between text-sm hover:bg-orange-400/8 dark:hover:bg-orange-400/15 ${TRANSITION_SMOOTH}`} onClick={() => onSelect(acct)} role="option" aria-selected={false}>
                                     <span className="font-aumovio text-black/80 dark:text-white/80">
@@ -253,7 +253,7 @@ function AccountSearchSection({ searchQuery, setSearchQuery, debouncedQuery, sea
             )}
 
             {selectedAccount && (
-                <div className="flex items-center gap-3 p-4 rounded-xl bg-success-100/40 dark:bg-success-400/10 border border-success-400/30">
+                <div className="flex items-center gap-3 p-4 rounded-surface bg-success-100/40 dark:bg-success-400/10 border border-success-400/30">
                     <ShieldCheckIcon className="w-5 h-5 text-(--success-icon) shrink-0" />
                     <div className="flex-1 min-w-0">
                         <p className="text-sm font-aumovio-bold text-black/80 dark:text-white/80 truncate">
@@ -314,7 +314,7 @@ function AdminManagementView({ text }: { text: SystemAdminText["adminManagement"
             {/* View-level API error — suppressed while any modal is open (modal renders its own) */}
             {!hook.addModalOpen && !hook.editModalOpen && !hook.resetPwModalOpen && !hook.resetSigModalOpen && !hook.revokeModalOpen && !hook.permissionsModalOpen && <ApiErrorAlert error={hook.apiError} onDismiss={() => hook.setApiError(null)} />}
             {/* ── Error state ──────────────────────────────────────────────── */}
-            {hook.listError && !hook.listLoading && <div className="p-4 rounded-xl border border-danger-400/30 bg-danger-100 dark:bg-danger-400/10 text-(--danger-foreground) text-sm font-aumovio">{text.view.listLoadFailed}</div>}
+            {hook.listError && !hook.listLoading && <div className="p-4 rounded-surface border border-danger-400/30 bg-danger-100 dark:bg-danger-400/10 text-(--danger-foreground) text-sm font-aumovio">{text.view.listLoadFailed}</div>}
 
             <div className="flex flex-col gap-4 flex-1 min-h-0">
                 {/* Toolbar */}

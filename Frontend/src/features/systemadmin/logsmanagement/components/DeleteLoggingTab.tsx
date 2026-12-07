@@ -36,7 +36,7 @@ function StepSelectExport({ hook, text }: { hook: UseLogsManagementResult; text:
             </div>
 
             {/* Date range pickers */}
-            <div className={`p-6 rounded-xl bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700 shadow-sm relative z-10 ${ANIMATE_ENTER_UP} ${staggerDelay(1)}`}>
+            <div className={`p-6 rounded-surface bg-(--bg-surface) dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700 shadow-sm relative z-10 ${ANIMATE_ENTER_UP} ${staggerDelay(1)}`}>
                 <p className="text-sm font-medium text-black/70 dark:text-white/70 mb-4">{text.selectRange}</p>
                 <div className="flex flex-wrap gap-4">
                     <div className="flex flex-col gap-1">
@@ -90,7 +90,7 @@ function StepConfirmDeletion({ hook, text }: { hook: UseLogsManagementResult; te
                 className={`
         bg-danger-100 dark:bg-danger-400/15
         border border-danger-400/30
-        rounded-2xl p-6
+        rounded-surface p-6
         ${ANIMATE_ENTER_UP} ${staggerDelay(1)}
       `}
             >
@@ -103,7 +103,7 @@ function StepConfirmDeletion({ hook, text }: { hook: UseLogsManagementResult; te
                         <p className="text-sm text-black/70 dark:text-white/70 leading-relaxed">{text.irreversibleDescription}</p>
 
                         {/* Date range summary */}
-                        <div className="rounded-lg bg-danger-400/10 border border-danger-400/20 p-4 mt-2">
+                        <div className="rounded-surface bg-danger-400/10 border border-danger-400/20 p-4 mt-2">
                             <p className="text-xs font-medium text-(--danger-foreground) uppercase tracking-wide mb-1">{text.dateRange}</p>
                             <p className="text-sm font-aumovio-bold text-(--danger-foreground)">
                                 {_fmtDate(deleteFromDate)}

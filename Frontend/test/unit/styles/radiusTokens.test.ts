@@ -13,11 +13,24 @@ import { describe, expect, it } from "vitest";
 const SRC = path.resolve(process.cwd(), "src");
 
 /** Directories scanned recursively (relative to src/) plus single files. */
-const SCANNED_DIRS = ["components/ui", "components/forms", "components/layout", "components/feedback"];
+const SCANNED_DIRS = ["components/ui", "components/forms", "components/layout", "components/feedback", "components/shared", "features", "views"];
 const SCANNED_FILES = ["assets/styles/pre-set-styles.ts", "components/shared/HelpAssistant/HelpAssistantPanel.tsx"];
 
 /** Files that legitimately keep Tailwind's raw radius scale (device art, image primitive, QR). */
 const ALLOWLIST = new Set(["components/ui/DeviceMockup.tsx", "components/ui/typography/Image.tsx", "components/ui/QRCode.tsx", "components/ui/qr/qrGeometry.ts"]);
+
+/**
+ * Per-line allowlist for feature/shared/view files (WU-12): file -> line text fragments that
+ * may keep a raw radius, with the reason. Error-page artwork draws illustration shapes, not UI chrome.
+ */
+const LINE_ALLOWLIST: Record<string, { fragments: string[]; reason: string }> = {
+    "views/errors/ClientErrorResponses.tsx": { fragments: ['style={{ width: 110, height: 130 }}', "w-full h-4 border-b-2 rounded-b-lg"], reason: "error-page art: keyboard/stand illustration shapes" },
+    "views/errors/art/queue.tsx": { fragments: ["rounded-xl"], reason: "error-page art: queue ticket illustration" },
+    "views/errors/art/space.tsx": { fragments: ["rounded-b-lg"], reason: "error-page art: astronaut leg shape" },
+    "views/errors/art/time.tsx": { fragments: ["rounded-t-lg", "rounded-b-lg"], reason: "error-page art: hourglass caps" },
+    "views/errors/art/terminal.tsx": { fragments: ["rounded-xl"], reason: "error-page art: terminal window frame" },
+    "views/errors/art/circuit.tsx": { fragments: ["rounded-md"], reason: "error-page art: circuit label chip" },
+};
 
 const RAW_RADIUS = /(?<![\w-])rounded(?:-(?:t|r|b|l|tl|tr|bl|br|s|e|ss|se|es|ee))?-(?:sm|md|lg|xl|2xl|3xl)(?![\w-])/;
 
@@ -49,7 +62,7 @@ describe("radius tokens in core components", () => {
                     // JSDoc/comment prose may name the legacy classes.
                     const code = line.trim();
                     if (code.startsWith("*") || code.startsWith("//") || code.startsWith("/*")) return;
-                    if (RAW_RADIUS.test(line)) hits.push(`${rel}:${i + 1}: ${code.slice(0, 110)}`);
+                    if (RAW_RADIUS.test(line) && !LINE_ALLOWLIST[rel]?.fragments.some((frag) => line.includes(frag))) hits.push(`${rel}:${i + 1}: ${code.slice(0, 110)}`);
                 });
         }
         expect(hits).toEqual([]);

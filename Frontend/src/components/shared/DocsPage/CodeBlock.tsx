@@ -45,13 +45,13 @@ export function CodeBlock({ children, title, language = "bash" }: CodeBlockProps
     }, [code]);
 
     return (
-        <div className="rounded-xl overflow-hidden border border-grey-700/50 bg-[#0d1117] dark:bg-[#0d1117] shadow-lg group">
+        <div className="rounded-surface overflow-hidden border border-grey-700/50 bg-[#0d1117] dark:bg-[#0d1117] shadow-lg group">
             {/* Header bar */}
             <div className="flex items-center justify-between px-4 py-2 bg-[#161b22] border-b border-grey-700/40">
                 <span className="text-xs text-grey-400 font-mono">{title || language}</span>
                 <button
                     onClick={handleCopy}
-                    className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-md ${TRANSITION_SMOOTH}
+                    className={`flex items-center gap-1.5 text-xs px-2.5 py-1 rounded-control ${TRANSITION_SMOOTH}
                         ${copied ? "text-success-400 bg-success-400/10" : "text-grey-400 hover:text-white hover:bg-white/10"}`}
                     aria-label={copyLabel}
                 >
