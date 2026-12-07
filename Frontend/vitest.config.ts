@@ -32,7 +32,7 @@ export default defineConfig({
             NEXT_PUBLIC_API_BASE_URL: "http://localhost:3000/api/v1/",
             NEXT_PUBLIC_PACKAGE_VERSION: pkg.version,
         },
-        setupFiles: ["test/helpers/setup.ts"],
+        setupFiles: ["test/helpers/polyfills.ts", "test/helpers/setup.ts"],
         pool: "forks",
         fileParallelism: false,
         css: false,

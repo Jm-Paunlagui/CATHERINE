@@ -9,11 +9,15 @@
  *
  * Replaces native <select> with a fully styled custom dropdown that matches
  * the PageSizeSelect pattern in Pagination.tsx.
+ *
+ * Closing keeps the list mounted for POPOVER_EXIT_MS (`usePresence`) while it plays `animate-scale-out`;
+ * during the exit it is `inert` + `pointer-events-none`, never `aria-hidden`.
  */
 import { CheckIcon, ChevronDownIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN, FIELD_OPEN_ERROR, TRANSITION_COLORS } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_SCALE_IN, ANIMATE_SCALE_OUT, FIELD_BORDER, FIELD_BORDER_ERROR, FIELD_FOCUS_VISIBLE, FIELD_OPEN, FIELD_OPEN_ERROR, POPOVER_EXIT_MS, TRANSITION_COLORS, TRANSITION_SMOOTH } from "@/assets/styles/pre-set-styles";
+import { usePresence } from "@/hooks/usePresence";
 import { useDictionary } from "@/i18n/LocaleProvider";
 
 const SZ = {
@@ -92,6 +96,8 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
     } = props;
     const resolvedPlaceholder = placeholder ?? dict.sharedControls.select;
     const [open, setOpen] = useState(false);
+    const presence = usePresence(open, POPOVER_EXIT_MS);
+    const exiting = presence.exiting;
     const ref = useRef<HTMLDivElement>(null);
     const triggerRef = useRef<HTMLButtonElement>(null);
     // Wraps the option list. In fixed mode the list is portaled to document.body,
@@ -218,17 +224,20 @@ export function Select<V extends SelectValue = SelectValue>(props: SelectProps<V
                         </span>
                     </span>
                     <ChevronDownIcon
-                        className={`${chevronSz} shrink-0 ${TRANSITION_COLORS}
+                        className={`${chevronSz} shrink-0 ${TRANSITION_SMOOTH}
                             ${open ? "rotate-180" : ""} ${triggerClassName ? "opacity-80" : open ? "text-(--accent-foreground)" : "text-grey-400"}`}
                     />
                 </button>
 
-                {open &&
+                {presence.mounted &&
                     (() => {
                         const dropdownEl = (
                             <ul
                                 ref={dropdownRef}
-                                className={`${fixed ? "z-9999" : "absolute top-full mt-2 left-0 z-50 min-w-full w-max max-w-[20rem]"} max-h-52 overflow-y-auto overflow-x-hidden
+                                data-state={exiting ? "closed" : "open"}
+                                inert={exiting}
+                                onAnimationEnd={presence.onAnimationEnd}
+                                className={`${exiting ? `${ANIMATE_SCALE_OUT} pointer-events-none` : ANIMATE_SCALE_IN} origin-top ${fixed ? "z-9999" : "absolute top-full mt-2 left-0 z-50 min-w-full w-max max-w-[20rem]"} max-h-52 overflow-y-auto overflow-x-hidden
                                 bg-white dark:bg-(--bg-surface-2) border border-grey-200 dark:border-grey-700
                                 rounded-surface shadow-xl shadow-black/10 dark:shadow-black/40 p-1
                                 [&::-webkit-scrollbar]:hidden`}

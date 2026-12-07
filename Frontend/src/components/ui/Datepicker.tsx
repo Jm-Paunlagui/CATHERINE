@@ -95,7 +95,7 @@ export function Datepicker({ value = null, onChange, placeholder: placeholderOve
     return (
         <div ref={ref} className="relative w-full font-aumovio">
             {/* Label */}
-            {label && <label className="block text-xs font-aumovio-bold text-grey-500 dark:text-grey-400 mb-1.5 tracking-wide">{label}</label>}
+            {label && <label className="block text-xs font-aumovio-bold text-grey-500 dark:text-grey-400 mb-stack-sm tracking-wide">{label}</label>}
 
             {/* Trigger button */}
             <button

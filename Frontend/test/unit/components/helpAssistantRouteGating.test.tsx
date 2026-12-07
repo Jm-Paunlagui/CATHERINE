@@ -61,10 +61,9 @@ beforeEach(() => {
 });
 
 afterEach(() => {
-    // The open path locks body scroll + blurs #root; make sure nothing leaks
+    // The open path locks body scroll; make sure nothing leaks
     // across tests even if an assertion aborted mid-way.
     document.body.style.overflow = "";
-    document.getElementById("root")?.classList.remove("blur-sm");
 });
 
 describe("isHiddenPath — boundary-aware suppression matcher", () => {
@@ -116,7 +115,7 @@ describe("<HelpAssistant /> — route-based FAB suppression", () => {
         expect(await screen.findByRole("button", { name: FAB_LABEL })).toBeInTheDocument();
     });
 
-    it("keeps Ctrl+K inert on the hidden route — no dialog, no scroll-lock, no blur", async () => {
+    it("keeps Ctrl+K inert on the hidden route — no dialog, no scroll-lock, no backdrop blur", async () => {
         renderAt("/about/help");
         await waitFor(() => expect(true).toBe(true));
 
@@ -126,6 +125,6 @@ describe("<HelpAssistant /> — route-based FAB suppression", () => {
 
         expect(screen.queryByRole("dialog")).toBeNull();
         expect(document.body.style.overflow).toBe("");
-        expect(document.getElementById("root")?.classList.contains("blur-sm")).toBe(false);
+        expect(document.querySelector(".backdrop-blur-sm, .blur-sm")).toBeNull();
     });
 });

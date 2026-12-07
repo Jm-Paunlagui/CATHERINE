@@ -6,7 +6,7 @@
  * Loaded through `next/dynamic` by HelpAssistant.tsx on the first open (and prefetched on launcher
  * hover/focus), then mounted only while `open`. It owns no state: everything comes from the parent's
  * single `useHelpAssistant()` instance via `assistant`, so the hook contract is unchanged. Mounting
- * also applies the Modal-equivalent open behaviour (scroll lock, Escape, #root blur, focus into the
+ * also applies the Modal-equivalent open behaviour (scroll lock, Escape, focus into the
  * search box); unmounting undoes it. Focus RETURN to the launcher stays with HelpAssistant.tsx.
  *
  * Security notes from HelpAssistant.tsx apply unchanged (no dangerouslySetInnerHTML, internal-only
@@ -71,17 +71,14 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
 
     // Mounted only while open: replicate the base Modal's open behaviour so this bespoke panel is
     // indistinguishable from every other modal — lock body scroll, close on Escape, move focus into the
-    // search box, and frost the app behind it with `blur-sm` on #root (the platform's canonical backdrop,
-    // which honours the "Transparency effects" toggle via index.css). Cleanup on unmount undoes it all.
+    // search box. The backdrop frost is `backdrop-blur-sm` on the overlay (portalled to body; honours the
+    // "Transparency effects" toggle via index.css). Cleanup on unmount undoes it all.
     useEffect(() => {
         const onKeyDown = (e: KeyboardEvent): void => {
             if (e.key === "Escape") closeAssistant();
         };
         document.addEventListener("keydown", onKeyDown);
         document.body.style.overflow = "hidden";
-
-        const root = document.getElementById("root");
-        if (root) root.classList.add("blur-sm");
 
         const focusTimer = setTimeout(() => {
             searchRef.current?.querySelector("input")?.focus();
@@ -90,13 +87,12 @@ export default function HelpAssistantPanel({ assistant }: { assistant: UseHelpAs
         return () => {
             document.removeEventListener("keydown", onKeyDown);
             document.body.style.overflow = "";
-            if (root) root.classList.remove("blur-sm");
             clearTimeout(focusTimer);
         };
     }, [closeAssistant]);
 
     return createPortal(
-        <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 ${ANIMATE_FADE_IN}`} role="dialog" aria-modal="true" aria-labelledby="help-assistant-title" aria-describedby="help-assistant-subtitle" onClick={closeAssistant}>
+        <div className={`fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-black/50 backdrop-blur-sm ${ANIMATE_FADE_IN}`} role="dialog" aria-modal="true" aria-labelledby="help-assistant-title" aria-describedby="help-assistant-subtitle" onClick={closeAssistant}>
             <div
                 id="help-assistant-panel"
                 className={`relative flex flex-col w-full sm:max-w-2xl max-h-[92vh] sm:max-h-[80vh]

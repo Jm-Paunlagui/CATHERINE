@@ -27,7 +27,7 @@
 import { XMarkIcon } from "@heroicons/react/24/outline";
 import { useEffect, useId, type ReactNode } from "react";
 import { createPortal } from "react-dom";
-import { TRANSITION_BOUNCE, TRANSITION_COLORS, TRANSITION_OPACITY } from "@/assets/styles/pre-set-styles";
+import { TRANSITION_COLORS, TRANSITION_OPACITY, TRANSITION_OVERLAY } from "@/assets/styles/pre-set-styles";
 import { useDictionary } from "@/i18n/LocaleProvider";
 
 const TRANSLATE = {
@@ -130,10 +130,11 @@ export function Drawer({ open, onClose, side = "right", size = "md", title, back
                 role="dialog"
                 aria-modal="true"
                 aria-labelledby={title ? titleId : undefined}
-                aria-hidden={open ? "false" : "true"}
+                data-state={open ? "open" : "closed"}
+                inert={!open}
                 className={`fixed z-50 ${t.pos} ${dim} max-w-full ${isH ? "h-full" : "w-full"}
           bg-(--bg-surface) dark:bg-(--bg-surface-2) shadow-2xl ${size === "full" ? "" : `${t.edge} overflow-hidden`}
-                    transform ${TRANSITION_BOUNCE} font-aumovio
+                    transform ${TRANSITION_OVERLAY} font-aumovio
           flex flex-col
           ${open ? t.open : `${t.closed} pointer-events-none`}`}
             >

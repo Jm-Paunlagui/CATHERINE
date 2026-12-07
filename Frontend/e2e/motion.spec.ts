@@ -2,9 +2,8 @@
  * motion.spec.ts — PROVES, in a real Chromium, the motion defects found in the
  * Apple-style motion audit (plans/apple-motion-implementation-plan.md, WU-0).
  *
- * Each check asserts the CORRECT behaviour and is marked `test.fail()` while
- * the defect exists: a red body inside `test.fail()` is the proof. The work
- * unit that fixes a defect removes its `.fail` marker.
+ * Each check asserts the CORRECT behaviour. They were first written as expected failures to prove
+ * each defect in a real browser, and every marker was removed as its work unit landed.
  *
  *   P12a  Drawer slide animates (transition list covers `translate`)
  *   P12b  Toggle thumb animates
@@ -13,7 +12,7 @@
  *   P9    Toggle sm thumb has equal gaps on both ends
  *   P10   Modal close button has a >= 44 px touch target on coarse pointers
  *   EXIT  Modal stays mounted (inert) while it animates out
- *   RM    prefers-reduced-motion swaps movement for a fade
+ *   RM    prefers-reduced-motion swaps movement for a fade (entrances AND the modal exit)
  *
  * Harness: e2e/fixtures/motion-harness.tsx on :5174 (e2e/vite.harness.config.ts).
  */
@@ -89,7 +88,6 @@ test.describe("motion proofs", () => {
     });
 
     test("overlay exit: Modal stays mounted and inert while animating out", async ({ page }) => {
-        test.fail();
         await mount(page, "modal");
         await page.getByTestId("open-modal").click();
         const dialog = page.locator('[role="dialog"]');
@@ -111,6 +109,21 @@ test.describe("motion proofs", () => {
             }),
         );
         for (const [cls, name] of names) expect(name, cls).toBe("fade-in");
+    });
+});
+
+test.describe("reduced motion exit", () => {
+    test("RM Modal exit still unmounts (animationend fires) and uses the fade-out animation", async ({ page }) => {
+        await page.emulateMedia({ reducedMotion: "reduce" });
+        await mount(page, "modal");
+        await page.getByTestId("open-modal").click();
+        const dialog = page.locator('[role="dialog"]');
+        await expect(dialog).toBeVisible();
+        await page.getByRole("button", { name: "Close" }).click();
+        await expect(dialog, "still mounted during the exit").toHaveCount(1);
+        const names = await dialog.evaluate((el) => [getComputedStyle(el).animationName, getComputedStyle(el.firstElementChild as Element).animationName]);
+        expect(names, "overlay and panel exit animation names").toEqual(["fade-out", "fade-out"]);
+        await expect(dialog, "unmounted after the fade").toHaveCount(0, { timeout: 400 });
     });
 });
 

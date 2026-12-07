@@ -139,7 +139,7 @@ export function HelpAssistant() {
     );
 
     // Return focus to the FAB after a real open→close so keyboard/AT users land back on the control they
-    // invoked (mirrors Modal). The open-side behaviour (scroll lock, Escape, #root blur, focus into the
+    // invoked (mirrors Modal). The open-side behaviour (scroll lock, Escape, focus into the
     // search box) lives in HelpAssistantPanel, which is mounted only while open.
     useEffect(() => {
         if (open) {

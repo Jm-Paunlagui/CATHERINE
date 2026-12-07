@@ -2203,6 +2203,20 @@ input[type="search"]::-ms-reveal {
 }
 
 /*
+ * Overlay — always-mounted panels that slide in and out (Drawer). Enter: moderate, smooth.
+ * Exit (`data-state="closed"`): exit-moderate, accelerate (exits are shorter than entrances).
+ */
+.transition-overlay {
+    transition-property: translate, transform, opacity;
+    transition-duration: var(--duration-moderate);
+    transition-timing-function: var(--ease-smooth);
+}
+.transition-overlay[data-state="closed"] {
+    transition-duration: var(--duration-exit-moderate);
+    transition-timing-function: var(--ease-accelerate);
+}
+
+/*
  * Lazy — for background decorations, large hero sections, ambient motion.
  */
 .transition-lazy {
@@ -2627,13 +2641,6 @@ html[data-transparency="off"] *::before,
 html[data-transparency="off"] *::after {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
-}
-/* Rule 2 — kill the filter:blur that Modal.tsx adds to #root via blur-sm.    */
-/* This makes the toggle visibly work while a modal is open, because the      */
-/* blurred background the user sees comes from filter:blur on #root           */
-/* (a createPortal side-effect), not from backdrop-filter.                    */
-html[data-transparency="off"] #root {
-    filter: none !important;
 }
 
 /* ── Native date/time picker icon — theme + palette aware ──────────────────── */

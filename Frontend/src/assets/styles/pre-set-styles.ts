@@ -575,6 +575,12 @@ export const TRANSITION_SPRING = "transition-spring";
 export const TRANSITION_BOUNCE = "transition-bounce";
 
 /**
+ * Overlay: translate/transform/opacity for always-mounted sliding panels (Drawer). Enter moderate + smooth;
+ * with `data-state="closed"` the exit uses exit-moderate + accelerate. Pair with a `data-state` attribute.
+ */
+export const TRANSITION_OVERLAY = "transition-overlay";
+
+/**
  * Snap: transform 150ms + opacity 150ms (snap easing).
  * Use for dropdowns, tooltips, tiny state toggles that need to feel instant.
  */

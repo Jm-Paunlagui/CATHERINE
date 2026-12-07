@@ -1,8 +1,6 @@
 /**
  * modal.extra.test.jsx — Modal branches not exercised by modal.test.jsx:
- * the #root blur side-effect (modal.test.jsx never creates a #root element,
- * so `if (root)` is always false there and the blur-toggle body never runs)
- * and `bodyClassName` forwarding.
+ * the backdrop blur (overlay-owned, #root is never touched) and `bodyClassName` forwarding.
  */
 import { describe, expect, it } from "vitest";
 import { screen } from "@testing-library/react";
@@ -10,22 +8,18 @@ import { screen } from "@testing-library/react";
 import { Modal } from "@/components/ui/Modal";
 import { renderWithProviders } from "@test/helpers/renderWithProviders";
 
-function withRootElement() {
-    const root = document.createElement("div");
-    root.id = "root";
-    document.body.appendChild(root);
-    return root;
-}
-
-describe("Modal — #root blur side-effect", () => {
-    it("adds the blur class to #root while open, and removes it on close", () => {
-        const root = withRootElement();
+describe("Modal — backdrop blur", () => {
+    it("blurs through the overlay's own backdrop filter and never touches #root", () => {
+        const root = document.createElement("div");
+        root.id = "root";
+        document.body.appendChild(root);
         const { rerender } = renderWithProviders(
             <Modal open onClose={() => {}} title="T">
                 <p>Body</p>
             </Modal>,
         );
-        expect(root.classList.contains("blur-sm")).toBe(true);
+        expect(screen.getByRole("dialog")).toHaveClass("backdrop-blur-sm");
+        expect(root.classList.contains("blur-sm")).toBe(false);
 
         rerender(
             <Modal open={false} onClose={() => {}} title="T">
@@ -37,7 +31,7 @@ describe("Modal — #root blur side-effect", () => {
         root.remove();
     });
 
-    it("does nothing (no throw) when no #root element exists", () => {
+    it("renders without any #root element", () => {
         expect(document.getElementById("root")).toBeNull();
         renderWithProviders(
             <Modal open onClose={() => {}} title="T">

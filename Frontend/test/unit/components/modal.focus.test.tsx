@@ -4,7 +4,7 @@
  *
  * Modal portals to document.body — all queries go through `screen`.
  */
-import { render, screen } from "@testing-library/react";
+import { render, screen, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import userEvent from "@testing-library/user-event";
 import { useRef, useState } from "react";
@@ -116,8 +116,9 @@ describe("Modal — focus management", () => {
         renderWithLocale(<Harness />);
         await user.click(screen.getByText("opener"));
         await user.keyboard("{Escape}");
-        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+        // Focus returns immediately on close (keyed on `open`); the dialog itself stays mounted through its exit.
         expect(screen.getByText("opener")).toHaveFocus();
+        await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
     });
 
     it("returnFocusRef overrides the opener", async () => {

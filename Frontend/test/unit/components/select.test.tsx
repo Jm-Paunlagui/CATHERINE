@@ -20,7 +20,7 @@
  *     `getByRole("button", { name: <visible text> })`.
  */
 
-import { screen } from "@testing-library/react";
+import { screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 
@@ -101,7 +101,8 @@ describe("Select — onChange payload shape", () => {
 
         await user.click(screen.getByText("Option A"));
 
-        expect(screen.queryByText("Option B")).not.toBeInTheDocument();
+        // The list stays mounted (inert) through its exit animation, then unmounts.
+        await waitFor(() => expect(screen.queryByText("Option B")).not.toBeInTheDocument());
     });
 
     it("never opens — and never calls onChange — while disabled", async () => {
