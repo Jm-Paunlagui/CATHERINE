@@ -1,0 +1,708 @@
+Native stacks of a hung bun process (Mira Thick mode, Linux, Instant Client 23.26).
+Source: GitHub Actions run 47973880968, job 147166391350, branch feature/diag-thick-stall, 2026-12-08.
+
+=== thread states
+5001 bun S futex_do_wait
+5004 HTTP Client Client) ep_poll
+5005 mi-scavenger S futex_do_wait
+5006 Bun Pool 0 Pool wait_woken
+5007 Bun Pool 1 Pool futex_do_wait
+5008 Bun Pool 2 Pool futex_do_wait
+5012 Bun Pool 0 Pool futex_do_wait
+5023 Bun Pool 0 Pool futex_do_wait
+5027 Bun Pool 2 Pool wait_woken
+5033 Bun Pool 3 Pool futex_do_wait
+5067 Bun Pool 4 Pool futex_do_wait
+5068 Bun Pool 5 Pool futex_do_wait
+5073 Bun Pool 0 Pool wait_woken
+5108 Bun Pool 1 Pool wait_woken
+5158 Bun Pool 6 Pool futex_do_wait
+5159 Bun Pool 7 Pool futex_do_wait
+5160 Bun Pool 9 Pool wait_woken
+5161 Bun Pool 8 Pool futex_do_wait
+5180 Bun Pool 0 Pool wait_woken
+5198 Bun Pool 1 Pool wait_woken
+5200 Bun Pool 10 Pool futex_do_wait
+5311 Bun Pool 8 Pool wait_woken
+5354 Bun Pool 7 Pool wait_woken
+5392 Bun Pool 11 Pool futex_do_wait
+5393 Bun Pool 12 Pool futex_do_wait
+5394 Bun Pool 13 Pool wait_woken
+5395 Bun Pool 14 Pool futex_do_wait
+5396 Bun Pool 15 Pool futex_do_wait
+5505 Bun Pool 8 Pool wait_woken
+5539 Bun Pool 7 Pool wait_woken
+5571 Bun Pool 16 Pool futex_do_wait
+5572 Bun Pool 17 Pool futex_do_wait
+5573 Bun Pool 18 Pool futex_do_wait
+5574 Bun Pool 19 Pool futex_do_wait
+5575 Bun Pool 20 Pool futex_do_wait
+5576 Bun Pool 21 Pool futex_do_wait
+5615 Bun Pool 5 Pool wait_woken
+5765 Bun Pool 16 Pool futex_do_wait
+5871 Bun Pool 20 Pool wait_woken
+5875 Bun Pool 10 Pool wait_woken
+5894 Bun Pool 7 Pool wait_woken
+5937 Bun Pool 16 Pool futex_do_wait
+=== native stacks
+[New LWP 5937]
+[New LWP 5894]
+[New LWP 5875]
+[New LWP 5871]
+[New LWP 5765]
+[New LWP 5615]
+[New LWP 5576]
+[New LWP 5575]
+[New LWP 5574]
+[New LWP 5573]
+[New LWP 5572]
+[New LWP 5571]
+[New LWP 5539]
+[New LWP 5505]
+[New LWP 5396]
+[New LWP 5395]
+[New LWP 5394]
+[New LWP 5393]
+[New LWP 5392]
+[New LWP 5354]
+[New LWP 5311]
+[New LWP 5200]
+[New LWP 5198]
+[New LWP 5180]
+[New LWP 5161]
+[New LWP 5160]
+[New LWP 5159]
+[New LWP 5158]
+[New LWP 5108]
+[New LWP 5073]
+[New LWP 5068]
+[New LWP 5067]
+[New LWP 5033]
+[New LWP 5027]
+[New LWP 5023]
+[New LWP 5012]
+[New LWP 5008]
+[New LWP 5007]
+[New LWP 5006]
+[New LWP 5005]
+[New LWP 5004]
+[Thread debugging using libthread_db enabled]
+Using host libthread_db library "/lib/x86_64-linux-gnu/libthread_db.so.1".
+futex_wait (private=0, expected=2, futex_word=0x7f385c402c80) at ../sysdeps/nptl/futex-internal.h:146
+
+warning: 146	../sysdeps/nptl/futex-internal.h: No such file or directory
+
+Thread 42 (Thread 0x7f38941bd6c0 (LWP 5004) "HTTP Client"):
+#0  0x0000000001e04d68 in ?? ()
+#1  0x0000000000000000 in ?? ()
+
+Thread 41 (Thread 0x7f3893dbc6c0 (LWP 5005) "mi-scavenger"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x0000000006521aef in ?? ()
+#2  0x00007f3800000000 in ?? ()
+#3  0x00007f3893db66b0 in ?? ()
+#4  0x00007f3893db6700 in ?? ()
+#5  0x00000000d449c781 in ?? ()
+#6  0x0000000000089eb7 in ?? ()
+#7  0x000000000000001e in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 40 (Thread 0x7f38927ff6c0 (LWP 5006) "Bun Pool 0"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0ac92 in nttrd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387aed38d7 in nsprecv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aea4a3b in nscon () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387aebd4d4 in nsdo () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f38769c0ee7 in nsbasic_rc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f38769c8d0a in nscall3 () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38769c3604 in nscall () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f3876a5f2bd in niotns () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f3876a690a9 in osncon () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38768f9047 in kpuadef () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38768cf776 in upiini () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38768f7032 in kpuatch () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782c82d8 in kpuspatch () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38782c9495 in kpuspConnAdd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#17 0x00007f38782c0266 in kpuspextend () from /opt/oracle/instantclient_23_26/libclntsh.so
+#18 0x00007f38782c20d1 in kpuspgetfreesession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#19 0x00007f38782bec02 in kpuspgetpooledsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#20 0x00007f3876965878 in kpuspsessionget () from /opt/oracle/instantclient_23_26/libclntsh.so
+#21 0x00007f38768c3f02 in OCISessionGet () from /opt/oracle/instantclient_23_26/libclntsh.so
+#22 0x00007f389182fd46 in dpiOci__sessionGet () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#23 0x00007f389184dbda in dpiConn__create () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#24 0x00007f38918285e6 in dpiPool__acquireConnection () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#25 0x00007f3891828719 in dpiPool_acquireConnection () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#26 0x00007f3891857441 in njsPool_getConnectionAsync () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#27 0x00007f389185df15 in njsBaton_executeAsync () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#28 0x00000000031f8b9c in ?? ()
+#29 0x0000020cdee10300 in ?? ()
+#30 0x0000020ce57ae200 in ?? ()
+#31 0x0000000006852440 in ?? ()
+#32 0x0000020ce2fa2380 in ?? ()
+#33 0x00007f38927f9590 in ?? ()
+#34 0x00000000037ef259 in ?? ()
+#35 0x0000000000000000 in ?? ()
+
+Thread 39 (Thread 0x7f38923fe6c0 (LWP 5007) "Bun Pool 1"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f38302a76c0 in ?? ()
+#3  0x00007f38923f7c10 in ?? ()
+#4  0x00007f38923f7c40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f38923f7cc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 38 (Thread 0x7f3891ffd6c0 (LWP 5008) "Bun Pool 2"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f38302a7250 in ?? ()
+#3  0x00007f3891ff6c10 in ?? ()
+#4  0x00007f3891ff6c40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f3891ff6cc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 37 (Thread 0x7f3891b76680 (LWP 5012) "Bun Pool 0"):
+#0  0x00007f38d4498e31 in __futex_abstimed_wait_common64 (private=..., cancel=..., abstime=..., op=..., expected=..., futex_word=...) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=..., private=..., abstime=..., clockid=..., expected=..., futex_word=...) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=..., expected=..., clockid=..., abstime=..., private=...) at ./nptl/futex-internal.c:139
+#3  0x00007f38d449bd4e in __pthread_cond_wait_common (abstime=..., clockid=..., mutex=..., cond=...) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_timedwait64 (cond=..., mutex=..., abstime=...) at ./nptl/pthread_cond_wait.c:652
+#5  0x00007f38902bf753 in sltspctimewait () from /opt/oracle/instantclient_23_26/libclntshcore.so.23.1
+#6  0x00007f3876960d29 in kpucpincrtime () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#8  0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 36 (Thread 0x7f38907ff680 (LWP 5023) "Bun Pool 0"):
+#0  0x00007f38d4498e31 in __futex_abstimed_wait_common64 (private=..., cancel=..., abstime=..., op=..., expected=..., futex_word=...) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=..., private=..., abstime=..., clockid=..., expected=..., futex_word=...) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=..., expected=..., clockid=..., abstime=..., private=...) at ./nptl/futex-internal.c:139
+#3  0x00007f38d449bd4e in __pthread_cond_wait_common (abstime=..., clockid=..., mutex=..., cond=...) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_timedwait64 (cond=..., mutex=..., abstime=...) at ./nptl/pthread_cond_wait.c:652
+#5  0x00007f38902bf753 in sltspctimewait () from /opt/oracle/instantclient_23_26/libclntshcore.so.23.1
+#6  0x00007f38782cb09d in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#8  0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 35 (Thread 0x7f38900fd680 (LWP 5027) "Bun Pool 2"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 34 (Thread 0x7f38829ff6c0 (LWP 5033) "Bun Pool 3"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f382001cd60 in ?? ()
+#3  0x00007f38829f8c10 in ?? ()
+#4  0x00007f38829f8c40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f38829f8cc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 33 (Thread 0x7f38825fe6c0 (LWP 5067) "Bun Pool 4"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f38640016f0 in ?? ()
+#3  0x0000000000000000 in ?? ()
+
+Thread 32 (Thread 0x7f38821fd6c0 (LWP 5068) "Bun Pool 5"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f387c26abc0 in ?? ()
+#3  0x00007f38821f6c10 in ?? ()
+#4  0x00007f38821f6c40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f38821f6cc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 31 (Thread 0x7f38832fd680 (LWP 5073) "Bun Pool 0"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 30 (Thread 0x7f3881c79680 (LWP 5108) "Bun Pool 1"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 29 (Thread 0x7f3881b776c0 (LWP 5158) "Bun Pool 6"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f38302a7410 in ?? ()
+#3  0x00007f3881b70c10 in ?? ()
+#4  0x00007f3881b70c40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f3881b70cc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 28 (Thread 0x7f38817766c0 (LWP 5159) "Bun Pool 7"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f3820232990 in ?? ()
+#3  0x00007f388176fc10 in ?? ()
+#4  0x00007f388176fc40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f388176fcc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 27 (Thread 0x7f38813756c0 (LWP 5160) "Bun Pool 9"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0ac92 in nttrd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387aed38d7 in nsprecv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aea4a3b in nscon () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387aebd4d4 in nsdo () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f38769c0ee7 in nsbasic_rc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f38769c8d0a in nscall3 () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38769c3604 in nscall () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f3876a5f2bd in niotns () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f3876a690a9 in osncon () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38768f9047 in kpuadef () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38768cf776 in upiini () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38768f7032 in kpuatch () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782c82d8 in kpuspatch () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38782c9495 in kpuspConnAdd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#17 0x00007f38782c0266 in kpuspextend () from /opt/oracle/instantclient_23_26/libclntsh.so
+#18 0x00007f38782bba13 in kpuspcreate () from /opt/oracle/instantclient_23_26/libclntsh.so
+#19 0x00007f3878023675 in OCISessionPoolCreate () from /opt/oracle/instantclient_23_26/libclntsh.so
+#20 0x00007f389182fbbf in dpiOci__sessionPoolCreate () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#21 0x00007f389182839e in dpiPool_create () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#22 0x00007f3891857a97 in njsPool_createAsync () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#23 0x00007f389185df15 in njsBaton_executeAsync () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#24 0x00000000031f8b9c in ?? ()
+#25 0x0000020cdee10300 in ?? ()
+#26 0x0000020ce57a5300 in ?? ()
+#27 0x0000000006852440 in ?? ()
+#28 0x0000020ce283f380 in ?? ()
+#29 0x00007f388136f590 in ?? ()
+#30 0x00000000037ef259 in ?? ()
+#31 0x00007f3880f6dcc0 in ?? ()
+#32 0x00007f38923f7cc0 in ?? ()
+#33 0x0000000000000000 in ?? ()
+
+Thread 26 (Thread 0x7f3880f746c0 (LWP 5161) "Bun Pool 8"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f3850000ca0 in ?? ()
+#3  0x0000000000000000 in ?? ()
+
+Thread 25 (Thread 0x7f3880b24680 (LWP 5180) "Bun Pool 0"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 24 (Thread 0x7f388095c680 (LWP 5198) "Bun Pool 1"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 23 (Thread 0x7f38808b56c0 (LWP 5200) "Bun Pool 10"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f3844000ca0 in ?? ()
+#3  0x0000000000000000 in ?? ()
+
+Thread 22 (Thread 0x7f38833ff6c0 (LWP 5311) "Bun Pool 8"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 21 (Thread 0x7f38801d1680 (LWP 5354) "Bun Pool 7"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 20 (Thread 0x7f38763ff6c0 (LWP 5392) "Bun Pool 11"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f3830000e10 in ?? ()
+#3  0x0000000000000000 in ?? ()
+
+Thread 19 (Thread 0x7f3875ffe6c0 (LWP 5393) "Bun Pool 12"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f38202268e0 in ?? ()
+#3  0x00007f3875ff7c10 in ?? ()
+#4  0x00007f3875ff7c40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f3875ff7cc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 18 (Thread 0x7f3875bfd6c0 (LWP 5394) "Bun Pool 13"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0ac92 in nttrd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387aed38d7 in nsprecv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aea4a3b in nscon () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387aebd4d4 in nsdo () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f38769c0ee7 in nsbasic_rc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f38769c8d0a in nscall3 () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38769c3604 in nscall () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f3876a5f2bd in niotns () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f3876a690a9 in osncon () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38768f9047 in kpuadef () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38768cf776 in upiini () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38768f7032 in kpuatch () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782c82d8 in kpuspatch () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38782c9495 in kpuspConnAdd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#17 0x00007f38782c0266 in kpuspextend () from /opt/oracle/instantclient_23_26/libclntsh.so
+#18 0x00007f38782bba13 in kpuspcreate () from /opt/oracle/instantclient_23_26/libclntsh.so
+#19 0x00007f3878023675 in OCISessionPoolCreate () from /opt/oracle/instantclient_23_26/libclntsh.so
+#20 0x00007f389182fbbf in dpiOci__sessionPoolCreate () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#21 0x00007f389182839e in dpiPool_create () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#22 0x00007f3891857a97 in njsPool_createAsync () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#23 0x00007f389185df15 in njsBaton_executeAsync () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#24 0x00000000031f8b9c in ?? ()
+#25 0x0000020cdee10300 in ?? ()
+#26 0x0000020ce47aa800 in ?? ()
+#27 0x0000000006852440 in ?? ()
+#28 0x0000020ce57ad480 in ?? ()
+#29 0x00007f3875bf7590 in ?? ()
+#30 0x00000000037ef259 in ?? ()
+#31 0x00007f3875ff7cc0 in ?? ()
+#32 0x00007f38825f7cc0 in ?? ()
+#33 0x0000000000000000 in ?? ()
+
+Thread 17 (Thread 0x7f38757fc6c0 (LWP 5395) "Bun Pool 14"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f382c000e10 in ?? ()
+#3  0x0000000000000000 in ?? ()
+
+Thread 16 (Thread 0x7f38753fb6c0 (LWP 5396) "Bun Pool 15"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f3820000ca0 in ?? ()
+#3  0x0000000000000000 in ?? ()
+
+Thread 15 (Thread 0x7f38803546c0 (LWP 5505) "Bun Pool 8"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 14 (Thread 0x7f3874ef8680 (LWP 5539) "Bun Pool 7"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 13 (Thread 0x7f3874e516c0 (LWP 5571) "Bun Pool 16"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f387c3faeb0 in ?? ()
+#3  0x00007f3874e4ac10 in ?? ()
+#4  0x00007f3874e4ac40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f3874e4acc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 12 (Thread 0x7f3874a506c0 (LWP 5572) "Bun Pool 17"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f38302a7880 in ?? ()
+#3  0x00007f3874a49c10 in ?? ()
+#4  0x00007f3874a49c40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f3874a49cc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 11 (Thread 0x7f387464f6c0 (LWP 5573) "Bun Pool 18"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f3814000e10 in ?? ()
+#3  0x0000000000000000 in ?? ()
+
+Thread 10 (Thread 0x7f380ffff6c0 (LWP 5574) "Bun Pool 19"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f3808000e10 in ?? ()
+#3  0x0000000000000000 in ?? ()
+
+Thread 9 (Thread 0x7f380fbfe6c0 (LWP 5575) "Bun Pool 20"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f381425c0a0 in ?? ()
+#3  0x00007f380fbf7c10 in ?? ()
+#4  0x00007f380fbf7c40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f380fbf7cc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 8 (Thread 0x7f380f7fd6c0 (LWP 5576) "Bun Pool 21"):
+#0  syscall () at ../sysdeps/unix/sysv/linux/x86_64/syscall.S:38
+#1  0x00000000037efaa1 in ?? ()
+#2  0x00007f38145d9190 in ?? ()
+#3  0x00007f380f7f6c10 in ?? ()
+#4  0x00007f380f7f6c40 in ?? ()
+#5  0x00007f3891846e41 in dpiConn_ping () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#6  0x00000000037ef693 in ?? ()
+#7  0x00007f380f7f6cc0 in ?? ()
+#8  0x0000000000000000 in ?? ()
+
+Thread 7 (Thread 0x7f3892cb96c0 (LWP 5615) "Bun Pool 5"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 6 (Thread 0x7f380f29f680 (LWP 5765) "Bun Pool 16"):
+#0  0x00007f38d4498e31 in __futex_abstimed_wait_common64 (private=..., cancel=..., abstime=..., op=..., expected=..., futex_word=...) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=..., private=..., abstime=..., clockid=..., expected=..., futex_word=...) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=..., expected=..., clockid=..., abstime=..., private=...) at ./nptl/futex-internal.c:139
+#3  0x00007f38d449bd4e in __pthread_cond_wait_common (abstime=..., clockid=..., mutex=..., cond=...) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_timedwait64 (cond=..., mutex=..., abstime=...) at ./nptl/pthread_cond_wait.c:652
+#5  0x00007f38902bf753 in sltspctimewait () from /opt/oracle/instantclient_23_26/libclntshcore.so.23.1
+#6  0x00007f38782cb09d in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#8  0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 5 (Thread 0x7f380f110680 (LWP 5871) "Bun Pool 20"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 4 (Thread 0x7f380f08f680 (LWP 5875) "Bun Pool 10"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 3 (Thread 0x7f380efdf680 (LWP 5894) "Bun Pool 7"):
+#0  0x00007f38d451bd2a in __GI___libc_read (nbytes=..., buf=..., fd=...) at ../sysdeps/unix/sysv/linux/read.c:26
+#1  __GI___libc_read (fd=..., buf=..., nbytes=...) at ../sysdeps/unix/sysv/linux/read.c:24
+#2  0x00007f387af11610 in snttread () from /opt/oracle/instantclient_23_26/libclntsh.so
+#3  0x00007f387af0fd11 in nttfprd () from /opt/oracle/instantclient_23_26/libclntsh.so
+#4  0x00007f387ae9d4e4 in nsbasic_brc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387aee8172 in nioqrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f387af49171 in ttcdrv () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f387aef74ed in nioqwa () from /opt/oracle/instantclient_23_26/libclntsh.so
+#8  0x00007f387ae644ef in upirtrc () from /opt/oracle/instantclient_23_26/libclntsh.so
+#9  0x00007f38768cf371 in upirtr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#10 0x00007f38768cec7a in upilof () from /opt/oracle/instantclient_23_26/libclntsh.so
+#11 0x00007f38768faf8e in kputac () from /opt/oracle/instantclient_23_26/libclntsh.so
+#12 0x00007f38782c0d56 in kpuspConnDrop () from /opt/oracle/instantclient_23_26/libclntsh.so
+#13 0x00007f38782c0ca8 in kpuspdropsession () from /opt/oracle/instantclient_23_26/libclntsh.so
+#14 0x00007f38782c39f1 in kpuspclnfree () from /opt/oracle/instantclient_23_26/libclntsh.so
+#15 0x00007f38782caf93 in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#16 0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#17 0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 2 (Thread 0x7f380ef2f680 (LWP 5937) "Bun Pool 16"):
+#0  0x00007f38d4498e31 in __futex_abstimed_wait_common64 (private=..., cancel=..., abstime=..., op=..., expected=..., futex_word=...) at ./nptl/futex-internal.c:57
+#1  __futex_abstimed_wait_common (cancel=..., private=..., abstime=..., clockid=..., expected=..., futex_word=...) at ./nptl/futex-internal.c:87
+#2  __GI___futex_abstimed_wait_cancelable64 (futex_word=..., expected=..., clockid=..., abstime=..., private=...) at ./nptl/futex-internal.c:139
+#3  0x00007f38d449bd4e in __pthread_cond_wait_common (abstime=..., clockid=..., mutex=..., cond=...) at ./nptl/pthread_cond_wait.c:503
+#4  ___pthread_cond_timedwait64 (cond=..., mutex=..., abstime=...) at ./nptl/pthread_cond_wait.c:652
+#5  0x00007f38902bf753 in sltspctimewait () from /opt/oracle/instantclient_23_26/libclntshcore.so.23.1
+#6  0x00007f38782cb09d in kpuspConnAgeOut () from /opt/oracle/instantclient_23_26/libclntsh.so
+#7  0x00007f38d449cb64 in start_thread (arg=...) at ./nptl/pthread_create.c:447
+#8  0x00007f38d4529e8c in clone3 () at ../sysdeps/unix/sysv/linux/x86_64/clone3.S:78
+
+Thread 1 (Thread 0x7f38d46adf00 (LWP 5001) "bun"):
+#0  futex_wait (private=..., expected=..., futex_word=...) at ../sysdeps/nptl/futex-internal.h:146
+#1  __GI___lll_lock_wait (futex=..., private=...) at ./nptl/lowlevellock.c:49
+#2  0x00007f38d44a01c1 in lll_mutex_lock_optimized (mutex=...) at ./nptl/pthread_mutex_lock.c:48
+#3  ___pthread_mutex_lock (mutex=...) at ./nptl/pthread_mutex_lock.c:93
+#4  0x00007f387ae57f04 in kpugattr0 () from /opt/oracle/instantclient_23_26/libclntsh.so
+#5  0x00007f387ae4d682 in kpugattr () from /opt/oracle/instantclient_23_26/libclntsh.so
+#6  0x00007f389182f4b2 in dpiOci__attrGet () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#7  0x00007f3891825435 in dpiPool_getOpenCount () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#8  0x00007f3891856c6f in njsPool_getConnectionsOpen () from /home/runner/work/Mira/Mira/node_modules/oracledb/build/Release/oracledb-7.0.1-linux-x64.node
+#9  0x00000000028ed20b in ?? ()
+#10 0x0000020cdea18000 in ?? ()
+#11 0x00007fff424dc4a0 in ?? ()
+#12 0x0000000045dbe690 in ?? ()
+#13 0x0000000000000000 in ?? ()
+[Inferior 1 (process 5001) detached]

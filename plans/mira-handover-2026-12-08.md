@@ -1,0 +1,123 @@
+# Mira / CATHERINE handover, 2026-12-08
+
+Work to continue on the Windows laptop. Written on the Mac; everything referred to here is pushed unless it says otherwise.
+
+## Get the files
+
+```powershell
+# CATHERINE
+git fetch origin
+git switch docs/mira-skill-design      # this file and the other plans
+
+# Mira (sibling folder)
+git clone https://github.com/Jm-Paunlagui/Mira.git
+```
+
+If the laptop already has an old Mira clone, clone again instead of pulling: the remote `main` history was rewritten once.
+
+## Where things stand
+
+| Item | State |
+| --- | --- |
+| Mira 3.2.1 and 4.0.0 | Released on GitHub and npm; `latest` is 4.0.0; 3.2.0 deprecated |
+| CATHERINE on Mira 4.0.0 | Merged (PR #29), changelog `1.0.0-dev.64` |
+| Mira soak latency check | Merged (Mira #46) |
+| `mira` skill, master | **Open:** https://github.com/Jm-Paunlagui/Mira/pull/47 |
+| `mira` skill, CATHERINE copy and oracle skill fixes | **Open:** https://github.com/Jm-Paunlagui/CATHERINE/pull/30 |
+| Thick-mode hang | Cause located, not fixed (below) |
+
+## 1. Bug: `createMira` with several pools does not type-check
+
+```ts
+import { createMira } from "@paunlagui/mira";
+const p = { user: "u", password: "p", connectString: "h:1/s" };
+createMira({ defaultPool: "appDb", pools: { appDb: p, reportDb: p } });
+```
+
+```
+error TS2353: Object literal may only specify known properties, and 'reportDb' does not exist in type
+'Record<"appDb", PoolConfig> | Readonly<Record<"appDb", Readonly<PoolConfig>>>'.
+```
+
+- The README section "Several pools" documents this shape.
+- Types only; the runtime works. Workarounds: `defineConfig`, an explicit type argument, or no `defaultPool`.
+- CATHERINE is not affected (`Backend/src/config/mira.ts` passes a `Record<string, PoolConfig>`).
+- Cause not proven. Likely: the pool name type is inferred from `defaultPool` alone.
+- Fix: add a failing case under `test/types/`, then fix the generic in `createMira`'s signature.
+
+## 2. Bug: field-level `$not` type-checks but throws
+
+```ts
+parseFilter({ A: { $not: { $gt: 1 } } });
+// Error: [filterParser] Unsupported operator: $not
+```
+
+- The typed API offers it: `src/typed/table.ts`, `$not?: FieldOperators<V, IsString>`.
+- `test/types/operators.types.ts` uses `$not: { $lteAll: … }` as a valid example, so that line only proves the types.
+- Choose: implement it in `src/parsers/filterParser.ts` (recommended, nothing that works today changes), or remove it from the types.
+- Fix: failing unit test first.
+
+Both fit a 4.0.1.
+
+## 3. Thick mode: the process can freeze
+
+**Seen:** the CI Thick jobs sometimes sat until the 30-minute limit with no failing test (Mira #42, #43, #44).
+
+**Proven:** two hung processes captured on 2026-12-08 had the same main-thread stack:
+
+```
+pthread_mutex_lock
+kpugattr / dpiOci__attrGet        (libclntsh)
+dpiPool_getOpenCount
+njsPool_getConnectionsOpen        <- reading pool.connectionsOpen, synchronous
+```
+
+The JavaScript thread waits for the OCI session pool mutex, so no timer fires and nothing else runs. Full stacks: `plans/mira-thick-hang-stacks.txt`.
+
+- The stall is in `test/chaos/network.test.ts`, "soak over a stalled link". Both captures hung on the 2nd loop of that file.
+- Mira already guards against this (`src/driver/oracle.ts`, comment "Pool counts that never wait on the driver", `_poolCounts`): it reads the driver only while no tracked pool operation is in flight. The guard has a gap.
+- **Not known yet:** which native operation holds the mutex while the tally says nothing is in flight. The tracked calls are `getConnection`, `reconfigure`, `close` and connection `close`. Candidates to check, none proven: `conn.release()` (alias of `close`), `ping`, work the OCI pool does by itself.
+- **CATHERINE:** it runs Thick on Windows and `Backend/src/config/adapters/oracle.ts` (`_recordPoolStats`) calls `mira.stats()` after health checks, so a stalled database link could freeze it. Not reproduced in CATHERINE. In the test the stalled network is served by the same process, which makes the freeze permanent; with a real network it would likely last until the native call gives up (not measured).
+
+**Next steps**
+1. Read the hunt run: `gh run view 47973880968 -R Jm-Paunlagui/Mira`.
+2. On branch `feature/diag-thick-stall` (throwaway, never merge), log each native pool operation and the tally just before the `connectionsOpen` read; push and read which one is outstanding. The branch's workflow loops the test and dumps stacks on a hang.
+3. Fix with a failing test, then delete the branch: `git push origin --delete feature/diag-thick-stall`.
+
+A simpler fix to weigh: never read `connectionsOpen` in Thick mode and report the JavaScript tally only.
+
+## 4. Other open Mira items
+
+| Item | Note |
+| --- | --- |
+| M-07 bare filter `$subquery` | Needs a probe on Oracle 23ai first |
+| M-18c non-`$` `$group._id` member | Recommend leaving as is |
+| M-22 conditions silently read as `1=1` | Needs repros; 4.1.0 |
+| M-23 projected recursive-CTE anchor, ORA-01789 | Patch release |
+| `createView` accepting a typed query | 4.1.0 |
+| Mira's own `.claude/skills/senior-oracle-engineer` | Not checked for the errors fixed in CATHERINE |
+
+## 5. Other open CATHERINE items
+
+- Merge PR #30 (and Mira #47) when ready. The skill reaches npm at the next Mira publish.
+- `Backend/scripts/seed-changelog.ts` is stale (stops at dev.27). Do not run it.
+- Check the motion/spacing work in a browser.
+- Hardening step 4 owner questions: per-worker login budget, S6 pin threshold, XLSX lying header, audit-row classification.
+- 13 backend files still have inline logger messages.
+- `Backend/src/constants/messages/oracleWrapper.messages.ts` looks like a leftover of the old wrapper (not investigated).
+
+## What does not travel from the Mac
+
+- Claude's saved memory (this file replaces it).
+- `.env` files: the laptop needs its own.
+- `Mira/test/repro/` (untracked proof files; the fixes have permanent tests).
+
+## Working rules to repeat to a new Claude session
+
+- Prove every finding with a failing test before fixing it.
+- Never truncate logs. Never let strangers lock a real user out.
+- Do not change colors; motion stays smooth, without bounce.
+- CATHERINE tests: `bun --bun vitest run` or `bun run test:coverage`, never `bun test`. Mira: `bun test/run.ts --coverage`.
+- Mira tests need `MIRA_DB_USER`, `MIRA_DB_PASSWORD`, `MIRA_DB_CONNECT_STRING`; some time-zone tests fail unless `TZ` is `UTC` (`$env:TZ="UTC"`). See `Mira/docs/HANDOVER-WINDOWS.md`.
+- Do not run Mira's `bun run sim` against a database with other tables.
+- No force-push. No npm publish or release unless asked; publishing needs your 2FA.
