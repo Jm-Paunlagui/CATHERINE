@@ -84,3 +84,4 @@ Commit `337b2a5`. typecheck clean; suite 788 pass / 0 fail (TZ=UTC); repros 15 p
 - v4.0.0: PR #44, merge `0cedb6b`, GitHub release. All CI green after one re-run of thick/failover (soak p95 9.67 ms vs 6.82 ms limit; soak uses none of the changed APIs).
 - npm publish: owner, 3.2.1 first.
 - Follow-ups: thick-mode CI stall (seen on #42, #43, #44); soak latency assertion is timing-sensitive.
+- Verified on npm 2026-12-08: 3.2.1 and 4.0.0 published, `latest` = 4.0.0, both tarballs contain the guard.
