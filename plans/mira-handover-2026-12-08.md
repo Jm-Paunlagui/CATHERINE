@@ -87,7 +87,11 @@ The JavaScript thread waits for the OCI session pool mutex, so no timer fires an
 | `242ebe8` | With `MIRA_TRACE_THICK_POOL_OPS=1`, `src/driver/oracle.ts` writes a `[MIRA_POOL_TRACE]` line for each pool and connection operation (start, settled, rejected, throw) and around the `connectionsOpen` read |
 | `060ac7d` | Prints the whole trace on a hang, not only the last 100 lines |
 
-Run with the full trace: https://github.com/Jm-Paunlagui/Mira/actions/runs/47980380482 (queued when this was written; **not read yet**). The run for `242ebe8` was cancelled by the next push and gave no result.
+**Result with tracing on:** https://github.com/Jm-Paunlagui/Mira/actions/runs/47980380482 finished with **no hang in any of the 8 jobs** (64 loops), so there is no trace to read. Without tracing, 4 of 8 jobs hung. The run for `242ebe8` was cancelled by the next push and gave no result.
+
+So the hang depends on timing, and the tracing changes it (not proven how). One candidate: `_traceNative` adds a `.then` step, so `pending` drops one turn later than before. The trace is only printed on a hang, so this run does not show how many lines were written.
+
+To name the operation, trace more lightly: keep the outstanding counts in memory inside `_tracked` (no extra `.then`) and write one line only just before the `connectionsOpen` read.
 
 **How to read a hung job**
 1. Find the last `before-read` with no `after-read`: it names the pool whose read is blocked.
