@@ -79,10 +79,24 @@ The JavaScript thread waits for the OCI session pool mutex, so no timer fires an
 - **Not known yet:** which native operation holds the mutex while the tally says nothing is in flight. The tracked calls are `getConnection`, `reconfigure`, `close` and connection `close`. Candidates to check, none proven: `conn.release()` (alias of `close`), `ping`, work the OCI pool does by itself.
 - **CATHERINE:** it runs Thick on Windows and `Backend/src/config/adapters/oracle.ts` (`_recordPoolStats`) calls `mira.stats()` after health checks, so a stalled database link could freeze it. Not reproduced in CATHERINE. In the test the stalled network is served by the same process, which makes the freeze permanent; with a real network it would likely last until the native call gives up (not measured).
 
-**Next steps**
-1. The finished hunt run, with all four stacks: `gh run view 47973880968 -R Jm-Paunlagui/Mira` (GitHub deletes old logs eventually).
-2. On branch `feature/diag-thick-stall` (throwaway, never merge), log each native pool operation and the tally just before the `connectionsOpen` read; push and read which one is outstanding. The branch's workflow loops the test and dumps stacks on a hang.
-3. Fix with a failing test, then delete the branch: `git push origin --delete feature/diag-thick-stall`.
+**Tracing, added 2026-12-08** (branch `feature/diag-thick-stall`, throwaway, never merge)
+
+| Commit | What |
+| --- | --- |
+| `c3f4c08` | Workflow loops the network chaos file and dumps native stacks on a hang |
+| `242ebe8` | With `MIRA_TRACE_THICK_POOL_OPS=1`, `src/driver/oracle.ts` writes a `[MIRA_POOL_TRACE]` line for each pool and connection operation (start, settled, rejected, throw) and around the `connectionsOpen` read |
+| `060ac7d` | Prints the whole trace on a hang, not only the last 100 lines |
+
+Run with the full trace: https://github.com/Jm-Paunlagui/Mira/actions/runs/47980380482 (queued when this was written; **not read yet**). The run for `242ebe8` was cancelled by the next push and gave no result.
+
+**How to read a hung job**
+1. Find the last `before-read` with no `after-read`: it names the pool whose read is blocked.
+2. For that pool, list every `start` with no later `settled`, `rejected` or `throw` for the same operation. Count them per operation: lines carry no call id.
+3. If nothing is outstanding, the mutex holder is something the trace does not cover: `conn.release()`, pool creation, or work the OCI pool does by itself.
+
+**Then** fix with a failing test, prove it with the same loop (no hangs), and delete the branch: `git push origin --delete feature/diag-thick-stall`.
+
+Earlier run without tracing, with the four stacks: `gh run view 47973880968 -R Jm-Paunlagui/Mira` (GitHub deletes old logs eventually).
 
 A simpler fix to weigh: never read `connectionsOpen` in Thick mode and report the JavaScript tally only.
 
