@@ -72,3 +72,9 @@ Commit `337b2a5`. typecheck clean; suite 788 pass / 0 fail (TZ=UTC); repros 15 p
 
 ### Not in 4.0.0, owner decides
 - M-07 (needs a 23ai probe), M-18c (recommend no), M-22 (recommend 4.1.0), M-23 (recommend 4.0.x), `createView` typed-query parity (4.1.0).
+
+## 3.2.1 security patch (owner chose "publish together"), 2026-12-08
+- All local, **nothing pushed** until the owner says go.
+- Branches: `release/3.2.x` (= v3.2.0), `fix/mira-3.2.1` (`e506e14`). On `feat/mira-4.0.0`: `c5ae13f`, `2f999be`.
+- Proof on 3.2.0: test returned `ANY) OR 1=1 -- (SELECT "AMT" FROM "O")`. After fix: 814 pass / 0 fail, 100% coverage, smoke and package check OK.
+- On go: push, PR into `release/3.2.x`, update PR #44, CI, merge, GitHub releases; owner publishes 3.2.1 **before** 4.0.0.
