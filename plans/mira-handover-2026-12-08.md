@@ -19,12 +19,30 @@ If the laptop already has an old Mira clone, clone again instead of pulling: the
 
 | Item | State |
 | --- | --- |
-| Mira 3.2.1 and 4.0.0 | Released on GitHub and npm; `latest` is 4.0.0; 3.2.0 deprecated |
+| Mira 3.2.1 and 4.0.0 | Released on GitHub and npm; `latest` is 4.0.0; 3.1.1, 3.1.2 and 3.2.0 deprecated |
 | CATHERINE on Mira 4.0.0 | Merged (PR #29), changelog `1.0.0-dev.64` |
 | Mira soak latency check | Merged (Mira #46) |
 | `mira` skill, master | **Open:** https://github.com/Jm-Paunlagui/Mira/pull/47 |
 | `mira` skill, CATHERINE copy and oracle skill fixes | **Open:** https://github.com/Jm-Paunlagui/CATHERINE/pull/30 |
 | Thick-mode hang | Cause located, not fixed (below) |
+
+## Related files and branches
+
+| Where | What |
+| --- | --- |
+| `plans/mira-fixes-2026-12.md` (this branch) | Tracker of every Mira fix and release |
+| `plans/mira-findings-proof.md` (this branch) | Proof and verdict for each finding M-01 to M-21 |
+| `plans/mira-skill-design.md` (this branch) | The skill design |
+| CATHERINE `docs/mira-skill-design` | Holds these plans; no PR, so they are not on `main` |
+| Mira `release/3.2.x` | The 3.x patch line (3.2.1) |
+| Mira `feature/diag-thick-stall` | Throwaway diagnosis branch |
+
+## The `mira` skill
+
+- Master copy: `Mira/.claude/skills/mira/` (Mira #47). CATHERINE's copies are on PR #30; never edit them by hand.
+- Re-sync after changing the master: `cd Backend; bun run skill:mira -- --from <path to Mira>\.claude\skills\mira`, check drift with `bun run skill:mira -- --check`. The script has not been run on Windows.
+- Its TypeScript and SQL examples were checked offline, not against a database.
+- Rule it adds for CATHERINE (in the project profile on PR #30): a filter whose shape comes from a request goes through `sanitizeFilter`, with an allow-list for keys.
 
 ## 1. Bug: `createMira` with several pools does not type-check
 
@@ -118,6 +136,7 @@ A simpler fix to weigh: never read `connectionsOpen` in Thick mode and report th
 ## 5. Other open CATHERINE items
 
 - Merge PR #30 (and Mira #47) when ready. The skill reaches npm at the next Mira publish.
+- Dependabot PR open on Mira: #40 (`actions/setup-node` 7.1.0 to 7.2.0).
 - `Backend/scripts/seed-changelog.ts` is stale (stops at dev.27). Do not run it.
 - Check the motion/spacing work in a browser.
 - Hardening step 4 owner questions: per-worker login budget, S6 pin threshold, XLSX lying header, audit-row classification.
@@ -126,7 +145,8 @@ A simpler fix to weigh: never read `connectionsOpen` in Thick mode and report th
 
 ## What does not travel from the Mac
 
-- Claude's saved memory (this file replaces it).
+- Claude's saved memory (the rules below carry it over).
+- Logins: the laptop needs its own `gh auth login` and `npm login`.
 - `.env` files: the laptop needs its own.
 - `Mira/test/repro/` (untracked proof files; the fixes have permanent tests).
 
@@ -134,7 +154,13 @@ A simpler fix to weigh: never read `connectionsOpen` in Thick mode and report th
 
 - Prove every finding with a failing test before fixing it.
 - Never truncate logs. Never let strangers lock a real user out.
-- Do not change colors; motion stays smooth, without bounce.
+- Do not change colors; motion stays smooth, without bounce. The one existing intentional `animate-bounce` stays.
+- Commit or push only when asked. Do not spawn agents unless asked.
+- Every subagent prompt starts by invoking the `caveman` skill (`Frontend:caveman` for frontend work); prose only, code and docs stay normal.
+- TypeScript: precise types or `unknown` with a guard; `any` only where the shape cannot be known. Never `as unknown as` or `@ts-nocheck` in CATHERINE.
+- Backend tests cover the six categories that apply (unit, integration, performance, chaos, security, reliability) and meet the coverage thresholds in `vitest.config.mts`.
+- Do not remove code (for example `captureResponseBody`) unless it is proven useless.
+- Never print or copy database credentials.
 - CATHERINE tests: `bun --bun vitest run` or `bun run test:coverage`, never `bun test`. Mira: `bun test/run.ts --coverage`.
 - Mira tests need `MIRA_DB_USER`, `MIRA_DB_PASSWORD`, `MIRA_DB_CONNECT_STRING`; some time-zone tests fail unless `TZ` is `UTC` (`$env:TZ="UTC"`). See `Mira/docs/HANDOVER-WINDOWS.md`.
 - Do not run Mira's `bun run sim` against a database with other tables.
