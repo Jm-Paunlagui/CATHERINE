@@ -63,7 +63,7 @@ Both fit a 4.0.1.
 
 **Seen:** the CI Thick jobs sometimes sat until the 30-minute limit with no failing test (Mira #42, #43, #44).
 
-**Proven:** two hung processes captured on 2026-12-08 had the same main-thread stack:
+**Proven:** the hunt run (2026-12-08, finished) looped the network chaos file 8 times in each of 8 jobs. Four jobs hung (in loop 2, 2, 4 and 5), and all four had the same main-thread stack; the other four passed all 8 loops:
 
 ```
 pthread_mutex_lock
@@ -74,13 +74,13 @@ njsPool_getConnectionsOpen        <- reading pool.connectionsOpen, synchronous
 
 The JavaScript thread waits for the OCI session pool mutex, so no timer fires and nothing else runs. Full stacks: `plans/mira-thick-hang-stacks.txt`.
 
-- The stall is in `test/chaos/network.test.ts`, "soak over a stalled link". Both captures hung on the 2nd loop of that file.
+- The stall is in `test/chaos/network.test.ts`, "soak over a stalled link" (the last test printed before each hang is the one just ahead of it).
 - Mira already guards against this (`src/driver/oracle.ts`, comment "Pool counts that never wait on the driver", `_poolCounts`): it reads the driver only while no tracked pool operation is in flight. The guard has a gap.
 - **Not known yet:** which native operation holds the mutex while the tally says nothing is in flight. The tracked calls are `getConnection`, `reconfigure`, `close` and connection `close`. Candidates to check, none proven: `conn.release()` (alias of `close`), `ping`, work the OCI pool does by itself.
 - **CATHERINE:** it runs Thick on Windows and `Backend/src/config/adapters/oracle.ts` (`_recordPoolStats`) calls `mira.stats()` after health checks, so a stalled database link could freeze it. Not reproduced in CATHERINE. In the test the stalled network is served by the same process, which makes the freeze permanent; with a real network it would likely last until the native call gives up (not measured).
 
 **Next steps**
-1. Read the hunt run: `gh run view 47973880968 -R Jm-Paunlagui/Mira`.
+1. The finished hunt run, with all four stacks: `gh run view 47973880968 -R Jm-Paunlagui/Mira` (GitHub deletes old logs eventually).
 2. On branch `feature/diag-thick-stall` (throwaway, never merge), log each native pool operation and the tally just before the `connectionsOpen` read; push and read which one is outstanding. The branch's workflow loops the test and dumps stacks on a hang.
 3. Fix with a failing test, then delete the branch: `git push origin --delete feature/diag-thick-stall`.
 
