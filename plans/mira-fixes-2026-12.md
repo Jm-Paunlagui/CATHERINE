@@ -46,3 +46,29 @@ Commit `337b2a5`. typecheck clean; suite 788 pass / 0 fail (TZ=UTC); repros 15 p
 - Open: 4.0.0 (M-03, M-04, M-15) not started; M-07 needs 23ai proof; M-18c/M-22/M-23 deferred; `MIRA_REPRO_TX` pre-existing table (drop?); CATHERINE Backend still on `@paunlagui/mira ^3.1.1` — it cannot take 3.1.2/3.2.0 until they are published to npm; then re-run the Backend suite against it (3.2.0 has behaviour changes) before bumping.
 - 2026-12-08 **Published to npm** by owner (2FA): @paunlagui/mira 3.1.2 and 3.2.0, `latest` = 3.2.0 (registry took a few minutes after the 202). GitHub release notes updated with install lines. `MIRA_REPRO_TX` dropped (was empty, unreferenced; in recycle bin). `$unwind` throw kept (owner).
 - 2026-12-08 CATHERINE Backend trial on 3.2.0 (branch `chore/mira-3.2.0`): only `$group` with string `_id` is used of the changed areas; typecheck + lint clean; 327 files / 5494 tests pass; coverage 98.10/95.11/97.87/98.46. Tests fake Mira, so no live-DB run of the Backend queries.
+
+## 4.0.0 (branch `feat/mira-4.0.0`, base `10d19d0` = v3.2.0), 2026-12-08
+
+### Proof (before any fix)
+- Type repro `test/repro/m03-m04-m15.types.ts`: 4 errors (TS2578 x2, TS2353, TS18046). `tsc -p .` exit 0.
+- Runtime repro `m03-m04-runtime.repro.ts`: 3 pass / 1 fail. A scalar list on `$gtAny` builds `SELECT "undefined" FROM "undefined"` (ORA-00942). `where` in the operand is silently dropped.
+
+### Scope
+- M-03: remove `$rename` from the typed `Update`.
+- M-04: type ANY/ALL operands as `{ collection, field }`; runtime `TypeError` for other shapes.
+- M-04 extra key: throw only for `where` with a value other than `undefined`. Other extra keys keep working (only `where` is proven wrong).
+- M-15: `createPerformance` returns the `MiraPerformance` type alias (an interface would cause TS2352 on 3.x casts).
+
+### Added to scope: `buildAnyAllSubquery` injection (owner: "proceed")
+- Proof: new test failed on the 4.0.0 code; returned `ANY) OR 1=1 -- (SELECT "AMT" FROM "O")`.
+- Fix: only `ANY`, `ALL`, `SOME` (any case) are accepted, else `TypeError`. Present in tags v3.0.0 to v3.2.0.
+- Commit `c5ae13f`, **local only, not pushed**: the Mira repo is public and no fixed version is on npm. Owner decides disclosure timing.
+
+### Result
+- `f592be8` (4.0.0 types and guard) pushed, PR https://github.com/Jm-Paunlagui/Mira/pull/44 (open). No release, no npm.
+- Removed `(ORA-00942)` from the new `TypeError` message: CATHERINE `ErrorHandlerMiddleware` and Mira `_oraCode` match `ORA-\d+` and would read it as a database error.
+- On `c5ae13f` (includes `f592be8`): 817 pass / 0 fail, coverage 100% lines and functions, smoke and package check OK, runtime repro 2 pass / 2 fail (both fails are the fixed defects), typechecks clean.
+- Not verified locally: Thick mode, Oracle 23ai, sim stage 07 at runtime.
+
+### Not in 4.0.0, owner decides
+- M-07 (needs a 23ai probe), M-18c (recommend no), M-22 (recommend 4.1.0), M-23 (recommend 4.0.x), `createView` typed-query parity (4.1.0).
