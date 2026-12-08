@@ -51,7 +51,7 @@ An agent that reports a defect on the strength of this file, without opening the
 | | |
 | - | - |
 | Stack | **TypeScript** (`typescript ~6.0`, `tsconfig` `module: preserve`), run directly by **Bun** (`start` = `bun server.ts`). Source uses ES `import` syntax even though `package.json` declares `"type": "commonjs"`. Express **^5.2.1**, class-based OOP. |
-| Database | `oracledb` **^7.0.1** through the `@paunlagui/mira` package (**^3.1.1**) — see `Backend/src/config/adapters/oracle.ts` and `Backend/src/config/mira.ts`. The old in-house `oracle-mongo-wrapper` folder no longer exists in this repo. |
+| Database | `oracledb` **^7.0.1** through the `@paunlagui/mira` package (**^4.0.0**) — see `Backend/src/config/adapters/oracle.ts` and `Backend/src/config/mira.ts`. The old in-house `oracle-mongo-wrapper` folder no longer exists in this repo. |
 | Entry point | `Backend/server.ts` — **surface root, not `src/`** |
 | App assembly | `Backend/src/app.ts` — the middleware chain, numbered in comments |
 | Authority doc | `Backend/CLAUDE.md` |
@@ -61,6 +61,17 @@ An agent that reports a defect on the strength of this file, without opening the
 | Build | `bun run build` → `bun scripts/build.ts` (Bun compile, default target `bun-windows-x64` → `dist/catherine-backend.exe`, stages native addons). `build:host` = `--target=host` and needs a `certs/` folder. A compiled artefact that cannot find native addons is a build-step failure, not a code defect. |
 | Validation | `express-validator` ^7 is a direct dependency |
 | Security | `helmet`, `csrf-csrf`, `argon2`, `jsonwebtoken`. Suppressions live in `Backend/audit-suppressions.md`. |
+
+#### Oracle and Mira: project rules
+
+The portable Mira API reference is the `mira` skill (`.claude/skills/mira/`, synced from the Mira repo; never edit the copy, see below). These are CATHERINE's own choices on top of it:
+
+- **One Mira instance per process:** `Backend/src/config/mira.ts` (`getMira()`, created on first use from the `Backend/src/config/database.ts` registry, `defaultPool: "appDb"`). Never call `createMira()` anywhere else, and never use raw `oracledb` outside `src/config/mira.ts` and `src/config/adapters/oracle.ts`.
+- **Handles:** `createDb(name)` from `Backend/src/config/db.ts` (CATHERINE's wrapper; it re-exports Mira and routes every call through the adapter's request watchdog). Pool names are hardcoded registry names (`appDb`, `appDbBulk`), never request-derived.
+- **Untyped collections:** models use `new OracleCollection(TABLE, db)` with a row interface on `toArray<T>()` / `findOne<T>()`. Keep that style; do not introduce `defineTable` typed tables without a deliberate decision.
+- **Schema changes are SQL scripts** in `Backend/sql/*.sql` (`01_schema.sql` … `04_platform_tables.sql`, see `Backend/sql/README.md`), not Mira's `createMigrator` / `npx mira migrate`. Apply the SQL before deploying code that reads new columns.
+- **Request input in filters:** a filter object whose shape comes from the client (`req.query`, `req.body`) goes through `sanitizeFilter(...)` before it reaches Mira, with code-built operators and scoping spread after it. `sanitizeFilter` limits values (plain scalars only) but not keys, so keys still need an allow-list. Code that builds the filter itself from named, allow-listed fields already meets the rule: e.g. `IntegrityController.parseFilters` keeps only pattern-matched keys with string values, and `IntegrityModel` maps only the table's declared filter keys to columns. At the 2026-12-08 check no `src/` code calls `sanitizeFilter`, and a grep found no `req.query` / `req.body` passed straight into a Mira call (a grep, not a proof: verify before relying on it).
+- **Syncing the skill:** `cd Backend && bun run skill:mira -- --from <Mira repo>/.claude/skills/mira` copies it into all three fleet trees; `bun run skill:mira -- --check` reports drift (exit 1) and warns when the skill's `VERSION` differs from the installed Mira. Once a published Mira ships the skill, `--from` can be left out.
 
 ### `Frontend`
 
@@ -99,7 +110,7 @@ Skills must not restate these. Read them from the authority when they matter.
 | Log message templates | `Backend/src/constants/messages/` |
 | Security limits (rate limits, lockout, body limits) | `Backend/src/constants/{rateLimits,authRateLimits,loginLockout,bodyLimits}.ts` |
 | Backend conventions overall | `Backend/CLAUDE.md`; summarised in `memory/catherine-backend-conventions.md` |
-| Oracle adapter, pooling, Mira | `Backend/src/config/adapters/oracle.ts`, `Backend/src/config/mira.ts` |
+| Oracle adapter, pooling, Mira | `Backend/src/config/adapters/oracle.ts`, `Backend/src/config/mira.ts`; Mira's own API: the `mira` skill, then `Backend/node_modules/@paunlagui/mira/README.md` |
 | Schema and migrations | `Backend/sql/` |
 | Frontend conventions, design tokens, component tiers | `Frontend/Claude.md`; summarised in `memory/catherine-frontend-conventions.md` |
 | Stack versions across both surfaces | the two `package.json` files; `memory/catherine-stack-versions.md` is a summary |

@@ -31,6 +31,7 @@
     "scripts": {
         "prepare": "bun scripts/install-git-hooks.ts",
         "audit:changelog-release": "bun scripts/verify-changelog-release.ts",
+        "skill:mira": "bun scripts/sync-mira-skill.ts",
         "start": "bun server.ts",
         "lint": "bun --bun eslint .",
         "lint:fix": "bun --bun eslint . --fix",
