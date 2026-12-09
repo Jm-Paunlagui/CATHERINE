@@ -301,6 +301,8 @@ interface PoolStatsEntry {
   capacity: number;
   healthy: boolean;
   consecutiveFailures: number;
+  /** Mira Thick: connectionsOpen is an estimate, so utilization was computed against poolMax. */
+  countsApproximate: boolean;
   updatedAt: string;
 }
 
@@ -309,7 +311,7 @@ interface PoolStatsEntry {
 type RouteRedSnapshot = { count: number; redirectCount: number; notModifiedCount: number; clientErrorCount: number; serverErrorCount: number; errorRate: number; clientErrorRate: number; availability: number; p50: number; p95: number; p99: number; avgMs: number; window: { windowMs: number; count: number; p99: number; }; };
 
 /** One Oracle pool's query and saturation figures. */
-type OraclePoolSnapshot = { queryCount: number; errorCount: number; avgMs: number; p95Ms: number; poolUtilization: number | null; connectionsInUse: number | null; connectionsOpen: number | null; poolMax: number | null; queueLength: number | null; capacity: number | null; healthy: boolean | null; consecutiveFailures: number | null; /** Cluster merge only: workers whose pool reported unhealthy. */ unhealthyWorkers?: number; };
+type OraclePoolSnapshot = { queryCount: number; errorCount: number; avgMs: number; p95Ms: number; poolUtilization: number | null; connectionsInUse: number | null; connectionsOpen: number | null; poolMax: number | null; queueLength: number | null; capacity: number | null; healthy: boolean | null; consecutiveFailures: number | null; /** Cluster merge only: workers whose pool reported unhealthy. */ unhealthyWorkers?: number; /** Thick mode (Mira ≥4.1): connectionsOpen/capacity are estimates; poolUtilization is inUse/poolMax. Present only when true. */ countsApproximate?: true; };
 
 /** Process-wide request totals, rates and apdex. */
 type TotalsSnapshot = { requestsTotal: number; successTotal: number; redirectsTotal: number; notModifiedTotal: number; clientErrorsTotal: number; serverErrorsTotal: number; errorsTotal: number; errorRate: number; clientErrorRate: number; availability: number; apdex: number; window: { windowMs: number; requests: number; clientErrors: number; serverErrors: number; serviced: number; errorRate: number; availability: number; }; };
@@ -432,10 +434,10 @@ class MetricsStore {
     /**
      * Live Oracle connection-pool saturation stats (USE method).
      * Key: poolName, Value: { connectionsInUse, connectionsOpen, poolMax,
-     * queueLength, utilization (0–1), capacity (0–1), updatedAt }.
+     * queueLength, utilization (0–1), capacity (0–1), countsApproximate, updatedAt }.
      * Pushed by the Oracle adapter's PoolHealthMonitor on its 30 s poll —
      * distinct from `_oracle` (per-query timings) which is fed by recordDbQuery.
-     * @type {Map<string, { connectionsInUse: number, connectionsOpen: number, poolMax: number, queueLength: number, utilization: number, capacity: number, updatedAt: string }>}
+     * @type {Map<string, { connectionsInUse: number, connectionsOpen: number, poolMax: number, queueLength: number, utilization: number, capacity: number, countsApproximate: boolean, updatedAt: string }>}
      */
     this._oraclePoolStats = new Map();
 
@@ -901,26 +903,34 @@ class MetricsStore {
    *     currently-open connections are — the live pressure signal)
    *   - capacity    = connectionsOpen / poolMax           (how close the pool
    *     is to its hard ceiling — headroom before exhaustion)
+   *   - When `countsApproximate` (Mira Thick: open = max(inUse, poolMin)
+   *     estimate), utilization = inUse / poolMax, the only exact denominator;
+   *     capacity stays open / poolMax and is an estimate.
    *
    * @param {string} poolName - Named connection pool (e.g. "appDb")
-   * @param {{ connectionsInUse: number, connectionsOpen: number, poolMax: number, queueLength: number, healthy?: boolean, consecutiveFailures?: number }} stats
+   * @param {{ connectionsInUse: number, connectionsOpen: number, poolMax: number, queueLength: number, healthy?: boolean, consecutiveFailures?: number, countsApproximate?: boolean }} stats
    */
-  recordPoolStats(poolName: string, stats: { connectionsInUse: number; connectionsOpen: number; poolMax: number; queueLength: number; healthy?: boolean; consecutiveFailures?: number; }) {
+  recordPoolStats(poolName: string, stats: { connectionsInUse: number; connectionsOpen: number; poolMax: number; queueLength: number; healthy?: boolean; consecutiveFailures?: number; countsApproximate?: boolean; }) {
     const open = Number(stats?.connectionsOpen) || 0;
     const inUse = Number(stats?.connectionsInUse) || 0;
     const poolMax = Number(stats?.poolMax) || 0;
     const queueLength = Number(stats?.queueLength) || 0;
+    const approximate = stats?.countsApproximate === true;
+    let utilization: number;
+    if (approximate) utilization = poolMax > 0 ? inUse / poolMax : 0;
+    else utilization = open > 0 ? inUse / open : 0;
     this._oraclePoolStats.set(poolName, {
       connectionsInUse: inUse,
       connectionsOpen: open,
       poolMax,
       queueLength,
-      utilization: open > 0 ? inUse / open : 0,
+      utilization,
       capacity: poolMax > 0 ? open / poolMax : 0,
       // O5 pool-outage health signal from the adapter's health poll.
       // Default healthy=true when absent (older callers / success path).
       healthy: stats?.healthy !== false,
       consecutiveFailures: Number(stats?.consecutiveFailures) || 0,
+      countsApproximate: approximate,
       updatedAt: new Date().toISOString(),
     });
   }
@@ -1068,7 +1078,7 @@ class MetricsStore {
    *   uptime: number,
    *   red: Object.<string, { count: number, clientErrorCount: number, serverErrorCount: number, errorRate: number, clientErrorRate: number, availability: number, p50: number, p95: number, p99: number, avgMs: number, window: { windowMs: number, count: number, p99: number } }>,
    *   system: { cpu: object, memory: object, eventLoopLag: number, gc: object, handles: number, requests: number },
-   *   dependencies: { oracle: Object.<string, { queryCount: number, errorCount: number, avgMs: number, p95Ms: number, poolUtilization: number|null, connectionsInUse: number|null, connectionsOpen: number|null, poolMax: number|null, queueLength: number|null, capacity: number|null, healthy: boolean|null, consecutiveFailures: number|null }> },
+   *   dependencies: { oracle: Object.<string, { queryCount: number, errorCount: number, avgMs: number, p95Ms: number, poolUtilization: number|null, connectionsInUse: number|null, connectionsOpen: number|null, poolMax: number|null, queueLength: number|null, capacity: number|null, healthy: boolean|null, consecutiveFailures: number|null, countsApproximate?: true }> },
    *   totals: { requestsTotal: number, clientErrorsTotal: number, serverErrorsTotal: number, errorRate: number, clientErrorRate: number, availability: number },
    *   frontendVitals: Array,
    *   frontendErrors: Array
@@ -1160,6 +1170,8 @@ class MetricsStore {
         // O5 health signal. null = never reported (fires neither DOWN nor DEGRADED).
         healthy: pool ? pool.healthy : null,
         consecutiveFailures: pool ? pool.consecutiveFailures : null,
+        // Thick estimate marker — key absent otherwise (Thin output unchanged).
+        ...(pool?.countsApproximate === true && { countsApproximate: true }),
       };
     }
 

@@ -56,7 +56,8 @@ function _mira(): Mira {
  * USE-method saturation for the observability Dependencies panel and the
  * pool-saturation / ORACLE_POOL_DOWN alerts. A failed check carries only the
  * health signal (the pool may be down). Never throws: metrics must not affect
- * health checking.
+ * health checking. Thick mode (Mira ≥4.1): `connectionsOpen` is an estimate;
+ * `countsApproximate` is forwarded so the store divides by poolMax.
  */
 async function _recordPoolStats(mira: Mira, name: string, ok: boolean): Promise<void> {
     try {
@@ -72,7 +73,13 @@ async function _recordPoolStats(mira: Mira, name: string, ok: boolean): Promise<
             });
             return;
         }
-        const pool = ((await mira.stats()).pools[name] ?? {}) as Record<string, number>;
+        const pool = ((await mira.stats()).pools[name] ?? {}) as {
+            connectionsInUse?: number;
+            connectionsOpen?: number;
+            poolMax?: number;
+            queueLength?: number;
+            countsApproximate?: boolean;
+        };
         metricsStore.recordPoolStats(name, {
             connectionsInUse: pool.connectionsInUse ?? 0,
             connectionsOpen: pool.connectionsOpen ?? 0,
@@ -80,6 +87,7 @@ async function _recordPoolStats(mira: Mira, name: string, ok: boolean): Promise<
             queueLength: pool.queueLength ?? 0,
             healthy: true,
             consecutiveFailures: 0,
+            ...(pool.countsApproximate === true && { countsApproximate: true }),
         });
     } catch (err) {
         logger.warning(`Pool metrics update failed for "${name}": ${err.message}`, { _noNotify: true });

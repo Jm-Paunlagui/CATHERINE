@@ -948,6 +948,8 @@ class AlertNotifierService {
                 connectionsInUse: dep.connectionsInUse,
                 connectionsOpen: dep.connectionsOpen,
                 queueLength: dep.queueLength,
+                // Thick estimate: record the exact ceiling the utilization was measured against.
+                ...(dep.countsApproximate === true && { poolMax: dep.poolMax, countsApproximate: true }),
             };
         } else if (alert.route && snapshot?.red?.[alert.route]) {
             const m = snapshot.red[alert.route];

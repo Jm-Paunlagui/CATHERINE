@@ -149,6 +149,41 @@ describe("MetricsService.evaluateAlerts", () => {
         it("a snapshot without a dependencies block raises no pool alerts", () => {
             expect(rules(snap({ dependencies: undefined }))).toEqual([]);
         });
+        it("saturation, Thick estimate: the text names poolMax and the log meta carries the flag", () => {
+            const [a] = MetricsService.evaluateAlerts(pool({ poolUtilization: 0.9, countsApproximate: true, connectionsInUse: 9 })) as any[];
+            expect(a.description).toContain("9 of poolMax 10 connections in use; open count estimated");
+            expect((logger.warning as any).mock.calls[0][1]).toMatchObject({ countsApproximate: true, poolMax: 10 });
+        });
+        it("saturation, Thin: the text and log meta are exactly as before", () => {
+            const [a] = MetricsService.evaluateAlerts(pool({ poolUtilization: 0.9, queueLength: 0 })) as any[];
+            expect(a.description).toBe('Oracle pool "app" is 90.0% utilized (1/2 connections in use, threshold: 80%)');
+            const meta = (logger.warning as any).mock.calls[0][1];
+            // Exact-shape lock: any extra key (countsApproximate, poolMax, …) fails.
+            expect(meta).toStrictEqual({
+                poolName: "app",
+                utilization: 0.9,
+                connectionsInUse: 1,
+                connectionsOpen: 2,
+                queueLength: 0,
+                _noNotify: true,
+            });
+        });
+        it("queue backlog text: Thick names poolMax with an estimated open count, Thin is exactly as before", () => {
+            const [thick] = MetricsService.evaluateAlerts(pool({ queueLength: 3, countsApproximate: true })) as any[];
+            expect(thick.description).toContain("1 in use of poolMax 10 (open count estimated)");
+            expect((logger.warning as any).mock.calls[0][1]).toMatchObject({ countsApproximate: true });
+            const [thin] = MetricsService.evaluateAlerts(pool({ queueLength: 3 })) as any[];
+            expect(thin.description).toBe('Oracle pool "app" has 3 request(s) waiting for a connection (threshold: 3); 1/2 open connections in use, poolMax 10');
+            // Exact-shape lock: any extra key (countsApproximate, …) fails.
+            expect((logger.warning as any).mock.calls[1][1]).toStrictEqual({
+                poolName: "app",
+                queueLength: 3,
+                connectionsInUse: 1,
+                connectionsOpen: 2,
+                poolMax: 10,
+                _noNotify: true,
+            });
+        });
     });
 
     describe("EMAIL_DELIVERY_FAILING", () => {

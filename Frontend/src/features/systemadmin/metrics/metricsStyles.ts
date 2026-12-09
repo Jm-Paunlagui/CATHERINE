@@ -173,11 +173,13 @@ export function getCpuStyle(ms: NumericInput): string {
     return "bg-danger-400/15 text-(--danger-foreground-400)";
 }
 
-// ─── Oracle pool utilization  (0.0 – 1.0 ratio, in-use ÷ open) ────────────────
+// ─── Oracle pool utilization  (0.0 – 1.0 ratio from the backend) ──────────────
 
 /**
- * Style for an Oracle connection-pool utilization ratio (connectionsInUse /
- * connectionsOpen). Thresholds mirror the backend ORACLE_POOL_SATURATION alert
+ * Style for an Oracle connection-pool utilization ratio as the backend reports
+ * it in `poolUtilization`: connectionsInUse / connectionsOpen in Thin mode, and
+ * connectionsInUse / poolMax in Thick mode (`countsApproximate: true`, where the
+ * open count is only an estimate). Thresholds mirror the backend ORACLE_POOL_SATURATION alert
  * (warning > 80%, critical > 95%) so the pill colour matches when an alert fires.
  *
  * The two alert edges are compared on the RATIO with `<=`, exactly as the
