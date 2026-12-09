@@ -114,7 +114,11 @@ the README's ACL example); never deploy under `C:\Program Files`.
    `Web.config` is present in the copied output: it comes from `public/`, and the
    post-build step (`build/verify-export.ts`) writes the CSP into it. It carries
    the locale redirects, caching and security headers. There is no SPA fallback
-   rewrite, because every route is a real file.
+   rewrite, because every route is a real file. The build **fails** if
+   `out/Web.config` exceeds IIS's default 250 KB web.config limit; an oversized
+   file makes IIS answer every request with `500.19` (0x80070032, logged as
+   `500 19 50`). Shrink the per-page CSP in `build/web-config-csp.ts`; do not
+   rely on raising `MaxWebConfigFileSizeInKB` on a managed server.
 5. IIS prerequisites: **URL Rewrite module installed** (else the site throws
    `500.19` on the `<rewrite>` section) and an **HTTPS binding** with the
    server certificate.
