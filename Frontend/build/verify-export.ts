@@ -10,10 +10,14 @@
  *    <location> block in out/Web.config. Per page, not site-wide: ~90 pages ×
  *    ~7 scripts would blow past safe response-header sizes in one header.
  *    The root page and 404.html hashes go into the site-wide header, because
- *    404.html is served as a static error file at arbitrary paths. They are ALSO merged
+ *    404.html is served as a static error file at arbitrary paths. The 404 hashes are ALSO merged
  *    into every per-page <location> policy: a <location path="de"> is inherited
  *    by /de/<missing>/, where IIS serves 404.html, and that location's `remove`
  *    drops the site-wide CSP, so the 404 page's own scripts would be blocked.
+ *    Root-page hashes are not: "/" is outside every location.
+ *    Generation lives in web-config-csp.ts. The output drops comments and
+ *    indentation and the build FAILS above IIS's 250 KB web.config limit
+ *    (500.19 on every request, as the 1.0.0-dev.65 deploy showed).
  *
  * 2. __CSP_CONNECT_SRC__ → the API origin next.config.ts resolved during `next build`
  *    (build/.csp-origin.json, see csp-origin.ts). NOT process.env: this Bun process
@@ -26,19 +30,16 @@
  *
  * Do not hand-edit hashes into public/Web.config — they change every build.
  */
-import { createHash } from "node:crypto";
 import { existsSync, readdirSync, readFileSync, renameSync, writeFileSync } from "node:fs";
 import path from "node:path";
 
 import { consumeCspOriginArtefact } from "./csp-origin";
+import { buildCspWebConfig, webConfigSizeError } from "./web-config-csp";
 
 const OUT = path.resolve(import.meta.dirname, "..", "out");
 const WEB_CONFIG = path.join(OUT, "Web.config");
-const CSP_HEADER = "Content-Security-Policy";
 const HEADER_WARN_BYTES = 8 * 1024;
-const MARKER = "<!-- __CSP_PAGE_LOCATIONS__ -->";
 
-const INLINE_SCRIPT_RE = /<script(?![^>]*\bsrc=)[^>]*>([\s\S]*?)<\/script>/g;
 const EXCELJS_EVAL_RE = /Function\(\s*(["'`])r\1\s*,\s*(["'`])regeneratorRuntime\s*=\s*r\2\s*\)/;
 
 function walk(dir: string): string[] {
@@ -53,24 +54,10 @@ function fail(message: string): never {
     process.exit(1);
 }
 
-function inlineScriptHashes(html: string): string[] {
-    const hashes = new Set<string>();
-    for (const m of html.matchAll(INLINE_SCRIPT_RE)) {
-        const body = m[1] ?? "";
-        if (body.length === 0) continue;
-        hashes.add(`'sha256-${createHash("sha256").update(body, "utf8").digest("base64")}'`);
-    }
-    return [...hashes];
-}
-
 function apiOrigin(): string {
     const result = consumeCspOriginArtefact();
     if (!result.ok) fail(`CSP connect-src origin unavailable: ${result.reason}.`);
     return result.origin;
-}
-
-function xmlAttr(value: string): string {
-    return value.replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 }
 
 // ── 3. exceljs eval guard ─────────────────────────────────────────────────────
@@ -88,38 +75,17 @@ try {
     fail(`${WEB_CONFIG} not found. public/Web.config is the source of the IIS config (redirects, MIME maps, security headers).`);
 }
 
-const baseMatch = new RegExp(`<add name="${CSP_HEADER}" value="([^"]*)"\\s*/>`).exec(xml);
-if (!baseMatch?.[1]?.includes("__CSP_CONNECT_SRC__")) {
-    fail("CSP header with the __CSP_CONNECT_SRC__ placeholder not found in Web.config. Restore it in public/Web.config.");
-}
-if (!xml.includes(MARKER)) fail(`${MARKER} marker missing from public/Web.config.`);
-
-const basePolicy = baseMatch[1].replaceAll("__CSP_CONNECT_SRC__", apiOrigin());
-const withHashes = (policy: string, hashes: string[]): string => (hashes.length ? policy.replace(/script-src 'self'/, `script-src 'self' ${hashes.join(" ")}`) : policy);
-
 const exportedFiles = walk(OUT);
-const pages = exportedFiles.filter((f) => f.endsWith(".html"));
-const isSiteWidePage = (rel: string): boolean => rel === "index.html" || rel === "404.html" || rel.startsWith("_not-found/") || rel.startsWith("404/");
+const pages = exportedFiles.filter((f) => f.endsWith(".html")).map((file) => ({ rel: path.relative(OUT, file).split(path.sep).join("/"), html: readFileSync(file, "utf8") }));
 
-// Pass 1: hash every page. Pass 2 needs the site-wide set to build each location.
-const scanned = pages.map((file) => {
-    const rel = path.relative(OUT, file).split(path.sep).join("/");
-    return { rel, hashes: inlineScriptHashes(readFileSync(file, "utf8")), siteWide: isSiteWidePage(rel) };
-});
-const siteWide = [...new Set(scanned.filter((p) => p.siteWide).flatMap((p) => p.hashes))];
-const locations: string[] = [];
-let largest = 0;
-
-for (const { rel, hashes, siteWide: isSiteWide } of scanned) {
-    if (isSiteWide) continue;
-    const locationPath = rel.replace(/\/?index\.html$/, "");
-    const policy = withHashes(basePolicy, [...new Set([...hashes, ...siteWide])]);
-    largest = Math.max(largest, policy.length);
-    locations.push(`  <location path="${xmlAttr(locationPath)}">\n` + `    <system.webServer>\n      <httpProtocol>\n        <customHeaders>\n` + `          <remove name="${CSP_HEADER}" />\n          <add name="${CSP_HEADER}" value="${xmlAttr(policy)}" />\n` + `        </customHeaders>\n      </httpProtocol>\n    </system.webServer>\n  </location>`);
+let built: ReturnType<typeof buildCspWebConfig>;
+try {
+    built = buildCspWebConfig(xml, pages, apiOrigin());
+} catch (err) {
+    fail((err as Error).message);
 }
-
-const sitePolicy = withHashes(basePolicy, siteWide);
-largest = Math.max(largest, sitePolicy.length);
+const sizeError = webConfigSizeError(built.xml);
+if (sizeError) fail(sizeError);
 
 let flattenedSegments = 0;
 for (const file of exportedFiles) {
@@ -135,8 +101,7 @@ for (const file of exportedFiles) {
     flattenedSegments++;
 }
 
-xml = xml.replace(baseMatch[0], `<add name="${CSP_HEADER}" value="${xmlAttr(sitePolicy)}" />`).replace(MARKER, locations.join("\n"));
-writeFileSync(WEB_CONFIG, xml, "utf8");
+writeFileSync(WEB_CONFIG, built.xml, "utf8");
 
-if (largest > HEADER_WARN_BYTES) console.warn(`⚠ verify-export: largest CSP header is ${largest} bytes (> ${HEADER_WARN_BYTES}). Some proxies cap header size.`);
-console.log(`✓ verify-export: ${pages.length} pages hashed, ${locations.length} per-page CSP locations, largest header ${largest} B, exceljs eval-free (${chunks.length} chunks), ${flattenedSegments} RSC segment filenames flattened.`);
+if (built.largestHeader > HEADER_WARN_BYTES) console.warn(`⚠ verify-export: largest CSP header is ${built.largestHeader} bytes (> ${HEADER_WARN_BYTES}). Some proxies cap header size.`);
+console.log(`✓ verify-export: ${pages.length} pages hashed, ${built.locationCount} per-page CSP locations, largest header ${built.largestHeader} B, exceljs eval-free (${chunks.length} chunks), ${flattenedSegments} RSC segment filenames flattened.`);
