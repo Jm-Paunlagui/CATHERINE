@@ -53,6 +53,7 @@ describe("AlertNotifierService wave2", () => {
         };
         const pool = svc._buildMetricAlertDetails({ pool: "app", value: 3, description: "d" }, "app", snapshot, { sent: false, cause: "smtp down", recipientCount: 2 });
         expect(pool).toMatchObject({ value: 3, pool: "app", uptime: 5, snapshot: { connectionsInUse: 1, connectionsOpen: 2, queueLength: 3 }, email: { smtpCause: "smtp down", recipientCount: 2, attempt: 1 } });
+        expect(pool.snapshot).toEqual({ connectionsInUse: 1, connectionsOpen: 2, queueLength: 3 });
         expect(svc._buildMetricAlertDetails({ route: "GET /x" }, "GET /x", snapshot, { sent: true }).snapshot).toEqual({ p99: 9, count: 4, window: { p99: 1 } });
         expect(svc._buildMetricAlertDetails({ route: "GET /y" }, "GET /y", snapshot, { sent: true }).snapshot.window).toBeNull();
         const global = svc._buildMetricAlertDetails({ value: "n/a" }, "global", snapshot, { sent: true });
@@ -60,6 +61,12 @@ describe("AlertNotifierService wave2", () => {
         const bare = svc._buildMetricAlertDetails({ pool: "gone" }, "gone", undefined, { sent: true });
         expect(bare.uptime).toBeNull();
         expect(bare.snapshot).toBeUndefined();
+    });
+
+    it("_buildMetricAlertDetails adds poolMax and the flag to the pool slice only for a Thick estimate", () => {
+        const snapshot: any = { uptime: 5, dependencies: { oracle: { app: { connectionsInUse: 1, connectionsOpen: 2, poolMax: 10, queueLength: 0, countsApproximate: true } } } };
+        const details = svc._buildMetricAlertDetails({ pool: "app", value: 0.1 }, "app", snapshot, { sent: true });
+        expect(details.snapshot).toEqual({ connectionsInUse: 1, connectionsOpen: 2, queueLength: 0, poolMax: 10, countsApproximate: true });
     });
 
     it("_buildChannelKv fills channel-specific placeholders with sane fallbacks", () => {

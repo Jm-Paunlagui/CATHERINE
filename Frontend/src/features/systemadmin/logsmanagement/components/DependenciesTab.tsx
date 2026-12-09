@@ -7,8 +7,9 @@
 
 import { CircleStackIcon } from "@heroicons/react/24/outline";
 import type { ReactNode } from "react";
-import { ANIMATE_ENTER_UP, staggerDelay } from "@/assets/styles/pre-set-styles";
+import { ANIMATE_ENTER_UP, FOCUS_RING, staggerDelay } from "@/assets/styles/pre-set-styles";
 import Progress from "@/components/ui/Progress";
+import Tooltip from "@/components/ui/Tooltip";
 import { PILL_BASE, getLatencyStyle, getPoolUtilStyle } from "@/features/systemadmin/metrics/metricsStyles";
 import type { UseMetricsResult } from "@/features/systemadmin/metrics/metrics.hook";
 import type { SystemAdminText } from "@/features/systemadmin/i18n/en-US";
@@ -27,10 +28,13 @@ function utilVariant(ratio: number | null | undefined): "success" | "warning" | 
     return "success";
 }
 
+/** Slice of the metrics hook this tab renders from — passed down by the view, never fetched here. */
+type DependenciesTabHook = Pick<UseMetricsResult, "oracleDeps" | "snapshotLoading" | "formatMs" | "formatPct">;
+
 /**
- * @param {{ hook: UseMetricsResult }} props
+ * @param {{ hook: DependenciesTabHook }} props
  */
-export default function DependenciesTab({ hook, text }: { hook: UseMetricsResult; text: SystemAdminText["logsManagement"]["dependencies"] }) {
+export default function DependenciesTab({ hook, text }: { hook: DependenciesTabHook; text: SystemAdminText["logsManagement"]["dependencies"] }) {
     const { oracleDeps, snapshotLoading, formatMs, formatPct } = hook;
     const pools = Object.entries(oracleDeps ?? {});
 
@@ -71,14 +75,24 @@ export default function DependenciesTab({ hook, text }: { hook: UseMetricsResult
                             {hasPool ? <span className={`${PILL_BASE} ${getPoolUtilStyle(util)}`}>{formatPct(util)} {text.utilized}</span> : <span className="text-xs text-grey-400 dark:text-white/35">{text.awaitingPoll}</span>}
                         </div>
 
-                        {/* Utilization bar (in-use ÷ open) */}
+                        {/* Utilization bar. Thin: in-use ÷ open (exact). Thick (countsApproximate):
+                            in-use ÷ poolMax — the open count is only an estimate, so it is not shown here. */}
                         {hasPool && (
                             <div className="mb-4">
                                 <div className="flex justify-between mb-1 text-[11px] text-grey-500 dark:text-white/45">
                                     <span>{text.connectionsInUse}</span>
-                                    <span className="font-mono">
-                                        {d.connectionsInUse ?? "—"} / {d.connectionsOpen ?? "—"} {text.open}
-                                    </span>
+                                    {d.countsApproximate === true ? (
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span className="font-mono">
+                                                {d.connectionsInUse ?? "—"} / {d.poolMax ?? "—"} {text.max}
+                                            </span>
+                                            <EstimatedHint label={text.estimated} hint={text.estimatedHint} />
+                                        </span>
+                                    ) : (
+                                        <span className="font-mono">
+                                            {d.connectionsInUse ?? "—"} / {d.connectionsOpen ?? "—"} {text.open}
+                                        </span>
+                                    )}
                                 </div>
                                 <Progress value={(util ?? 0) * 100} variant={utilVariant(util)} size="md" />
                             </div>
@@ -87,7 +101,24 @@ export default function DependenciesTab({ hook, text }: { hook: UseMetricsResult
                         {/* Stat grid */}
                         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-sm">
                             <Stat label={text.poolMax} value={d.poolMax ?? "—"} />
-                            <Stat label={text.capacity} value={typeof d.capacity === "number" ? formatPct(d.capacity) : "—"} />
+                            <Stat
+                                label={text.capacity}
+                                value={
+                                    typeof d.capacity !== "number" ? (
+                                        "—"
+                                    ) : d.countsApproximate === true ? (
+                                        // Thick: capacity = max(inUse, poolMin) ÷ poolMax — an estimate, so mark it.
+                                        <span className="inline-flex items-center gap-1.5">
+                                            <span>{formatPct(d.capacity)}</span>
+                                            <span className="text-xs">
+                                                <EstimatedHint label={text.estimated} hint={text.estimatedHint} />
+                                            </span>
+                                        </span>
+                                    ) : (
+                                        formatPct(d.capacity)
+                                    )
+                                }
+                            />
                             <Stat label={text.queueLength} value={d.queueLength ?? "—"} danger={Number(d.queueLength) > 0} />
                             <Stat label={text.queryErrors} value={d.errorCount ?? 0} danger={Number(d.errorCount) > 0} />
                             <Stat label={text.queries} value={(d.queryCount ?? 0).toLocaleString?.() ?? d.queryCount ?? 0} />
@@ -98,6 +129,22 @@ export default function DependenciesTab({ hook, text }: { hook: UseMetricsResult
                 );
             })}
         </div>
+    );
+}
+
+// ─── Estimated hint ─────────────────────────────────────────────────────────────
+
+/**
+ * "estimated" marker for Thick-mode values. Focusable so keyboard users reach the
+ * Tooltip; the Tooltip's aria-describedby is the single channel announcing the hint.
+ */
+function EstimatedHint({ label, hint }: { label: string; hint: string }) {
+    return (
+        <Tooltip content={hint} placement="top" wrap>
+            <span tabIndex={0} className={`italic font-normal text-grey-400 dark:text-white/35 rounded-micro cursor-help ${FOCUS_RING}`}>
+                {label}
+            </span>
+        </Tooltip>
     );
 }
 

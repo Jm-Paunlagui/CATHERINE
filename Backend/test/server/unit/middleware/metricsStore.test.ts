@@ -214,4 +214,57 @@ describe("MetricsStore — Oracle pool stats (recordPoolStats / USE method)", fu
         expect(dep.avgMs).toBe(10);
         expect(dep.poolUtilization).toBe(0.5);
     });
+
+    it("Thick estimate (countsApproximate) divides by poolMax", function () {
+        // Mira 4.1 Thick: open = max(inUse, poolMin) is an estimate; poolMax is exact.
+        store.recordPoolStats("appDb", {
+            connectionsInUse: 3,
+            connectionsOpen: 3,
+            poolMax: 10,
+            queueLength: 0,
+            countsApproximate: true,
+        });
+        const dep = store.getSnapshot().dependencies.oracle.appDb;
+        expect(dep.poolUtilization).toBe(0.3);
+        expect(dep.capacity).toBe(0.3);
+        expect(dep.countsApproximate).toBe(true);
+    });
+
+    it("approximate with poolMax 0 never divides by zero", function () {
+        store.recordPoolStats("empty", {
+            connectionsInUse: 0,
+            connectionsOpen: 0,
+            poolMax: 0,
+            queueLength: 0,
+            countsApproximate: true,
+        });
+        const dep = store.getSnapshot().dependencies.oracle.empty;
+        expect(dep.poolUtilization).toBe(0);
+        expect(dep.capacity).toBe(0);
+    });
+
+    it("Thin snapshot has no countsApproximate key", function () {
+        store.recordPoolStats("appDb", {
+            connectionsInUse: 17,
+            connectionsOpen: 20,
+            poolMax: 25,
+            queueLength: 0,
+        });
+        const dep = store.getSnapshot().dependencies.oracle.appDb;
+        // Exact-shape lock: any extra key (countsApproximate, …) fails.
+        expect(dep).toStrictEqual({
+            queryCount: 0,
+            errorCount: 0,
+            avgMs: 0,
+            p95Ms: 0,
+            poolUtilization: 0.85,
+            connectionsInUse: 17,
+            connectionsOpen: 20,
+            poolMax: 25,
+            queueLength: 0,
+            capacity: 0.8,
+            healthy: true,
+            consecutiveFailures: 0,
+        });
+    });
 });

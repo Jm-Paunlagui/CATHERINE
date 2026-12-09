@@ -4,7 +4,7 @@
 
 To move the fleet to a different project, replace this file. Do not edit the skills.
 
-_Last doctor run: 2026-12-07 (macOS checkout, HEAD `0285934` on `main` plus the uncommitted runtime-hardening pass)._
+_Last doctor run: 2026-12-09 (Windows worktree on `chore/mira-4.1.0`: Mira version and manifest version re-read; other facts carried over from the 2026-12-07 run on HEAD `0285934`)._
 
 ---
 
@@ -36,7 +36,7 @@ An agent that reports a defect on the strength of this file, without opening the
 | **Project** | CATHERINE — generic full-stack template: Express + Oracle backend with a Next.js (static export) web client |
 | **Repo root** | `/Users/carolnicole/WebAndCloudDevelopment/CATHERINE` (macOS). Resolve every relative path against the checkout you are running in; never assume an old Windows path (`D:\…`) still exists. |
 | **Surfaces** | `Backend`, `Frontend` — two surfaces, one git repo at the root |
-| **Version** | `1.0.0-dev.63` in both `package.json` files at doctor time — read it from the manifests; lockstep is the intent |
+| **Version** | `1.0.0-dev.64` in both `package.json` files at doctor time — read it from the manifests; lockstep is the intent |
 | **VCS** | Git, single repo at the root. Check the branch with `git branch --show-current`; do not trust a recorded name. Agent worktrees may exist under `.claude/worktrees/` (`git worktree list`) — they are separate checkouts on their own branches; never read facts from them for the main checkout. |
 | **Fleet config** | `.claude/` at the repo root, with copies in `Backend/.claude/` and `Frontend/.claude/`. All three point at the same repo, so identical profiles are correct here. Canonical copy for discipline: the repo-root `.claude/`. |
 
@@ -51,7 +51,7 @@ An agent that reports a defect on the strength of this file, without opening the
 | | |
 | - | - |
 | Stack | **TypeScript** (`typescript ~6.0`, `tsconfig` `module: preserve`), run directly by **Bun** (`start` = `bun server.ts`). Source uses ES `import` syntax even though `package.json` declares `"type": "commonjs"`. Express **^5.2.1**, class-based OOP. |
-| Database | `oracledb` **^7.0.1** through the `@paunlagui/mira` package (**^3.1.1**) — see `Backend/src/config/adapters/oracle.ts` and `Backend/src/config/mira.ts`. The old in-house `oracle-mongo-wrapper` folder no longer exists in this repo. |
+| Database | `oracledb` **^7.0.1** through the `@paunlagui/mira` package (**^4.1.0**; what 4.1 changed for CATHERINE is in `Backend/CLAUDE.md` → "OracleDB Wrapper Library") — see `Backend/src/config/adapters/oracle.ts` and `Backend/src/config/mira.ts`. The old in-house `oracle-mongo-wrapper` folder no longer exists in this repo. |
 | Entry point | `Backend/server.ts` — **surface root, not `src/`** |
 | App assembly | `Backend/src/app.ts` — the middleware chain, numbered in comments |
 | Authority doc | `Backend/CLAUDE.md` |
@@ -61,6 +61,17 @@ An agent that reports a defect on the strength of this file, without opening the
 | Build | `bun run build` → `bun scripts/build.ts` (Bun compile, default target `bun-windows-x64` → `dist/catherine-backend.exe`, stages native addons). `build:host` = `--target=host` and needs a `certs/` folder. A compiled artefact that cannot find native addons is a build-step failure, not a code defect. |
 | Validation | `express-validator` ^7 is a direct dependency |
 | Security | `helmet`, `csrf-csrf`, `argon2`, `jsonwebtoken`. Suppressions live in `Backend/audit-suppressions.md`. |
+
+#### Oracle and Mira: project rules
+
+The portable Mira API reference is the `mira` skill (`.claude/skills/mira/`, synced from the Mira repo; never edit the copy, see below). These are CATHERINE's own choices on top of it:
+
+- **One Mira instance per process:** `Backend/src/config/mira.ts` (`getMira()`, created on first use from the `Backend/src/config/database.ts` registry, `defaultPool: "appDb"`). Never call `createMira()` anywhere else, and never use raw `oracledb` outside `src/config/mira.ts` and `src/config/adapters/oracle.ts`.
+- **Handles:** `createDb(name)` from `Backend/src/config/db.ts` (CATHERINE's wrapper; it re-exports Mira and routes every call through the adapter's request watchdog). Pool names are hardcoded registry names (`appDb`, `appDbBulk`), never request-derived.
+- **Untyped collections:** models use `new OracleCollection(TABLE, db)` with a row interface on `toArray<T>()` / `findOne<T>()`. Keep that style; do not introduce `defineTable` typed tables without a deliberate decision.
+- **Schema changes are SQL scripts** in `Backend/sql/*.sql` (`01_schema.sql` … `04_platform_tables.sql`, see `Backend/sql/README.md`), not Mira's `createMigrator` / `npx mira migrate`. Apply the SQL before deploying code that reads new columns.
+- **Request input in filters:** a filter object whose shape comes from the client (`req.query`, `req.body`) goes through `sanitizeFilter(...)` before it reaches Mira, with code-built operators and scoping spread after it. `sanitizeFilter` limits values (plain scalars only) but not keys, so keys still need an allow-list. Code that builds the filter itself from named, allow-listed fields already meets the rule: e.g. `IntegrityController.parseFilters` keeps only pattern-matched keys with string values, and `IntegrityModel` maps only the table's declared filter keys to columns. At the 2026-12-08 check no `src/` code calls `sanitizeFilter`, and a grep found no `req.query` / `req.body` passed straight into a Mira call (a grep, not a proof: verify before relying on it).
+- **Syncing the skill:** `cd Backend && bun run skill:mira -- --from <Mira repo>/.claude/skills/mira` copies it into all three fleet trees; `bun run skill:mira -- --check` reports drift (exit 1) and warns when the skill's `VERSION` differs from the installed Mira. Once a published Mira ships the skill, `--from` can be left out.
 
 ### `Frontend`
 
@@ -99,7 +110,7 @@ Skills must not restate these. Read them from the authority when they matter.
 | Log message templates | `Backend/src/constants/messages/` |
 | Security limits (rate limits, lockout, body limits) | `Backend/src/constants/{rateLimits,authRateLimits,loginLockout,bodyLimits}.ts` |
 | Backend conventions overall | `Backend/CLAUDE.md`; summarised in `memory/catherine-backend-conventions.md` |
-| Oracle adapter, pooling, Mira | `Backend/src/config/adapters/oracle.ts`, `Backend/src/config/mira.ts` |
+| Oracle adapter, pooling, Mira | `Backend/src/config/adapters/oracle.ts`, `Backend/src/config/mira.ts`; Mira's own API: the `mira` skill, then `Backend/node_modules/@paunlagui/mira/README.md` |
 | Schema and migrations | `Backend/sql/` |
 | Frontend conventions, design tokens, component tiers | `Frontend/Claude.md`; summarised in `memory/catherine-frontend-conventions.md` |
 | Stack versions across both surfaces | the two `package.json` files; `memory/catherine-stack-versions.md` is a summary |

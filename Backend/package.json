@@ -1,6 +1,6 @@
 {
     "name": "catherine-backend",
-    "version": "1.0.0-dev.64",
+    "version": "1.0.0-dev.65",
     "description": "CATHERINE Template — Production-grade Express 5 + OracleDB backend with JWT auth, RBAC, audit logging, exact-decimal money, and observability.",
     "homepage": "https://github.com/Jm-Paunlagui/NodeExpress-Template#readme",
     "bugs": {
@@ -31,6 +31,7 @@
     "scripts": {
         "prepare": "bun scripts/install-git-hooks.ts",
         "audit:changelog-release": "bun scripts/verify-changelog-release.ts",
+        "skill:mira": "bun scripts/sync-mira-skill.ts",
         "start": "bun server.ts",
         "lint": "bun --bun eslint .",
         "lint:fix": "bun --bun eslint . --fix",
@@ -56,7 +57,7 @@
         "test:money": "bun --bun vitest run test/unit/money.test.ts test/unit/moneyFetchTypeHandler.test.ts test/unit/signedFields.test.ts test/unit/constants/currencies.test.ts test/unit/FxRateService.test.ts test/unit/bootGuardMoney.test.ts test/unit/convertTypesFence.test.ts"
     },
     "dependencies": {
-        "@paunlagui/mira": "^4.0.0",
+        "@paunlagui/mira": "^4.1.0",
         "archiver": "^6.0.2",
         "argon2": "^0.44.0",
         "axios": "^1.15.3",

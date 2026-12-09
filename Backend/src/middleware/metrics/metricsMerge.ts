@@ -368,7 +368,7 @@ function mergeSystem(parts: UsablePart[]): SystemSnapshot {
     };
 }
 
-/** Merges dependencies.oracle (pools are per worker: worst-of for saturation, sum for volume). */
+/** Merges dependencies.oracle (pools are per worker: worst-of for saturation, sum for volume; countsApproximate if any worker's counts are Thick estimates). */
 function mergeOracle(parts: UsablePart[]) {
     const pools = new Map<string, PoolAcc>();
     parts.forEach((p) => {
@@ -417,6 +417,7 @@ function mergeOracle(parts: UsablePart[]) {
             healthy: health.length === 0 ? null : health.every(Boolean),
             consecutiveFailures: maxOrNull("consecutiveFailures"),
             unhealthyWorkers: rows.filter((r) => r.healthy === false).length,
+            ...(rows.some((r) => r.countsApproximate === true) && { countsApproximate: true }),
         });
     }
     return Object.fromEntries(out);
