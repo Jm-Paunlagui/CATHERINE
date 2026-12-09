@@ -4,7 +4,7 @@
 
 To move the fleet to a different project, replace this file. Do not edit the skills.
 
-_Last doctor run: 2026-12-07 (macOS checkout, HEAD `0285934` on `main` plus the uncommitted runtime-hardening pass)._
+_Last doctor run: 2026-12-09 (Windows worktree on `chore/mira-4.1.0`: Mira version and manifest version re-read; other facts carried over from the 2026-12-07 run on HEAD `0285934`)._
 
 ---
 
@@ -36,7 +36,7 @@ An agent that reports a defect on the strength of this file, without opening the
 | **Project** | CATHERINE — generic full-stack template: Express + Oracle backend with a Next.js (static export) web client |
 | **Repo root** | `/Users/carolnicole/WebAndCloudDevelopment/CATHERINE` (macOS). Resolve every relative path against the checkout you are running in; never assume an old Windows path (`D:\…`) still exists. |
 | **Surfaces** | `Backend`, `Frontend` — two surfaces, one git repo at the root |
-| **Version** | `1.0.0-dev.63` in both `package.json` files at doctor time — read it from the manifests; lockstep is the intent |
+| **Version** | `1.0.0-dev.64` in both `package.json` files at doctor time — read it from the manifests; lockstep is the intent |
 | **VCS** | Git, single repo at the root. Check the branch with `git branch --show-current`; do not trust a recorded name. Agent worktrees may exist under `.claude/worktrees/` (`git worktree list`) — they are separate checkouts on their own branches; never read facts from them for the main checkout. |
 | **Fleet config** | `.claude/` at the repo root, with copies in `Backend/.claude/` and `Frontend/.claude/`. All three point at the same repo, so identical profiles are correct here. Canonical copy for discipline: the repo-root `.claude/`. |
 
@@ -51,7 +51,7 @@ An agent that reports a defect on the strength of this file, without opening the
 | | |
 | - | - |
 | Stack | **TypeScript** (`typescript ~6.0`, `tsconfig` `module: preserve`), run directly by **Bun** (`start` = `bun server.ts`). Source uses ES `import` syntax even though `package.json` declares `"type": "commonjs"`. Express **^5.2.1**, class-based OOP. |
-| Database | `oracledb` **^7.0.1** through the `@paunlagui/mira` package (**^4.0.0**) — see `Backend/src/config/adapters/oracle.ts` and `Backend/src/config/mira.ts`. The old in-house `oracle-mongo-wrapper` folder no longer exists in this repo. |
+| Database | `oracledb` **^7.0.1** through the `@paunlagui/mira` package (**^4.1.0**; what 4.1 changed for CATHERINE is in `Backend/CLAUDE.md` → "OracleDB Wrapper Library") — see `Backend/src/config/adapters/oracle.ts` and `Backend/src/config/mira.ts`. The old in-house `oracle-mongo-wrapper` folder no longer exists in this repo. |
 | Entry point | `Backend/server.ts` — **surface root, not `src/`** |
 | App assembly | `Backend/src/app.ts` — the middleware chain, numbered in comments |
 | Authority doc | `Backend/CLAUDE.md` |

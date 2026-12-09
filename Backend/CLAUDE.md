@@ -1038,7 +1038,7 @@ An ADMIN may create and reset only `USER` accounts (`AdminManagementService._ass
 - `DEMO_MODE=true` skips Oracle entirely (`src/config/demoMode.ts`)
 - New connection requires only new entry in `src/config/database.ts` — no other file changes
 - **Mira (`@paunlagui/mira`) owns the pools.** `src/config/mira.ts` builds the one Mira instance from the registry, on first use (never at import: Mira validates credentials, and DEMO_MODE has none). Mira does pool creation and retry, the health monitor and circuit breaker (checks every 30 s, every 5 s while failing or watched; 3 failed checks open it; half-open recovery), per-call limits (`callTimeout`), the money-safe fetch handler, and the driver (Thick from `ORACLE_INSTANT_CLIENT`, else the system path, else Thin; `binaryDir` beside a compiled exe).
-- `src/config/adapters/oracle.ts` is CATHERINE's API on top of Mira (`withConnection`, `withTransaction`, `initializePools`, `closeAll`, health hooks). It adds the request watchdog (a call in a request's scope counts as progress; a cut request `conn.break()`s its call), keeps readiness-probe failures off the critical-email tap, and feeds pool saturation to the metrics store after each health check.
+- `src/config/adapters/oracle.ts` is CATHERINE's API on top of Mira (`withConnection`, `withTransaction`, `initializePools`, `closeAll`, health hooks). It adds the request watchdog (a call in a request's scope counts as progress; a cut request `conn.break()`s its call), keeps readiness-probe failures off the critical-email tap, and feeds pool saturation to the metrics store after each health check (forwarding Mira's Thick `countsApproximate`, so utilization is measured against poolMax).
 - Errors from a DB call are `MiraDbError` (`kind`: connectivity / timeout / saturation / statement …, `outcomeUnknown`, `originalError`); the message still embeds the driver's text, so the NJS/ORA classifiers in `ErrorHandlerMiddleware` work unchanged.
 - **Never** use raw `oracledb` outside `src/config/adapters/oracle.ts` and `src/config/mira.ts`, and never call Mira's `createMira()` anywhere else (one instance per process)
 
@@ -1072,6 +1072,22 @@ await users.updateOne({ ID: row.ID }, { $set: { IS_ACTIVE: "Y" } });
 - Tests fake the query layer with `vi.mock("<path>/src/config/db", …)` (see `test/server/helpers/modelsWrapperFake.ts`) or spy on `config.withConnection`; `test/server/helpers/freshOracleAdapter.ts` gives a test a fresh Mira instance over a stubbed `createPool`.
 
 Full API: the package README (`node_modules/@paunlagui/mira/README.md`).
+
+### Mira 4.1.0 — what changed for CATHERINE code
+
+The backend is on `@paunlagui/mira` `^4.1.0`. In 4.1, queries that used to return wrong rows without an error now throw a `TypeError` before any SQL is sent. Rules for new and changed queries:
+
+- **No ordering comparison with `null`.** `$gt`, `$gte`, `$lt`, `$lte` with `null`, or `$between` / `$notBetween` with a `null` bound, throw. Test for null with `$eq: null` / `$ne: null` or `$exists`. Check any comparison whose value can come in as `null`.
+- **`$options` needs a `$regex` beside it.** `{ A: { $options: "i" } }` alone throws. Write `{ A: { $regex: "…", $options: "i" } }`.
+- **A `$subquery` must be compared.** `{ A: { $subquery: … } }` alone throws. Write `{ A: { $gt: { $subquery: … } } }` (or `$eq`, `$in`, …).
+- **Field-level `$not` works.** `{ AGE: { $not: { $gt: 30 } } }` builds `NOT (…)`. As with `$ne`, a row whose column is NULL does not match. `$not` on a JSON path is still refused.
+- **`$having` values are operator objects.** `{ $having: { total: 5 } }` throws. Write `{ $having: { total: { $eq: 5 } } }`.
+- **Pipeline conditions must be real conditions.** In `$cond.if`, a `$switch` case, a `$matchRecognize` define or a recursive `while`, a string, `false`, a number, `[]`, `{}` or a missing `if` throws (it used to match every row). Write `{ COL: value }`, `{ COL: { $op: value } }` or `{ $op: ["$COL", value] }`. `true` still means "always".
+- **Recursive CTE anchors may be projected.** `withRecursiveCTE` accepts an anchor with `.project()`. The CTE carries only the projected columns plus `LVL`. `$prior.X`, `.sort()`, a `joinOn` parent column and a `set` column must name a carried column (or `LVL`).
+- **The typed API is stricter.** A column value of the wrong primitive type (`{ NAME: 5 }`, `{ SALARY: "abc" }`) no longer compiles. Fix the value; cast only where the mismatch is intended.
+- **Thick `stats()` counts are estimates.** `connectionsInUse` is exact (Mira's tally); `connectionsOpen` is max(inUse, poolMin) and `countsApproximate: true` is set. `src/config/adapters/oracle.ts` forwards the flag; `MetricsStore.recordPoolStats` then computes `poolUtilization = inUse / poolMax` (Thin: `inUse / open`, unchanged) and the snapshot / cluster merge carry `countsApproximate: true`. Never alert or chart on a Thick `connectionsOpen`; use `connectionsInUse`, `poolMax`, `queueLength`.
+
+Search patterns and before/after tables: [MIGRATION-4.1](https://github.com/Jm-Paunlagui/Mira/blob/main/docs/MIGRATION-4.1.md) (also `node_modules/@paunlagui/mira/docs/MIGRATION-4.1.md`).
 
 ---
 

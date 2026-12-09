@@ -1,0 +1,21 @@
+{
+  "displayDate": "2026-12-09",
+  "version": "1.0.0-dev.65",
+  "title": "Mira 4.1.0: No More Thick-Mode Freeze, Stricter Queries",
+  "message": "The backend now uses Mira 4.1.0, the Oracle query library. In Thick mode the server no longer reads the Oracle driver's pool counts, so a database link that stops answering can no longer freeze the whole process. Queries that used to return wrong rows without an error now stop with a clear error before anything is sent to the database.",
+  "whatChanged": [
+    { "text": "Changed: the backend depends on @paunlagui/mira ^4.1.0 (was ^4.0.0)" },
+    { "text": "Fixed: in Thick mode, pool health checks and pool statistics no longer read the Oracle driver's counts. That read could block the server for good when idle sessions timed out over a dead database link" },
+    { "text": "Changed: in Thick mode, the open-connection count is an estimate (the larger of connections in use and the pool minimum), and pool statistics are marked approximate. Thin mode is unchanged" },
+    { "text": "Changed: a comparison such as greater-than or less-than with an empty (null) value now raises an error instead of quietly returning no rows. Use an equals-null check instead" },
+    { "text": "Changed: these query mistakes now raise an error instead of returning wrong rows: regex flags without a regex, a subquery that is not compared with anything, a group filter (HAVING) with a bare value, and a pipeline condition that is not a real condition" },
+    { "text": "New: queries can now say \"field is not ...\" on a single field (field-level $not), and a recursive hierarchy query can start from selected columns only" },
+    { "text": "Changed: the typed query API is stricter; a value of the wrong type for a column no longer compiles" },
+    { "text": "Fixed: in Thick mode the pool-saturation alert no longer fires while the pool can still grow. Utilization is now measured against the pool maximum, and estimated counts are marked approximate in metrics, alerts and the cluster view" },
+    { "text": "Changed: the Dependencies tab shows connections in use against the pool maximum with an \"estimated\" hint when the pool counts are approximate (Thick mode)" },
+    { "text": "No database update" }
+  ],
+  "type": "fix",
+  "authors": ["John Moises Paunlagui"],
+  "coAuthors": ["Claude Opus 5.5"]
+}

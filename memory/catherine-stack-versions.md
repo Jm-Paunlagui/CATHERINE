@@ -8,7 +8,7 @@ metadata:
 CATHERINE template stack (verify in package.json before relying on a specific minor):
 
 **Backend** (`Backend/package.json`, CommonJS, `main: server.ts`):
-- TypeScript; express ^5.2.1, oracledb ^7 via `@paunlagui/mira` ^3 (Thick mode, Thin fallback), node-cache ^5.1.2 (rate-limit + cache stores), csrf-csrf ^4.0.3, helmet ^8.1.0, jsonwebtoken ^9, nanoid ^5 (loaded through `nanoidLoader.ts`).
+- TypeScript; express ^5.2.1, oracledb ^7 via `@paunlagui/mira` ^4.1.0 (Thick mode, Thin fallback), node-cache ^5.1.2 (rate-limit + cache stores), csrf-csrf ^4.0.3, helmet ^8.1.0, jsonwebtoken ^9, nanoid ^5 (loaded through `nanoidLoader.ts`).
 - Password hashing: both argon2 ^0.44 and bcryptjs ^3 present; `PASSWORD_HASH_MODE` env (default `argon2`; `plain` is forbidden in production).
 - Excel/PDF: exceljs, pdfkit, archiver. Email: nodemailer.
 - Tests: Vitest ^4 + supertest ^7. Suites under `test/server/**` split unit/integration/security/performance/reliability/chaos.

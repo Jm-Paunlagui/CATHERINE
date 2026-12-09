@@ -85,12 +85,15 @@ const GC_OVERHEAD_CRITICAL_THRESHOLD = 10;
  * @constant {number} Oracle pool utilization (connectionsInUse / connectionsOpen)
  * that raises a WARNING. Sustained > 80% means the open connections are nearly all
  * checked out — new queries start queueing and tail latency climbs (USE saturation).
+ * In Thick mode (Mira ≥4.1, `countsApproximate`) the ratio is inUse / poolMax, so
+ * the 80%/95% thresholds measure distance to the hard ceiling and the poolMin
+ * false alarm described below no longer applies.
  */
 const POOL_SATURATION_WARNING_THRESHOLD = 0.8;
 
 /**
  * @constant {number} Oracle pool utilization that raises a CRITICAL alert — the pool
- * is effectively exhausted (> 95% of open connections in use); requests are blocking
+ * is effectively exhausted (> 95% of open connections in use; in Thick mode, Mira >=4.1 `countsApproximate`, > 95% of poolMax); requests are blocking
  * on connection acquisition and the dependency is the bottleneck.
  */
 const POOL_SATURATION_CRITICAL_THRESHOLD = 0.95;
@@ -105,7 +108,9 @@ const POOL_SATURATION_CRITICAL_THRESHOLD = 0.95;
  * `poolMax` remains unallocated and nothing is waiting; a pool grown to
  * `poolMax` and genuinely thrashing reads about the same. The ratio therefore
  * both false-alarms and under-reports, and neither its firing nor its silence
- * answers "is the pool the bottleneck".
+ * answers "is the pool the bottleneck". In Thick mode (Mira ≥4.1,
+ * `countsApproximate`) the ratio is inUse / poolMax instead, so it measures
+ * distance to the hard ceiling and the poolMin false alarm no longer applies.
  *
  * `queueLength` answers it directly and unambiguously: a non-zero acquire
  * queue means every open connection is checked out AND callers are blocked
@@ -571,12 +576,17 @@ class MetricsService {
             const threshold = isCritical
                 ? POOL_SATURATION_CRITICAL_THRESHOLD
                 : POOL_SATURATION_WARNING_THRESHOLD;
+            // Thick (Mira ≥4.1): open is an estimate, utilization is inUse/poolMax.
+            const approx = dep.countsApproximate === true;
+            const inUseText = approx
+                ? `${dep.connectionsInUse} of poolMax ${dep.poolMax} connections in use; open count estimated`
+                : `${dep.connectionsInUse}/${dep.connectionsOpen} connections in use`;
             alerts.push({
                 rule: "ORACLE_POOL_SATURATION",
                 severity,
                 pool: poolName,
                 value: util,
-                description: `Oracle pool "${poolName}" is ${(util * 100).toFixed(1)}% utilized (${dep.connectionsInUse}/${dep.connectionsOpen} connections in use, threshold: ${(threshold * 100).toFixed(0)}%)`,
+                description: `Oracle pool "${poolName}" is ${(util * 100).toFixed(1)}% utilized (${inUseText}, threshold: ${(threshold * 100).toFixed(0)}%)`,
             });
             logger[isCritical ? "critical" : "warning"](
                 metricsMessages.ALERT_TRIGGERED("ORACLE_POOL_SATURATION", severity),
@@ -586,13 +596,14 @@ class MetricsService {
                     connectionsInUse: dep.connectionsInUse,
                     connectionsOpen: dep.connectionsOpen,
                     queueLength: dep.queueLength,
+                    ...(approx && { poolMax: dep.poolMax, countsApproximate: true }),
                     _noNotify: true, // R2 — already delivered via its mapped channel
                 },
             );
         }
 
         // Rule 11 — Oracle pool ACQUIRE-QUEUE backlog (USE saturation, the
-        // direct form). Rule 7 above measures inUse/open, a ratio of the
+        // direct form). Rule 7 above measures inUse/open (inUse/poolMax when `countsApproximate`), a ratio of the
         // connections the pool happens to have opened; this measures how many
         // callers are BLOCKED waiting for one. A non-zero queue is the only
         // unambiguous "the pool is the bottleneck" signal the adapter exposes,
@@ -612,12 +623,16 @@ class MetricsService {
             const threshold = isCritical
                 ? POOL_QUEUE_CRITICAL_DEPTH
                 : POOL_QUEUE_WARNING_DEPTH;
+            const approx = dep.countsApproximate === true;
+            const inUseText = approx
+                ? `${dep.connectionsInUse} in use of poolMax ${dep.poolMax} (open count estimated)`
+                : `${dep.connectionsInUse}/${dep.connectionsOpen} open connections in use, poolMax ${dep.poolMax}`;
             alerts.push({
                 rule: "ORACLE_POOL_QUEUE_BACKLOG",
                 severity,
                 pool: poolName,
                 value: queued,
-                description: `Oracle pool "${poolName}" has ${queued} request(s) waiting for a connection (threshold: ${threshold}); ${dep.connectionsInUse}/${dep.connectionsOpen} open connections in use, poolMax ${dep.poolMax}`,
+                description: `Oracle pool "${poolName}" has ${queued} request(s) waiting for a connection (threshold: ${threshold}); ${inUseText}`,
             });
             logger[isCritical ? "critical" : "warning"](
                 metricsMessages.ALERT_TRIGGERED(
@@ -630,6 +645,7 @@ class MetricsService {
                     connectionsInUse: dep.connectionsInUse,
                     connectionsOpen: dep.connectionsOpen,
                     poolMax: dep.poolMax,
+                    ...(approx && { countsApproximate: true }),
                     _noNotify: true, // R2 — already delivered via its mapped channel
                 },
             );

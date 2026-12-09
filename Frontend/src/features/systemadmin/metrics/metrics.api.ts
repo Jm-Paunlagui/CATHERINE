@@ -21,12 +21,19 @@ export interface RedRouteMetric {
 
 /** One Oracle pool entry in `snapshot.dependencies.oracle`. */
 export interface OraclePoolStats {
-    /** 0–1, null until the first 30 s poll. */
+    /** 0–1, null until the first 30 s poll. In-use ÷ poolMax when `countsApproximate`, else in-use ÷ open. */
     poolUtilization?: number | null;
     connectionsInUse?: number;
+    /** Estimate when `countsApproximate` (Thick reports open = max(inUse, poolMin)). */
     connectionsOpen?: number;
     poolMax?: number;
+    /** Estimate when `countsApproximate`. */
     capacity?: number;
+    /**
+     * `true` in Oracle Thick mode: `connectionsOpen` and `capacity` are estimates, while
+     * `poolUtilization` (in-use ÷ poolMax) stays exact. Absent in Thin mode, where every count is exact.
+     */
+    countsApproximate?: boolean;
     queueLength?: number;
     errorCount?: number;
     queryCount?: number;

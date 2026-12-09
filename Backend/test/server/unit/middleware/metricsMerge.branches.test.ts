@@ -254,6 +254,17 @@ describe("metricsMerge mergeMetricsSnapshots", () => {
             expect(p.healthy).toBe(false);
             expect(p.unhealthyWorkers).toBe(1);
             expect(p.consecutiveFailures).toBe(3);
+            expect(p).not.toHaveProperty("countsApproximate");
+        });
+
+        it("countsApproximate survives the merge if any worker is approximate", () => {
+            const m = mergeMetricsSnapshots([
+                part(1, snap({ dependencies: { oracle: { app: pool() } } })),
+                part(2, snap({ dependencies: { oracle: { app: pool({ countsApproximate: true }) } } })),
+            ])!;
+            expect(m.dependencies.oracle.app.countsApproximate).toBe(true);
+            const truthyOnly = mergeMetricsSnapshots([part(1, snap({ dependencies: { oracle: { app: pool({ countsApproximate: "true" }) } } }))])!;
+            expect(truthyOnly.dependencies.oracle.app).not.toHaveProperty("countsApproximate");
         });
 
         it("avgMs uses exact total ms when every worker sent it, else a query-weighted mean; p95 uses sketches when present", () => {

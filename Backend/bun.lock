@@ -5,7 +5,7 @@
     "": {
       "name": "catherine-backend",
       "dependencies": {
-        "@paunlagui/mira": "^4.0.0",
+        "@paunlagui/mira": "^4.1.0",
         "archiver": "^6.0.2",
         "argon2": "^0.44.0",
         "axios": "^1.15.3",
@@ -157,7 +157,7 @@
 
     "@paralleldrive/cuid2": ["@paralleldrive/cuid2@2.3.1", "", { "dependencies": { "@noble/hashes": "^1.1.5" } }, "sha512-XO7cAxhnTZl0Yggq6jOgjiOHhbgcO4NqFqwSmQpjK3b6TEE6Uj/jfSk6wzYyemh3+I0sHirKSetjQwn5cZktFw=="],
 
-    "@paunlagui/mira": ["@paunlagui/mira@4.0.0", "", { "dependencies": { "@types/oracledb": "^26.0.1", "oracledb": "^7.0.0" }, "bin": { "mira": "dist/cli/mira.js" } }, "sha512-cDbeTN+RhIU+w9vHYh+Z7Gj8zqTkk+eMEZ8CsRXA+mm/npcwrwcK2rSzhLuhGSUYOUVaRrLjBce0BwEJ0Z+wXA=="],
+    "@paunlagui/mira": ["@paunlagui/mira@4.1.0", "", { "dependencies": { "@types/oracledb": "^26.0.1", "oracledb": "^7.0.0" }, "bin": { "mira": "dist/cli/mira.js" } }, "sha512-fP2s6T13+QX0I9cFwjRagpggZjMMLIlYQ4RLHSs1/oHbbG6WglYqNkIhsk08H1LuGF8y6yeZTsWtRR4lLi1gzg=="],
 
     "@phc/format": ["@phc/format@1.0.0", "", {}, "sha512-m7X9U6BG2+J+R1lSOdCiITLLrxm+cWlNI3HUFA92oLO77ObGNzaKdh8pMLqdZcshtkKuV84olNNXDfMc4FezBQ=="],
 

@@ -189,7 +189,7 @@ Alert history is fetched only while `alertsView === "history"` and alerts are wa
 | 4 | `EVENT_LOOP_LAG` | lag > 100 ms (warning only) | global | system |
 | 5 | `HIGH_GC_OVERHEAD` | GC > 5% / > 10% of wall-clock time | global | system |
 | 6 | `MEMORY_LEAK_SUSPECTED` | `memoryTrend.suspected` (warning) | global | system |
-| 7 | `ORACLE_POOL_SATURATION` | inUse/open > 0.80 / > 0.95 | pool | dependencies |
+| 7 | `ORACLE_POOL_SATURATION` | inUse/open (Thick: inUse/poolMax) > 0.80 / > 0.95 | pool | dependencies |
 | 8 | `EMAIL_DELIVERY_FAILING` | consecutive SMTP failures ≥ 1 / ≥ 3 | global | dependencies |
 | 9 | `ORACLE_POOL_DOWN` | `healthy === false` (critical) | pool | **critical** |
 | 10 | `ORACLE_POOL_DEGRADED` | `consecutiveFailures > 0 && healthy === true` (warning) | pool | dependencies |
@@ -199,7 +199,7 @@ A rule with no entry in the map falls back to `FALLBACK_CHANNEL = "server-system
 
 ### 4.3 Pool statistics (`appDb`, `appDbBulk`)
 
-`POOL_NAMES` comes from `Backend/src/config/database.ts`. Each health-check tick in `oracle.ts` pushes `{connectionsInUse, connectionsOpen, poolMax, queueLength, healthy, consecutiveFailures}`. A failed check sends zeroed counters plus the failure signal, so rules 9 and 10 can fire while a pool is down. `MetricsStore.recordPoolStats` derives `utilization = inUse/open` and `capacity = open/poolMax`. The snapshot exposes these as `dependencies.oracle[pool].poolUtilization` and related fields. For readiness, `READINESS_GATING_POOLS = ["appDb"]`. Saturation (NJS-076) of `appDbBulk` still counts as up (`ReadinessService`).
+`POOL_NAMES` comes from `Backend/src/config/database.ts`. Each health-check tick in `oracle.ts` pushes `{connectionsInUse, connectionsOpen, poolMax, queueLength, healthy, consecutiveFailures, countsApproximate}` (`countsApproximate` only when Mira sets it). A failed check sends zeroed counters plus the failure signal, so rules 9 and 10 can fire while a pool is down. `MetricsStore.recordPoolStats` derives `utilization = inUse/open` and `capacity = open/poolMax`. With `countsApproximate` (Mira ≥4.1 Thick), `utilization = inUse/poolMax`; `capacity` stays `open/poolMax` and is an estimate; the snapshot and cluster merge expose `countsApproximate: true`. The snapshot exposes these as `dependencies.oracle[pool].poolUtilization` and related fields. For readiness, `READINESS_GATING_POOLS = ["appDb"]`. Saturation (NJS-076) of `appDbBulk` still counts as up (`ReadinessService`).
 
 ### 4.4 Email channels, subject and recipients
 
@@ -353,7 +353,7 @@ Yes. `AlertNotifierService._runPollTick` sets `shouldSend` only for FIRED, ESCAL
 Yes. `clearPollCount >= _recoveryConfirmPolls()` (default 3) in `_runPollTick`, and held keys skip the count (`MetricsService.evaluateAlertHolds`). *Tests:* none found. Source only.
 
 **Q3. Which pools are monitored and how do their stats arrive?**
-`appDb` and `appDbBulk` (`Backend/src/config/database.ts:POOL_NAMES`), fed by the health check in `Backend/src/config/adapters/oracle.ts` → `MetricsStore.recordPoolStats`. *Tests:* `Backend/test/server/unit/middleware/metricsStore.test.ts` ("Oracle pool stats (recordPoolStats / USE method)").
+`appDb` and `appDbBulk` (`Backend/src/config/database.ts:POOL_NAMES`), fed by the health check in `Backend/src/config/adapters/oracle.ts` → `MetricsStore.recordPoolStats`. *Tests:* `Backend/test/server/unit/middleware/metricsStore.test.ts` ("Oracle pool stats (recordPoolStats / USE method)"), `Backend/test/server/unit/config/oracleAdapter.poolStats.test.ts` (adapter feed, Thick flag pass-through), `Backend/test/server/integration/metrics/oraclePoolThickUtilization.integration.test.ts` (Thick utilization vs Rule 7, Thin lock).
 
 **Q4. Is the RED error rate 5xx-only?**
 Yes. The rationale is in `MetricsStore.computeRates` and the `evaluateAlerts` doc comment. *Tests:* `Backend/test/server/unit/middleware/metricsStore.test.ts` ("RED three-bucket model", "computeRates()").
