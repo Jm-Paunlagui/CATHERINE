@@ -1,0 +1,3159 @@
+{
+  "meta": {
+    "title": "Architecture",
+    "system": "CATHERINE — project-agnostic Express + React template",
+    "repos": [
+      "Backend",
+      "Frontend"
+    ],
+    "stack": {
+      "backend": "Bun, Express 5 (class-based OOP), node-cron, cluster, OracleDB via Mira (@paunlagui/mira), ExcelJS, nodemailer, argon2, Bun (runtime; .exe via bun build --compile)",
+      "frontend": "Next.js 16 App Router, React 19, TypeScript, Tailwind CSS v4, static export, axios",
+      "database": "Oracle — pools appDb (interactive) and appDbBulk (bulk)"
+    },
+    "apiBase": "/api/v1",
+    "conventions": {
+      "nodeId": "<layer-prefix>.<name>: actor, fe, edge, api, svc, rt, db/tbl, ext",
+      "edgeId": "<source>-><target>; direction = initiator → callee (data may flow back on the same edge)",
+      "flowStep": "edge names the edge used; reverse=true means the step travels the edge backwards (a response or callback)",
+      "files": "paths are relative to the workspace root that contains Backend/ and Frontend/"
+    },
+    "caveats": [
+      "Project modules are folded into their API module node; only cross-cutting services are separate nodes.",
+      "Table groups bundle related tables; see each node's subtitle/description for the members."
+    ],
+    "mapVerifiedAt": "2026-11-03"
+  },
+  "layers": [
+    {
+      "id": "actor",
+      "label": "Actors",
+      "color": "#f59e0b",
+      "description": "People who drive the system."
+    },
+    {
+      "id": "frontend",
+      "label": "Frontend",
+      "color": "#38bdf8",
+      "description": "Next.js 16 App Router + React 19 + TypeScript + Tailwind v4, three-layer features (.api.ts / .hook.ts / .view.tsx), static export for IIS."
+    },
+    {
+      "id": "edge",
+      "label": "Express edge",
+      "color": "#a78bfa",
+      "description": "app.ts 13-step middleware chain plus route-level auth, cache and the global error funnel."
+    },
+    {
+      "id": "api",
+      "label": "API modules",
+      "color": "#34d399",
+      "description": "Route → Controller → Service → Model, one node per /api/v1 mount. Project services live inside their module."
+    },
+    {
+      "id": "service",
+      "label": "Shared services",
+      "color": "#2dd4bf",
+      "description": "Cross-cutting engines and utilities used by several modules."
+    },
+    {
+      "id": "runtime",
+      "label": "Runtime & schedulers",
+      "color": "#fb923c",
+      "description": "server.ts: cluster primary, HTTP workers, leader-only schedulers."
+    },
+    {
+      "id": "data",
+      "label": "Oracle data",
+      "color": "#f472b6",
+      "description": "Two pools (appDb, appDbBulk) via Mira (@paunlagui/mira); table groups in the app schema."
+    },
+    {
+      "id": "external",
+      "label": "External",
+      "color": "#94a3b8",
+      "description": "SMTP relay and the local filesystem."
+    }
+  ],
+  "edgeKinds": {
+    "http": {
+      "label": "HTTP / REST",
+      "color": "#38bdf8"
+    },
+    "sse": {
+      "label": "Server-Sent Events",
+      "color": "#e879f9"
+    },
+    "call": {
+      "label": "In-process call",
+      "color": "#94a3b8"
+    },
+    "sql": {
+      "label": "SQL (bind vars)",
+      "color": "#fbbf24"
+    },
+    "device": {
+      "label": "Device / direct DB",
+      "color": "#facc15"
+    },
+    "ipc": {
+      "label": "Cluster IPC",
+      "color": "#fb923c"
+    },
+    "schedule": {
+      "label": "Scheduled trigger",
+      "color": "#f87171"
+    },
+    "smtp": {
+      "label": "SMTP",
+      "color": "#f472b6"
+    },
+    "fs": {
+      "label": "Filesystem",
+      "color": "#a3e635"
+    }
+  },
+  "nodes": [
+    {
+      "id": "actor.user",
+      "layer": "actor",
+      "label": "User",
+      "description": "Signs in with a standalone account (T_USERS_DEV, Argon2id) and uses the project's user-facing features.",
+      "subtitle": "role USER"
+    },
+    {
+      "id": "actor.admin",
+      "layer": "actor",
+      "label": "Admin / Super Admin",
+      "description": "Operates the admin features. SUPER_ADMIN alone reaches Logging & Observability, Access Control, Data Integrity, Data Management, and the Architecture and Runtime maps. Per-flag permissions live on T_ADMINS_DEV (CAN_* flags).",
+      "subtitle": "ADMIN · SUPER_ADMIN"
+    },
+    {
+      "id": "fe.spa",
+      "layer": "frontend",
+      "label": "Next.js app shell",
+      "description": "Static-exported Next.js app tree with locale route segments and shared client providers. AppShell, theme/layout/security/version contexts and ErrorBoundary support the route tree; ErrorBoundary reports to /client/errors. ServerLockGuard makes controls inert during an outage and navigates to the 523 page at danger (60 s), preserving returnTo.",
+      "files": [
+        "Frontend/src/app/[lang]/layout.tsx",
+        "Frontend/src/app/providers/AppProviders.tsx",
+        "Frontend/src/components/layout/AppShell.tsx",
+        "Frontend/src/components/feedback/ErrorBoundary.tsx",
+        "Frontend/src/components/shared/serverStatus/"
+      ],
+      "subtitle": "App Router ? AppProviders"
+    },
+    {
+      "id": "fe.router",
+      "layer": "frontend",
+      "label": "Route groups & guards",
+      "description": "Next.js locale routes separate public, authenticated, admin and super-admin pages; route-group layouts enforce roles with ProtectedRoute. roleRedirect.ts chooses the landing page. A signed-in visitor returns to the last page or role landing page; error pages preserve a safe return path. The outage guard navigates to the 523 page once per episode; Continue returns to returnTo.",
+      "files": [
+        "Frontend/src/app/[lang]/layout.tsx",
+        "Frontend/src/app/[lang]/(authenticated)/layout.tsx",
+        "Frontend/src/app/[lang]/(admin)/layout.tsx",
+        "Frontend/src/app/[lang]/(super-admin)/layout.tsx",
+        "Frontend/src/components/routing/ProtectedRoute.tsx",
+        "Frontend/src/features/auth/roleRedirect.ts",
+        "Frontend/src/lib/navigation/index.tsx"
+      ],
+      "subtitle": "App Router ? ProtectedRoute"
+    },
+    {
+      "id": "fe.http",
+      "layer": "frontend",
+      "label": "HttpClient",
+      "description": "Single axios instance: withCredentials cookies, x-csrf-token on mutating requests (CsrfService), CSRF 403 ? POST /csrf/refresh ? replay once, 429 PoolOverloaded GET retry honouring Retry-After, 440/498 ? sign-out + /login-timeout | /invalid-token takeover, PasswordChangeRequired ? /auth/change-password. Error pages carry only the return path (no query values); 429 Try again waits out Retry-After and goes back to that page instead of reloading the 429 page.",
+      "files": [
+        "Frontend/src/lib/http/HttpClient.ts",
+        "Frontend/src/lib/security/CsrfService.ts",
+        "Frontend/src/config/apiBase.ts"
+      ],
+      "subtitle": "axios ? CSRF ? refresh"
+    },
+    {
+      "id": "fe.sse",
+      "layer": "frontend",
+      "label": "Live stream hooks",
+      "description": "useLiveStream opens text/event-stream connections and triggers silent refetches on change events.",
+      "files": [
+        "Frontend/src/hooks/useLiveStream.ts"
+      ],
+      "subtitle": "EventSource"
+    },
+    {
+      "id": "fe.auth",
+      "layer": "frontend",
+      "label": "Auth views",
+      "description": "Login, Change Password (temporary / legacy default password), Logout. Sign-out clears the remembered last page; opening Login while still signed in returns to it.",
+      "files": [
+        "Frontend/src/features/auth/"
+      ],
+      "subtitle": "features/auth"
+    },
+    {
+      "id": "fe.sysadmin",
+      "layer": "frontend",
+      "label": "System Admin",
+      "description": "Access Control, Logging & Observability, Data Integrity, Data Management (purge/backup/restore).",
+      "files": [
+        "Frontend/src/features/systemadmin/"
+      ],
+      "subtitle": "features/systemadmin"
+    },
+    {
+      "id": "fe.support",
+      "layer": "frontend",
+      "label": "Support",
+      "description": "Version history, in-app Dev Docs viewer (ADMIN/SUPER_ADMIN), Architecture and Runtime maps (SUPER_ADMIN), Help center, personalize.",
+      "files": [
+        "Frontend/src/features/support/",
+        "Frontend/src/features/personalize/",
+        "Frontend/src/components/shared/systemMap/"
+      ],
+      "subtitle": "changelog · docs · system maps"
+    },
+    {
+      "id": "edge.chain",
+      "layer": "edge",
+      "label": "Middleware chain",
+      "description": "1 Helmet · 2 Security filter · 2a Pre-parse per-IP limiter (per worker, no log or audit row on refusal) · 3 Traceability (X-Request-Id, ALS) · 3a Audit log · 3b Shutdown gate · 4 Body parsers (+empty-body default, Content-Encoding br → 415, a gzip body with extra bytes after the data no longer crashes it, body-parser 2.4.0, uploads: multer field-name index max 100 → 400 ValidationError, constants/multipart.ts on every upload route) · 4a Incoming log · 5 Response time · 5a Metrics · 6 Compression (compression 1.8.2) · 7 CORS · 8 Cookie parser · 9 CSRF · 10 Capture response body · 11 IP filter · 12 Rate limiter · 13 Prevent redirects → /api/v1. Order is load-bearing; do not reorder. Client IP: trust proxy from TRUST_PROXY (off, a hop count, or an explicit address/CIDR list; `true` is refused, proxy-addr 2.0.8).",
+      "files": [
+        "Backend/src/middleware/security/HelmetMiddleware.ts",
+        "Backend/src/middleware/security/ShutdownGateMiddleware.ts",
+        "Backend/src/middleware/parsing/BodyParserMiddleware.ts",
+        "Backend/src/constants/multipart.ts",
+        "Backend/src/constants/bodyLimits.ts",
+        "Backend/src/config/trustProxy.ts",
+        "Backend/src/middleware/performance/CompressionMiddleware.ts",
+        "Backend/src/middleware/security/CorsMiddleware.ts",
+        "Backend/src/middleware/parsing/CookieParserMiddleware.ts",
+        "Backend/src/middleware/security/PreventRedirectsMiddleware.ts",
+        "Backend/src/app.ts"
+      ],
+      "subtitle": "app.ts · 13 ordered steps plus 2a"
+    },
+    {
+      "id": "edge.guard",
+      "layer": "edge",
+      "label": "Abuse guards",
+      "description": "SecurityFilter (scanners, traversal, script injection), ShutdownGate (step 3b: while the server drains every request except OPTIONS and /health gets 503 ServerShuttingDown + Retry-After 5; the UI shows its restarting banner), CIDR IP filter, Sliding-Window-Counter rate limiter (no Redis; counters shared via cluster RPC; auth routes use four route-level limiters: failed sign-ins per IP and per IP+user, refreshes per session family, password changes per user), SuspiciousIpTracker.",
+      "files": [
+        "Backend/src/middleware/security/SecurityFilterMiddleware.ts",
+        "Backend/src/middleware/security/ShutdownGateMiddleware.ts",
+        "Backend/src/middleware/security/IpFilterMiddleware.ts",
+        "Backend/src/middleware/security/RateLimiterMiddleware.ts",
+        "Backend/src/middleware/security/SlidingWindowCounter.ts",
+        "Backend/src/middleware/security/authRateLimiters.ts",
+        "Backend/src/middleware/security/injectionChecks.ts",
+        "Backend/src/utils/auth/refreshFamily.ts",
+        "Backend/src/utils/http/ipBucket.ts",
+        "Backend/src/constants/authRateLimits.ts",
+        "Backend/src/constants/rateLimits.ts"
+      ],
+      "subtitle": "steps 2 · 3b · 11 · 12"
+    },
+    {
+      "id": "edge.trace",
+      "layer": "edge",
+      "label": "Traceability & metrics",
+      "description": "Snowflake 23-char request id, AsyncLocalStorage context, audit-row persistence after res.end (setImmediate), X-Response-Time + slow-response detection, per-route metrics.",
+      "files": [
+        "Backend/src/middleware/metrics/index.ts",
+        "Backend/src/utils/requestContext.ts",
+        "Backend/src/utils/routeLabel.ts",
+        "Backend/src/middleware/traceability/TraceabilityMiddleware.ts",
+        "Backend/src/middleware/traceability/AuditLogMiddleware.ts",
+        "Backend/src/middleware/performance/ResponseTimeMiddleware.ts",
+        "Backend/src/middleware/metrics/MetricsMiddleware.ts",
+        "Backend/src/utils/snowflake.ts"
+      ],
+      "subtitle": "steps 3 · 3a · 5 · 5a"
+    },
+    {
+      "id": "edge.csrf",
+      "layer": "edge",
+      "label": "CSRF",
+      "description": "Double-submit-cookie CSRF validated on unsafe methods; tokens issued by GET /csrf/token.",
+      "files": [
+        "Backend/src/middleware/security/CsrfMiddleware.ts",
+        "Backend/src/routes/csrf.route.ts"
+      ],
+      "subtitle": "step 9 · csrf-csrf"
+    },
+    {
+      "id": "edge.router",
+      "layer": "edge",
+      "label": "/api/v1 router",
+      "description": "Mounts the route modules. Public endpoints (health, GET csrf/token + status, auth login/refresh, changelog public, POST metrics/frontend) skip authenticate.",
+      "files": [
+        "Backend/src/routes/index.ts"
+      ],
+      "subtitle": "routes/index.ts"
+    },
+    {
+      "id": "edge.auth",
+      "layer": "edge",
+      "label": "AuthMiddleware",
+      "description": "authenticate (app.access-token cookie; 440 on expiry) + requireAccess / requireAdminAccess / permission-flag predicates. A verified token must carry the access claims (type/aud/iss): a refresh token is refused 401, a legacy token 440 (classifyAccessClaims, before the password-change gate). A token whose session family (fid) was ended - sign-out, password change/reset, admin re-add, refresh reuse - is refused 440 SessionRevokedError at once (AccessRevocationService: in-memory set, no DB call per request, shared across workers over IPC, reloaded at boot). LoginLockout state is checked inside AuthService.login, not as route middleware; under clustering the counters live on the primary (lockout.check/fail/clear).",
+      "files": [
+        "Backend/src/middleware/authentication/AuthMiddleware.ts",
+        "Backend/src/middleware/authentication/LoginLockoutMiddleware.ts",
+        "Backend/src/middleware/authentication/LoginLockoutPolicy.ts",
+        "Backend/src/middleware/authentication/LoginLockoutState.ts",
+        "Backend/src/middleware/authentication/LoginFailureSpread.ts",
+        "Backend/src/constants/loginLockout.ts",
+        "Backend/src/utils/auth/tokenClaims.ts",
+        "Backend/src/utils/auth/userKey.ts",
+        "Backend/src/utils/auth/RevokedSessionSet.ts",
+        "Backend/src/services/AccessRevocationService.ts",
+        "Backend/src/constants/authTokens.ts"
+      ],
+      "subtitle": "JWT cookie · RBAC"
+    },
+    {
+      "id": "edge.cache",
+      "layer": "edge",
+      "label": "Response cache",
+      "description": "Namespaced in-memory cache-aside with CacheKeyBuilder (role/username in keys where data is caller-specific, CWE-200), SingleFlight de-duplication, invalidation on writes, synced across workers by ClusterCacheSync.",
+      "files": [
+        "Backend/src/middleware/cache/CacheStore.ts",
+        "Backend/src/middleware/cache/index.ts",
+        "Backend/src/middleware/cache/CacheMiddleware.ts",
+        "Backend/src/middleware/cache/CacheRegistry.ts",
+        "Backend/src/middleware/cache/CacheKeyBuilder.ts",
+        "Backend/src/middleware/cache/SingleFlight.ts",
+        "Backend/src/middleware/cache/ClusterCacheSync.ts"
+      ],
+      "subtitle": "CacheMiddleware · SingleFlight"
+    },
+    {
+      "id": "edge.error",
+      "layer": "edge",
+      "label": "Error funnel",
+      "description": "All errors funnel to ErrorHandlerMiddleware: 404 catch-all, AppError → sendError shape, ORA-/NJS- code mapping, no stack leakage.",
+      "files": [
+        "Backend/src/constants/errors/index.ts",
+        "Backend/src/constants/responses/index.ts",
+        "Backend/src/constants/index.ts",
+        "Backend/src/middleware/errorHandling/ErrorHandlerMiddleware.ts",
+        "Backend/src/middleware/errorHandling/OraCode.ts",
+        "Backend/src/utils/catchAsync.ts"
+      ],
+      "subtitle": "AppError · catchAsync"
+    },
+    {
+      "id": "api.platform",
+      "layer": "api",
+      "label": "Platform",
+      "description": "Liveness/readiness probes (ready only when EVERY pool answers incl. appDbBulk and every circuit breaker is closed; /health/stream pushes the verdict over SSE; /ready tells the UI who is down: 503 ServiceUnavailableError = database, 503 ServerShuttingDown = restarting, no answer = server), CSRF token issue/refresh, client error + help-miss ingestion.",
+      "files": [
+        "Backend/src/services/ClientService.ts",
+        "Backend/src/services/ReadinessService.ts",
+        "Backend/src/services/HealthStreamHub.ts",
+        "Backend/src/routes/health.route.ts",
+        "Backend/src/routes/csrf.route.ts",
+        "Backend/src/routes/client.route.ts",
+        "Backend/src/controllers/ClientController.ts"
+      ],
+      "endpoints": [
+        "GET /api/v1/health/live",
+        "GET /api/v1/health/ready",
+        "GET /api/v1/health/stream",
+        "GET /api/v1/health",
+        "GET /api/v1/csrf/token",
+        "POST /api/v1/csrf/refresh",
+        "GET /api/v1/csrf/status",
+        "POST /api/v1/client/errors",
+        "POST /api/v1/client/help-miss"
+      ],
+      "subtitle": "/health · /csrf · /client"
+    },
+    {
+      "id": "api.auth",
+      "layer": "api",
+      "label": "Auth",
+      "description": "Login against the standalone user (T_USERS_DEV) and admin (T_ADMINS_DEV) tables, JWT access/refresh cookies, cookie-only refresh with one-time rotation and reuse detection, revocable sessions (logout, password change/reset, admin re-add), change password, temp-password expiry.",
+      "files": [
+        "Backend/src/routes/auth.route.ts",
+        "Backend/src/controllers/AuthControllers.ts",
+        "Backend/src/services/AuthService.ts",
+        "Backend/src/services/RefreshTokenService.ts",
+        "Backend/src/models/auth.refresh.token.model.ts",
+        "Backend/src/utils/auth/RefreshTokenRegistry.ts",
+        "Backend/src/models/user.model.ts",
+        "Backend/src/models/admin.model.ts"
+      ],
+      "endpoints": [
+        "POST /api/v1/auth/login",
+        "POST /api/v1/auth/refresh",
+        "POST /api/v1/auth/logout",
+        "GET /api/v1/auth/me",
+        "PATCH /api/v1/auth/change-password"
+      ],
+      "subtitle": "/auth"
+    },
+    {
+      "id": "api.admin",
+      "layer": "api",
+      "label": "Access Control",
+      "description": "Admin accounts, roles and per-flag permissions, password/signature resets, revoke, delete, IP unblock. Revoke, delete, deactivate and a role change end every session of the account first (fail closed). Router gate ADMIN or SUPER_ADMIN; role change, reset-signature, permissions, revoke, delete and unblock-ip are SUPER_ADMIN; an ADMIN may only add a USER or reset a USER's password.",
+      "files": [
+        "Backend/src/routes/admin-management.route.ts",
+        "Backend/src/controllers/AdminManagementController.ts",
+        "Backend/src/services/AdminManagementService.ts",
+        "Backend/src/services/AdminAccessEmailService.ts",
+        "Backend/src/models/admin.model.ts"
+      ],
+      "endpoints": [
+        "GET /api/v1/admin-management/search",
+        "GET /api/v1/admin-management",
+        "POST /api/v1/admin-management",
+        "PUT /api/v1/admin-management/:username",
+        "PATCH /api/v1/admin-management/:username/reset-password",
+        "PATCH /api/v1/admin-management/:username/reset-signature",
+        "DELETE /api/v1/admin-management/:username",
+        "POST /api/v1/admin-management/:username/revoke-backup",
+        "POST /api/v1/admin-management/:username/revoke",
+        "POST /api/v1/admin-management/security/unblock-ip",
+        "PATCH /api/v1/admin-management/:username/permissions"
+      ],
+      "subtitle": "/admin-management"
+    },
+    {
+      "id": "api.integrity",
+      "layer": "api",
+      "label": "Integrity Center",
+      "description": "Per-table tamper sweeps (ROW_HASH), browse/export, rescan, live SSE. Tables are registered in integrity.model.ts. SUPER_ADMIN only.",
+      "files": [
+        "Backend/src/routes/integrity.route.ts",
+        "Backend/src/controllers/IntegrityController.ts",
+        "Backend/src/controllers/IntegrityStreamController.ts",
+        "Backend/src/services/IntegrityService.ts",
+        "Backend/src/models/integrity.model.ts"
+      ],
+      "endpoints": [
+        "GET /api/v1/integrity/tables",
+        "GET /api/v1/integrity/stream",
+        "GET /api/v1/integrity/:table/tamper",
+        "GET /api/v1/integrity/:table/filter-options",
+        "GET /api/v1/integrity/:table/browse",
+        "GET /api/v1/integrity/:table/export",
+        "POST /api/v1/integrity/:table/rescan"
+      ],
+      "subtitle": "/integrity"
+    },
+    {
+      "id": "api.purge",
+      "layer": "api",
+      "label": "Data Purge & Restore",
+      "description": "Scope preview (FK closure), mandatory signed backup, password authorise, single atomic purge, restore, backup list/verify, two-person backup deletion votes. SUPER_ADMIN only. The backup token carries a signed high-water mark (highest backed-up PK) for append-only logs (appendOnlyLog in purgeTables.ts); execute re-counts and deletes only rows up to it, so log rows written after the backup are kept and are not drift. Other tables keep the exact whole-table re-count.",
+      "files": [
+        "Backend/src/models/backup-token.model.ts",
+        "Backend/src/models/backup-vote.model.ts",
+        "Backend/src/constants/purgeTables.ts",
+        "Backend/src/routes/data-purge.route.ts",
+        "Backend/src/controllers/DataPurgeController.ts",
+        "Backend/src/services/DataPurgeService.ts",
+        "Backend/src/services/DataRestoreService.ts",
+        "Backend/src/models/data-purge.model.ts"
+      ],
+      "endpoints": [
+        "GET /api/v1/data-purge/scopes",
+        "POST /api/v1/data-purge/preview",
+        "POST /api/v1/data-purge/backup",
+        "POST /api/v1/data-purge/authorise",
+        "POST /api/v1/data-purge/execute",
+        "POST /api/v1/data-purge/restore/preview",
+        "POST /api/v1/data-purge/restore",
+        "GET /api/v1/data-purge/backups",
+        "POST /api/v1/data-purge/backups/run",
+        "GET /api/v1/data-purge/backups/:id/download",
+        "POST /api/v1/data-purge/backups/:id/verify",
+        "POST /api/v1/data-purge/backups/:id/delete-request",
+        "POST /api/v1/data-purge/backups/:id/vote",
+        "DELETE /api/v1/data-purge/backups/:id/delete-request"
+      ],
+      "subtitle": "/data-purge"
+    },
+    {
+      "id": "api.audit",
+      "layer": "api",
+      "label": "Logs",
+      "description": "Audit log search/stats/export, per-request trace export, live audit stream, system log tail + stream.",
+      "files": [
+        "Backend/src/routes/audit-log.route.ts",
+        "Backend/src/controllers/AuditLogController.ts",
+        "Backend/src/services/AuditLogService.ts",
+        "Backend/src/services/SystemLogTailService.ts",
+        "Backend/src/models/audit.log.model.ts"
+      ],
+      "endpoints": [
+        "GET /api/v1/audit-logs/stats",
+        "GET /api/v1/audit-logs/export/excel",
+        "GET /api/v1/audit-logs/export/logs",
+        "GET /api/v1/audit-logs/stream",
+        "GET /api/v1/audit-logs/system-logs",
+        "GET /api/v1/audit-logs/system-logs/stream",
+        "GET /api/v1/audit-logs",
+        "GET /api/v1/audit-logs/:requestId/export/trace",
+        "GET /api/v1/audit-logs/:requestId/logs",
+        "DELETE /api/v1/audit-logs"
+      ],
+      "subtitle": "/audit-logs"
+    },
+    {
+      "id": "api.metrics",
+      "layer": "api",
+      "label": "Metrics & Alerts",
+      "description": "Route metrics summary, alerts + history, ack/unack, frontend web-vitals ingestion, notification status/test.",
+      "files": [
+        "Backend/src/routes/metrics.route.ts",
+        "Backend/src/controllers/MetricsController.ts",
+        "Backend/src/services/MetricsService.ts",
+        "Backend/src/models/serverAlertAck.model.ts",
+        "Backend/src/models/serverAlertLog.model.ts"
+      ],
+      "endpoints": [
+        "GET /api/v1/metrics",
+        "GET /api/v1/metrics/summary",
+        "GET /api/v1/metrics/alerts",
+        "POST /api/v1/metrics/frontend",
+        "GET /api/v1/metrics/notifications/status",
+        "POST /api/v1/metrics/notifications/test",
+        "GET /api/v1/metrics/alerts/history",
+        "POST /api/v1/metrics/alerts/ack",
+        "DELETE /api/v1/metrics/alerts/ack"
+      ],
+      "subtitle": "/metrics"
+    },
+    {
+      "id": "api.support",
+      "layer": "api",
+      "label": "Changelog & Dev Docs",
+      "description": "Version history + release train (public read, stored in the encrypted data/changelog.enc), Dev Docs viewer serving Backend/dev-docs at request time (ADMIN/SUPER_ADMIN) with freshness badges.",
+      "files": [
+        "Backend/src/models/changelog.model.ts",
+        "Backend/src/routes/changelog.route.ts",
+        "Backend/src/routes/dev-docs.route.ts",
+        "Backend/src/controllers/ChangelogController.ts",
+        "Backend/src/controllers/ReleaseController.ts",
+        "Backend/src/controllers/DevDocsController.ts",
+        "Backend/src/services/ChangelogService.ts",
+        "Backend/src/services/DevDocsService.ts",
+        "Backend/src/services/ReleaseService.ts"
+      ],
+      "endpoints": [
+        "GET /api/v1/changelog/public",
+        "GET /api/v1/changelog/public/latest",
+        "GET /api/v1/changelog",
+        "GET /api/v1/changelog/release/current",
+        "POST /api/v1/changelog",
+        "PUT /api/v1/changelog/:id",
+        "DELETE /api/v1/changelog/:id",
+        "GET /api/v1/dev-docs/tree",
+        "GET /api/v1/dev-docs/search",
+        "GET /api/v1/dev-docs/doc/:section/:name"
+      ],
+      "subtitle": "/changelog · /dev-docs"
+    },
+    {
+      "id": "api.architecture",
+      "layer": "api",
+      "label": "System maps",
+      "description": "Serves this map and the Runtime map (nodes, edges, flows, layout), each built once per process from its model in src/constants/. SUPER_ADMIN only; responses are private, no-store.",
+      "files": [
+        "Backend/src/routes/architecture.route.ts",
+        "Backend/src/controllers/ArchitectureController.ts",
+        "Backend/src/services/ArchitectureService.ts",
+        "Backend/src/constants/architectureModel.ts",
+        "Backend/src/constants/runtimeModel.ts",
+        "Backend/src/utils/systemMap.ts"
+      ],
+      "endpoints": [
+        "GET /api/v1/architecture",
+        "GET /api/v1/architecture/runtime"
+      ],
+      "subtitle": "/architecture"
+    },
+    {
+      "id": "svc.crypto",
+      "layer": "service",
+      "label": "CryptoVault",
+      "description": "HMAC-SHA256 row signatures (SYSSIGNATURE, ROW_HASH) with timingSafeEqual, argon2id or bcrypt admin passwords (PASSWORD_ENCRYPTION_MODE), temporary admin passwords.",
+      "files": [
+        "Backend/src/utils/encryption/CryptoVault.ts",
+        "Backend/src/utils/encryption/adminTempPassword.ts"
+      ],
+      "subtitle": "HMAC · argon2 · 3DES"
+    },
+    {
+      "id": "svc.tamper",
+      "layer": "service",
+      "label": "Tamper detection",
+      "description": "Per-table row verifiers used by integrity sweeps and exports' Integrity column. Projects register their signed tables here.",
+      "files": [
+        "Backend/src/services/TamperDetectionService.ts",
+        "Backend/src/services/IntegrityService.ts"
+      ],
+      "subtitle": "TamperDetectionService"
+    },
+    {
+      "id": "svc.excel",
+      "layer": "service",
+      "label": "Excel I/O",
+      "description": "Shared ExcelJS helpers: .xlsx magic-byte check, normalizeCellValue (every upload parser reads cell.value through it: formula → result, rich text → text, error → null; never \"[object Object]\"), money/date cell formatters, upload-outcome builder. Each module builds its own export workbook.",
+      "files": [
+        "Backend/src/utils/validateXlsxMagicBytes.ts",
+        "Backend/src/utils/excelCell.ts",
+        "Backend/src/utils/excelFormat.ts",
+        "Backend/src/utils/uploadOutcome.ts"
+      ],
+      "subtitle": "ExcelJS"
+    },
+    {
+      "id": "svc.email",
+      "layer": "service",
+      "label": "Email subsystem",
+      "description": "Pooled nodemailer transport (10.2.1, exact pin), retry/classify SMTP errors, recipient resolution by permission flag (CAN_RECEIVE_*), HTML templates per feature. Typed addresses pass singleAddress (one plain address, max 254 chars) before they reach nodemailer.",
+      "files": [
+        "Backend/src/utils/emailAddress.ts",
+        "Backend/src/services/email/SharedTransporter.ts",
+        "Backend/src/services/email/EmailProtectionService.ts",
+        "Backend/src/services/email/RecipientResolver.ts",
+        "Backend/src/services/email/ServerNotificationService.ts",
+        "Backend/src/utils/email-templates/"
+      ],
+      "subtitle": "SharedTransporter · protection"
+    },
+    {
+      "id": "svc.sse",
+      "layer": "service",
+      "label": "SSE infrastructure",
+      "description": "ScopedSsePoller backs per-scope report streams. Integrity, audit-log and system-log run controller-level shared pollers. All register in SseConnectionRegistry (shutdown broadcast).",
+      "files": [
+        "Backend/src/utils/sse/ScopedSsePoller.ts",
+        "Backend/src/utils/sse/SseConnectionRegistry.ts",
+        "Backend/src/utils/sse/ssePreflight.ts"
+      ],
+      "subtitle": "ScopedSsePoller"
+    },
+    {
+      "id": "svc.wrapper",
+      "layer": "service",
+      "label": "Mira (@paunlagui/mira)",
+      "description": "Query builder, aggregation pipelines, joins, CTEs, transactions and pool management with absolute bind-variable safety, from the @paunlagui/mira package. Every model goes through it (src/config/db.ts), and every call through the app adapter (request watchdog).",
+      "files": [
+        "Backend/src/config/index.ts",
+        "Backend/src/config/mira.ts",
+        "Backend/src/config/db.ts",
+        "Backend/src/utils/dbTimezone.ts",
+        "Backend/src/config/database.ts"
+      ],
+      "subtitle": "Mongo-style Oracle API"
+    },
+    {
+      "id": "svc.backup",
+      "layer": "service",
+      "label": "Backup subsystem",
+      "description": "Streams tables to a signed .zip (JSONL + xlsx + manifest + HMAC), stores under db-backup/, single-use backup tokens, verify and restore.",
+      "files": [
+        "Backend/src/services/BackupStoreService.ts",
+        "Backend/src/services/BackupArchiveService.ts",
+        "Backend/src/services/BackupTokenService.ts",
+        "Backend/src/services/DataRestoreService.ts",
+        "Backend/src/services/BackupEmailService.ts"
+      ],
+      "subtitle": "store · archive · token · restore"
+    },
+    {
+      "id": "svc.logger",
+      "layer": "service",
+      "label": "Logger",
+      "description": "In-house RFC 5424 8-level logger with millisecond timestamps, redaction, per-day log folders with 50 MB size roll-over, and LogRetentionService cleanup.",
+      "files": [
+        "Backend/src/constants/messages/",
+        "Backend/src/utils/logger.ts",
+        "Backend/src/utils/logRedaction.ts",
+        "Backend/src/services/LogRetentionService.ts",
+        "Backend/src/services/SystemLogTailService.ts"
+      ],
+      "subtitle": "daily rotation"
+    },
+    {
+      "id": "svc.schedstate",
+      "layer": "service",
+      "label": "Scheduler state",
+      "description": "Records each scheduled job run (see schedulerJobs.ts) for the scheduler-activity view; replicated to the primary over IPC.",
+      "files": [
+        "Backend/src/services/SchedulerStateService.ts",
+        "Backend/src/constants/schedulerJobs.ts"
+      ],
+      "subtitle": "SchedulerStateService"
+    },
+    {
+      "id": "rt.primary",
+      "layer": "runtime",
+      "label": "Cluster primary",
+      "description": "Forks workers, respawns with backoff, elects the cron leader (CRON_LEADER=true on one worker), progress-aware graceful stop.",
+      "files": [
+        "Backend/server.ts",
+        "Backend/src/utils/cluster/ClusterSupervisor.ts",
+        "Backend/src/utils/clusterRole.ts"
+      ],
+      "subtitle": "ClusterSupervisor"
+    },
+    {
+      "id": "rt.rpc",
+      "layer": "runtime",
+      "label": "Cluster RPC hub",
+      "description": "Primary-held shared state for workers: rate-limit counters, per-user login-lockout counters (lockout.check/fail/clear), ended session families (auth.revoke -> auth.revoked broadcast, auth.sync to a late worker), security filter, scheduler state, metrics merge, cache invalidation fan-out.",
+      "files": [
+        "Backend/src/utils/cluster/workerRpcWiring.ts",
+        "Backend/src/utils/cluster/ClusterRpcHub.ts",
+        "Backend/src/utils/cluster/ClusterRpcClient.ts",
+        "Backend/src/utils/cluster/PrimaryStateServices.ts",
+        "Backend/src/middleware/cache/ClusterCacheSync.ts"
+      ],
+      "subtitle": "shared state over IPC"
+    },
+    {
+      "id": "rt.workers",
+      "layer": "runtime",
+      "label": "HTTP workers",
+      "description": "Each worker boots app.ts on the http server; RequestWatchdog/IdleWatchdog, HttpInFlightTracker and graceful shutdown with pool cleanup.",
+      "files": [
+        "Backend/src/utils/consoleManager.ts",
+        "Backend/server.ts",
+        "Backend/src/utils/progress/RequestWatchdog.ts",
+        "Backend/src/utils/shutdown/HttpInFlightTracker.ts"
+      ],
+      "subtitle": "server.ts → app.ts"
+    },
+    {
+      "id": "rt.backupsched",
+      "layer": "runtime",
+      "label": "Scheduled DB backup",
+      "description": "Separate leader-only schedule that runs a backup and emails CAN_RECEIVE_DB_BACKUP admins.",
+      "files": [
+        "Backend/src/services/BackupScheduleService.ts"
+      ],
+      "subtitle": "BackupScheduleService"
+    },
+    {
+      "id": "rt.runmarker",
+      "layer": "runtime",
+      "label": "Restart marker & boot emails",
+      "description": "The cron leader keeps data/server-run.json (RUNNING at boot, 30 s heartbeat, STOPPING in gracefulShutdown, STOPPED from a synchronous exit hook). The next boot reads it before overwriting: RUNNING/STOPPING = unclean restart (one CRITICAL email), otherwise a 'Server started' notice, throttled to one per 15 min unless a shutdown, crash or forced-exit email went out since the last one. Forced exit and crash are already mailed, so they are not re-reported. Same APP_CLUSTER_RUN_ID = leader handover: silent if the old leader was STOPPING, one WARNING 'Cron-leader worker restarted unexpectedly' if it was still RUNNING. STOPPED is written as soon as the audit flush and pool close finish (noteTeardownComplete), a later crash raises the stored exit code (noteExitCodeRaised), and an unclean restart whose email failed stays as pendingUnclean (max 5) until a later boot reports it. WARNING/CRITICAL boot emails also write a SERVER_ALERT_LOG FIRED row and show in Alert History; NOTICE and the shutdown emails stay email only.",
+      "files": [
+        "Backend/src/utils/lifecycle/ServerRunMarker.ts",
+        "Backend/src/utils/lifecycle/StartupNotifier.ts",
+        "Backend/src/constants/serverRunMarker.ts",
+        "Backend/server.ts"
+      ],
+      "subtitle": "ServerRunMarker · StartupNotifier"
+    },
+    {
+      "id": "rt.alerts",
+      "layer": "runtime",
+      "label": "Alerting",
+      "description": "Aggregates route metrics, raises server alerts (CRIT / DEPS / RED / SYS) and emails subscribed admins from the leader. Database outage: ORACLE_POOL_DEGRADED (warning, DEPS) after 1-2 failed pool checks, ORACLE_POOL_DOWN (critical, CRIT) after 3; reminders every ALERT_EMAIL_COOLDOWN_MIN (30 min) unless acknowledged; RESOLVED after 3 clear polls. Recipients by database state, never both (2.1.16): DB up = Access Control opt-ins only (SERVER_NOTIFY_TO if nobody opted in); DB down = SERVER_NOTIFY_TO only. 2.1.16: the critical HTML renders the rule + pool row with no raw placeholders, and a failed SERVER_ALERT_ACK read is retried each poll so a restart mid-outage does not re-send an acknowledged alert.",
+      "files": [
+        "Backend/src/middleware/metrics/MetricsStore.ts",
+        "Backend/src/services/AlertNotifierService.ts",
+        "Backend/src/services/MetricsService.ts"
+      ],
+      "subtitle": "MetricsStore · AlertNotifier"
+    },
+    {
+      "id": "db.app",
+      "layer": "data",
+      "label": "appDb pool",
+      "description": "Interactive Oracle pool; every model binds here unless it does bulk work. Skipped when DEMO_MODE=true.",
+      "files": [
+        "Backend/src/config/database.ts"
+      ],
+      "subtitle": "interactive · gates readiness"
+    },
+    {
+      "id": "db.appbulk",
+      "layer": "data",
+      "label": "appDbBulk pool",
+      "description": "Second pool on the same credentials for long-running bulk work so it cannot starve interactive queries.",
+      "files": [
+        "Backend/src/config/database.ts"
+      ],
+      "subtitle": "exports · purge · backup"
+    },
+    {
+      "id": "tbl.people",
+      "layer": "data",
+      "label": "Identity & admins",
+      "description": "Standalone user accounts T_USERS_DEV (Argon2id) and admin accounts T_ADMINS_DEV with ROLE, CAN_* flags and SYSSIGNATURE; the refresh-token ledger (SHA-256 of the jti, one-time use, family revocation).",
+      "files": [
+        "Backend/sql/01_schema.sql"
+      ],
+      "subtitle": "T_USERS_DEV · T_ADMINS_DEV"
+    },
+    {
+      "id": "tbl.config",
+      "layer": "data",
+      "label": "System config",
+      "description": "Runtime key/value switches read by SystemConfigService. Projects register their own keys.",
+      "subtitle": "key/value switches"
+    },
+    {
+      "id": "tbl.audit",
+      "layer": "data",
+      "label": "Audit & alerts",
+      "description": "T_AUDIT_LOGS_DEV (per-request audit rows), T_SERVER_ALERT_LOG_DEV (sent alert emails) and T_SERVER_ALERT_ACK_DEV (acknowledged alerts, hydrated at notifier start).",
+      "subtitle": "T_AUDIT_LOGS_DEV · T_SERVER_ALERT_*"
+    },
+    {
+      "id": "tbl.gov",
+      "layer": "data",
+      "label": "Two-person governance",
+      "description": "T_SERVER_BACKUP_DELETE_VOTE_DEV (two-person backup deletion) and T_SERVER_BACKUP_TOKEN_CONSUMED_DEV (single-use purge backup tokens).",
+      "subtitle": "BACKUP_*"
+    },
+    {
+      "id": "ext.smtp",
+      "layer": "external",
+      "label": "SMTP relay",
+      "description": "Receives all outbound mail: admin access, backups, server alerts and any project notifications.",
+      "subtitle": "corporate mail"
+    },
+    {
+      "id": "ext.fs",
+      "layer": "external",
+      "label": "Filesystem",
+      "description": "Backup archives on disk, the Markdown dev-docs corpus read at request time, the restart marker (data/server-run.json, runtime state, never copied between machines) and the encrypted changelog (data/changelog.enc).",
+      "subtitle": "db-backup/ · dev-docs/ · data/"
+    },
+    {
+      "id": "ext.logs",
+      "layer": "external",
+      "label": "Log files",
+      "description": "Daily-rotated application logs tailed by the Logs page.",
+      "subtitle": "logs/YYYY/…"
+    }
+  ],
+  "edges": [
+    {
+      "id": "actor.user->fe.spa",
+      "source": "actor.user",
+      "target": "fe.spa",
+      "kind": "http",
+      "label": "uses browser"
+    },
+    {
+      "id": "actor.admin->fe.spa",
+      "source": "actor.admin",
+      "target": "fe.spa",
+      "kind": "http",
+      "label": "uses browser"
+    },
+    {
+      "id": "fe.spa->fe.router",
+      "source": "fe.spa",
+      "target": "fe.router",
+      "kind": "call",
+      "label": "route tree"
+    },
+    {
+      "id": "fe.router->fe.auth",
+      "source": "fe.router",
+      "target": "fe.auth",
+      "kind": "call",
+      "label": ""
+    },
+    {
+      "id": "fe.router->fe.sysadmin",
+      "source": "fe.router",
+      "target": "fe.sysadmin",
+      "kind": "call",
+      "label": ""
+    },
+    {
+      "id": "fe.router->fe.support",
+      "source": "fe.router",
+      "target": "fe.support",
+      "kind": "call",
+      "label": ""
+    },
+    {
+      "id": "fe.auth->fe.http",
+      "source": "fe.auth",
+      "target": "fe.http",
+      "kind": "call",
+      "label": "auth.api.ts"
+    },
+    {
+      "id": "fe.sysadmin->fe.http",
+      "source": "fe.sysadmin",
+      "target": "fe.http",
+      "kind": "call",
+      "label": "*.api.ts"
+    },
+    {
+      "id": "fe.support->fe.http",
+      "source": "fe.support",
+      "target": "fe.http",
+      "kind": "call",
+      "label": "*.api.ts"
+    },
+    {
+      "id": "fe.sysadmin->fe.sse",
+      "source": "fe.sysadmin",
+      "target": "fe.sse",
+      "kind": "call",
+      "label": "useLiveStream"
+    },
+    {
+      "id": "fe.http->edge.chain",
+      "source": "fe.http",
+      "target": "edge.chain",
+      "kind": "http",
+      "label": "HTTPS /api/v1 + cookies"
+    },
+    {
+      "id": "fe.sse->edge.chain",
+      "source": "fe.sse",
+      "target": "edge.chain",
+      "kind": "sse",
+      "label": "GET …/stream"
+    },
+    {
+      "id": "fe.spa->fe.http",
+      "source": "fe.spa",
+      "target": "fe.http",
+      "kind": "call",
+      "label": "client/errors (ErrorBoundary)"
+    },
+    {
+      "id": "fe.spa->edge.chain",
+      "source": "fe.spa",
+      "target": "edge.chain",
+      "kind": "http",
+      "label": "POST /metrics/frontend (keepalive fetch)"
+    },
+    {
+      "id": "edge.chain->edge.guard",
+      "source": "edge.chain",
+      "target": "edge.guard",
+      "kind": "call",
+      "label": "steps 2, 11, 12"
+    },
+    {
+      "id": "edge.chain->edge.trace",
+      "source": "edge.chain",
+      "target": "edge.trace",
+      "kind": "call",
+      "label": "steps 3–5a"
+    },
+    {
+      "id": "edge.chain->edge.csrf",
+      "source": "edge.chain",
+      "target": "edge.csrf",
+      "kind": "call",
+      "label": "step 9"
+    },
+    {
+      "id": "edge.chain->edge.router",
+      "source": "edge.chain",
+      "target": "edge.router",
+      "kind": "call",
+      "label": "step 13 → /api/v1"
+    },
+    {
+      "id": "edge.router->edge.auth",
+      "source": "edge.router",
+      "target": "edge.auth",
+      "kind": "call",
+      "label": "authenticate"
+    },
+    {
+      "id": "edge.router->edge.error",
+      "source": "edge.router",
+      "target": "edge.error",
+      "kind": "call",
+      "label": "404 / AppError"
+    },
+    {
+      "id": "edge.router->api.platform",
+      "source": "edge.router",
+      "target": "api.platform",
+      "kind": "http",
+      "label": "public"
+    },
+    {
+      "id": "edge.router->api.auth",
+      "source": "edge.router",
+      "target": "api.auth",
+      "kind": "http",
+      "label": "public login"
+    },
+    {
+      "id": "edge.router->api.support",
+      "source": "edge.router",
+      "target": "api.support",
+      "kind": "http",
+      "label": "public changelog"
+    },
+    {
+      "id": "edge.auth->api.platform",
+      "source": "edge.auth",
+      "target": "api.platform",
+      "kind": "http",
+      "label": "authenticate (client/*, csrf/refresh)"
+    },
+    {
+      "id": "edge.router->api.metrics",
+      "source": "edge.router",
+      "target": "api.metrics",
+      "kind": "http",
+      "label": "public web-vitals"
+    },
+    {
+      "id": "edge.auth->api.auth",
+      "source": "edge.auth",
+      "target": "api.auth",
+      "kind": "http",
+      "label": "RBAC"
+    },
+    {
+      "id": "edge.auth->api.admin",
+      "source": "edge.auth",
+      "target": "api.admin",
+      "kind": "http",
+      "label": "RBAC"
+    },
+    {
+      "id": "edge.auth->api.integrity",
+      "source": "edge.auth",
+      "target": "api.integrity",
+      "kind": "http",
+      "label": "RBAC"
+    },
+    {
+      "id": "edge.auth->api.purge",
+      "source": "edge.auth",
+      "target": "api.purge",
+      "kind": "http",
+      "label": "RBAC"
+    },
+    {
+      "id": "edge.auth->api.audit",
+      "source": "edge.auth",
+      "target": "api.audit",
+      "kind": "http",
+      "label": "RBAC"
+    },
+    {
+      "id": "edge.auth->api.metrics",
+      "source": "edge.auth",
+      "target": "api.metrics",
+      "kind": "http",
+      "label": "RBAC"
+    },
+    {
+      "id": "edge.auth->api.support",
+      "source": "edge.auth",
+      "target": "api.support",
+      "kind": "http",
+      "label": "RBAC"
+    },
+    {
+      "id": "edge.auth->api.architecture",
+      "source": "edge.auth",
+      "target": "api.architecture",
+      "kind": "http",
+      "label": "RBAC"
+    },
+    {
+      "id": "edge.guard->rt.rpc",
+      "source": "edge.guard",
+      "target": "rt.rpc",
+      "kind": "ipc",
+      "label": "shared counters"
+    },
+    {
+      "id": "edge.trace->tbl.audit",
+      "source": "edge.trace",
+      "target": "tbl.audit",
+      "kind": "sql",
+      "label": "audit row after res.end"
+    },
+    {
+      "id": "edge.trace->rt.alerts",
+      "source": "edge.trace",
+      "target": "rt.alerts",
+      "kind": "call",
+      "label": "route metrics"
+    },
+    {
+      "id": "edge.cache->rt.rpc",
+      "source": "edge.cache",
+      "target": "rt.rpc",
+      "kind": "ipc",
+      "label": "ClusterCacheSync"
+    },
+    {
+      "id": "edge.error->svc.logger",
+      "source": "edge.error",
+      "target": "svc.logger",
+      "kind": "call",
+      "label": "error log"
+    },
+    {
+      "id": "api.platform->edge.csrf",
+      "source": "api.platform",
+      "target": "edge.csrf",
+      "kind": "call",
+      "label": "issue token"
+    },
+    {
+      "id": "api.platform->db.app",
+      "source": "api.platform",
+      "target": "db.app",
+      "kind": "sql",
+      "label": "readiness"
+    },
+    {
+      "id": "api.platform->svc.logger",
+      "source": "api.platform",
+      "target": "svc.logger",
+      "kind": "call",
+      "label": "client errors"
+    },
+    {
+      "id": "api.platform->db.appbulk",
+      "source": "api.platform",
+      "target": "db.appbulk",
+      "kind": "sql",
+      "label": "probed, non-gating"
+    },
+    {
+      "id": "api.auth->tbl.people",
+      "source": "api.auth",
+      "target": "tbl.people",
+      "kind": "sql",
+      "label": "T_USERS_DEV · T_ADMINS_DEV · refresh-token ledger"
+    },
+    {
+      "id": "api.auth->svc.crypto",
+      "source": "api.auth",
+      "target": "svc.crypto",
+      "kind": "call",
+      "label": "verify pw + signature"
+    },
+    {
+      "id": "api.auth->edge.cache",
+      "source": "api.auth",
+      "target": "edge.cache",
+      "kind": "call",
+      "label": "authProfile · adminList invalidate"
+    },
+    {
+      "id": "api.admin->tbl.people",
+      "source": "api.admin",
+      "target": "tbl.people",
+      "kind": "sql",
+      "label": "admins + flags"
+    },
+    {
+      "id": "api.admin->svc.crypto",
+      "source": "api.admin",
+      "target": "svc.crypto",
+      "kind": "call",
+      "label": "hash pw · SYSSIGNATURE"
+    },
+    {
+      "id": "api.admin->svc.email",
+      "source": "api.admin",
+      "target": "svc.email",
+      "kind": "call",
+      "label": "access emails"
+    },
+    {
+      "id": "api.admin->edge.cache",
+      "source": "api.admin",
+      "target": "edge.cache",
+      "kind": "call",
+      "label": "adminList cache-aside + invalidate"
+    },
+    {
+      "id": "api.admin->edge.guard",
+      "source": "api.admin",
+      "target": "edge.guard",
+      "kind": "call",
+      "label": "unblock IP cluster-wide"
+    },
+    {
+      "id": "api.admin->svc.backup",
+      "source": "api.admin",
+      "target": "svc.backup",
+      "kind": "call",
+      "label": "entity backup + token consume"
+    },
+    {
+      "id": "api.integrity->svc.tamper",
+      "source": "api.integrity",
+      "target": "svc.tamper",
+      "kind": "call",
+      "label": "verify ROW_HASH"
+    },
+    {
+      "id": "api.integrity->edge.cache",
+      "source": "api.integrity",
+      "target": "edge.cache",
+      "kind": "call",
+      "label": "sweep TTL 180s"
+    },
+    {
+      "id": "api.integrity->svc.sse",
+      "source": "api.integrity",
+      "target": "svc.sse",
+      "kind": "call",
+      "label": "live stream"
+    },
+    {
+      "id": "api.purge->db.appbulk",
+      "source": "api.purge",
+      "target": "db.appbulk",
+      "kind": "sql",
+      "label": "purge txn"
+    },
+    {
+      "id": "api.purge->svc.backup",
+      "source": "api.purge",
+      "target": "svc.backup",
+      "kind": "call",
+      "label": "mandatory backup"
+    },
+    {
+      "id": "api.purge->svc.crypto",
+      "source": "api.purge",
+      "target": "svc.crypto",
+      "kind": "call",
+      "label": "verify admin pw"
+    },
+    {
+      "id": "api.purge->tbl.gov",
+      "source": "api.purge",
+      "target": "tbl.gov",
+      "kind": "sql",
+      "label": "token + votes"
+    },
+    {
+      "id": "api.purge->tbl.audit",
+      "source": "api.purge",
+      "target": "tbl.audit",
+      "kind": "sql",
+      "label": "purge audit row"
+    },
+    {
+      "id": "api.purge->db.app",
+      "source": "api.purge",
+      "target": "db.app",
+      "kind": "sql",
+      "label": "row counts (preview + drift re-count)"
+    },
+    {
+      "id": "api.purge->tbl.people",
+      "source": "api.purge",
+      "target": "tbl.people",
+      "kind": "sql",
+      "label": "admin re-verify + lockout ack"
+    },
+    {
+      "id": "api.purge->edge.cache",
+      "source": "api.purge",
+      "target": "edge.cache",
+      "kind": "call",
+      "label": "flush all"
+    },
+    {
+      "id": "api.purge->svc.email",
+      "source": "api.purge",
+      "target": "svc.email",
+      "kind": "call",
+      "label": "ops alert"
+    },
+    {
+      "id": "api.audit->tbl.audit",
+      "source": "api.audit",
+      "target": "tbl.audit",
+      "kind": "sql",
+      "label": "search / export"
+    },
+    {
+      "id": "api.audit->edge.cache",
+      "source": "api.audit",
+      "target": "edge.cache",
+      "kind": "call",
+      "label": "auditLog cache-aside"
+    },
+    {
+      "id": "api.audit->svc.logger",
+      "source": "api.audit",
+      "target": "svc.logger",
+      "kind": "call",
+      "label": "system log tail"
+    },
+    {
+      "id": "api.audit->svc.sse",
+      "source": "api.audit",
+      "target": "svc.sse",
+      "kind": "call",
+      "label": "live logs"
+    },
+    {
+      "id": "api.metrics->rt.alerts",
+      "source": "api.metrics",
+      "target": "rt.alerts",
+      "kind": "call",
+      "label": "summary / alerts"
+    },
+    {
+      "id": "api.metrics->tbl.audit",
+      "source": "api.metrics",
+      "target": "tbl.audit",
+      "kind": "sql",
+      "label": "alert ack"
+    },
+    {
+      "id": "api.metrics->svc.email",
+      "source": "api.metrics",
+      "target": "svc.email",
+      "kind": "call",
+      "label": "test notification"
+    },
+    {
+      "id": "api.support->ext.fs",
+      "source": "api.support",
+      "target": "ext.fs",
+      "kind": "fs",
+      "label": "dev-docs/*.md · changelog.enc"
+    },
+    {
+      "id": "svc.tamper->svc.crypto",
+      "source": "svc.tamper",
+      "target": "svc.crypto",
+      "kind": "call",
+      "label": "verifyRecord"
+    },
+    {
+      "id": "svc.email->ext.smtp",
+      "source": "svc.email",
+      "target": "ext.smtp",
+      "kind": "smtp",
+      "label": "send"
+    },
+    {
+      "id": "svc.email->tbl.people",
+      "source": "svc.email",
+      "target": "tbl.people",
+      "kind": "sql",
+      "label": "CAN_RECEIVE_* recipients"
+    },
+    {
+      "id": "svc.sse->fe.sse",
+      "source": "svc.sse",
+      "target": "fe.sse",
+      "kind": "sse",
+      "label": "push events"
+    },
+    {
+      "id": "svc.wrapper->db.app",
+      "source": "svc.wrapper",
+      "target": "db.app",
+      "kind": "sql",
+      "label": "pool"
+    },
+    {
+      "id": "svc.wrapper->db.appbulk",
+      "source": "svc.wrapper",
+      "target": "db.appbulk",
+      "kind": "sql",
+      "label": "pool"
+    },
+    {
+      "id": "svc.backup->db.appbulk",
+      "source": "svc.backup",
+      "target": "db.appbulk",
+      "kind": "sql",
+      "label": "READ ONLY stream"
+    },
+    {
+      "id": "svc.backup->ext.fs",
+      "source": "svc.backup",
+      "target": "ext.fs",
+      "kind": "fs",
+      "label": "write .zip"
+    },
+    {
+      "id": "svc.backup->svc.crypto",
+      "source": "svc.backup",
+      "target": "svc.crypto",
+      "kind": "call",
+      "label": "manifest HMAC · restore: verify original ROW_HASH, then re-sign"
+    },
+    {
+      "id": "svc.backup->tbl.gov",
+      "source": "svc.backup",
+      "target": "tbl.gov",
+      "kind": "sql",
+      "label": "consume jti + delete votes"
+    },
+    {
+      "id": "svc.backup->svc.email",
+      "source": "svc.backup",
+      "target": "svc.email",
+      "kind": "call",
+      "label": "backup email"
+    },
+    {
+      "id": "svc.logger->ext.logs",
+      "source": "svc.logger",
+      "target": "ext.logs",
+      "kind": "fs",
+      "label": "rotate files"
+    },
+    {
+      "id": "svc.schedstate->rt.rpc",
+      "source": "svc.schedstate",
+      "target": "rt.rpc",
+      "kind": "ipc",
+      "label": "replicate state"
+    },
+    {
+      "id": "rt.primary->rt.workers",
+      "source": "rt.primary",
+      "target": "rt.workers",
+      "kind": "ipc",
+      "label": "fork / respawn"
+    },
+    {
+      "id": "rt.primary->rt.rpc",
+      "source": "rt.primary",
+      "target": "rt.rpc",
+      "kind": "call",
+      "label": "hosts"
+    },
+    {
+      "id": "rt.workers->rt.rpc",
+      "source": "rt.workers",
+      "target": "rt.rpc",
+      "kind": "ipc",
+      "label": "RPC client"
+    },
+    {
+      "id": "rt.workers->edge.chain",
+      "source": "rt.workers",
+      "target": "edge.chain",
+      "kind": "call",
+      "label": "serves app.ts"
+    },
+    {
+      "id": "rt.backupsched->svc.backup",
+      "source": "rt.backupsched",
+      "target": "svc.backup",
+      "kind": "schedule",
+      "label": "run backup"
+    },
+    {
+      "id": "rt.backupsched->svc.email",
+      "source": "rt.backupsched",
+      "target": "svc.email",
+      "kind": "call",
+      "label": "backup email"
+    },
+    {
+      "id": "rt.backupsched->svc.schedstate",
+      "source": "rt.backupsched",
+      "target": "svc.schedstate",
+      "kind": "call",
+      "label": "record dbBackup"
+    },
+    {
+      "id": "rt.alerts->svc.email",
+      "source": "rt.alerts",
+      "target": "svc.email",
+      "kind": "call",
+      "label": "server alerts"
+    },
+    {
+      "id": "rt.alerts->rt.rpc",
+      "source": "rt.alerts",
+      "target": "rt.rpc",
+      "kind": "ipc",
+      "label": "metrics merge"
+    },
+    {
+      "id": "rt.workers->rt.runmarker",
+      "source": "rt.workers",
+      "target": "rt.runmarker",
+      "kind": "call",
+      "label": "leader: read marker, then start"
+    },
+    {
+      "id": "rt.runmarker->ext.fs",
+      "source": "rt.runmarker",
+      "target": "ext.fs",
+      "kind": "fs",
+      "label": "data/server-run.json"
+    },
+    {
+      "id": "rt.runmarker->rt.alerts",
+      "source": "rt.runmarker",
+      "target": "rt.alerts",
+      "kind": "call",
+      "label": "unclean / started notices"
+    },
+    {
+      "id": "rt.alerts->tbl.audit",
+      "source": "rt.alerts",
+      "target": "tbl.audit",
+      "kind": "sql",
+      "label": "boot alert rows (Alert History)"
+    }
+  ],
+  "flows": [
+    {
+      "id": "request-lifecycle",
+      "name": "Anatomy of an API request",
+      "category": "Platform",
+      "summary": "How any authenticated call travels from a feature view through the 13-step chain, RBAC, cache and Oracle, and how errors and audit rows are produced.",
+      "nodes": [
+        "actor.admin",
+        "fe.spa",
+        "fe.router",
+        "fe.http",
+        "edge.chain",
+        "edge.guard",
+        "edge.trace",
+        "edge.csrf",
+        "edge.router",
+        "edge.auth",
+        "svc.wrapper",
+        "db.app",
+        "edge.error",
+        "tbl.audit"
+      ],
+      "edges": [
+        "actor.admin->fe.spa",
+        "fe.spa->fe.router",
+        "fe.http->edge.chain",
+        "edge.chain->edge.guard",
+        "edge.chain->edge.trace",
+        "edge.chain->edge.csrf",
+        "edge.chain->edge.router",
+        "edge.router->edge.auth",
+        "svc.wrapper->db.app",
+        "edge.router->edge.error",
+        "edge.trace->tbl.audit"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "actor.admin",
+          "to": "fe.spa",
+          "edge": "actor.admin->fe.spa",
+          "reverse": false,
+          "action": "Open a feature page",
+          "detail": "e.g. System Admin → Logs."
+        },
+        {
+          "step": 2,
+          "from": "fe.spa",
+          "to": "fe.router",
+          "edge": "fe.spa->fe.router",
+          "reverse": false,
+          "action": "Route guard",
+          "detail": "ProtectedRoute checks session + role before rendering."
+        },
+        {
+          "step": 3,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "HTTPS request",
+          "detail": "GET /api/v1/audit-logs with the access-token cookie (x-csrf-token is attached only to POST/PUT/PATCH/DELETE)."
+        },
+        {
+          "step": 4,
+          "from": "edge.chain",
+          "to": "edge.guard",
+          "edge": "edge.chain->edge.guard",
+          "reverse": false,
+          "action": "Abuse guards",
+          "detail": "Security filter (step 2) early; IP filter (11) and sliding-window rate limit (12) late."
+        },
+        {
+          "step": 5,
+          "from": "edge.chain",
+          "to": "edge.trace",
+          "edge": "edge.chain->edge.trace",
+          "reverse": false,
+          "action": "Trace + measure",
+          "detail": "X-Request-Id + ALS (3), audit hook (3a), response time (5), metrics (5a)."
+        },
+        {
+          "step": 6,
+          "from": "edge.chain",
+          "to": "edge.csrf",
+          "edge": "edge.chain->edge.csrf",
+          "reverse": false,
+          "action": "CSRF check",
+          "detail": "Double-submit cookie validated for unsafe methods (step 9)."
+        },
+        {
+          "step": 7,
+          "from": "edge.chain",
+          "to": "edge.router",
+          "edge": "edge.chain->edge.router",
+          "reverse": false,
+          "action": "Mount /api/v1",
+          "detail": "Prevent-redirects (13), then routes/index.ts."
+        },
+        {
+          "step": 8,
+          "from": "edge.router",
+          "to": "edge.auth",
+          "edge": "edge.router->edge.auth",
+          "reverse": false,
+          "action": "Authenticate",
+          "detail": "JWT cookie verified; expired → 440, which the client treats as session end (/login-timeout)."
+        },
+        {
+          "step": 9,
+          "from": "svc.wrapper",
+          "to": "db.app",
+          "edge": "svc.wrapper->db.app",
+          "reverse": false,
+          "action": "Acquire a pooled connection",
+          "detail": "Interactive appDb pool; exports and purges use appDbBulk instead. A full queue is shed as 429, a dead pool fails fast as 503."
+        },
+        {
+          "step": 10,
+          "from": "edge.router",
+          "to": "edge.error",
+          "edge": "edge.router->edge.error",
+          "reverse": false,
+          "action": "Error path",
+          "detail": "Any thrown AppError / ORA- code is mapped to the sendError shape."
+        },
+        {
+          "step": 11,
+          "from": "edge.trace",
+          "to": "tbl.audit",
+          "edge": "edge.trace->tbl.audit",
+          "reverse": false,
+          "action": "Persist audit row",
+          "detail": "Written after res.end via setImmediate, so latency is unaffected."
+        }
+      ]
+    },
+    {
+      "id": "login-session",
+      "name": "Login & session refresh",
+      "category": "Auth",
+      "summary": "Credential check against the standalone user/admin tables, signature verification, JWT cookies; sessions are extended through the Extend Session prompt (a 440 ends the session).",
+      "nodes": [
+        "actor.user",
+        "fe.spa",
+        "fe.router",
+        "fe.auth",
+        "fe.http",
+        "edge.chain",
+        "edge.router",
+        "api.auth",
+        "tbl.people",
+        "svc.crypto"
+      ],
+      "edges": [
+        "actor.user->fe.spa",
+        "fe.spa->fe.router",
+        "fe.router->fe.auth",
+        "fe.auth->fe.http",
+        "fe.http->edge.chain",
+        "edge.chain->edge.router",
+        "edge.router->api.auth",
+        "api.auth->tbl.people",
+        "api.auth->svc.crypto"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "actor.user",
+          "to": "fe.spa",
+          "edge": "actor.user->fe.spa",
+          "reverse": false,
+          "action": "Open /auth",
+          "detail": "Public route."
+        },
+        {
+          "step": 2,
+          "from": "fe.spa",
+          "to": "fe.router",
+          "edge": "fe.spa->fe.router",
+          "reverse": false,
+          "action": "Public route",
+          "detail": "No guard on /auth."
+        },
+        {
+          "step": 3,
+          "from": "fe.router",
+          "to": "fe.auth",
+          "edge": "fe.router->fe.auth",
+          "reverse": false,
+          "action": "LoginView",
+          "detail": "useAuth().login({ username, password })."
+        },
+        {
+          "step": 4,
+          "from": "fe.auth",
+          "to": "fe.http",
+          "edge": "fe.auth->fe.http",
+          "reverse": false,
+          "action": "authApi.login",
+          "detail": "HttpClient fetches a CSRF token first if none is cached."
+        },
+        {
+          "step": 5,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "POST /auth/login",
+          "detail": "withCredentials + x-csrf-token."
+        },
+        {
+          "step": 6,
+          "from": "edge.chain",
+          "to": "edge.router",
+          "edge": "edge.chain->edge.router",
+          "reverse": false,
+          "action": "Through the chain",
+          "detail": "Rate limit + CSRF apply to login too."
+        },
+        {
+          "step": 7,
+          "from": "edge.router",
+          "to": "api.auth",
+          "edge": "edge.router->api.auth",
+          "reverse": false,
+          "action": "Public login route",
+          "detail": "AuthService lockout gate: 429 while the (user, IP) lock holds; escalates to at most 15 min, never permanent."
+        },
+        {
+          "step": 8,
+          "from": "api.auth",
+          "to": "tbl.people",
+          "edge": "api.auth->tbl.people",
+          "reverse": false,
+          "action": "Look up the account",
+          "detail": "T_USERS_DEV or T_ADMINS_DEV: IS_ACTIVE, SYSSIGNATURE check, ROLE."
+        },
+        {
+          "step": 9,
+          "from": "api.auth",
+          "to": "svc.crypto",
+          "edge": "api.auth->svc.crypto",
+          "reverse": false,
+          "action": "Verify password",
+          "detail": "Argon2id (users) / verifyAdminPassword (admins) after the IS_ACTIVE + SYSSIGNATURE gates."
+        },
+        {
+          "step": 10,
+          "from": "api.auth",
+          "to": "edge.router",
+          "edge": "edge.router->api.auth",
+          "reverse": true,
+          "action": "Issue tokens",
+          "detail": "200 + Set-Cookie app.access-token / app.refresh-token; temp password ⇒ requiresPasswordChange."
+        },
+        {
+          "step": 11,
+          "from": "fe.auth",
+          "to": "fe.router",
+          "edge": "fe.router->fe.auth",
+          "reverse": true,
+          "action": "Land by role",
+          "detail": "getLandingPath(role) navigates to the role's home."
+        },
+        {
+          "step": 12,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "Session expiry",
+          "detail": "Before expiry useSessionWarning offers Extend Session → POST /auth/refresh. A 440 ends the session (sign-out + CSRF clear → /login-timeout); nothing is replayed. Only a CSRF 403 is retried once."
+        }
+      ]
+    },
+    {
+      "id": "integrity-scan",
+      "name": "Integrity tamper sweep (live)",
+      "category": "System Admin",
+      "summary": "SUPER_ADMIN sweeps a table's ROW_HASH signatures in keyset batches; results are cached and pushed live.",
+      "nodes": [
+        "actor.admin",
+        "fe.spa",
+        "fe.router",
+        "fe.sysadmin",
+        "fe.http",
+        "edge.chain",
+        "edge.router",
+        "edge.auth",
+        "api.integrity",
+        "edge.cache",
+        "svc.tamper",
+        "svc.crypto",
+        "fe.sse",
+        "svc.sse"
+      ],
+      "edges": [
+        "actor.admin->fe.spa",
+        "fe.spa->fe.router",
+        "fe.router->fe.sysadmin",
+        "fe.sysadmin->fe.http",
+        "fe.http->edge.chain",
+        "edge.chain->edge.router",
+        "edge.router->edge.auth",
+        "edge.auth->api.integrity",
+        "api.integrity->edge.cache",
+        "api.integrity->svc.tamper",
+        "svc.tamper->svc.crypto",
+        "fe.sysadmin->fe.sse",
+        "api.integrity->svc.sse",
+        "svc.sse->fe.sse"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "actor.admin",
+          "to": "fe.spa",
+          "edge": "actor.admin->fe.spa",
+          "reverse": false,
+          "action": "Open Data Integrity",
+          "detail": "SUPER_ADMIN."
+        },
+        {
+          "step": 2,
+          "from": "fe.spa",
+          "to": "fe.router",
+          "edge": "fe.spa->fe.router",
+          "reverse": false,
+          "action": "Guard",
+          "detail": ""
+        },
+        {
+          "step": 3,
+          "from": "fe.router",
+          "to": "fe.sysadmin",
+          "edge": "fe.router->fe.sysadmin",
+          "reverse": false,
+          "action": "IntegrityCenter",
+          "detail": ""
+        },
+        {
+          "step": 4,
+          "from": "fe.sysadmin",
+          "to": "fe.http",
+          "edge": "fe.sysadmin->fe.http",
+          "reverse": false,
+          "action": "GET /integrity/tables, /:table/tamper",
+          "detail": ""
+        },
+        {
+          "step": 5,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "HTTPS",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "edge.chain",
+          "to": "edge.router",
+          "edge": "edge.chain->edge.router",
+          "reverse": false,
+          "action": "Route",
+          "detail": ""
+        },
+        {
+          "step": 7,
+          "from": "edge.router",
+          "to": "edge.auth",
+          "edge": "edge.router->edge.auth",
+          "reverse": false,
+          "action": "Authenticate",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "edge.auth",
+          "to": "api.integrity",
+          "edge": "edge.auth->api.integrity",
+          "reverse": false,
+          "action": "Tamper feed",
+          "detail": ""
+        },
+        {
+          "step": 9,
+          "from": "api.integrity",
+          "to": "edge.cache",
+          "edge": "api.integrity->edge.cache",
+          "reverse": false,
+          "action": "Cache check",
+          "detail": "TTL 180 s."
+        },
+        {
+          "step": 10,
+          "from": "api.integrity",
+          "to": "svc.tamper",
+          "edge": "api.integrity->svc.tamper",
+          "reverse": false,
+          "action": "Verify each row",
+          "detail": ""
+        },
+        {
+          "step": 11,
+          "from": "svc.tamper",
+          "to": "svc.crypto",
+          "edge": "svc.tamper->svc.crypto",
+          "reverse": false,
+          "action": "HMAC + timingSafeEqual",
+          "detail": ""
+        },
+        {
+          "step": 12,
+          "from": "fe.sysadmin",
+          "to": "fe.sse",
+          "edge": "fe.sysadmin->fe.sse",
+          "reverse": false,
+          "action": "Open /integrity/stream",
+          "detail": ""
+        },
+        {
+          "step": 13,
+          "from": "api.integrity",
+          "to": "svc.sse",
+          "edge": "api.integrity->svc.sse",
+          "reverse": false,
+          "action": "Register",
+          "detail": ""
+        },
+        {
+          "step": 14,
+          "from": "svc.sse",
+          "to": "fe.sse",
+          "edge": "svc.sse->fe.sse",
+          "reverse": false,
+          "action": "Live updates",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "data-purge",
+      "name": "Data purge with mandatory backup",
+      "category": "System Admin",
+      "summary": "Five-step stepper: scope, signed backup, password, phrase, then one atomic purge with drift check, audit and cache flush.",
+      "nodes": [
+        "actor.admin",
+        "fe.spa",
+        "fe.router",
+        "fe.sysadmin",
+        "fe.http",
+        "edge.chain",
+        "edge.router",
+        "edge.auth",
+        "api.purge",
+        "db.app",
+        "svc.backup",
+        "db.appbulk",
+        "svc.crypto",
+        "ext.fs",
+        "tbl.gov",
+        "tbl.audit",
+        "edge.cache",
+        "svc.email",
+        "ext.smtp"
+      ],
+      "edges": [
+        "actor.admin->fe.spa",
+        "fe.spa->fe.router",
+        "fe.router->fe.sysadmin",
+        "fe.sysadmin->fe.http",
+        "fe.http->edge.chain",
+        "edge.chain->edge.router",
+        "edge.router->edge.auth",
+        "edge.auth->api.purge",
+        "api.purge->db.app",
+        "api.purge->svc.backup",
+        "svc.backup->db.appbulk",
+        "svc.backup->svc.crypto",
+        "svc.backup->ext.fs",
+        "api.purge->svc.crypto",
+        "api.purge->tbl.gov",
+        "api.purge->db.appbulk",
+        "api.purge->tbl.audit",
+        "api.purge->edge.cache",
+        "api.purge->svc.email",
+        "svc.email->ext.smtp"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "actor.admin",
+          "to": "fe.spa",
+          "edge": "actor.admin->fe.spa",
+          "reverse": false,
+          "action": "Open Data Management",
+          "detail": "SUPER_ADMIN."
+        },
+        {
+          "step": 2,
+          "from": "fe.spa",
+          "to": "fe.router",
+          "edge": "fe.spa->fe.router",
+          "reverse": false,
+          "action": "Guard",
+          "detail": ""
+        },
+        {
+          "step": 3,
+          "from": "fe.router",
+          "to": "fe.sysadmin",
+          "edge": "fe.router->fe.sysadmin",
+          "reverse": false,
+          "action": "DataPurge stepper",
+          "detail": ""
+        },
+        {
+          "step": 4,
+          "from": "fe.sysadmin",
+          "to": "fe.http",
+          "edge": "fe.sysadmin->fe.http",
+          "reverse": false,
+          "action": "POST /data-purge/preview",
+          "detail": ""
+        },
+        {
+          "step": 5,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "HTTPS",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "edge.chain",
+          "to": "edge.router",
+          "edge": "edge.chain->edge.router",
+          "reverse": false,
+          "action": "Route",
+          "detail": ""
+        },
+        {
+          "step": 7,
+          "from": "edge.router",
+          "to": "edge.auth",
+          "edge": "edge.router->edge.auth",
+          "reverse": false,
+          "action": "Authenticate",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "edge.auth",
+          "to": "api.purge",
+          "edge": "edge.auth->api.purge",
+          "reverse": false,
+          "action": "Resolve scope",
+          "detail": "FK closure + confirm phrase."
+        },
+        {
+          "step": 9,
+          "from": "api.purge",
+          "to": "db.app",
+          "edge": "api.purge->db.app",
+          "reverse": false,
+          "action": "Count rows",
+          "detail": "Interactive appDb pool."
+        },
+        {
+          "step": 10,
+          "from": "api.purge",
+          "to": "svc.backup",
+          "edge": "api.purge->svc.backup",
+          "reverse": false,
+          "action": "POST /backup",
+          "detail": "Mandatory before purge."
+        },
+        {
+          "step": 11,
+          "from": "svc.backup",
+          "to": "db.appbulk",
+          "edge": "svc.backup->db.appbulk",
+          "reverse": false,
+          "action": "Stream tables",
+          "detail": "READ ONLY transaction."
+        },
+        {
+          "step": 12,
+          "from": "svc.backup",
+          "to": "svc.crypto",
+          "edge": "svc.backup->svc.crypto",
+          "reverse": false,
+          "action": "Sign manifest",
+          "detail": ".zip = JSONL + xlsx + manifest + HMAC."
+        },
+        {
+          "step": 13,
+          "from": "svc.backup",
+          "to": "ext.fs",
+          "edge": "svc.backup->ext.fs",
+          "reverse": false,
+          "action": "Disk copy",
+          "detail": "db-backup/."
+        },
+        {
+          "step": 14,
+          "from": "svc.backup",
+          "to": "svc.crypto",
+          "edge": "svc.backup->svc.crypto",
+          "reverse": false,
+          "action": "Issue token",
+          "detail": "Stateless HMAC-signed X-Backup-Token (CryptoVault.signData); no DB row until /execute consumes its jti. Carries the per-table row counts and the high-water PK for append-only log tables."
+        },
+        {
+          "step": 15,
+          "from": "api.purge",
+          "to": "svc.crypto",
+          "edge": "api.purge->svc.crypto",
+          "reverse": false,
+          "action": "POST /authorise",
+          "detail": "verifyAdminPassword."
+        },
+        {
+          "step": 16,
+          "from": "api.purge",
+          "to": "tbl.gov",
+          "edge": "api.purge->tbl.gov",
+          "reverse": false,
+          "action": "POST /execute",
+          "detail": "Consume token; lockout window, phrase, acknowledgement checks."
+        },
+        {
+          "step": 17,
+          "from": "api.purge",
+          "to": "db.appbulk",
+          "edge": "api.purge->db.appbulk",
+          "reverse": false,
+          "action": "Atomic purge",
+          "detail": "Drift re-count (tolerance 0, appDb pool) passed; append-only logs counted only up to the backup high-water. ONE appDbBulk transaction; those logs are deleted only up to the high-water."
+        },
+        {
+          "step": 18,
+          "from": "api.purge",
+          "to": "tbl.audit",
+          "edge": "api.purge->tbl.audit",
+          "reverse": false,
+          "action": "Audit row",
+          "detail": "Outside the purge transaction."
+        },
+        {
+          "step": 19,
+          "from": "api.purge",
+          "to": "edge.cache",
+          "edge": "api.purge->edge.cache",
+          "reverse": false,
+          "action": "Flush caches",
+          "detail": "Every namespace."
+        },
+        {
+          "step": 20,
+          "from": "api.purge",
+          "to": "svc.email",
+          "edge": "api.purge->svc.email",
+          "reverse": false,
+          "action": "Ops alert",
+          "detail": ""
+        },
+        {
+          "step": 21,
+          "from": "svc.email",
+          "to": "ext.smtp",
+          "edge": "svc.email->ext.smtp",
+          "reverse": false,
+          "action": "Send",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "scheduled-backup",
+      "name": "Scheduled DB backup",
+      "category": "Runtime",
+      "summary": "Leader-only backup schedule writing a signed archive and emailing subscribers.",
+      "nodes": [
+        "rt.primary",
+        "rt.workers",
+        "rt.backupsched",
+        "svc.backup",
+        "db.appbulk",
+        "svc.crypto",
+        "ext.fs",
+        "svc.email",
+        "ext.smtp",
+        "svc.schedstate"
+      ],
+      "edges": [
+        "rt.primary->rt.workers",
+        "rt.backupsched->svc.backup",
+        "svc.backup->db.appbulk",
+        "svc.backup->svc.crypto",
+        "svc.backup->ext.fs",
+        "rt.backupsched->svc.email",
+        "svc.email->ext.smtp",
+        "rt.backupsched->svc.schedstate"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "rt.primary",
+          "to": "rt.workers",
+          "edge": "rt.primary->rt.workers",
+          "reverse": false,
+          "action": "Elect leader",
+          "detail": ""
+        },
+        {
+          "step": 2,
+          "from": "rt.backupsched",
+          "to": "svc.backup",
+          "edge": "rt.backupsched->svc.backup",
+          "reverse": false,
+          "action": "Run backup",
+          "detail": ""
+        },
+        {
+          "step": 3,
+          "from": "svc.backup",
+          "to": "db.appbulk",
+          "edge": "svc.backup->db.appbulk",
+          "reverse": false,
+          "action": "Stream tables",
+          "detail": ""
+        },
+        {
+          "step": 4,
+          "from": "svc.backup",
+          "to": "svc.crypto",
+          "edge": "svc.backup->svc.crypto",
+          "reverse": false,
+          "action": "Sign",
+          "detail": ""
+        },
+        {
+          "step": 5,
+          "from": "svc.backup",
+          "to": "ext.fs",
+          "edge": "svc.backup->ext.fs",
+          "reverse": false,
+          "action": "Store archive",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "rt.backupsched",
+          "to": "svc.email",
+          "edge": "rt.backupsched->svc.email",
+          "reverse": false,
+          "action": "Backup email",
+          "detail": "CAN_RECEIVE_DB_BACKUP admins."
+        },
+        {
+          "step": 7,
+          "from": "svc.email",
+          "to": "ext.smtp",
+          "edge": "svc.email->ext.smtp",
+          "reverse": false,
+          "action": "Send",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "rt.backupsched",
+          "to": "svc.schedstate",
+          "edge": "rt.backupsched->svc.schedstate",
+          "reverse": false,
+          "action": "Record dbBackup",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "observability",
+      "name": "Metrics, alerts & logs",
+      "category": "System Admin",
+      "summary": "Per-route metrics roll up to the primary, alerts email subscribers, and admins read metrics, alert history and live logs.",
+      "nodes": [
+        "edge.chain",
+        "edge.trace",
+        "rt.alerts",
+        "rt.rpc",
+        "svc.email",
+        "ext.smtp",
+        "actor.admin",
+        "fe.spa",
+        "fe.router",
+        "fe.sysadmin",
+        "fe.http",
+        "edge.router",
+        "edge.auth",
+        "api.metrics",
+        "tbl.audit",
+        "api.audit",
+        "svc.logger",
+        "ext.logs"
+      ],
+      "edges": [
+        "edge.chain->edge.trace",
+        "edge.trace->rt.alerts",
+        "rt.alerts->rt.rpc",
+        "rt.alerts->svc.email",
+        "svc.email->ext.smtp",
+        "actor.admin->fe.spa",
+        "fe.spa->fe.router",
+        "fe.router->fe.sysadmin",
+        "fe.sysadmin->fe.http",
+        "fe.http->edge.chain",
+        "edge.chain->edge.router",
+        "edge.router->edge.auth",
+        "edge.auth->api.metrics",
+        "api.metrics->rt.alerts",
+        "api.metrics->tbl.audit",
+        "edge.auth->api.audit",
+        "api.audit->svc.logger",
+        "svc.logger->ext.logs"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "edge.chain",
+          "to": "edge.trace",
+          "edge": "edge.chain->edge.trace",
+          "reverse": false,
+          "action": "Measure request",
+          "detail": "Response time + route-label metrics."
+        },
+        {
+          "step": 2,
+          "from": "edge.trace",
+          "to": "rt.alerts",
+          "edge": "edge.trace->rt.alerts",
+          "reverse": false,
+          "action": "Feed MetricsStore",
+          "detail": ""
+        },
+        {
+          "step": 3,
+          "from": "rt.alerts",
+          "to": "rt.rpc",
+          "edge": "rt.alerts->rt.rpc",
+          "reverse": false,
+          "action": "Merge across workers",
+          "detail": ""
+        },
+        {
+          "step": 4,
+          "from": "rt.alerts",
+          "to": "svc.email",
+          "edge": "rt.alerts->svc.email",
+          "reverse": false,
+          "action": "Raise alert",
+          "detail": "CRIT / DEPS / RED / SYS subscription flags."
+        },
+        {
+          "step": 5,
+          "from": "svc.email",
+          "to": "ext.smtp",
+          "edge": "svc.email->ext.smtp",
+          "reverse": false,
+          "action": "Send",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "actor.admin",
+          "to": "fe.spa",
+          "edge": "actor.admin->fe.spa",
+          "reverse": false,
+          "action": "Open Logging & Observability",
+          "detail": ""
+        },
+        {
+          "step": 7,
+          "from": "fe.spa",
+          "to": "fe.router",
+          "edge": "fe.spa->fe.router",
+          "reverse": false,
+          "action": "Guard",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "fe.router",
+          "to": "fe.sysadmin",
+          "edge": "fe.router->fe.sysadmin",
+          "reverse": false,
+          "action": "LogsManagement / Metrics",
+          "detail": ""
+        },
+        {
+          "step": 9,
+          "from": "fe.sysadmin",
+          "to": "fe.http",
+          "edge": "fe.sysadmin->fe.http",
+          "reverse": false,
+          "action": "GET /metrics/summary, /alerts",
+          "detail": ""
+        },
+        {
+          "step": 10,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "HTTPS",
+          "detail": ""
+        },
+        {
+          "step": 11,
+          "from": "edge.chain",
+          "to": "edge.router",
+          "edge": "edge.chain->edge.router",
+          "reverse": false,
+          "action": "Route",
+          "detail": ""
+        },
+        {
+          "step": 12,
+          "from": "edge.router",
+          "to": "edge.auth",
+          "edge": "edge.router->edge.auth",
+          "reverse": false,
+          "action": "Authenticate",
+          "detail": ""
+        },
+        {
+          "step": 13,
+          "from": "edge.auth",
+          "to": "api.metrics",
+          "edge": "edge.auth->api.metrics",
+          "reverse": false,
+          "action": "Metrics",
+          "detail": ""
+        },
+        {
+          "step": 14,
+          "from": "api.metrics",
+          "to": "rt.alerts",
+          "edge": "api.metrics->rt.alerts",
+          "reverse": false,
+          "action": "Read store",
+          "detail": ""
+        },
+        {
+          "step": 15,
+          "from": "api.metrics",
+          "to": "tbl.audit",
+          "edge": "api.metrics->tbl.audit",
+          "reverse": false,
+          "action": "Ack alert",
+          "detail": "T_SERVER_ALERT_ACK_DEV."
+        },
+        {
+          "step": 16,
+          "from": "edge.auth",
+          "to": "api.audit",
+          "edge": "edge.auth->api.audit",
+          "reverse": false,
+          "action": "Logs",
+          "detail": "Audit search + system log tail."
+        },
+        {
+          "step": 17,
+          "from": "api.audit",
+          "to": "svc.logger",
+          "edge": "api.audit->svc.logger",
+          "reverse": false,
+          "action": "Tail files",
+          "detail": ""
+        },
+        {
+          "step": 18,
+          "from": "svc.logger",
+          "to": "ext.logs",
+          "edge": "svc.logger->ext.logs",
+          "reverse": false,
+          "action": "Daily-rotated logs",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "architecture-page",
+      "name": "Open the Architecture page",
+      "category": "Support",
+      "summary": "How this map reaches the browser: built in memory by the API, served behind a SUPER_ADMIN-only route, never bundled into the frontend.",
+      "nodes": [
+        "actor.admin",
+        "fe.spa",
+        "fe.router",
+        "fe.support",
+        "fe.http",
+        "edge.chain",
+        "edge.router",
+        "edge.auth",
+        "api.architecture"
+      ],
+      "edges": [
+        "actor.admin->fe.spa",
+        "fe.spa->fe.router",
+        "fe.router->fe.support",
+        "fe.support->fe.http",
+        "fe.http->edge.chain",
+        "edge.chain->edge.router",
+        "edge.router->edge.auth",
+        "edge.auth->api.architecture"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "actor.admin",
+          "to": "fe.spa",
+          "edge": "actor.admin->fe.spa",
+          "reverse": false,
+          "action": "Open Support → Architecture",
+          "detail": "Nav item exists only in the SUPER_ADMIN block."
+        },
+        {
+          "step": 2,
+          "from": "fe.spa",
+          "to": "fe.router",
+          "edge": "fe.spa->fe.router",
+          "reverse": false,
+          "action": "Guard",
+          "detail": "ProtectedRoute SUPER_ADMIN — a convenience, not the control."
+        },
+        {
+          "step": 3,
+          "from": "fe.router",
+          "to": "fe.support",
+          "edge": "fe.router->fe.support",
+          "reverse": false,
+          "action": "ArchitectureView",
+          "detail": "Lazy-loaded route."
+        },
+        {
+          "step": 4,
+          "from": "fe.support",
+          "to": "fe.http",
+          "edge": "fe.support->fe.http",
+          "reverse": false,
+          "action": "GET /architecture",
+          "detail": "architecture.api.ts."
+        },
+        {
+          "step": 5,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "HTTPS",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "edge.chain",
+          "to": "edge.router",
+          "edge": "edge.chain->edge.router",
+          "reverse": false,
+          "action": "Route",
+          "detail": ""
+        },
+        {
+          "step": 7,
+          "from": "edge.router",
+          "to": "edge.auth",
+          "edge": "edge.router->edge.auth",
+          "reverse": false,
+          "action": "Authenticate",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "edge.auth",
+          "to": "api.architecture",
+          "edge": "edge.auth->api.architecture",
+          "reverse": false,
+          "action": "requireSuperAdmin → map",
+          "detail": "The real gate: every other role gets 403 with no map content. The map is built once per process from architectureModel.ts and held in memory."
+        }
+      ]
+    },
+    {
+      "id": "provision-admin",
+      "name": "Provision an admin account",
+      "category": "System Admin",
+      "summary": "A Super Admin (or an Admin, for USER accounts) creates an admin with a temporary password and per-flag permissions; the row is signed.",
+      "nodes": [
+        "actor.admin",
+        "fe.spa",
+        "fe.router",
+        "fe.sysadmin",
+        "fe.http",
+        "edge.chain",
+        "edge.router",
+        "edge.auth",
+        "api.admin",
+        "svc.crypto",
+        "tbl.people",
+        "svc.email",
+        "ext.smtp"
+      ],
+      "edges": [
+        "actor.admin->fe.spa",
+        "fe.spa->fe.router",
+        "fe.router->fe.sysadmin",
+        "fe.sysadmin->fe.http",
+        "fe.http->edge.chain",
+        "edge.chain->edge.router",
+        "edge.router->edge.auth",
+        "edge.auth->api.admin",
+        "api.admin->svc.crypto",
+        "api.admin->tbl.people",
+        "api.admin->svc.email",
+        "svc.email->ext.smtp"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "actor.admin",
+          "to": "fe.spa",
+          "edge": "actor.admin->fe.spa",
+          "reverse": false,
+          "action": "Open Access Control",
+          "detail": "ADMIN or SUPER_ADMIN; an ADMIN may create USER accounts only."
+        },
+        {
+          "step": 2,
+          "from": "fe.spa",
+          "to": "fe.router",
+          "edge": "fe.spa->fe.router",
+          "reverse": false,
+          "action": "Guard",
+          "detail": ""
+        },
+        {
+          "step": 3,
+          "from": "fe.router",
+          "to": "fe.sysadmin",
+          "edge": "fe.router->fe.sysadmin",
+          "reverse": false,
+          "action": "AdminManagementView",
+          "detail": ""
+        },
+        {
+          "step": 4,
+          "from": "fe.sysadmin",
+          "to": "fe.http",
+          "edge": "fe.sysadmin->fe.http",
+          "reverse": false,
+          "action": "POST /admin-management",
+          "detail": "Role + CAN_* flags."
+        },
+        {
+          "step": 5,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "HTTPS",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "edge.chain",
+          "to": "edge.router",
+          "edge": "edge.chain->edge.router",
+          "reverse": false,
+          "action": "Route",
+          "detail": ""
+        },
+        {
+          "step": 7,
+          "from": "edge.router",
+          "to": "edge.auth",
+          "edge": "edge.router->edge.auth",
+          "reverse": false,
+          "action": "Authenticate",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "edge.auth",
+          "to": "api.admin",
+          "edge": "edge.auth->api.admin",
+          "reverse": false,
+          "action": "Create",
+          "detail": ""
+        },
+        {
+          "step": 9,
+          "from": "api.admin",
+          "to": "svc.crypto",
+          "edge": "api.admin->svc.crypto",
+          "reverse": false,
+          "action": "Temporary password + SYSSIGNATURE",
+          "detail": "bcrypt/argon2 hash wrapped with a 72 h expiry; HMAC SYSSIGNATURE over the admin's fields incl. flags."
+        },
+        {
+          "step": 10,
+          "from": "api.admin",
+          "to": "tbl.people",
+          "edge": "api.admin->tbl.people",
+          "reverse": false,
+          "action": "INSERT T_ADMINS_DEV",
+          "detail": ""
+        },
+        {
+          "step": 11,
+          "from": "api.admin",
+          "to": "svc.email",
+          "edge": "api.admin->svc.email",
+          "reverse": false,
+          "action": "Access email",
+          "detail": "Temporary password to the new admin; first login forces a change."
+        },
+        {
+          "step": 12,
+          "from": "svc.email",
+          "to": "ext.smtp",
+          "edge": "svc.email->ext.smtp",
+          "reverse": false,
+          "action": "Send",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "data-restore",
+      "name": "Restore from a signed archive",
+      "category": "System Admin",
+      "summary": "A Super Admin restores a verified backup in one appDbBulk transaction; every signed row's original ROW_HASH is verified before it is re-signed.",
+      "nodes": [
+        "actor.admin",
+        "fe.spa",
+        "fe.router",
+        "fe.sysadmin",
+        "fe.http",
+        "edge.chain",
+        "edge.router",
+        "edge.auth",
+        "api.purge",
+        "svc.backup",
+        "db.appbulk",
+        "svc.crypto"
+      ],
+      "edges": [
+        "actor.admin->fe.spa",
+        "fe.spa->fe.router",
+        "fe.router->fe.sysadmin",
+        "fe.sysadmin->fe.http",
+        "fe.http->edge.chain",
+        "edge.chain->edge.router",
+        "edge.router->edge.auth",
+        "edge.auth->api.purge",
+        "api.purge->svc.backup",
+        "svc.backup->db.appbulk",
+        "svc.backup->svc.crypto"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "actor.admin",
+          "to": "fe.spa",
+          "edge": "actor.admin->fe.spa",
+          "reverse": false,
+          "action": "Open Data Management → Restore",
+          "detail": "SUPER_ADMIN."
+        },
+        {
+          "step": 2,
+          "from": "fe.spa",
+          "to": "fe.router",
+          "edge": "fe.spa->fe.router",
+          "reverse": false,
+          "action": "Guard",
+          "detail": ""
+        },
+        {
+          "step": 3,
+          "from": "fe.router",
+          "to": "fe.sysadmin",
+          "edge": "fe.router->fe.sysadmin",
+          "reverse": false,
+          "action": "Restore stepper",
+          "detail": ""
+        },
+        {
+          "step": 4,
+          "from": "fe.sysadmin",
+          "to": "fe.http",
+          "edge": "fe.sysadmin->fe.http",
+          "reverse": false,
+          "action": "POST /data-purge/restore",
+          "detail": "Archive upload + password + confirm phrase."
+        },
+        {
+          "step": 5,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "HTTPS",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "edge.chain",
+          "to": "edge.router",
+          "edge": "edge.chain->edge.router",
+          "reverse": false,
+          "action": "Route",
+          "detail": ""
+        },
+        {
+          "step": 7,
+          "from": "edge.router",
+          "to": "edge.auth",
+          "edge": "edge.router->edge.auth",
+          "reverse": false,
+          "action": "Authenticate",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "edge.auth",
+          "to": "api.purge",
+          "edge": "edge.auth->api.purge",
+          "reverse": false,
+          "action": "Restore",
+          "detail": "Archive HMAC verified before any write."
+        },
+        {
+          "step": 9,
+          "from": "api.purge",
+          "to": "svc.backup",
+          "edge": "api.purge->svc.backup",
+          "reverse": false,
+          "action": "DataRestoreService.restore",
+          "detail": "Ordered inserts, identity FK remap of every IDENTITY parent in the archive."
+        },
+        {
+          "step": 10,
+          "from": "svc.backup",
+          "to": "db.appbulk",
+          "edge": "svc.backup->db.appbulk",
+          "reverse": false,
+          "action": "One restore transaction",
+          "detail": ""
+        },
+        {
+          "step": 11,
+          "from": "svc.backup",
+          "to": "svc.crypto",
+          "edge": "svc.backup->svc.crypto",
+          "reverse": false,
+          "action": "Verify, then re-sign",
+          "detail": "Original ROW_HASH verified over the ORIGINAL values; valid → re-signed over the new PK / FKs; invalid or NULL → restored with ROW_HASH NULL, TAMPER_DETECTED, counted in tamperedRowsRestoredUnsigned."
+        },
+        {
+          "step": 12,
+          "from": "fe.http",
+          "to": "fe.sysadmin",
+          "edge": "fe.sysadmin->fe.http",
+          "reverse": true,
+          "action": "Show result",
+          "detail": "RestorePanel renders the report; tamperedRowsRestoredUnsigned > 0 ⇒ TamperedRestoreAlert: persistent danger alert with the total, per-table counts and a link to /system-admin/data-integrity."
+        }
+      ]
+    },
+    {
+      "id": "health-probes",
+      "name": "Health probes",
+      "category": "Platform",
+      "summary": "Liveness never touches the database; readiness checks the pools that gate traffic.",
+      "nodes": [
+        "edge.router",
+        "api.platform",
+        "db.app",
+        "svc.wrapper"
+      ],
+      "edges": [
+        "edge.router->api.platform",
+        "api.platform->db.app",
+        "svc.wrapper->db.app"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "edge.router",
+          "to": "api.platform",
+          "edge": "edge.router->api.platform",
+          "reverse": false,
+          "action": "GET /health/live",
+          "detail": "Public, rate-limit exempt; 200 with the pid while the process runs."
+        },
+        {
+          "step": 2,
+          "from": "edge.router",
+          "to": "api.platform",
+          "edge": "edge.router->api.platform",
+          "reverse": false,
+          "action": "GET /health/ready",
+          "detail": "503 until every pool answers and every breaker is closed."
+        },
+        {
+          "step": 3,
+          "from": "api.platform",
+          "to": "db.app",
+          "edge": "api.platform->db.app",
+          "reverse": false,
+          "action": "appDb pool",
+          "detail": "Gates readiness."
+        },
+        {
+          "step": 4,
+          "from": "svc.wrapper",
+          "to": "db.app",
+          "edge": "svc.wrapper->db.app",
+          "reverse": false,
+          "action": "Pool health",
+          "detail": "Mira's health monitor and breaker sit underneath every query."
+        }
+      ]
+    },
+    {
+      "id": "support-docs",
+      "name": "Version history and Dev Docs",
+      "category": "Support",
+      "summary": "Release notes are public; the developer docs are served from disk to admins only.",
+      "nodes": [
+        "actor.admin",
+        "fe.spa",
+        "fe.router",
+        "fe.support",
+        "fe.http",
+        "edge.chain",
+        "edge.router",
+        "api.support",
+        "ext.fs",
+        "edge.auth"
+      ],
+      "edges": [
+        "actor.admin->fe.spa",
+        "fe.spa->fe.router",
+        "fe.router->fe.support",
+        "fe.support->fe.http",
+        "fe.http->edge.chain",
+        "edge.chain->edge.router",
+        "edge.router->api.support",
+        "api.support->ext.fs",
+        "edge.auth->api.support"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "actor.admin",
+          "to": "fe.spa",
+          "edge": "actor.admin->fe.spa",
+          "reverse": false,
+          "action": "Open Support",
+          "detail": ""
+        },
+        {
+          "step": 2,
+          "from": "fe.spa",
+          "to": "fe.router",
+          "edge": "fe.spa->fe.router",
+          "reverse": false,
+          "action": "Guard",
+          "detail": "Version History is public; Dev Docs is ADMIN / SUPER_ADMIN."
+        },
+        {
+          "step": 3,
+          "from": "fe.router",
+          "to": "fe.support",
+          "edge": "fe.router->fe.support",
+          "reverse": false,
+          "action": "Changelog / DevDocs view",
+          "detail": ""
+        },
+        {
+          "step": 4,
+          "from": "fe.support",
+          "to": "fe.http",
+          "edge": "fe.support->fe.http",
+          "reverse": false,
+          "action": "GET /changelog/public, /dev-docs/tree",
+          "detail": ""
+        },
+        {
+          "step": 5,
+          "from": "fe.http",
+          "to": "edge.chain",
+          "edge": "fe.http->edge.chain",
+          "reverse": false,
+          "action": "HTTPS",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "edge.chain",
+          "to": "edge.router",
+          "edge": "edge.chain->edge.router",
+          "reverse": false,
+          "action": "Route",
+          "detail": ""
+        },
+        {
+          "step": 7,
+          "from": "edge.router",
+          "to": "api.support",
+          "edge": "edge.router->api.support",
+          "reverse": false,
+          "action": "Public changelog",
+          "detail": "No session needed."
+        },
+        {
+          "step": 8,
+          "from": "api.support",
+          "to": "ext.fs",
+          "edge": "api.support->ext.fs",
+          "reverse": false,
+          "action": "Read data/changelog.enc",
+          "detail": "Changelog and release state live in an AES-256-GCM encrypted JSON file, not a table."
+        },
+        {
+          "step": 9,
+          "from": "edge.auth",
+          "to": "api.support",
+          "edge": "edge.auth->api.support",
+          "reverse": false,
+          "action": "Dev Docs (admins)",
+          "detail": "requireAdminAccess on every /dev-docs route."
+        },
+        {
+          "step": 10,
+          "from": "api.support",
+          "to": "ext.fs",
+          "edge": "api.support->ext.fs",
+          "reverse": false,
+          "action": "Read dev-docs/*.md",
+          "detail": "Served at request time; never bundled into the frontend."
+        }
+      ]
+    },
+    {
+      "id": "restart-detection",
+      "name": "Restart detection & boot emails",
+      "category": "System Admin",
+      "summary": "How the server notices it was killed or lost power, what it emails on every start, and the Alert History row a WARNING or CRITICAL boot email leaves.",
+      "nodes": [
+        "rt.workers",
+        "rt.runmarker",
+        "ext.fs",
+        "rt.alerts",
+        "svc.email",
+        "ext.smtp",
+        "tbl.audit"
+      ],
+      "edges": [
+        "rt.workers->rt.runmarker",
+        "rt.runmarker->ext.fs",
+        "rt.runmarker->rt.alerts",
+        "rt.alerts->svc.email",
+        "svc.email->ext.smtp",
+        "rt.alerts->tbl.audit"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "rt.workers",
+          "to": "rt.runmarker",
+          "edge": "rt.workers->rt.runmarker",
+          "reverse": false,
+          "action": "Leader reads the marker",
+          "detail": "Read BEFORE the first write: UNCLEAN (RUNNING/STOPPING), CLEAN, FIRST_BOOT, UNREADABLE or HANDOVER."
+        },
+        {
+          "step": 2,
+          "from": "rt.runmarker",
+          "to": "ext.fs",
+          "edge": "rt.runmarker->ext.fs",
+          "reverse": false,
+          "action": "Write RUNNING, heartbeat 30 s",
+          "detail": "Atomic tmp + rename; a synchronous exit hook writes STOPPED (exit code, reason) on every process.exit."
+        },
+        {
+          "step": 3,
+          "from": "rt.runmarker",
+          "to": "rt.alerts",
+          "edge": "rt.runmarker->rt.alerts",
+          "reverse": false,
+          "action": "Notices after pool init",
+          "detail": "UNCLEAN: one CRITICAL 'restarted without a clean shutdown'. Otherwise 'Server started' (NOTICE/WARNING, at most one per 15 min, but always sent when the previous stop emailed since the last started notice). Forced exit and crash are not re-reported."
+        },
+        {
+          "step": 4,
+          "from": "rt.alerts",
+          "to": "svc.email",
+          "edge": "rt.alerts->svc.email",
+          "reverse": false,
+          "action": "Lifecycle email",
+          "detail": "notifyLifecycleNow, bounded at 5 s, gated by ENABLE_SERVER_NOTIFICATIONS."
+        },
+        {
+          "step": 5,
+          "from": "svc.email",
+          "to": "ext.smtp",
+          "edge": "svc.email->ext.smtp",
+          "reverse": false,
+          "action": "Send",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "rt.alerts",
+          "to": "tbl.audit",
+          "edge": "rt.alerts->tbl.audit",
+          "reverse": false,
+          "action": "Alert History row",
+          "detail": "A WARNING or CRITICAL boot email writes one T_SERVER_ALERT_LOG_DEV FIRED row (ALERT_KEY <RULE>::process, the real EMAIL_STATUS, DISABLED when mail is off) after the send settles. NOTICE is never written."
+        }
+      ]
+    }
+  ]
+}

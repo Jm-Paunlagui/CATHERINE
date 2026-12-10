@@ -37,6 +37,7 @@
         "lint:fix": "bun --bun eslint . --fix",
         "typecheck": "tsc -p . && tsc -p tsconfig.test.json",
         "db:seed:template": "bun scripts/seed-template.ts",
+        "docs:solution-design": "bun scripts/export-solution-design.ts",
         "changelog:dump": "bun scripts/dump-changelog.ts",
         "changelog:seed": "bun scripts/seed-changelog.ts",
         "build": "bun scripts/build.ts",

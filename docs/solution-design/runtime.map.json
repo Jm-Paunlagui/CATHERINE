@@ -1,0 +1,3046 @@
+{
+  "meta": {
+    "title": "Runtime",
+    "system": "CATHERINE — backend runtime: scheduling, backup, resilience, shutdown",
+    "repos": [
+      "Backend"
+    ],
+    "conventions": {
+      "nodeId": "<layer-prefix>.<name>: trg, proc, sch, grd, lc, obs, res",
+      "edgeId": "<source>-><target>; direction = initiator → callee",
+      "flowStep": "edge names the edge used; reverse=true means the step travels the edge backwards",
+      "ref": "flow.ref names the code site or test that exercises the flow",
+      "files": "paths are relative to the workspace root that contains Backend/"
+    },
+    "caveats": [
+      "Timings are code defaults; production may override them through .env (read the target's .env, not this map).",
+      "Clustered behaviour (primary, shared state) applies only with ENABLE_CLUSTERING=true."
+    ],
+    "mapVerifiedAt": "2026-11-03"
+  },
+  "layers": [
+    {
+      "id": "trigger",
+      "label": "Triggers",
+      "color": "#f59e0b",
+      "description": "What sets the server in motion: the Windows service manager, OS signals, the clock, HTTP clients and faults."
+    },
+    {
+      "id": "process",
+      "label": "Processes",
+      "color": "#38bdf8",
+      "description": "Boot, the cluster primary, HTTP workers, the cron-leader role and the primary-owned shared state."
+    },
+    {
+      "id": "schedule",
+      "label": "Schedulers & jobs",
+      "color": "#fb923c",
+      "description": "Everything that runs on a timer: scheduled backups, log retention, the alert poll. Projects add their own jobs here."
+    },
+    {
+      "id": "guard",
+      "label": "Guards & limits",
+      "color": "#a78bfa",
+      "description": "What stops one bad request, job or dependency from taking the server down."
+    },
+    {
+      "id": "lifecycle",
+      "label": "Shutdown & crash",
+      "color": "#f87171",
+      "description": "Graceful stop, the forced-exit failsafe and crash handling, in teardown order."
+    },
+    {
+      "id": "observe",
+      "label": "Observability",
+      "color": "#2dd4bf",
+      "description": "Logs, metrics, health probes and the alert emails they drive."
+    },
+    {
+      "id": "resource",
+      "label": "Resources",
+      "color": "#f472b6",
+      "description": "What the runtime holds and touches: Oracle pools, tables, the backup directory, log files, SMTP."
+    }
+  ],
+  "edgeKinds": {
+    "signal": {
+      "label": "Signal / exit code",
+      "color": "#f87171"
+    },
+    "schedule": {
+      "label": "Scheduled trigger",
+      "color": "#fb923c"
+    },
+    "call": {
+      "label": "In-process call",
+      "color": "#94a3b8"
+    },
+    "ipc": {
+      "label": "Cluster IPC",
+      "color": "#c084fc"
+    },
+    "http": {
+      "label": "HTTP",
+      "color": "#38bdf8"
+    },
+    "sse": {
+      "label": "Server-Sent Events",
+      "color": "#e879f9"
+    },
+    "log": {
+      "label": "Log event",
+      "color": "#2dd4bf"
+    },
+    "sql": {
+      "label": "Oracle",
+      "color": "#fbbf24"
+    },
+    "fs": {
+      "label": "Filesystem",
+      "color": "#a3e635"
+    },
+    "smtp": {
+      "label": "SMTP",
+      "color": "#f472b6"
+    }
+  },
+  "nodes": [
+    {
+      "id": "trg.winsw",
+      "layer": "trigger",
+      "label": "WinSW service",
+      "description": "Runs backend.exe as a Windows service. Restarts it on a non-zero exit (onfailure restart). <stoptimeout> 1860 s must stay above the forced-exit failsafe; <preshutdown> gives a host reboot 5 min (WinSW v3 only).",
+      "files": [
+        "Backend/deploy/winsw/catherine-backend-service.xml",
+        "Backend/deploy/winsw/README.md"
+      ],
+      "subtitle": "start · stop · restart"
+    },
+    {
+      "id": "trg.signal",
+      "layer": "trigger",
+      "label": "OS signals",
+      "description": "A stop request. On Windows Ctrl+C maps to SIGINT and Ctrl+Break to SIGBREAK (SIGTERM never fires there), so all three start the same graceful shutdown. A second signal is ignored.",
+      "files": [
+        "Backend/server.ts"
+      ],
+      "subtitle": "SIGTERM · SIGINT · SIGBREAK"
+    },
+    {
+      "id": "trg.clock",
+      "layer": "trigger",
+      "label": "Clock",
+      "description": "Backup event timers use a configurable post-event delay (default 15 min), with a 15-min interval sweep and optional boot catch-up. Log retention checks every 15 min; alert polling uses an interval (default 60 s). bootEnv.ts sets process TZ from APP_TZ (default Asia/Manila) before the other server imports.",
+      "files": [
+        "Backend/server.ts",
+        "Backend/src/config/bootEnv.ts"
+      ],
+      "subtitle": "interval sweeps · exact timers"
+    },
+    {
+      "id": "trg.http",
+      "layer": "trigger",
+      "label": "HTTP clients",
+      "description": "Every inbound request and held-open SSE stream; also the WinSW / load-balancer health probes.",
+      "files": [
+        "Backend/src/app.ts"
+      ],
+      "subtitle": "browser · SSE · probes"
+    },
+    {
+      "id": "trg.fault",
+      "layer": "trigger",
+      "label": "Faults",
+      "description": "An uncaught exception, an unhandled promise rejection, or a listen error such as a port already in use.",
+      "files": [
+        "Backend/server.ts"
+      ],
+      "subtitle": "uncaught · unhandled · EADDRINUSE"
+    },
+    {
+      "id": "proc.boot",
+      "layer": "process",
+      "label": "Boot sequence",
+      "description": ".env resolved beside the exe (runtimePaths), TZ pinned, then validateSecrets (production: weak/placeholder secrets, DEMO_MODE=true, unset CORS_ORIGINS, invalid MONEY_* config → BOOT GUARD banner, exit 1). A missing HTTPS PFX is a [FATAL] line + exit 1. The port is never bound in any of these.",
+      "files": [
+        "Backend/server.ts",
+        "Backend/src/config/bootGuard.ts",
+        "Backend/src/utils/runtimePaths.ts"
+      ],
+      "subtitle": "dotenv · bootGuard"
+    },
+    {
+      "id": "proc.primary",
+      "layer": "process",
+      "label": "Cluster primary",
+      "description": "ENABLE_CLUSTERING=true only. Supervises — no pools, no HTTP. Forks NUM_WORKERS, respawns with backoff 1→30 s, elects one cron leader, trips a crash-loop cap (5 exits / 60 s), stops leaderless clusters with exit 1, forwards stop signals over IPC.",
+      "files": [
+        "Backend/src/utils/cluster/ClusterSupervisor.ts",
+        "Backend/src/utils/clusterRole.ts",
+        "Backend/src/constants/clusterIpc.ts"
+      ],
+      "subtitle": "ClusterSupervisor"
+    },
+    {
+      "id": "proc.worker",
+      "layer": "process",
+      "label": "HTTP worker",
+      "description": "Initialises the Oracle pools (then reloads the session families ended within the access-token lifetime, so a restart does not revive a signed-out token), serves app.ts through the 13-step middleware chain, and installs the server-level request listeners (watchdog, in-flight tracker). In single-process mode it is the only process and always the cron leader. Request intake: Brotli bodies 415; a gzip body with extra bytes after the compressed data no longer crashes it (body-parser 2.4.0); multipart field-name index max 100 on every upload route (multer); client address from proxy-addr 2.0.8 with trust proxy from TRUST_PROXY (deployed as off or a hop count, never a subnet) and compression 1.8.2.",
+      "files": [
+        "Backend/src/utils/consoleManager.ts",
+        "Backend/server.ts",
+        "Backend/src/app.ts",
+        "Backend/src/config/database.ts"
+      ],
+      "subtitle": "server.ts → app.ts"
+    },
+    {
+      "id": "proc.leader",
+      "layer": "process",
+      "label": "Cron leader",
+      "description": "The one worker that runs scheduled work: AlertNotifier (started before pool init so a pool-init failure is caught), log retention and the DB-backup scheduler. On its death the replacement inherits leadership.",
+      "files": [
+        "Backend/src/utils/clusterRole.ts",
+        "Backend/server.ts"
+      ],
+      "subtitle": "CRON_LEADER=true"
+    },
+    {
+      "id": "proc.rpc",
+      "layer": "process",
+      "label": "Shared state (RPC)",
+      "description": "Primary-owned state workers query over validated IPC: rate-limit counters, login-lockout counters, ended session families (access-token revocation), security-filter strikes and blocks, scheduler state, merged metrics, recipient-cache invalidation. Single-process mode registers no IPC listener at all.",
+      "files": [
+        "Backend/src/utils/cluster/workerRpcWiring.ts",
+        "Backend/src/utils/cluster/ClusterRpcHub.ts",
+        "Backend/src/utils/cluster/ClusterRpcClient.ts",
+        "Backend/src/utils/cluster/PrimaryStateServices.ts",
+        "Backend/src/utils/cluster/ipcSchemas.ts"
+      ],
+      "subtitle": "ClusterRpcHub · PrimaryStateServices"
+    },
+    {
+      "id": "sch.backup",
+      "layer": "schedule",
+      "label": "DB-backup scheduler",
+      "description": "Its own exact-time timers fire DB_BACKUP_EVENT_DELAY_MS (15 min) after a scheduled backup event; a 15-min sweep and boot catch-up back it up. triggerScheduledBackup is idempotent when nothing is due. Re-arms whatever the outcome.",
+      "files": [
+        "Backend/server.ts",
+        "Backend/src/services/BackupScheduleService.ts",
+        "Backend/src/services/BackupEmailService.ts"
+      ],
+      "subtitle": "_scheduleDbBackup"
+    },
+    {
+      "id": "sch.logret",
+      "layer": "schedule",
+      "label": "Log retention",
+      "description": "Leader only, outside the pool-init chain so a DB outage cannot suspend it. Checks every 15 min whether today was swept; deletes logs/YYYY/MM/DD day folders older than LOG_RETENTION_DAYS (90). Today and yesterday can never be deleted.",
+      "files": [
+        "Backend/src/services/LogRetentionService.ts"
+      ],
+      "subtitle": "LogRetentionService"
+    },
+    {
+      "id": "sch.alertpoll",
+      "layer": "schedule",
+      "label": "Alert poll",
+      "description": "A plain setInterval (never node-cron) calling MetricsService.evaluateAlerts every ALERT_POLL_INTERVAL_MS (60 s); Emails on FIRED / ESCALATED, re-notifies a still-firing alert every ALERT_EMAIL_COOLDOWN_MIN (30 min) unless acked, RESOLVED after 3 clear polls. Off unless ENABLE_SERVER_NOTIFICATIONS=true. 2.1.16: until SERVER_ALERT_ACK has been read once, each tick retries the read (single-flight with start) and, with alerts active, waits for it at most ACK_HYDRATE_WAIT_MS (2 s), so a restart mid-outage never re-sends FIRED for an acked incident.",
+      "files": [
+        "Backend/src/services/AlertNotifierService.ts",
+        "Backend/src/services/MetricsService.ts"
+      ],
+      "subtitle": "AlertNotifierService.start"
+    },
+    {
+      "id": "grd.reqwd",
+      "layer": "guard",
+      "label": "Request watchdog",
+      "description": "One ProgressScope per request. Progress = a finished or in-flight DB call (up to 30 min), SMTP steps, BatchGuard items, socket bytes, explicit touch(). Idle past 120 s (10 min on LONG routes, floor 65 s) → scope aborted, 504 RequestStalledError, later DB calls refused. SSE streams exempt.",
+      "files": [
+        "Backend/src/utils/progress/RequestWatchdog.ts",
+        "Backend/src/utils/progress/IdleWatchdog.ts",
+        "Backend/src/utils/progress/ProgressScope.ts",
+        "Backend/src/utils/progress/progress.ts",
+        "Backend/src/constants/requestWatchdog.ts"
+      ],
+      "subtitle": "RequestWatchdog · IdleWatchdog"
+    },
+    {
+      "id": "grd.burst",
+      "layer": "guard",
+      "label": "Stall-burst detector",
+      "description": "One cut sends no email; WATCHDOG_ALERT_BURST (3) cuts within 10 min emit ONE critical WATCHDOG_BURST_ALERT naming the top routes and last-progress sources. Per process.",
+      "files": [
+        "Backend/src/utils/progress/WatchdogBurstDetector.ts"
+      ],
+      "subtitle": "WatchdogBurstDetector"
+    },
+    {
+      "id": "grd.backupwd",
+      "layer": "guard",
+      "label": "Backup watchdog + lease",
+      "description": "A backup idle for DB_BACKUP_IDLE_TIMEOUT_MS (10 min) is cancelled and nothing is published (no .zip, no .part). Cross-process exclusion is .backup-run.lease (atomic create, token-checked release, heartbeat only while progressing, stale holders stealable).",
+      "files": [
+        "Backend/src/services/BackupStoreService.ts",
+        "Backend/src/utils/locks/FileLease.ts"
+      ],
+      "subtitle": "runGuarded · FileLease"
+    },
+    {
+      "id": "grd.pool",
+      "layer": "guard",
+      "label": "Pool health + breaker",
+      "description": "Periodic health checks (30 s; 5 s while any pool fails or a /health/stream client watches; a connectivity error in withConnection nudges an immediate check); 3 consecutive failures mark a pool UNHEALTHY (critical log) and open the circuit breaker, which fails fast with 503 instead of queueing on a dead pool. A full acquire queue (NJS-076) is load-shed as 429 PoolOverloadedError.",
+      "files": [
+        "Backend/src/config/adapters/oracle.ts",
+        "Backend/src/middleware/errorHandling/NjsCode.ts"
+      ],
+      "subtitle": "PoolHealthMonitor · withConnection"
+    },
+    {
+      "id": "grd.rate",
+      "layer": "guard",
+      "label": "Rate limiter",
+      "description": "Sliding-window counter per IP; the 429 carries RateLimitExceeded, Retry-After (the real earliest admit time) and RateLimit-* headers. Health probes are exempt. Auth routes use four route-level limiters instead of one shared bucket: failed sign-ins per IP (ceiling) and per IP+user, refreshes per session family, password changes per user. Clustered: counted on the primary so the limit is cluster-wide (falls open to per-worker if the primary is slow); successful sign-ins are refunded via rl.refund.",
+      "files": [
+        "Backend/src/middleware/security/RateLimiterMiddleware.ts",
+        "Backend/src/middleware/security/SlidingWindowCounter.ts",
+        "Backend/src/middleware/security/authRateLimiters.ts"
+      ],
+      "subtitle": "sliding window · step 12"
+    },
+    {
+      "id": "grd.secf",
+      "layer": "guard",
+      "label": "Security filter",
+      "description": "Scanner-style requests count as strikes; enough strikes block the IP (403 ForbiddenError, even on health routes) until the block expires or an admin unblocks it. Clustered: strikes on the primary, blocks mirrored to every worker.",
+      "files": [
+        "Backend/src/middleware/security/SecurityFilterMiddleware.ts",
+        "Backend/src/middleware/security/SuspiciousIpTracker.ts"
+      ],
+      "subtitle": "strikes → IP block · step 2"
+    },
+    {
+      "id": "grd.batch",
+      "layer": "guard",
+      "label": "BatchGuard",
+      "description": "Runs batch items with a RetryPolicy each; once the retryBudget constructor option is spent on failing items, remaining items go PENDING (BATCH_BUDGET_EXHAUSTED) instead of hammering a failing database.",
+      "files": [
+        "Backend/src/utils/concurrency.ts",
+        "Backend/src/utils/resilience/index.ts",
+        "Backend/src/utils/resilience/BatchGuard.ts",
+        "Backend/src/utils/resilience/RetryPolicy.ts"
+      ],
+      "subtitle": "bounded concurrency · retry budget"
+    },
+    {
+      "id": "grd.resign",
+      "layer": "guard",
+      "label": "Restore verify-then-sign",
+      "description": "Every restored row of a table with a rowHashDomain has its ORIGINAL ROW_HASH verified over its original values before it is re-signed over the new PK / FKs. Invalid or NULL → restored with ROW_HASH NULL, TAMPER_DETECTED (table + original PK), counted in tamperedRowsRestoredUnsigned; the restore does not fail. canonicalTimestampColumns are read back as the FF6 string before signing.",
+      "files": [
+        "Backend/src/services/DataRestoreService.ts",
+        "Backend/src/constants/purgeTables.ts"
+      ],
+      "subtitle": "DataRestoreService._verifyThenSign"
+    },
+    {
+      "id": "lc.marker",
+      "layer": "lifecycle",
+      "label": "Restart marker",
+      "description": "Cron leader only. Boot verdict first (read the previous record: FIRST_BOOT / CLEAN / UNCLEAN / UNREADABLE / HANDOVER; a forced exit or crash is recorded STOPPED with exit code 1, so it is not UNCLEAN), then start(): RUNNING + 30 s heartbeat (unref'd). gracefulShutdown writes STOPPING after armFailsafe; the failsafe records FORCED_EXIT first; a synchronous process.on('exit') hook writes STOPPED + exit code + reason on every process.exit (no logger calls inside it; registered only in start()). Writes are atomic, followed by a best-effort fsync, and never throw. noteStopUnreported() records a crash / forced-exit email that was not sent (the next started notice says so and is not throttled); a cron-leader loss whose email failed is kept as pendingLeaderLost and re-sent by a later boot.",
+      "files": [
+        "Backend/src/utils/lifecycle/ServerRunMarker.ts",
+        "Backend/src/constants/serverRunMarker.ts",
+        "Backend/server.ts"
+      ],
+      "subtitle": "ServerRunMarker · server-run.json"
+    },
+    {
+      "id": "lc.shutdown",
+      "layer": "lifecycle",
+      "label": "gracefulShutdown",
+      "description": "The one stop path for signals, IPC SHUTDOWN and crashes. Sets isShuttingDown, arms the failsafe FIRST (crash: min(FORCED_EXIT_MS, 44 s)), fires an early detached audit flush, stops the alert poller and its retention sweep (the critical tap stays live) and the log retention sweep, sends the 'shutdown started' email (requested stops only; a crash already sent EMERGENCY), then hands over to the teardown sequence — which drains live SSE streams and waits for in-flight requests. Buffered criticals: phase 1 (flushForShutdown, before the drain) only SAVES their SERVER_ALERT_LOG rows (EMAIL_STATUS SKIPPED + note, save-first); they are emailed in phase 2 (drainAndStop, email only) after the pools close and before the transporter closes.",
+      "files": [
+        "Backend/server.ts",
+        "Backend/src/utils/shutdown/TeardownSequence.ts"
+      ],
+      "subtitle": "isShuttingDown · single entry"
+    },
+    {
+      "id": "lc.failsafe",
+      "layer": "lifecycle",
+      "label": "Forced-exit failsafe",
+      "description": "30 min wait + 15 s drain + 13 s reserve + 6 s margin. SHUTDOWN_FORCED_EXIT_MS may only lower it (min 35 s). Crash schedule 10+15+13+6 = 44 s; on fire the forced-exit email and the final critical flush run in parallel. If teardown is still running when it fires: 'Forced shutdown after timeout', forced-exit email, exit 1.",
+      "files": [
+        "Backend/server.ts"
+      ],
+      "subtitle": "FORCED_EXIT_MS ≤ 1 834 000"
+    },
+    {
+      "id": "lc.inflight",
+      "layer": "lifecycle",
+      "label": "In-flight wait",
+      "description": "New connections refused at once; a request that still reaches the app gets 503 ServerShuttingDown + Retry-After 5 (ShutdownGateMiddleware) and /health/ready answers 503 draining; open responses marked Connection: close; requests that keep making progress may finish (cap 30 min); idle ones are cut by the watchdog. Periodic SHUTDOWN_WAITING notices name the count and oldest request. Nothing in flight → exits in about a second.",
+      "files": [
+        "Backend/src/utils/shutdown/HttpInFlightTracker.ts",
+        "Backend/src/utils/shutdown/TeardownSequence.ts",
+        "Backend/src/middleware/security/ShutdownGateMiddleware.ts",
+        "Backend/src/constants/shutdownGate.ts"
+      ],
+      "subtitle": "HttpInFlightTracker"
+    },
+    {
+      "id": "lc.sse",
+      "layer": "lifecycle",
+      "label": "SSE drain",
+      "description": "Before server.close(), every live stream on every SSE surface gets a terminal `event: shutdown` frame and is ended, so connected dashboards never hold the process open.",
+      "files": [
+        "Backend/src/utils/sse/SseConnectionRegistry.ts"
+      ],
+      "subtitle": "SseConnectionRegistry"
+    },
+    {
+      "id": "lc.drain",
+      "layer": "lifecycle",
+      "label": "Notify drain",
+      "description": "Waits (NOTIFY_DRAIN_MS, only when something is pending) for tracked background tasks — alert-log writes / in-flight alert digests and any project-registered task — before the pools close.",
+      "files": [
+        "Backend/src/utils/InFlightTaskRegistry.ts"
+      ],
+      "subtitle": "InFlightTaskRegistry"
+    },
+    {
+      "id": "lc.audit",
+      "layer": "lifecycle",
+      "label": "Audit flush",
+      "description": "Single-flight batch writer. Early non-final detached flush at stop; final flush waits ≤ 2 s for a running one, then one 2 s attempt. Failed batches are requeued at the front (cap 1000).",
+      "files": [
+        "Backend/src/services/AuditLogService.ts"
+      ],
+      "subtitle": "AuditLogService.flushPending"
+    },
+    {
+      "id": "lc.close",
+      "layer": "lifecycle",
+      "label": "Close & exit",
+      "description": "Closes the Oracle pools, marks the restart marker STOPPED (before any further wait), then waits for the shutdown emails and the final critical-digest flush (phase 2), which run concurrently, closes the mail transporter, logs 'All resources cleaned up.', and exits: 0 for a clean stop, 1 for a crash, a forced exit or a cluster failure — which is what makes WinSW restart.",
+      "files": [
+        "Backend/server.ts",
+        "Backend/src/config/database.ts"
+      ],
+      "subtitle": "pools · transporter · exit code"
+    },
+    {
+      "id": "lc.crash",
+      "layer": "lifecycle",
+      "label": "Crash handler",
+      "description": "uncaughtException / unhandledRejection: [FATAL] on stderr, an EMERGENCY email that bypasses the hourly ceiling, then gracefulShutdown(sig, 1) with in-flight requests given at most CRASH_REQUEST_GRACE_MS (10 s). A fresh crash arms the failsafe at the crash schedule (10 s grace + 15 s drain + 13 s reserve + 6 s margin = 44 s, or FORCED_EXIT_MS if lower); a crash during a stop pulls it in to 44 s from the moment the crash reaches gracefulShutdown (after the EMERGENCY email, ≤ 5 s).",
+      "files": [
+        "Backend/server.ts"
+      ],
+      "subtitle": "[FATAL] · grace 10 s · exit 1"
+    },
+    {
+      "id": "obs.logger",
+      "layer": "observe",
+      "label": "Logger",
+      "description": "Daily-rotated files with millisecond timestamps. User identifiers and emails are redacted before writing. The write queue is capped (LOG_MAX_QUEUE_LENGTH 10 000): on overflow the OLDEST entries drop and the loss is reported, never silent. Critical levels feed the alert tap.",
+      "files": [
+        "Backend/src/constants/messages/",
+        "Backend/src/utils/logger.ts",
+        "Backend/src/utils/logRedaction.ts"
+      ],
+      "subtitle": "RFC 5424 · redaction · queue cap"
+    },
+    {
+      "id": "obs.metrics",
+      "layer": "observe",
+      "label": "Metrics",
+      "description": "RED metrics per route, pool saturation, watchdog cuts. Alert rules: HIGH_ERROR_RATE (5-min window, 50-sample floor), HIGH_LATENCY (5-min window), ORACLE_POOL_DEGRADED / DOWN. Clustered: merged across workers through the primary.",
+      "files": [
+        "Backend/src/middleware/metrics/MetricsStore.ts",
+        "Backend/src/middleware/metrics/metricsMerge.ts",
+        "Backend/src/services/MetricsService.ts"
+      ],
+      "subtitle": "MetricsStore · MetricsService"
+    },
+    {
+      "id": "obs.notifier",
+      "layer": "observe",
+      "label": "Alert notifier",
+      "description": "Owns all email dedup and throttling. Critical-log tap: events buffered for CRITICAL_DIGEST_WINDOW_MS (30 s) into one digest, CRITICAL_MAX_EMAILS_PER_HOUR (10) ceiling; EMERGENCY bypasses it. Acks silence re-notify for 24 h, cleared on escalation or recovery. Recipients by database state, never both (2.1.16): DB up = Access Control opt-ins only (SERVER_NOTIFY_TO if nobody opted in); DB down (pool unhealthy, lookup failed or over 2 s) = SERVER_NOTIFY_TO only. Failed SERVER_ALERT_LOG writes queue (cap 500, oldest dropped with a _noNotify warning) and flush once, in order, on recovery. 2.1.16: ORACLE_POOL_DOWN and its RESOLVED render the rule + pool row on the critical channel (row-shape dispatch) with eventCount / windowLabel / firstEventAt filled.",
+      "files": [
+        "Backend/src/services/AlertNotifierService.ts",
+        "Backend/src/services/email/ServerNotificationService.ts"
+      ],
+      "subtitle": "AlertNotifierService"
+    },
+    {
+      "id": "obs.relay",
+      "layer": "observe",
+      "label": "Critical relay",
+      "description": "Clustered: a critical log on a non-leader worker is relayed to the leader's notifier, so one process owns digests and caps.",
+      "files": [
+        "Backend/src/utils/cluster/critRelay.ts"
+      ],
+      "subtitle": "critRelay"
+    },
+    {
+      "id": "obs.sched",
+      "layer": "observe",
+      "label": "Scheduler state",
+      "description": "Records every scheduled job run (see schedulerJobs.ts) for the scheduler activity view; mirrored to every worker through the primary.",
+      "files": [
+        "Backend/src/services/SchedulerStateService.ts",
+        "Backend/src/constants/schedulerJobs.ts"
+      ],
+      "subtitle": "SchedulerStateService"
+    },
+    {
+      "id": "obs.health",
+      "layer": "observe",
+      "label": "Health probes",
+      "description": "/live is always 200 with the pid. /ready is 503 until every pool (appDb, appDbBulk; a saturated appDbBulk still counts as up) answers AND every circuit breaker is closed (a successful probe closes the breaker), and never leaks ORA-/NJS- text. While the server drains /ready answers 503 ServerShuttingDown with data {ready:false, draining:true} at once, without probing the pools; the shutdown gate lets /health* through. /ready carries Retry-After (shared constant with the gate), and the legacy GET / answers 200 with database 'draining' and no pool call. The UI's reachability probe reads only /ready: 200 = healthy, 503 ServerShuttingDown = restarting, 503 ServiceUnavailableError / data.ready false = the database is down, no API envelope or a network error = the server is down. Every response carries X-Request-Id (23 chars) and X-Response-Time.",
+      "files": [
+        "Backend/src/routes/health.route.ts",
+        "Backend/src/services/ReadinessService.ts",
+        "Backend/src/services/HealthStreamHub.ts"
+      ],
+      "subtitle": "/health/live · /ready · /"
+    },
+    {
+      "id": "obs.startmail",
+      "layer": "observe",
+      "label": "Startup notifier",
+      "description": "After db.initializePools() settles (success or failure, so DB opt-in recipients resolve; tracked in InFlightTaskRegistry) the leader sends ONE boot email through notifyLifecycleNow: UNCLEAN = CRITICAL 'Server restarted without a clean shutdown' (last-alive time, downtime, never throttled; logged at error, not critical, so the tap does not double it); otherwise 'Server started' (NOTICE, WARNING after a non-zero exit or unreadable marker), skipped inside 15 min of the last one. HANDOVER sends nothing unless the previous leader was still RUNNING (a lost cron leader: one WARNING, re-sent by a later boot if that send failed). The boot email waits for the pools at most 10 s (then recipients fall back to SERVER_NOTIFY_TO), and a started notice after a crash or forced exit whose email was never sent says so instead of 'reported when it happened' and is not throttled. Sent with persist, so a WARNING/CRITICAL boot email also writes SERVER_ALERT_LOG FIRED rows (Alert History) once the send settles; NOTICE and the shutdown emails stay email-only and their footer names the server logs only. The 15-minute skip never applies once a shutdown, crash or forced-exit email has gone out since the last started notice (announcedStopSince), so every announced stop is followed by a started email.",
+      "files": [
+        "Backend/src/utils/lifecycle/StartupNotifier.ts",
+        "Backend/src/constants/serverRunMarker.ts"
+      ],
+      "subtitle": "StartupNotifier"
+    },
+    {
+      "id": "obs.shutdownmail",
+      "layer": "observe",
+      "label": "Shutdown notifier",
+      "description": "Three lifecycle emails, each bounded at 5 s: shutdown started (WARNING, states the wait rule), requests cut (CRITICAL, route templates only), forced exit (CRITICAL).",
+      "files": [
+        "Backend/src/utils/shutdown/ShutdownNotifier.ts"
+      ],
+      "subtitle": "ShutdownNotifier"
+    },
+    {
+      "id": "res.pools",
+      "layer": "resource",
+      "label": "Oracle pools",
+      "description": "appDb (interactive), appDbBulk (exports, purge, restore, backup — same credentials, small on purpose). Pools are per worker.",
+      "files": [
+        "Backend/src/config/database.ts"
+      ],
+      "subtitle": "appDb · appDbBulk"
+    },
+    {
+      "id": "res.db",
+      "layer": "resource",
+      "label": "App tables",
+      "description": "T_AUDIT_LOGS_DEV (audit flush) and T_SERVER_ALERT_LOG_DEV / T_SERVER_ALERT_ACK_DEV (alert history). Projects add their own job tables here.",
+      "subtitle": "audit · alerts"
+    },
+    {
+      "id": "res.backupdir",
+      "layer": "resource",
+      "label": "Backup directory",
+      "description": "DB_BACKUP_DIR: signed backup archives, in-progress .part files (swept by the next lease holder) and the cross-process lease file.",
+      "subtitle": ".zip · .part · .backup-run.lease"
+    },
+    {
+      "id": "res.marker",
+      "layer": "resource",
+      "label": "Run marker file",
+      "description": "Beside the compiled exe (dist\\data\\), gitignored. Runtime state: never stage it from the build machine, never delete it on the server (that skips one unclean-restart check). SERVER_RUN_MARKER_PATH (absolute, tests/sim only) redirects it.",
+      "subtitle": "data/server-run.json"
+    },
+    {
+      "id": "res.logs",
+      "layer": "resource",
+      "label": "Log files",
+      "description": "RFC 5424 level files per day.",
+      "subtitle": "logs/YYYY/MM/DD/"
+    },
+    {
+      "id": "res.smtp",
+      "layer": "resource",
+      "label": "SMTP relay",
+      "description": "Every alert, lifecycle and backup email.",
+      "files": [
+        "Backend/src/services/email/SharedTransporter.ts",
+        "Backend/src/services/email/EmailProtectionService.ts"
+      ],
+      "subtitle": "SharedTransporter"
+    }
+  ],
+  "edges": [
+    {
+      "id": "trg.winsw->proc.boot",
+      "source": "trg.winsw",
+      "target": "proc.boot",
+      "kind": "signal",
+      "label": "start / restart"
+    },
+    {
+      "id": "trg.winsw->trg.signal",
+      "source": "trg.winsw",
+      "target": "trg.signal",
+      "kind": "signal",
+      "label": "service stop"
+    },
+    {
+      "id": "trg.signal->lc.shutdown",
+      "source": "trg.signal",
+      "target": "lc.shutdown",
+      "kind": "signal",
+      "label": "single process"
+    },
+    {
+      "id": "trg.signal->proc.primary",
+      "source": "trg.signal",
+      "target": "proc.primary",
+      "kind": "signal",
+      "label": "clustered"
+    },
+    {
+      "id": "trg.fault->lc.crash",
+      "source": "trg.fault",
+      "target": "lc.crash",
+      "kind": "signal",
+      "label": "uncaught / unhandled"
+    },
+    {
+      "id": "trg.http->proc.worker",
+      "source": "trg.http",
+      "target": "proc.worker",
+      "kind": "http",
+      "label": "requests"
+    },
+    {
+      "id": "trg.clock->sch.backup",
+      "source": "trg.clock",
+      "target": "sch.backup",
+      "kind": "schedule",
+      "label": "timers +15 min · sweep"
+    },
+    {
+      "id": "trg.clock->sch.logret",
+      "source": "trg.clock",
+      "target": "sch.logret",
+      "kind": "schedule",
+      "label": "15-min check"
+    },
+    {
+      "id": "trg.clock->sch.alertpoll",
+      "source": "trg.clock",
+      "target": "sch.alertpoll",
+      "kind": "schedule",
+      "label": "60 s poll"
+    },
+    {
+      "id": "proc.boot->trg.winsw",
+      "source": "proc.boot",
+      "target": "trg.winsw",
+      "kind": "signal",
+      "label": "guard refuses → exit 1"
+    },
+    {
+      "id": "proc.boot->proc.worker",
+      "source": "proc.boot",
+      "target": "proc.worker",
+      "kind": "call",
+      "label": "single-process"
+    },
+    {
+      "id": "proc.boot->proc.primary",
+      "source": "proc.boot",
+      "target": "proc.primary",
+      "kind": "call",
+      "label": "ENABLE_CLUSTERING"
+    },
+    {
+      "id": "proc.primary->proc.worker",
+      "source": "proc.primary",
+      "target": "proc.worker",
+      "kind": "ipc",
+      "label": "fork / respawn"
+    },
+    {
+      "id": "proc.primary->proc.leader",
+      "source": "proc.primary",
+      "target": "proc.leader",
+      "kind": "ipc",
+      "label": "elect leader"
+    },
+    {
+      "id": "proc.primary->proc.rpc",
+      "source": "proc.primary",
+      "target": "proc.rpc",
+      "kind": "call",
+      "label": "hosts"
+    },
+    {
+      "id": "proc.primary->lc.shutdown",
+      "source": "proc.primary",
+      "target": "lc.shutdown",
+      "kind": "ipc",
+      "label": "SHUTDOWN to workers"
+    },
+    {
+      "id": "proc.primary->trg.winsw",
+      "source": "proc.primary",
+      "target": "trg.winsw",
+      "kind": "signal",
+      "label": "exit code"
+    },
+    {
+      "id": "proc.worker->proc.rpc",
+      "source": "proc.worker",
+      "target": "proc.rpc",
+      "kind": "ipc",
+      "label": "RPC client"
+    },
+    {
+      "id": "proc.worker->res.pools",
+      "source": "proc.worker",
+      "target": "res.pools",
+      "kind": "sql",
+      "label": "init 3 pools"
+    },
+    {
+      "id": "proc.worker->obs.health",
+      "source": "proc.worker",
+      "target": "obs.health",
+      "kind": "call",
+      "label": "serves"
+    },
+    {
+      "id": "proc.worker->proc.leader",
+      "source": "proc.worker",
+      "target": "proc.leader",
+      "kind": "call",
+      "label": "is leader?"
+    },
+    {
+      "id": "proc.worker->grd.secf",
+      "source": "proc.worker",
+      "target": "grd.secf",
+      "kind": "call",
+      "label": "step 2"
+    },
+    {
+      "id": "proc.worker->grd.rate",
+      "source": "proc.worker",
+      "target": "grd.rate",
+      "kind": "call",
+      "label": "step 12"
+    },
+    {
+      "id": "proc.worker->grd.reqwd",
+      "source": "proc.worker",
+      "target": "grd.reqwd",
+      "kind": "call",
+      "label": "scope per request"
+    },
+    {
+      "id": "proc.worker->grd.pool",
+      "source": "proc.worker",
+      "target": "grd.pool",
+      "kind": "call",
+      "label": "withConnection"
+    },
+    {
+      "id": "proc.worker->obs.logger",
+      "source": "proc.worker",
+      "target": "obs.logger",
+      "kind": "log",
+      "label": "app logs"
+    },
+    {
+      "id": "proc.worker->grd.resign",
+      "source": "proc.worker",
+      "target": "grd.resign",
+      "kind": "call",
+      "label": "data restore"
+    },
+    {
+      "id": "proc.leader->sch.alertpoll",
+      "source": "proc.leader",
+      "target": "sch.alertpoll",
+      "kind": "call",
+      "label": "start (before pools)"
+    },
+    {
+      "id": "proc.leader->sch.logret",
+      "source": "proc.leader",
+      "target": "sch.logret",
+      "kind": "call",
+      "label": "start"
+    },
+    {
+      "id": "proc.leader->sch.backup",
+      "source": "proc.leader",
+      "target": "sch.backup",
+      "kind": "call",
+      "label": "schedule"
+    },
+    {
+      "id": "proc.leader->lc.marker",
+      "source": "proc.leader",
+      "target": "lc.marker",
+      "kind": "call",
+      "label": "read previous record, then start"
+    },
+    {
+      "id": "sch.backup->grd.backupwd",
+      "source": "sch.backup",
+      "target": "grd.backupwd",
+      "kind": "call",
+      "label": "runBackup"
+    },
+    {
+      "id": "sch.backup->res.smtp",
+      "source": "sch.backup",
+      "target": "res.smtp",
+      "kind": "smtp",
+      "label": "backup email"
+    },
+    {
+      "id": "sch.backup->obs.sched",
+      "source": "sch.backup",
+      "target": "obs.sched",
+      "kind": "call",
+      "label": "record dbBackup"
+    },
+    {
+      "id": "sch.logret->res.logs",
+      "source": "sch.logret",
+      "target": "res.logs",
+      "kind": "fs",
+      "label": "delete > 90 days"
+    },
+    {
+      "id": "sch.alertpoll->obs.metrics",
+      "source": "sch.alertpoll",
+      "target": "obs.metrics",
+      "kind": "call",
+      "label": "evaluateAlerts"
+    },
+    {
+      "id": "sch.alertpoll->obs.notifier",
+      "source": "sch.alertpoll",
+      "target": "obs.notifier",
+      "kind": "call",
+      "label": "transitions"
+    },
+    {
+      "id": "grd.reqwd->res.pools",
+      "source": "grd.reqwd",
+      "target": "res.pools",
+      "kind": "sql",
+      "label": "DB call = progress"
+    },
+    {
+      "id": "grd.reqwd->trg.http",
+      "source": "grd.reqwd",
+      "target": "trg.http",
+      "kind": "http",
+      "label": "504 RequestStalled"
+    },
+    {
+      "id": "grd.reqwd->grd.burst",
+      "source": "grd.reqwd",
+      "target": "grd.burst",
+      "kind": "call",
+      "label": "each cut"
+    },
+    {
+      "id": "grd.burst->obs.logger",
+      "source": "grd.burst",
+      "target": "obs.logger",
+      "kind": "log",
+      "label": "WATCHDOG_BURST_ALERT"
+    },
+    {
+      "id": "grd.backupwd->res.backupdir",
+      "source": "grd.backupwd",
+      "target": "res.backupdir",
+      "kind": "fs",
+      "label": "lease · .part · .zip"
+    },
+    {
+      "id": "grd.backupwd->res.pools",
+      "source": "grd.backupwd",
+      "target": "res.pools",
+      "kind": "sql",
+      "label": "stream (appDbBulk)"
+    },
+    {
+      "id": "grd.backupwd->obs.logger",
+      "source": "grd.backupwd",
+      "target": "obs.logger",
+      "kind": "log",
+      "label": "BACKUP_WATCHDOG_CANCELLED"
+    },
+    {
+      "id": "grd.pool->res.pools",
+      "source": "grd.pool",
+      "target": "res.pools",
+      "kind": "sql",
+      "label": "health check"
+    },
+    {
+      "id": "grd.pool->obs.logger",
+      "source": "grd.pool",
+      "target": "obs.logger",
+      "kind": "log",
+      "label": "UNHEALTHY"
+    },
+    {
+      "id": "grd.pool->obs.metrics",
+      "source": "grd.pool",
+      "target": "obs.metrics",
+      "kind": "call",
+      "label": "pool status"
+    },
+    {
+      "id": "grd.pool->trg.http",
+      "source": "grd.pool",
+      "target": "trg.http",
+      "kind": "http",
+      "label": "503 breaker · 429 shed"
+    },
+    {
+      "id": "grd.rate->proc.rpc",
+      "source": "grd.rate",
+      "target": "proc.rpc",
+      "kind": "ipc",
+      "label": "rl.hit · rl.refund"
+    },
+    {
+      "id": "grd.rate->trg.http",
+      "source": "grd.rate",
+      "target": "trg.http",
+      "kind": "http",
+      "label": "429 + Retry-After"
+    },
+    {
+      "id": "grd.secf->proc.rpc",
+      "source": "grd.secf",
+      "target": "proc.rpc",
+      "kind": "ipc",
+      "label": "sf.strike / sf.block"
+    },
+    {
+      "id": "grd.secf->trg.http",
+      "source": "grd.secf",
+      "target": "trg.http",
+      "kind": "http",
+      "label": "403 blocked"
+    },
+    {
+      "id": "grd.secf->obs.logger",
+      "source": "grd.secf",
+      "target": "obs.logger",
+      "kind": "log",
+      "label": "IP blocked until"
+    },
+    {
+      "id": "grd.batch->res.pools",
+      "source": "grd.batch",
+      "target": "res.pools",
+      "kind": "sql",
+      "label": "retry per item"
+    },
+    {
+      "id": "grd.resign->res.db",
+      "source": "grd.resign",
+      "target": "res.db",
+      "kind": "sql",
+      "label": "verify original ROW_HASH · re-sign or NULL"
+    },
+    {
+      "id": "grd.resign->obs.logger",
+      "source": "grd.resign",
+      "target": "obs.logger",
+      "kind": "log",
+      "label": "TAMPER_DETECTED"
+    },
+    {
+      "id": "lc.crash->obs.notifier",
+      "source": "lc.crash",
+      "target": "obs.notifier",
+      "kind": "call",
+      "label": "EMERGENCY"
+    },
+    {
+      "id": "lc.crash->lc.shutdown",
+      "source": "lc.crash",
+      "target": "lc.shutdown",
+      "kind": "call",
+      "label": "exit code 1 · grace 10 s"
+    },
+    {
+      "id": "lc.shutdown->lc.failsafe",
+      "source": "lc.shutdown",
+      "target": "lc.failsafe",
+      "kind": "call",
+      "label": "armed first"
+    },
+    {
+      "id": "lc.shutdown->lc.marker",
+      "source": "lc.shutdown",
+      "target": "lc.marker",
+      "kind": "call",
+      "label": "STOPPING (after the failsafe is armed)"
+    },
+    {
+      "id": "lc.shutdown->sch.alertpoll",
+      "source": "lc.shutdown",
+      "target": "sch.alertpoll",
+      "kind": "call",
+      "label": "stop poll (tap stays)"
+    },
+    {
+      "id": "lc.shutdown->sch.logret",
+      "source": "lc.shutdown",
+      "target": "sch.logret",
+      "kind": "call",
+      "label": "stop"
+    },
+    {
+      "id": "lc.shutdown->lc.audit",
+      "source": "lc.shutdown",
+      "target": "lc.audit",
+      "kind": "call",
+      "label": "early flush"
+    },
+    {
+      "id": "lc.shutdown->obs.shutdownmail",
+      "source": "lc.shutdown",
+      "target": "obs.shutdownmail",
+      "kind": "call",
+      "label": "started"
+    },
+    {
+      "id": "lc.shutdown->lc.inflight",
+      "source": "lc.shutdown",
+      "target": "lc.inflight",
+      "kind": "call",
+      "label": "teardown"
+    },
+    {
+      "id": "lc.inflight->lc.sse",
+      "source": "lc.inflight",
+      "target": "lc.sse",
+      "kind": "call",
+      "label": "end streams"
+    },
+    {
+      "id": "lc.inflight->grd.reqwd",
+      "source": "lc.inflight",
+      "target": "grd.reqwd",
+      "kind": "call",
+      "label": "idle limit decides"
+    },
+    {
+      "id": "lc.inflight->obs.shutdownmail",
+      "source": "lc.inflight",
+      "target": "obs.shutdownmail",
+      "kind": "call",
+      "label": "requests cut"
+    },
+    {
+      "id": "lc.inflight->lc.drain",
+      "source": "lc.inflight",
+      "target": "lc.drain",
+      "kind": "call",
+      "label": "then drain"
+    },
+    {
+      "id": "lc.sse->trg.http",
+      "source": "lc.sse",
+      "target": "trg.http",
+      "kind": "sse",
+      "label": "event: shutdown"
+    },
+    {
+      "id": "lc.drain->lc.audit",
+      "source": "lc.drain",
+      "target": "lc.audit",
+      "kind": "call",
+      "label": "final flush"
+    },
+    {
+      "id": "lc.drain->lc.close",
+      "source": "lc.drain",
+      "target": "lc.close",
+      "kind": "call",
+      "label": "close"
+    },
+    {
+      "id": "lc.audit->res.db",
+      "source": "lc.audit",
+      "target": "res.db",
+      "kind": "sql",
+      "label": "T_AUDIT_LOGS"
+    },
+    {
+      "id": "lc.close->res.pools",
+      "source": "lc.close",
+      "target": "res.pools",
+      "kind": "sql",
+      "label": "pool.close()"
+    },
+    {
+      "id": "lc.close->obs.notifier",
+      "source": "lc.close",
+      "target": "obs.notifier",
+      "kind": "call",
+      "label": "criticals: save rows before drain · email after pool close, concurrent with the lifecycle emails"
+    },
+    {
+      "id": "lc.failsafe->obs.notifier",
+      "source": "lc.failsafe",
+      "target": "obs.notifier",
+      "kind": "call",
+      "label": "final critical flush"
+    },
+    {
+      "id": "lc.close->trg.winsw",
+      "source": "lc.close",
+      "target": "trg.winsw",
+      "kind": "signal",
+      "label": "exit 0 / 1"
+    },
+    {
+      "id": "lc.failsafe->obs.shutdownmail",
+      "source": "lc.failsafe",
+      "target": "obs.shutdownmail",
+      "kind": "call",
+      "label": "forced exit"
+    },
+    {
+      "id": "lc.failsafe->lc.marker",
+      "source": "lc.failsafe",
+      "target": "lc.marker",
+      "kind": "call",
+      "label": "FORCED_EXIT (first statement)"
+    },
+    {
+      "id": "lc.close->lc.marker",
+      "source": "lc.close",
+      "target": "lc.marker",
+      "kind": "call",
+      "label": "STOPPED once records are saved and pools closed"
+    },
+    {
+      "id": "lc.crash->lc.marker",
+      "source": "lc.crash",
+      "target": "lc.marker",
+      "kind": "call",
+      "label": "noteExitCodeRaised(1) before the EMERGENCY email"
+    },
+    {
+      "id": "lc.marker->res.marker",
+      "source": "lc.marker",
+      "target": "res.marker",
+      "kind": "fs",
+      "label": "RUNNING · 30 s heartbeat · STOPPING · STOPPED (data teardown, then exit hook)"
+    },
+    {
+      "id": "lc.marker->obs.startmail",
+      "source": "lc.marker",
+      "target": "obs.startmail",
+      "kind": "call",
+      "label": "boot verdict"
+    },
+    {
+      "id": "obs.startmail->obs.notifier",
+      "source": "obs.startmail",
+      "target": "obs.notifier",
+      "kind": "call",
+      "label": "notifyLifecycleNow (after pool init)"
+    },
+    {
+      "id": "lc.failsafe->trg.winsw",
+      "source": "lc.failsafe",
+      "target": "trg.winsw",
+      "kind": "signal",
+      "label": "exit 1"
+    },
+    {
+      "id": "obs.logger->res.logs",
+      "source": "obs.logger",
+      "target": "res.logs",
+      "kind": "fs",
+      "label": "write queue"
+    },
+    {
+      "id": "obs.logger->obs.notifier",
+      "source": "obs.logger",
+      "target": "obs.notifier",
+      "kind": "log",
+      "label": "critical tap"
+    },
+    {
+      "id": "obs.logger->obs.relay",
+      "source": "obs.logger",
+      "target": "obs.relay",
+      "kind": "log",
+      "label": "non-leader critical"
+    },
+    {
+      "id": "obs.relay->obs.notifier",
+      "source": "obs.relay",
+      "target": "obs.notifier",
+      "kind": "ipc",
+      "label": "to leader"
+    },
+    {
+      "id": "obs.notifier->res.smtp",
+      "source": "obs.notifier",
+      "target": "res.smtp",
+      "kind": "smtp",
+      "label": "digest / alerts"
+    },
+    {
+      "id": "obs.notifier->res.db",
+      "source": "obs.notifier",
+      "target": "res.db",
+      "kind": "sql",
+      "label": "SERVER_ALERT_LOG rows (Alert History)"
+    },
+    {
+      "id": "obs.metrics->proc.rpc",
+      "source": "obs.metrics",
+      "target": "proc.rpc",
+      "kind": "ipc",
+      "label": "cluster merge"
+    },
+    {
+      "id": "obs.sched->proc.rpc",
+      "source": "obs.sched",
+      "target": "proc.rpc",
+      "kind": "ipc",
+      "label": "mirror"
+    },
+    {
+      "id": "obs.health->res.pools",
+      "source": "obs.health",
+      "target": "res.pools",
+      "kind": "sql",
+      "label": "ready probe"
+    },
+    {
+      "id": "obs.shutdownmail->obs.notifier",
+      "source": "obs.shutdownmail",
+      "target": "obs.notifier",
+      "kind": "call",
+      "label": "notifyLifecycleNow"
+    }
+  ],
+  "flows": [
+    {
+      "id": "boot",
+      "name": "Boot and readiness",
+      "category": "Boot",
+      "ref": "server.ts",
+      "summary": "From service start to a serving process — and the four ways boot refuses to start.",
+      "nodes": [
+        "trg.winsw",
+        "proc.boot",
+        "proc.worker",
+        "obs.health",
+        "proc.leader",
+        "sch.alertpoll",
+        "res.pools"
+      ],
+      "edges": [
+        "trg.winsw->proc.boot",
+        "proc.boot->trg.winsw",
+        "proc.boot->proc.worker",
+        "proc.worker->obs.health",
+        "proc.worker->proc.leader",
+        "proc.leader->sch.alertpoll",
+        "proc.worker->res.pools",
+        "obs.health->res.pools"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.winsw",
+          "to": "proc.boot",
+          "edge": "trg.winsw->proc.boot",
+          "reverse": false,
+          "action": "Service starts backend.exe",
+          "detail": ".env is resolved beside the exe (runtimePaths), wherever the service started it."
+        },
+        {
+          "step": 2,
+          "from": "proc.boot",
+          "to": "trg.winsw",
+          "edge": "proc.boot->trg.winsw",
+          "reverse": false,
+          "action": "Boot guard refuses",
+          "detail": "Boot guard (secrets/DEMO_MODE/CORS_ORIGINS/MONEY_*) → BOOT GUARD banner names the variable, exit 1; missing PFX → [FATAL] + exit 1. Port in use is NOT this path — it is the crash handler (see flow Crash and restart)."
+        },
+        {
+          "step": 3,
+          "from": "proc.boot",
+          "to": "proc.worker",
+          "edge": "proc.boot->proc.worker",
+          "reverse": false,
+          "action": "Start the HTTP worker",
+          "detail": "Single-process mode; with ENABLE_CLUSTERING the primary forks workers instead."
+        },
+        {
+          "step": 4,
+          "from": "proc.worker",
+          "to": "obs.health",
+          "edge": "proc.worker->obs.health",
+          "reverse": false,
+          "action": "Listening",
+          "detail": "'Server listening on …' notice; /health/live 200 with the pid."
+        },
+        {
+          "step": 5,
+          "from": "proc.worker",
+          "to": "proc.leader",
+          "edge": "proc.worker->proc.leader",
+          "reverse": false,
+          "action": "Am I the cron leader?",
+          "detail": "Always yes in single-process mode."
+        },
+        {
+          "step": 6,
+          "from": "proc.leader",
+          "to": "sch.alertpoll",
+          "edge": "proc.leader->sch.alertpoll",
+          "reverse": false,
+          "action": "Notifier starts before pools",
+          "detail": "So a pool-init failure's critical log is already caught."
+        },
+        {
+          "step": 7,
+          "from": "proc.worker",
+          "to": "res.pools",
+          "edge": "proc.worker->res.pools",
+          "reverse": false,
+          "action": "Initialise the pools",
+          "detail": "appDb, appDbBulk. A failure is a critical log + alert, not a crash."
+        },
+        {
+          "step": 8,
+          "from": "obs.health",
+          "to": "res.pools",
+          "edge": "obs.health->res.pools",
+          "reverse": false,
+          "action": "Readiness",
+          "detail": "/health/ready 503 until every pool answers and every breaker is closed; /health/stream pushes {ready, cause}; no ORA-/NJS- text in the body."
+        }
+      ]
+    },
+    {
+      "id": "leader-schedules",
+      "name": "Leader arms the schedulers",
+      "category": "Scheduling",
+      "ref": "server.ts",
+      "summary": "Exactly one process owns scheduled work. What it starts, and why each runs on its own timer.",
+      "nodes": [
+        "proc.primary",
+        "proc.leader",
+        "sch.alertpoll",
+        "sch.logret",
+        "sch.backup"
+      ],
+      "edges": [
+        "proc.primary->proc.leader",
+        "proc.leader->sch.alertpoll",
+        "proc.leader->sch.logret",
+        "proc.leader->sch.backup"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "proc.primary",
+          "to": "proc.leader",
+          "edge": "proc.primary->proc.leader",
+          "reverse": false,
+          "action": "Elect the cron leader",
+          "detail": "Clustered: CRON_LEADER=true on one worker ('Cron leader elected …'). Single-process: the only process."
+        },
+        {
+          "step": 2,
+          "from": "proc.leader",
+          "to": "sch.alertpoll",
+          "edge": "proc.leader->sch.alertpoll",
+          "reverse": false,
+          "action": "Alert notifier",
+          "detail": "'AlertNotifierService started — polling metrics every …'."
+        },
+        {
+          "step": 3,
+          "from": "proc.leader",
+          "to": "sch.logret",
+          "edge": "proc.leader->sch.logret",
+          "reverse": false,
+          "action": "Log retention",
+          "detail": "Outside the pool chain — a DB outage must not stop it."
+        },
+        {
+          "step": 4,
+          "from": "proc.leader",
+          "to": "sch.backup",
+          "edge": "proc.leader->sch.backup",
+          "reverse": false,
+          "action": "DB-backup scheduler",
+          "detail": "Skipped entirely when DB_BACKUP_ENABLED=false."
+        }
+      ]
+    },
+    {
+      "id": "scheduled-backup",
+      "name": "Scheduled backup with watchdog",
+      "category": "Backup",
+      "ref": "server.ts",
+      "summary": "A backup that hangs is cancelled and publishes nothing; a healthy one writes exactly one archive.",
+      "nodes": [
+        "trg.clock",
+        "sch.backup",
+        "grd.backupwd",
+        "res.backupdir",
+        "res.pools",
+        "obs.logger",
+        "res.smtp",
+        "obs.sched"
+      ],
+      "edges": [
+        "trg.clock->sch.backup",
+        "sch.backup->grd.backupwd",
+        "grd.backupwd->res.backupdir",
+        "grd.backupwd->res.pools",
+        "grd.backupwd->obs.logger",
+        "sch.backup->res.smtp",
+        "sch.backup->obs.sched"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.clock",
+          "to": "sch.backup",
+          "edge": "trg.clock->sch.backup",
+          "reverse": false,
+          "action": "Backup due",
+          "detail": "Exact timer (backup event + 15 min), 15-min sweep, or boot catch-up. Idempotent when nothing is due."
+        },
+        {
+          "step": 2,
+          "from": "sch.backup",
+          "to": "grd.backupwd",
+          "edge": "sch.backup->grd.backupwd",
+          "reverse": false,
+          "action": "runBackup under the watchdog",
+          "detail": "runGuarded with DB_BACKUP_IDLE_TIMEOUT_MS (10 min, floor 65 s)."
+        },
+        {
+          "step": 3,
+          "from": "grd.backupwd",
+          "to": "res.backupdir",
+          "edge": "grd.backupwd->res.backupdir",
+          "reverse": false,
+          "action": "Take the lease",
+          "detail": ".backup-run.lease, atomic create; stale .part files from a dead holder are swept."
+        },
+        {
+          "step": 4,
+          "from": "grd.backupwd",
+          "to": "res.pools",
+          "edge": "grd.backupwd->res.pools",
+          "reverse": false,
+          "action": "Stream every table",
+          "detail": "appDbBulk, READ ONLY. Each batch is progress and keeps the lease heartbeat fresh."
+        },
+        {
+          "step": 5,
+          "from": "grd.backupwd",
+          "to": "obs.logger",
+          "edge": "grd.backupwd->obs.logger",
+          "reverse": false,
+          "action": "Hung → cancelled",
+          "detail": "No progress for the idle limit: BACKUP_WATCHDOG_CANCELLED (critical for a scheduled run); no .zip, no .part, lease released."
+        },
+        {
+          "step": 6,
+          "from": "grd.backupwd",
+          "to": "res.backupdir",
+          "edge": "grd.backupwd->res.backupdir",
+          "reverse": false,
+          "action": "Healthy → publish",
+          "detail": "Rename .part to .zip — exactly one archive."
+        },
+        {
+          "step": 7,
+          "from": "sch.backup",
+          "to": "res.smtp",
+          "edge": "sch.backup->res.smtp",
+          "reverse": false,
+          "action": "Backup email",
+          "detail": "To CAN_RECEIVE_DB_BACKUP admins."
+        },
+        {
+          "step": 8,
+          "from": "sch.backup",
+          "to": "obs.sched",
+          "edge": "sch.backup->obs.sched",
+          "reverse": false,
+          "action": "Record dbBackup",
+          "detail": ""
+        }
+      ]
+    },
+    {
+      "id": "db-outage",
+      "name": "Database outage",
+      "category": "Resilience",
+      "ref": "server.ts",
+      "summary": "Pool-init failure, health checks, the circuit breaker and load-shedding, and the alerts they raise.",
+      "nodes": [
+        "proc.worker",
+        "res.pools",
+        "obs.logger",
+        "obs.notifier",
+        "grd.pool",
+        "sch.alertpoll",
+        "obs.metrics",
+        "res.smtp",
+        "trg.http"
+      ],
+      "edges": [
+        "proc.worker->res.pools",
+        "obs.logger->obs.notifier",
+        "grd.pool->res.pools",
+        "grd.pool->obs.logger",
+        "sch.alertpoll->obs.metrics",
+        "obs.notifier->res.smtp",
+        "proc.worker->grd.pool",
+        "grd.pool->trg.http"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "proc.worker",
+          "to": "res.pools",
+          "edge": "proc.worker->res.pools",
+          "reverse": false,
+          "action": "Pool init fails",
+          "detail": "'Failed to initialize pool …' (critical) per pool; '3/3 pool(s) failed' warning. The server keeps running."
+        },
+        {
+          "step": 2,
+          "from": "obs.logger",
+          "to": "obs.notifier",
+          "edge": "obs.logger->obs.notifier",
+          "reverse": false,
+          "action": "Critical tap",
+          "detail": "The pool-init critical lines become one alert email."
+        },
+        {
+          "step": 3,
+          "from": "grd.pool",
+          "to": "res.pools",
+          "edge": "grd.pool->res.pools",
+          "reverse": false,
+          "action": "Health checks fail",
+          "detail": "Every 30 s, every 5 s while failing; consecutive failures 1, 2, 3 logged as warnings."
+        },
+        {
+          "step": 4,
+          "from": "grd.pool",
+          "to": "obs.logger",
+          "edge": "grd.pool->obs.logger",
+          "reverse": false,
+          "action": "Pool marked UNHEALTHY",
+          "detail": "Critical log after 3 failures; breaker opens."
+        },
+        {
+          "step": 5,
+          "from": "sch.alertpoll",
+          "to": "obs.metrics",
+          "edge": "sch.alertpoll->obs.metrics",
+          "reverse": false,
+          "action": "Poll sees pool state",
+          "detail": "Every ALERT_POLL_INTERVAL_MS (60 s): ORACLE_POOL_DEGRADED (warning, 1-2 failures, server-dependencies-notification) / ORACLE_POOL_DOWN (critical, 3 failures, server-critical-notification)."
+        },
+        {
+          "step": 6,
+          "from": "obs.notifier",
+          "to": "res.smtp",
+          "edge": "obs.notifier->res.smtp",
+          "reverse": false,
+          "action": "Alert emails",
+          "detail": "On the transition, then every ALERT_EMAIL_COOLDOWN_MIN (30 min) unless acknowledged; RESOLVED (rule + pool, no raw placeholders, 2.1.16) after 3 clear polls. To opt-ins while the DB is up, SERVER_NOTIFY_TO while it is down (never both). During graceful shutdown beginShutdown stops the poll first, so draining pools page nothing."
+        },
+        {
+          "step": 7,
+          "from": "proc.worker",
+          "to": "grd.pool",
+          "edge": "proc.worker->grd.pool",
+          "reverse": false,
+          "action": "Request needs a connection",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "grd.pool",
+          "to": "trg.http",
+          "edge": "grd.pool->trg.http",
+          "reverse": false,
+          "action": "Fail fast",
+          "detail": "Breaker open → 503 in milliseconds instead of queueing; full acquire queue → 429 PoolOverloadedError (GETs retried by the frontend)."
+        }
+      ]
+    },
+    {
+      "id": "critical-storm",
+      "name": "Critical alert storm",
+      "category": "Alerting",
+      "ref": "server.ts",
+      "summary": "A burst of critical events becomes one email; an hourly ceiling caps the rest; emergencies always get through.",
+      "nodes": [
+        "obs.logger",
+        "obs.notifier",
+        "res.smtp",
+        "obs.relay",
+        "lc.crash"
+      ],
+      "edges": [
+        "obs.logger->obs.notifier",
+        "obs.notifier->res.smtp",
+        "obs.logger->obs.relay",
+        "obs.relay->obs.notifier",
+        "lc.crash->obs.notifier"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "obs.logger",
+          "to": "obs.notifier",
+          "edge": "obs.logger->obs.notifier",
+          "reverse": false,
+          "action": "Critical events arrive",
+          "detail": "Buffered for CRITICAL_DIGEST_WINDOW_MS (30 s)."
+        },
+        {
+          "step": 2,
+          "from": "obs.notifier",
+          "to": "res.smtp",
+          "edge": "obs.notifier->res.smtp",
+          "reverse": false,
+          "action": "One digest",
+          "detail": "'N critical events in …' — the body names up to 200 events (CRITICAL_BUFFER_MAX); any beyond are counted ('not itemised')."
+        },
+        {
+          "step": 3,
+          "from": "obs.notifier",
+          "to": "res.smtp",
+          "edge": "obs.notifier->res.smtp",
+          "reverse": false,
+          "action": "Hourly ceiling",
+          "detail": "Past CRITICAL_MAX_EMAILS_PER_HOUR (10) windows are counted, not sent; the next digest reports how many were suppressed."
+        },
+        {
+          "step": 4,
+          "from": "obs.logger",
+          "to": "obs.relay",
+          "edge": "obs.logger->obs.relay",
+          "reverse": false,
+          "action": "Clustered: other workers",
+          "detail": "A non-leader's critical log is relayed…"
+        },
+        {
+          "step": 5,
+          "from": "obs.relay",
+          "to": "obs.notifier",
+          "edge": "obs.relay->obs.notifier",
+          "reverse": false,
+          "action": "…to the leader",
+          "detail": "One process owns the digest and the ceiling."
+        },
+        {
+          "step": 6,
+          "from": "lc.crash",
+          "to": "obs.notifier",
+          "edge": "lc.crash->obs.notifier",
+          "reverse": false,
+          "action": "EMERGENCY bypasses the cap",
+          "detail": "A crash is always mailed."
+        }
+      ]
+    },
+    {
+      "id": "crash",
+      "name": "Crash and restart",
+      "category": "Shutdown & crash",
+      "ref": "server.ts",
+      "summary": "An uncaught exception or unhandled rejection: EMERGENCY email (≤ 5 s), in-progress requests get at most 10 s, then drain/flush/close and exit 1, so the service manager restarts it.",
+      "nodes": [
+        "trg.fault",
+        "lc.crash",
+        "obs.notifier",
+        "res.smtp",
+        "lc.shutdown",
+        "lc.failsafe",
+        "lc.inflight",
+        "lc.drain",
+        "lc.close",
+        "trg.winsw",
+        "proc.boot"
+      ],
+      "edges": [
+        "trg.fault->lc.crash",
+        "lc.crash->obs.notifier",
+        "obs.notifier->res.smtp",
+        "lc.crash->lc.shutdown",
+        "lc.shutdown->lc.failsafe",
+        "lc.shutdown->lc.inflight",
+        "lc.drain->lc.close",
+        "lc.close->trg.winsw",
+        "trg.winsw->proc.boot"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.fault",
+          "to": "lc.crash",
+          "edge": "trg.fault->lc.crash",
+          "reverse": false,
+          "action": "Uncaught exception / unhandled rejection",
+          "detail": "'[FATAL] …' on stderr."
+        },
+        {
+          "step": 2,
+          "from": "lc.crash",
+          "to": "obs.notifier",
+          "edge": "lc.crash->obs.notifier",
+          "reverse": false,
+          "action": "EMERGENCY email",
+          "detail": "Bypasses the hourly ceiling."
+        },
+        {
+          "step": 3,
+          "from": "obs.notifier",
+          "to": "res.smtp",
+          "edge": "obs.notifier->res.smtp",
+          "reverse": false,
+          "action": "Send",
+          "detail": ""
+        },
+        {
+          "step": 4,
+          "from": "lc.crash",
+          "to": "lc.shutdown",
+          "edge": "lc.crash->lc.shutdown",
+          "reverse": false,
+          "action": "gracefulShutdown(sig, 1)",
+          "detail": "A crash during a stop only shortens the wait — never extends it."
+        },
+        {
+          "step": 5,
+          "from": "lc.shutdown",
+          "to": "lc.failsafe",
+          "edge": "lc.shutdown->lc.failsafe",
+          "reverse": false,
+          "action": "Failsafe armed",
+          "detail": "Fresh crash: min(FORCED_EXIT_MS, 44 s). A crash during a running stop is pulled in to the same by shortenForCrash."
+        },
+        {
+          "step": 6,
+          "from": "lc.shutdown",
+          "to": "lc.inflight",
+          "edge": "lc.shutdown->lc.inflight",
+          "reverse": false,
+          "action": "Crash grace",
+          "detail": "In-progress requests get at most CRASH_REQUEST_GRACE_MS (10 s)."
+        },
+        {
+          "step": 7,
+          "from": "lc.drain",
+          "to": "lc.close",
+          "edge": "lc.drain->lc.close",
+          "reverse": false,
+          "action": "Close",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "lc.close",
+          "to": "trg.winsw",
+          "edge": "lc.close->trg.winsw",
+          "reverse": false,
+          "action": "Exit 1",
+          "detail": "It used to exit 0, so WinSW never restarted a crashed service."
+        },
+        {
+          "step": 9,
+          "from": "trg.winsw",
+          "to": "proc.boot",
+          "edge": "trg.winsw->proc.boot",
+          "reverse": false,
+          "action": "Restart",
+          "detail": "A recurring boot fault means a restart loop with one EMERGENCY email per restart — an accepted trade-off."
+        }
+      ]
+    },
+    {
+      "id": "graceful-stop",
+      "name": "Graceful stop",
+      "category": "Shutdown & crash",
+      "ref": "server.ts",
+      "summary": "New requests refused at once; requests that keep making progress may finish (up to 30 min); idle ones are cut; exit 0.",
+      "nodes": [
+        "trg.winsw",
+        "trg.signal",
+        "lc.shutdown",
+        "lc.failsafe",
+        "lc.audit",
+        "obs.shutdownmail",
+        "obs.notifier",
+        "lc.inflight",
+        "lc.sse",
+        "trg.http",
+        "grd.reqwd",
+        "lc.drain",
+        "lc.close",
+        "res.pools"
+      ],
+      "edges": [
+        "trg.winsw->trg.signal",
+        "trg.signal->lc.shutdown",
+        "lc.shutdown->lc.failsafe",
+        "lc.shutdown->lc.audit",
+        "lc.shutdown->obs.shutdownmail",
+        "obs.shutdownmail->obs.notifier",
+        "lc.shutdown->lc.inflight",
+        "lc.inflight->lc.sse",
+        "lc.sse->trg.http",
+        "lc.inflight->grd.reqwd",
+        "lc.inflight->obs.shutdownmail",
+        "lc.inflight->lc.drain",
+        "lc.drain->lc.audit",
+        "lc.drain->lc.close",
+        "lc.close->res.pools",
+        "lc.close->trg.winsw"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.winsw",
+          "to": "trg.signal",
+          "edge": "trg.winsw->trg.signal",
+          "reverse": false,
+          "action": "Service stop",
+          "detail": "Or Ctrl+C / SIGTERM; a second signal is ignored (one banner)."
+        },
+        {
+          "step": 2,
+          "from": "trg.signal",
+          "to": "lc.shutdown",
+          "edge": "trg.signal->lc.shutdown",
+          "reverse": false,
+          "action": "'SIGINT / SIGBREAK received — shutting down gracefully…' (SIGTERM off Windows)",
+          "detail": ""
+        },
+        {
+          "step": 3,
+          "from": "lc.shutdown",
+          "to": "lc.failsafe",
+          "edge": "lc.shutdown->lc.failsafe",
+          "reverse": false,
+          "action": "Arm the failsafe first",
+          "detail": "So a throw later in teardown can never leave the process without one."
+        },
+        {
+          "step": 4,
+          "from": "lc.shutdown",
+          "to": "lc.audit",
+          "edge": "lc.shutdown->lc.audit",
+          "reverse": false,
+          "action": "Early audit flush",
+          "detail": "Detached, non-final — buffered rows persist before the long wait."
+        },
+        {
+          "step": 5,
+          "from": "lc.shutdown",
+          "to": "obs.shutdownmail",
+          "edge": "lc.shutdown->obs.shutdownmail",
+          "reverse": false,
+          "action": "'Shutdown started' email",
+          "detail": "States the wait rule."
+        },
+        {
+          "step": 6,
+          "from": "obs.shutdownmail",
+          "to": "obs.notifier",
+          "edge": "obs.shutdownmail->obs.notifier",
+          "reverse": false,
+          "action": "Deliver (≤ 5 s)",
+          "detail": ""
+        },
+        {
+          "step": 7,
+          "from": "lc.shutdown",
+          "to": "lc.inflight",
+          "edge": "lc.shutdown->lc.inflight",
+          "reverse": false,
+          "action": "Refuse new connections",
+          "detail": "Open responses marked Connection: close."
+        },
+        {
+          "step": 8,
+          "from": "lc.inflight",
+          "to": "lc.sse",
+          "edge": "lc.inflight->lc.sse",
+          "reverse": false,
+          "action": "End SSE streams",
+          "detail": "Before server.close()."
+        },
+        {
+          "step": 9,
+          "from": "lc.sse",
+          "to": "trg.http",
+          "edge": "lc.sse->trg.http",
+          "reverse": false,
+          "action": "event: shutdown",
+          "detail": "data: {\"reason\":\"server_shutdown\"}, then the stream ends."
+        },
+        {
+          "step": 10,
+          "from": "lc.inflight",
+          "to": "grd.reqwd",
+          "edge": "lc.inflight->grd.reqwd",
+          "reverse": false,
+          "action": "Wait while requests progress",
+          "detail": "Up to 30 min; SHUTDOWN_WAITING notices name the count and the oldest request."
+        },
+        {
+          "step": 11,
+          "from": "lc.inflight",
+          "to": "obs.shutdownmail",
+          "edge": "lc.inflight->obs.shutdownmail",
+          "reverse": false,
+          "action": "Idle request cut",
+          "detail": "Watchdog limit passed during the stop → 'stopped making progress' email with the route template."
+        },
+        {
+          "step": 12,
+          "from": "lc.inflight",
+          "to": "lc.drain",
+          "edge": "lc.inflight->lc.drain",
+          "reverse": false,
+          "action": "Drain background tasks",
+          "detail": "Tracked tasks, pending emails. Just before, phase 1 only SAVES buffered critical alerts' rows (EMAIL_STATUS SKIPPED); they are emailed in phase 2, after the pools close."
+        },
+        {
+          "step": 13,
+          "from": "lc.drain",
+          "to": "lc.audit",
+          "edge": "lc.drain->lc.audit",
+          "reverse": false,
+          "action": "Final audit flush",
+          "detail": "≤ 2 s."
+        },
+        {
+          "step": 14,
+          "from": "lc.drain",
+          "to": "lc.close",
+          "edge": "lc.drain->lc.close",
+          "reverse": false,
+          "action": "Close pools + transporter",
+          "detail": "'HTTP server closed.' Final critical flush (email only) between pool close and transporter close, then 'All resources cleaned up.'"
+        },
+        {
+          "step": 15,
+          "from": "lc.close",
+          "to": "res.pools",
+          "edge": "lc.close->res.pools",
+          "reverse": false,
+          "action": "pool.close()",
+          "detail": "Dead databases still exit within seconds."
+        },
+        {
+          "step": 16,
+          "from": "lc.close",
+          "to": "trg.winsw",
+          "edge": "lc.close->trg.winsw",
+          "reverse": false,
+          "action": "Exit 0",
+          "detail": "Nothing in flight → about a second end to end."
+        }
+      ]
+    },
+    {
+      "id": "failsafe",
+      "name": "Shutdown failsafe",
+      "category": "Shutdown & crash",
+      "ref": "server.ts",
+      "summary": "When teardown itself hangs, the failsafe ends the process, mails it, and exits 1.",
+      "nodes": [
+        "trg.signal",
+        "lc.shutdown",
+        "lc.failsafe",
+        "lc.drain",
+        "lc.close",
+        "obs.shutdownmail",
+        "obs.notifier",
+        "trg.winsw"
+      ],
+      "edges": [
+        "trg.signal->lc.shutdown",
+        "lc.shutdown->lc.failsafe",
+        "lc.drain->lc.close",
+        "lc.failsafe->obs.shutdownmail",
+        "lc.failsafe->obs.notifier",
+        "lc.failsafe->trg.winsw"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.signal",
+          "to": "lc.shutdown",
+          "edge": "trg.signal->lc.shutdown",
+          "reverse": false,
+          "action": "Stop requested",
+          "detail": ""
+        },
+        {
+          "step": 2,
+          "from": "lc.shutdown",
+          "to": "lc.failsafe",
+          "edge": "lc.shutdown->lc.failsafe",
+          "reverse": false,
+          "action": "Failsafe armed",
+          "detail": "FORCED_EXIT_MS (default and maximum 1 834 s)."
+        },
+        {
+          "step": 3,
+          "from": "lc.drain",
+          "to": "lc.close",
+          "edge": "lc.drain->lc.close",
+          "reverse": false,
+          "action": "Teardown hangs",
+          "detail": "e.g. a tracked task that never settles, or a pool close that never resolves."
+        },
+        {
+          "step": 4,
+          "from": "lc.failsafe",
+          "to": "obs.shutdownmail",
+          "edge": "lc.failsafe->obs.shutdownmail",
+          "reverse": false,
+          "action": "'Shutdown hung — forced exit' email",
+          "detail": "'Forced shutdown after timeout' logged at error."
+        },
+        {
+          "step": 5,
+          "from": "lc.failsafe",
+          "to": "obs.notifier",
+          "edge": "lc.failsafe->obs.notifier",
+          "reverse": false,
+          "action": "Final critical flush",
+          "detail": "In parallel with the forced-exit email, email only, ≤ 5 s."
+        },
+        {
+          "step": 6,
+          "from": "lc.failsafe",
+          "to": "trg.winsw",
+          "edge": "lc.failsafe->trg.winsw",
+          "reverse": false,
+          "action": "Exit 1",
+          "detail": "WinSW <stoptimeout> 1860 s sits above the failsafe so the email always goes first."
+        }
+      ]
+    },
+    {
+      "id": "request-watchdog",
+      "name": "Request watchdog",
+      "category": "Resilience",
+      "ref": "server.ts",
+      "summary": "A request is cut only when it stops making progress — slow-but-busy work (a 20-min bulk import) is never timed out.",
+      "nodes": [
+        "trg.http",
+        "proc.worker",
+        "grd.reqwd",
+        "res.pools",
+        "grd.burst",
+        "obs.logger",
+        "obs.notifier",
+        "res.smtp"
+      ],
+      "edges": [
+        "trg.http->proc.worker",
+        "proc.worker->grd.reqwd",
+        "grd.reqwd->res.pools",
+        "grd.reqwd->trg.http",
+        "grd.reqwd->grd.burst",
+        "grd.burst->obs.logger",
+        "obs.logger->obs.notifier",
+        "obs.notifier->res.smtp"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "Request arrives",
+          "detail": ""
+        },
+        {
+          "step": 2,
+          "from": "proc.worker",
+          "to": "grd.reqwd",
+          "edge": "proc.worker->grd.reqwd",
+          "reverse": false,
+          "action": "Open a progress scope",
+          "detail": "Limit 120 s, or 10 min on LONG routes (exports, issuance, purge, uploads)."
+        },
+        {
+          "step": 3,
+          "from": "grd.reqwd",
+          "to": "res.pools",
+          "edge": "grd.reqwd->res.pools",
+          "reverse": false,
+          "action": "DB calls are progress",
+          "detail": "In-flight calls count too, up to 30 min. So do socket bytes, SMTP steps and touch()."
+        },
+        {
+          "step": 4,
+          "from": "grd.reqwd",
+          "to": "trg.http",
+          "edge": "grd.reqwd->trg.http",
+          "reverse": false,
+          "action": "Idle past the limit → 504",
+          "detail": "RequestStalledError; later DB calls refused; an explicit transaction rolls back. Logged at ERROR, not mailed."
+        },
+        {
+          "step": 5,
+          "from": "grd.reqwd",
+          "to": "grd.burst",
+          "edge": "grd.reqwd->grd.burst",
+          "reverse": false,
+          "action": "Count the cut",
+          "detail": ""
+        },
+        {
+          "step": 6,
+          "from": "grd.burst",
+          "to": "obs.logger",
+          "edge": "grd.burst->obs.logger",
+          "reverse": false,
+          "action": "3 cuts in 10 min",
+          "detail": "ONE critical WATCHDOG_BURST_ALERT with the top routes."
+        },
+        {
+          "step": 7,
+          "from": "obs.logger",
+          "to": "obs.notifier",
+          "edge": "obs.logger->obs.notifier",
+          "reverse": false,
+          "action": "Critical tap",
+          "detail": ""
+        },
+        {
+          "step": 8,
+          "from": "obs.notifier",
+          "to": "res.smtp",
+          "edge": "obs.notifier->res.smtp",
+          "reverse": false,
+          "action": "One email",
+          "detail": "The process keeps serving throughout."
+        }
+      ]
+    },
+    {
+      "id": "abuse-limits",
+      "name": "Rate limit and security filter",
+      "category": "Resilience",
+      "ref": "server.ts",
+      "summary": "Scanners get blocked, floods get 429 with Retry-After, health probes stay exempt.",
+      "nodes": [
+        "trg.http",
+        "proc.worker",
+        "grd.secf",
+        "proc.rpc",
+        "obs.logger",
+        "grd.rate"
+      ],
+      "edges": [
+        "trg.http->proc.worker",
+        "proc.worker->grd.secf",
+        "grd.secf->proc.rpc",
+        "grd.secf->obs.logger",
+        "grd.secf->trg.http",
+        "proc.worker->grd.rate",
+        "grd.rate->proc.rpc",
+        "grd.rate->trg.http"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "Request",
+          "detail": ""
+        },
+        {
+          "step": 2,
+          "from": "proc.worker",
+          "to": "grd.secf",
+          "edge": "proc.worker->grd.secf",
+          "reverse": false,
+          "action": "Security filter (step 2)",
+          "detail": "Scanner patterns, traversal, script injection count as strikes."
+        },
+        {
+          "step": 3,
+          "from": "grd.secf",
+          "to": "proc.rpc",
+          "edge": "grd.secf->proc.rpc",
+          "reverse": false,
+          "action": "Clustered: strike on the primary",
+          "detail": "A new block is broadcast to every worker's mirror."
+        },
+        {
+          "step": 4,
+          "from": "grd.secf",
+          "to": "obs.logger",
+          "edge": "grd.secf->obs.logger",
+          "reverse": false,
+          "action": "'IP … blocked until …'",
+          "detail": "Warning."
+        },
+        {
+          "step": 5,
+          "from": "grd.secf",
+          "to": "trg.http",
+          "edge": "grd.secf->trg.http",
+          "reverse": false,
+          "action": "403 ForbiddenError",
+          "detail": "Even on health routes; still carries a 23-char X-Request-Id."
+        },
+        {
+          "step": 6,
+          "from": "proc.worker",
+          "to": "grd.rate",
+          "edge": "proc.worker->grd.rate",
+          "reverse": false,
+          "action": "Rate limiter (step 12)",
+          "detail": "Sliding window per IP (auth routes: per IP+user / session family / user); health probes exempt."
+        },
+        {
+          "step": 7,
+          "from": "grd.rate",
+          "to": "proc.rpc",
+          "edge": "grd.rate->proc.rpc",
+          "reverse": false,
+          "action": "Clustered: cluster-wide count",
+          "detail": "Falls open to per-worker counting if the primary is slow."
+        },
+        {
+          "step": 8,
+          "from": "grd.rate",
+          "to": "trg.http",
+          "edge": "grd.rate->trg.http",
+          "reverse": false,
+          "action": "429 RateLimitExceeded",
+          "detail": "RateLimit-Limit / -Remaining / -Policy and Retry-After."
+        }
+      ]
+    },
+    {
+      "id": "logging",
+      "name": "Logging under pressure",
+      "category": "Alerting",
+      "ref": "server.ts",
+      "summary": "Personal data never reaches a log file in clear text; an overflowing log queue drops the oldest entries and says so.",
+      "nodes": [
+        "proc.worker",
+        "obs.logger",
+        "res.logs",
+        "trg.clock",
+        "sch.logret"
+      ],
+      "edges": [
+        "proc.worker->obs.logger",
+        "obs.logger->res.logs",
+        "trg.clock->sch.logret",
+        "sch.logret->res.logs"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "proc.worker",
+          "to": "obs.logger",
+          "edge": "proc.worker->obs.logger",
+          "reverse": false,
+          "action": "App writes a log line",
+          "detail": "Including request query strings."
+        },
+        {
+          "step": 2,
+          "from": "obs.logger",
+          "to": "res.logs",
+          "edge": "obs.logger->res.logs",
+          "reverse": false,
+          "action": "Redact, queue, write",
+          "detail": "User identifiers and emails masked; queue capped at LOG_MAX_QUEUE_LENGTH."
+        },
+        {
+          "step": 3,
+          "from": "obs.logger",
+          "to": "res.logs",
+          "edge": "obs.logger->res.logs",
+          "reverse": false,
+          "action": "Overflow is reported",
+          "detail": "'Log write queue overflowed — N oldest entries DROPPED' written straight to the log file at CRIT once the disk catches up — it bypasses the onLevel tap, so no email; the server keeps answering."
+        },
+        {
+          "step": 4,
+          "from": "trg.clock",
+          "to": "sch.logret",
+          "edge": "trg.clock->sch.logret",
+          "reverse": false,
+          "action": "Daily retention check",
+          "detail": "Every 15 min: has today been swept?"
+        },
+        {
+          "step": 5,
+          "from": "sch.logret",
+          "to": "res.logs",
+          "edge": "sch.logret->res.logs",
+          "reverse": false,
+          "action": "Delete old day folders",
+          "detail": "Older than LOG_RETENTION_DAYS (90); today and yesterday never."
+        }
+      ]
+    },
+    {
+      "id": "cluster-lifecycle",
+      "name": "Cluster lifecycle",
+      "category": "Cluster",
+      "ref": "server.ts",
+      "summary": "Leader election and replacement, crash-loop and leaderless stops, and a clustered graceful stop.",
+      "nodes": [
+        "proc.boot",
+        "proc.primary",
+        "proc.worker",
+        "proc.leader",
+        "trg.winsw",
+        "trg.signal",
+        "lc.shutdown"
+      ],
+      "edges": [
+        "proc.boot->proc.primary",
+        "proc.primary->proc.worker",
+        "proc.primary->proc.leader",
+        "proc.primary->trg.winsw",
+        "trg.signal->proc.primary",
+        "proc.primary->lc.shutdown"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "proc.boot",
+          "to": "proc.primary",
+          "edge": "proc.boot->proc.primary",
+          "reverse": false,
+          "action": "ENABLE_CLUSTERING=true",
+          "detail": "The primary supervises only — no pools, no HTTP."
+        },
+        {
+          "step": 2,
+          "from": "proc.primary",
+          "to": "proc.worker",
+          "edge": "proc.primary->proc.worker",
+          "reverse": false,
+          "action": "Fork NUM_WORKERS",
+          "detail": "Both listen."
+        },
+        {
+          "step": 3,
+          "from": "proc.primary",
+          "to": "proc.leader",
+          "edge": "proc.primary->proc.leader",
+          "reverse": false,
+          "action": "Elect exactly one leader",
+          "detail": "'Cron leader elected: worker id=1 … (initial-fork)'."
+        },
+        {
+          "step": 4,
+          "from": "proc.primary",
+          "to": "proc.worker",
+          "edge": "proc.primary->proc.worker",
+          "reverse": false,
+          "action": "Leader dies → respawn",
+          "detail": "Backoff 1, 2, 4 … 30 s; the service keeps answering on the other worker."
+        },
+        {
+          "step": 5,
+          "from": "proc.primary",
+          "to": "proc.leader",
+          "edge": "proc.primary->proc.leader",
+          "reverse": false,
+          "action": "Replacement inherits leadership",
+          "detail": "'Cron leader elected … (exit:N)'."
+        },
+        {
+          "step": 6,
+          "from": "proc.primary",
+          "to": "trg.winsw",
+          "edge": "proc.primary->trg.winsw",
+          "reverse": false,
+          "action": "Crash-loop / leaderless → exit 1",
+          "detail": "5 exits in 60 s stops forking; workers left but no leader → graceful stop, exit 1 (money jobs must never silently stop)."
+        },
+        {
+          "step": 7,
+          "from": "trg.signal",
+          "to": "proc.primary",
+          "edge": "trg.signal->proc.primary",
+          "reverse": false,
+          "action": "Stop the cluster",
+          "detail": "SIGTERM / SIGINT / SIGBREAK to the primary."
+        },
+        {
+          "step": 8,
+          "from": "proc.primary",
+          "to": "lc.shutdown",
+          "edge": "proc.primary->lc.shutdown",
+          "reverse": false,
+          "action": "IPC SHUTDOWN to every worker",
+          "detail": "Each runs the normal graceful stop; in-flight requests still finish. A killed primary → workers see the IPC disconnect and stop themselves."
+        },
+        {
+          "step": 9,
+          "from": "proc.primary",
+          "to": "trg.winsw",
+          "edge": "proc.primary->trg.winsw",
+          "reverse": false,
+          "action": "Exit with the highest worker code",
+          "detail": "Primary failsafe = worker failsafe + margin."
+        }
+      ]
+    },
+    {
+      "id": "cluster-shared-state",
+      "name": "Cluster shared state",
+      "category": "Cluster",
+      "ref": "server.ts",
+      "summary": "State that must be cluster-wide lives on the primary; workers ask over validated IPC.",
+      "nodes": [
+        "proc.worker",
+        "proc.rpc",
+        "grd.rate",
+        "grd.secf",
+        "obs.sched",
+        "obs.metrics"
+      ],
+      "edges": [
+        "proc.worker->proc.rpc",
+        "grd.rate->proc.rpc",
+        "grd.secf->proc.rpc",
+        "obs.sched->proc.rpc",
+        "obs.metrics->proc.rpc"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "proc.worker",
+          "to": "proc.rpc",
+          "edge": "proc.worker->proc.rpc",
+          "reverse": false,
+          "action": "Worker asks the primary",
+          "detail": "Every message validated by ipcSchemas; the sender is the cluster worker object, never a payload field."
+        },
+        {
+          "step": 2,
+          "from": "grd.rate",
+          "to": "proc.rpc",
+          "edge": "grd.rate->proc.rpc",
+          "reverse": false,
+          "action": "Rate-limit counters",
+          "detail": "Each limit (per IP, per IP + user, per session, per user) is counted once across all workers; sign-in lockout counters are shared the same way."
+        },
+        {
+          "step": 3,
+          "from": "grd.secf",
+          "to": "proc.rpc",
+          "edge": "grd.secf->proc.rpc",
+          "reverse": false,
+          "action": "Blocks and unblocks",
+          "detail": "An unblock clears every worker."
+        },
+        {
+          "step": 4,
+          "from": "obs.sched",
+          "to": "proc.rpc",
+          "edge": "obs.sched->proc.rpc",
+          "reverse": false,
+          "action": "Scheduler snapshot",
+          "detail": "Identical on every worker; a new worker is synced on listen."
+        },
+        {
+          "step": 5,
+          "from": "obs.metrics",
+          "to": "proc.rpc",
+          "edge": "obs.metrics->proc.rpc",
+          "reverse": false,
+          "action": "Metrics merge",
+          "detail": "Counts summed, percentiles from merged sketches; a missing worker never fakes a RESOLVED."
+        }
+      ]
+    },
+    {
+      "id": "ended-session",
+      "name": "Ended session across the cluster",
+      "category": "Cluster",
+      "ref": "server.ts",
+      "summary": "Signing out (or a password change/reset, or Access Control revoking access) ends the access token on every worker at once, not when it expires.",
+      "nodes": [
+        "trg.http",
+        "proc.worker",
+        "proc.rpc"
+      ],
+      "edges": [
+        "trg.http->proc.worker",
+        "proc.worker->proc.rpc"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "Sign-out",
+          "detail": "POST /auth/logout: the session family is recorded in this worker's in-memory set BEFORE the DB write, and its live SSE streams are closed."
+        },
+        {
+          "step": 2,
+          "from": "proc.worker",
+          "to": "proc.rpc",
+          "edge": "proc.worker->proc.rpc",
+          "reverse": false,
+          "action": "auth.revoke",
+          "detail": "Notify to the primary; it keeps a copy and broadcasts auth.revoked to every other worker (auth.sync to a worker that starts later). A lost notify is logged at error level."
+        },
+        {
+          "step": 3,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "Old token on any worker",
+          "detail": "440 SessionRevokedError from AuthMiddleware - an in-memory lookup, no DB call per request. A restart reloads recent revocations from T_AUTH_REFRESH_TOKEN_DEV."
+        }
+      ]
+    },
+    {
+      "id": "compressed-bodies",
+      "name": "Compressed request bodies",
+      "category": "Resilience",
+      "ref": "server.ts",
+      "summary": "A Brotli-compressed request body is refused with 415 before body-parser hands it to zlib (Node.ts CVE-2026-111497); gzip is still accepted.",
+      "nodes": [
+        "trg.http",
+        "proc.worker"
+      ],
+      "edges": [
+        "trg.http->proc.worker"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "POST with Content-Encoding: br",
+          "detail": "Any spelling of the header, including the pre-auth login route."
+        },
+        {
+          "step": 2,
+          "from": "proc.worker",
+          "to": "trg.http",
+          "edge": "trg.http->proc.worker",
+          "reverse": true,
+          "action": "415 Unsupported Media Type",
+          "detail": "Refused before the body is decoded; the worker keeps serving the next request."
+        },
+        {
+          "step": 3,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "POST with Content-Encoding: gzip",
+          "detail": "Unaffected by the advisory: decoded and handled as usual."
+        }
+      ]
+    },
+    {
+      "id": "multipart-index",
+      "name": "Multipart field-name index",
+      "category": "Resilience",
+      "ref": "server.ts",
+      "summary": "An upload whose text field name carries an array index above 100 is refused with 400 at once (multer fieldArrayIndexLimit via constants/multipart.ts on every upload route).",
+      "nodes": [
+        "trg.http",
+        "proc.worker"
+      ],
+      "edges": [
+        "trg.http->proc.worker"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "Multipart POST with field a[4294967294] and a[x]",
+          "detail": "Signed-in upload route, valid CSRF pair."
+        },
+        {
+          "step": 2,
+          "from": "proc.worker",
+          "to": "trg.http",
+          "edge": "trg.http->proc.worker",
+          "reverse": true,
+          "action": "400 ValidationError",
+          "detail": "multer stops at the index check (LIMIT_FIELD_ARRAY_INDEX) before any huge sparse array is built; answered in milliseconds."
+        },
+        {
+          "step": 3,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "Field a[100]",
+          "detail": "At the limit: passes the index check and goes on to the route's own checks."
+        }
+      ]
+    },
+    {
+      "id": "readiness-cause",
+      "name": "Readiness: server vs database",
+      "category": "Resilience",
+      "ref": "server.ts",
+      "summary": "The UI tells 'the server is down' apart from 'the database is down' from GET /health/ready alone; a down database is not a down server.",
+      "nodes": [
+        "trg.http",
+        "proc.worker",
+        "obs.health",
+        "res.pools",
+        "trg.signal",
+        "lc.shutdown",
+        "lc.close",
+        "trg.winsw"
+      ],
+      "edges": [
+        "trg.http->proc.worker",
+        "proc.worker->obs.health",
+        "obs.health->res.pools",
+        "trg.signal->lc.shutdown",
+        "lc.close->trg.winsw"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "GET /health/ready",
+          "detail": "The UI's reachability probe; never retried or reported by the HttpClient."
+        },
+        {
+          "step": 2,
+          "from": "proc.worker",
+          "to": "obs.health",
+          "edge": "proc.worker->obs.health",
+          "reverse": false,
+          "action": "Readiness",
+          "detail": ""
+        },
+        {
+          "step": 3,
+          "from": "obs.health",
+          "to": "res.pools",
+          "edge": "obs.health->res.pools",
+          "reverse": false,
+          "action": "Probe appDb",
+          "detail": "It answers: 200 data.ready true, the banner clears."
+        },
+        {
+          "step": 4,
+          "from": "proc.worker",
+          "to": "trg.http",
+          "edge": "trg.http->proc.worker",
+          "reverse": true,
+          "action": "503 ServiceUnavailableError",
+          "detail": "A gating pool is down: data.ready false, no ORA-/NJS- text. /health/live stays 200. The UI names the database as the cause."
+        },
+        {
+          "step": 5,
+          "from": "trg.signal",
+          "to": "lc.shutdown",
+          "edge": "trg.signal->lc.shutdown",
+          "reverse": false,
+          "action": "Server stops",
+          "detail": "While it drains /ready answers 503 ServerShuttingDown (restarting banner)."
+        },
+        {
+          "step": 6,
+          "from": "lc.close",
+          "to": "trg.winsw",
+          "edge": "lc.close->trg.winsw",
+          "reverse": false,
+          "action": "Process exits",
+          "detail": "The port refuses connections: no API envelope, so the UI names the server as the cause."
+        }
+      ]
+    },
+    {
+      "id": "readiness-push",
+      "name": "Readiness push stream",
+      "category": "Resilience",
+      "ref": "server.ts",
+      "summary": "Every open page keeps GET /health/stream (SSE) open, so the banner shows a server or database outage with no user action and says Back online only when every pool answers and every breaker is closed.",
+      "nodes": [
+        "trg.http",
+        "proc.worker",
+        "obs.health",
+        "res.pools",
+        "trg.signal",
+        "lc.shutdown"
+      ],
+      "edges": [
+        "trg.http->proc.worker",
+        "proc.worker->obs.health",
+        "obs.health->res.pools",
+        "trg.signal->lc.shutdown"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "GET /health/stream",
+          "detail": "Unauthenticated, no compression; retry: 3000; at most HEALTH_STREAM_MAX_PER_IP per address (429 beyond)."
+        },
+        {
+          "step": 2,
+          "from": "proc.worker",
+          "to": "obs.health",
+          "edge": "proc.worker->obs.health",
+          "reverse": false,
+          "action": "Readiness",
+          "detail": "One shared evaluation for all streams; first frame is the current verdict."
+        },
+        {
+          "step": 3,
+          "from": "obs.health",
+          "to": "res.pools",
+          "edge": "obs.health->res.pools",
+          "reverse": false,
+          "action": "Probe every gating pool",
+          "detail": "Pool-health changes and breaker trips re-evaluate at once; a change is pushed as {ready, cause}, no ORA-/NJS- text."
+        },
+        {
+          "step": 4,
+          "from": "proc.worker",
+          "to": "trg.http",
+          "edge": "trg.http->proc.worker",
+          "reverse": true,
+          "action": "event: status / heartbeat",
+          "detail": "Heartbeat every HEALTH_STREAM_HEARTBEAT_MS; the UI treats silence as the server being unreachable; once the banner shows, the UI locks its controls and moves the user to the 523 page at 60 s (2.1.15)."
+        },
+        {
+          "step": 5,
+          "from": "trg.signal",
+          "to": "lc.shutdown",
+          "edge": "trg.signal->lc.shutdown",
+          "reverse": false,
+          "action": "Server stops",
+          "detail": "Streams get a terminal shutdown frame (restarting banner) and end."
+        }
+      ]
+    },
+    {
+      "id": "sign-in-lockout",
+      "name": "Sign-in lockout",
+      "category": "Resilience",
+      "ref": "server.ts",
+      "summary": "Wrong sign-ins lock that user out after LOGIN_MAX_ATTEMPTS (default 3) failures; other users from the same address are not affected; clustered, the counters live on the primary.",
+      "nodes": [
+        "trg.http",
+        "proc.worker",
+        "proc.rpc"
+      ],
+      "edges": [
+        "trg.http->proc.worker",
+        "proc.worker->proc.rpc"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "POST /auth/login (wrong password)",
+          "detail": "401 each time; the failure is recorded."
+        },
+        {
+          "step": 2,
+          "from": "proc.worker",
+          "to": "proc.rpc",
+          "edge": "proc.worker->proc.rpc",
+          "reverse": false,
+          "action": "lockout.fail",
+          "detail": "Clustered: counted on the primary, so failures on any worker add up."
+        },
+        {
+          "step": 3,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "Next attempt",
+          "detail": "Checked before any credential lookup."
+        },
+        {
+          "step": 4,
+          "from": "proc.worker",
+          "to": "trg.http",
+          "edge": "trg.http->proc.worker",
+          "reverse": true,
+          "action": "429 AccountLockedError",
+          "detail": "Until the lockout window ends. A different user id is still answered 401, not 429."
+        }
+      ]
+    },
+    {
+      "id": "restart-detection",
+      "name": "Restart detection and boot emails",
+      "category": "Shutdown & crash",
+      "ref": "serverProcess.restartMarker.reliability.test.ts · bootAlertHistoryLiveOracle.test.ts",
+      "summary": "How the next boot tells a clean stop from a kill or power loss, and the emails it sends (including leader-lost and late reports), and the Alert History row a WARNING or CRITICAL one leaves.",
+      "nodes": [
+        "proc.leader",
+        "lc.marker",
+        "res.marker",
+        "lc.shutdown",
+        "lc.failsafe",
+        "lc.close",
+        "obs.startmail",
+        "obs.notifier",
+        "res.smtp",
+        "res.db"
+      ],
+      "edges": [
+        "proc.leader->lc.marker",
+        "lc.marker->res.marker",
+        "lc.shutdown->lc.marker",
+        "lc.failsafe->lc.marker",
+        "lc.close->lc.marker",
+        "lc.marker->obs.startmail",
+        "obs.startmail->obs.notifier",
+        "obs.notifier->res.smtp",
+        "obs.notifier->res.db"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "proc.leader",
+          "to": "lc.marker",
+          "edge": "proc.leader->lc.marker",
+          "reverse": false,
+          "action": "Boot verdict: read the previous record",
+          "detail": "BEFORE the first write. FIRST_BOOT (no file) / CLEAN (STOPPED) / UNCLEAN (RUNNING or STOPPING) / UNREADABLE / HANDOVER (same APP_CLUSTER_RUN_ID). A forced exit or crash is STOPPED with exit code 1, so it is not UNCLEAN."
+        },
+        {
+          "step": 2,
+          "from": "lc.marker",
+          "to": "res.marker",
+          "edge": "lc.marker->res.marker",
+          "reverse": false,
+          "action": "RUNNING + 30 s heartbeat",
+          "detail": "Atomic tmp + rename (direct-write fallback on EPERM/EBUSY/EACCES); the timer is unref'd."
+        },
+        {
+          "step": 3,
+          "from": "lc.shutdown",
+          "to": "lc.marker",
+          "edge": "lc.shutdown->lc.marker",
+          "reverse": false,
+          "action": "STOPPING",
+          "detail": "Written after armFailsafe, never before. A kill during this state reads UNCLEAN with 'graceful shutdown had begun'."
+        },
+        {
+          "step": 4,
+          "from": "lc.failsafe",
+          "to": "lc.marker",
+          "edge": "lc.failsafe->lc.marker",
+          "reverse": false,
+          "action": "FORCED_EXIT remembered",
+          "detail": "First statement of the failsafe timer; its own CRITICAL email already goes out."
+        },
+        {
+          "step": 5,
+          "from": "lc.close",
+          "to": "lc.marker",
+          "edge": "lc.close->lc.marker",
+          "reverse": false,
+          "action": "STOPPED once the data is safe",
+          "detail": "Right after the audit flush and pool close, before the shutdown-email wait, so a host reboot that cuts that wait still reads CLEAN."
+        },
+        {
+          "step": 6,
+          "from": "lc.marker",
+          "to": "res.marker",
+          "edge": "lc.marker->res.marker",
+          "reverse": false,
+          "action": "STOPPED in the exit hook",
+          "detail": "Synchronous, on every process.exit, with the final exit code and reason (a crash or forced exit after the data teardown still wins); no logger inside it."
+        },
+        {
+          "step": 7,
+          "from": "lc.marker",
+          "to": "obs.startmail",
+          "edge": "lc.marker->obs.startmail",
+          "reverse": false,
+          "action": "Verdict to the notifier",
+          "detail": "After db.initializePools() settles, success or failure."
+        },
+        {
+          "step": 8,
+          "from": "obs.startmail",
+          "to": "obs.notifier",
+          "edge": "obs.startmail->obs.notifier",
+          "reverse": false,
+          "action": "Send via notifyLifecycleNow",
+          "detail": "UNCLEAN: CRITICAL, never throttled. HANDOVER while the old leader was RUNNING: WARNING 'Cron-leader worker restarted unexpectedly'. Else 'Server started' NOTICE/WARNING, at most one per 15 min (never throttled after an unreported stop, nor after a stop whose shutdown, crash or forced-exit email went out). Bounded at 5 s, respects ENABLE_SERVER_NOTIFICATIONS."
+        },
+        {
+          "step": 9,
+          "from": "obs.startmail",
+          "to": "lc.marker",
+          "edge": "lc.marker->obs.startmail",
+          "reverse": true,
+          "action": "Clear only what was reported",
+          "detail": "An unclean restart whose email failed stays in the record as pendingUnclean (max 5) and is sent late on a later boot ('was not emailed when it happened'); clearPendingUnclean drops only the reported keys. A disabled send counts as reported."
+        },
+        {
+          "step": 10,
+          "from": "obs.notifier",
+          "to": "res.smtp",
+          "edge": "obs.notifier->res.smtp",
+          "reverse": false,
+          "action": "Deliver",
+          "detail": ""
+        },
+        {
+          "step": 11,
+          "from": "obs.notifier",
+          "to": "res.db",
+          "edge": "obs.notifier->res.db",
+          "reverse": false,
+          "action": "Alert History row",
+          "detail": "Sent with persist, a WARNING or CRITICAL boot email writes one SERVER_ALERT_LOG FIRED row (ALERT_KEY <RULE>::process, the real EMAIL_STATUS, DISABLED when mail is off) after the real send settles, not after the 5 s bound; tracked in InFlightTaskRegistry. A failed insert stays queued and the next poll tick retries it. NOTICE and the shutdown emails stay email only."
+        }
+      ]
+    },
+    {
+      "id": "restore-verify",
+      "name": "Restore verifies before it re-signs",
+      "category": "Backup",
+      "ref": "restore.verifyBeforeResign VBR-01–08",
+      "summary": "A restore never launders a forged ROW_HASH: only rows whose original hash verifies are re-signed.",
+      "nodes": [
+        "trg.http",
+        "proc.worker",
+        "grd.resign",
+        "res.db",
+        "obs.logger"
+      ],
+      "edges": [
+        "trg.http->proc.worker",
+        "proc.worker->grd.resign",
+        "grd.resign->res.db",
+        "grd.resign->obs.logger"
+      ],
+      "steps": [
+        {
+          "step": 1,
+          "from": "trg.http",
+          "to": "proc.worker",
+          "edge": "trg.http->proc.worker",
+          "reverse": false,
+          "action": "POST /data-purge/restore",
+          "detail": "SUPER_ADMIN; archive HMAC verified first."
+        },
+        {
+          "step": 2,
+          "from": "proc.worker",
+          "to": "grd.resign",
+          "edge": "proc.worker->grd.resign",
+          "reverse": false,
+          "action": "Per signed table",
+          "detail": "After the ordered inserts and the identity FK remap, inside the one appDbBulk restore transaction."
+        },
+        {
+          "step": 3,
+          "from": "grd.resign",
+          "to": "res.db",
+          "edge": "grd.resign->res.db",
+          "reverse": false,
+          "action": "Verify the original, then sign the new",
+          "detail": "Original ROW_HASH over the original PK / FK values; valid → re-signed over the new values; invalid or NULL → ROW_HASH NULL (stays flagged)."
+        },
+        {
+          "step": 4,
+          "from": "grd.resign",
+          "to": "obs.logger",
+          "edge": "grd.resign->obs.logger",
+          "reverse": false,
+          "action": "TAMPER_DETECTED",
+          "detail": "action RESTORE_ORIGINAL_HASH_INVALID, table + original PK only; the total is returned as tamperedRowsRestoredUnsigned."
+        },
+        {
+          "step": 5,
+          "from": "proc.worker",
+          "to": "trg.http",
+          "edge": "trg.http->proc.worker",
+          "reverse": true,
+          "action": "Result to the UI",
+          "detail": "After commit: tamperedRowsRestoredUnsigned (total + perTable[]) in the response; the Restore panel shows a persistent danger alert (TamperedRestoreAlert) with per-table counts and a link to Data Integrity when it is > 0. The restore itself does not fail."
+        }
+      ]
+    }
+  ]
+}
