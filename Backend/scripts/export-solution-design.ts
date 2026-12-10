@@ -91,15 +91,47 @@ function flowchart(map: SystemMap, direction: "LR" | "TB"): string {
         out.push("    end");
     }
 
+    // Edge labels are omitted on purpose: ~100 labelled edges are unreadable;
+    // the interface catalogue lists every edge with its label.
     map.edges.forEach((e, i) => {
-        const label = e.label ? `|"${mText(e.label)}"|` : "";
-        out.push(`    ${mid(e.source)} ${arrowFor(e.kind)}${label} ${mid(e.target)}`);
+        out.push(`    ${mid(e.source)} ${arrowFor(e.kind)} ${mid(e.target)}`);
         const color = map.edgeKinds[e.kind]?.color;
         if (color) out.push(`    linkStyle ${i} stroke:${color}`);
     });
 
     for (const l of map.layers) {
         out.push(`    classDef ${mid(l.id)} fill:${l.color}22,stroke:${l.color},color:#111`);
+    }
+    out.push("```");
+    return out.join("\n");
+}
+
+/** One node per layer; one edge per layer pair, labelled with the edge kinds and counts. */
+function layerContext(map: SystemMap, direction: "LR" | "TB"): string {
+    const layerOfNode = new Map(map.nodes.map((n) => [n.id, n.layer]));
+    const pairs = new Map<string, Map<string, number>>();
+    for (const e of map.edges) {
+        const from = layerOfNode.get(e.source);
+        const to = layerOfNode.get(e.target);
+        if (!from || !to || from === to) continue;
+        const key = `${from}|${to}`;
+        const kinds = pairs.get(key) ?? new Map<string, number>();
+        kinds.set(e.kind, (kinds.get(e.kind) ?? 0) + 1);
+        pairs.set(key, kinds);
+    }
+
+    const out: string[] = ["```mermaid", `flowchart ${direction}`];
+    for (const l of map.layers) {
+        const count = map.nodes.filter((n) => n.layer === l.id).length;
+        out.push(`    ${mid(`L_${l.id}`)}["<b>${mText(l.label)}</b><br/><small>${count} components</small>"]:::${mid(l.id)}`);
+    }
+    for (const [key, kinds] of pairs) {
+        const [from, to] = key.split("|");
+        const label = [...kinds].map(([k, n]) => `${map.edgeKinds[k]?.label ?? k} ×${n}`).join(", ");
+        out.push(`    ${mid(`L_${from}`)} -->|"${mText(label)}"| ${mid(`L_${to}`)}`);
+    }
+    for (const l of map.layers) {
+        out.push(`    classDef ${mid(l.id)} fill:${l.color}33,stroke:${l.color},stroke-width:2px,color:#111`);
     }
     out.push("```");
     return out.join("\n");
@@ -210,7 +242,13 @@ function viewSection(map: SystemMap, num: number, intro: string, direction: "LR"
         "",
         layerOverview(map),
         "",
-        `### ${num}.2 Diagram`,
+        `### ${num}.2 Diagrams`,
+        "",
+        "**Layer context** — how the layers talk to each other (connection kinds and counts).",
+        "",
+        layerContext(map, direction),
+        "",
+        "**Component detail** — every component and connection, coloured by kind. Labels for each connection are in the interface catalogue below.",
         "",
         flowchart(map, direction),
         "",

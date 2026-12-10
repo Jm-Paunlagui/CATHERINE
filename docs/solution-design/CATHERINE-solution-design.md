@@ -59,7 +59,50 @@ Static structure: who uses the system, the frontend, the Express edge, the API m
 | Oracle data | 6 | Two pools (appDb, appDbBulk) via Mira (@paunlagui/mira); table groups in the app schema. |
 | External | 3 | SMTP relay and the local filesystem. |
 
-### 2.2 Diagram
+### 2.2 Diagrams
+
+**Layer context** — how the layers talk to each other (connection kinds and counts).
+
+```mermaid
+flowchart LR
+    L_actor["<b>Actors</b><br/><small>2 components</small>"]:::actor
+    L_frontend["<b>Frontend</b><br/><small>7 components</small>"]:::frontend
+    L_edge["<b>Express edge</b><br/><small>8 components</small>"]:::edge
+    L_api["<b>API modules</b><br/><small>9 components</small>"]:::api
+    L_service["<b>Shared services</b><br/><small>9 components</small>"]:::service
+    L_runtime["<b>Runtime & schedulers</b><br/><small>6 components</small>"]:::runtime
+    L_data["<b>Oracle data</b><br/><small>6 components</small>"]:::data
+    L_external["<b>External</b><br/><small>3 components</small>"]:::external
+    L_actor -->|"HTTP / REST ×2"| L_frontend
+    L_frontend -->|"HTTP / REST ×2, Server-Sent Events ×1"| L_edge
+    L_edge -->|"HTTP / REST ×13"| L_api
+    L_edge -->|"Cluster IPC ×2, In-process call ×1"| L_runtime
+    L_edge -->|"SQL (bind vars) ×1"| L_data
+    L_edge -->|"In-process call ×1"| L_service
+    L_api -->|"In-process call ×7"| L_edge
+    L_api -->|"SQL (bind vars) ×11"| L_data
+    L_api -->|"In-process call ×13"| L_service
+    L_api -->|"In-process call ×1"| L_runtime
+    L_api -->|"Filesystem ×1"| L_external
+    L_service -->|"SMTP ×1, Filesystem ×2"| L_external
+    L_service -->|"SQL (bind vars) ×5"| L_data
+    L_service -->|"Server-Sent Events ×1"| L_frontend
+    L_service -->|"Cluster IPC ×1"| L_runtime
+    L_runtime -->|"In-process call ×1"| L_edge
+    L_runtime -->|"Scheduled trigger ×1, In-process call ×3"| L_service
+    L_runtime -->|"Filesystem ×1"| L_external
+    L_runtime -->|"SQL (bind vars) ×1"| L_data
+    classDef actor fill:#f59e0b33,stroke:#f59e0b,stroke-width:2px,color:#111
+    classDef frontend fill:#38bdf833,stroke:#38bdf8,stroke-width:2px,color:#111
+    classDef edge fill:#a78bfa33,stroke:#a78bfa,stroke-width:2px,color:#111
+    classDef api fill:#34d39933,stroke:#34d399,stroke-width:2px,color:#111
+    classDef service fill:#2dd4bf33,stroke:#2dd4bf,stroke-width:2px,color:#111
+    classDef runtime fill:#fb923c33,stroke:#fb923c,stroke-width:2px,color:#111
+    classDef data fill:#f472b633,stroke:#f472b6,stroke-width:2px,color:#111
+    classDef external fill:#94a3b833,stroke:#94a3b8,stroke-width:2px,color:#111
+```
+
+**Component detail** — every component and connection, coloured by kind. Labels for each connection are in the interface catalogue below.
 
 ```mermaid
 flowchart LR
@@ -137,11 +180,11 @@ flowchart LR
         rt_backupsched["<b>Scheduled DB backup</b><br/><small>BackupScheduleService</small>"]:::runtime
         rt_runmarker["<b>Restart marker & boot emails</b><br/><small>ServerRunMarker · StartupNotifier</small>"]:::runtime
     end
-    actor_user ==>|"uses browser"| fe_spa
+    actor_user ==> fe_spa
     linkStyle 0 stroke:#38bdf8
-    actor_admin ==>|"uses browser"| fe_spa
+    actor_admin ==> fe_spa
     linkStyle 1 stroke:#38bdf8
-    fe_spa -->|"route tree"| fe_router
+    fe_spa --> fe_router
     linkStyle 2 stroke:#94a3b8
     fe_router --> fe_auth
     linkStyle 3 stroke:#94a3b8
@@ -149,187 +192,187 @@ flowchart LR
     linkStyle 4 stroke:#94a3b8
     fe_router --> fe_support
     linkStyle 5 stroke:#94a3b8
-    fe_auth -->|"auth.api.ts"| fe_http
+    fe_auth --> fe_http
     linkStyle 6 stroke:#94a3b8
-    fe_sysadmin -->|"*.api.ts"| fe_http
+    fe_sysadmin --> fe_http
     linkStyle 7 stroke:#94a3b8
-    fe_support -->|"*.api.ts"| fe_http
+    fe_support --> fe_http
     linkStyle 8 stroke:#94a3b8
-    fe_sysadmin -->|"useLiveStream"| fe_sse
+    fe_sysadmin --> fe_sse
     linkStyle 9 stroke:#94a3b8
-    fe_http ==>|"HTTPS /api/v1 + cookies"| edge_chain
+    fe_http ==> edge_chain
     linkStyle 10 stroke:#38bdf8
-    fe_sse -.->|"GET …/stream"| edge_chain
+    fe_sse -.-> edge_chain
     linkStyle 11 stroke:#e879f9
-    fe_spa -->|"client/errors (ErrorBoundary)"| fe_http
+    fe_spa --> fe_http
     linkStyle 12 stroke:#94a3b8
-    fe_spa ==>|"POST /metrics/frontend (keepalive fetch)"| edge_chain
+    fe_spa ==> edge_chain
     linkStyle 13 stroke:#38bdf8
-    edge_chain -->|"steps 2, 11, 12"| edge_guard
+    edge_chain --> edge_guard
     linkStyle 14 stroke:#94a3b8
-    edge_chain -->|"steps 3–5a"| edge_trace
+    edge_chain --> edge_trace
     linkStyle 15 stroke:#94a3b8
-    edge_chain -->|"step 9"| edge_csrf
+    edge_chain --> edge_csrf
     linkStyle 16 stroke:#94a3b8
-    edge_chain -->|"step 13 → /api/v1"| edge_router
+    edge_chain --> edge_router
     linkStyle 17 stroke:#94a3b8
-    edge_router -->|"authenticate"| edge_auth
+    edge_router --> edge_auth
     linkStyle 18 stroke:#94a3b8
-    edge_router -->|"404 / AppError"| edge_error
+    edge_router --> edge_error
     linkStyle 19 stroke:#94a3b8
-    edge_router ==>|"public"| api_platform
+    edge_router ==> api_platform
     linkStyle 20 stroke:#38bdf8
-    edge_router ==>|"public login"| api_auth
+    edge_router ==> api_auth
     linkStyle 21 stroke:#38bdf8
-    edge_router ==>|"public changelog"| api_support
+    edge_router ==> api_support
     linkStyle 22 stroke:#38bdf8
-    edge_auth ==>|"authenticate (client/*, csrf/refresh)"| api_platform
+    edge_auth ==> api_platform
     linkStyle 23 stroke:#38bdf8
-    edge_router ==>|"public web-vitals"| api_metrics
+    edge_router ==> api_metrics
     linkStyle 24 stroke:#38bdf8
-    edge_auth ==>|"RBAC"| api_auth
+    edge_auth ==> api_auth
     linkStyle 25 stroke:#38bdf8
-    edge_auth ==>|"RBAC"| api_admin
+    edge_auth ==> api_admin
     linkStyle 26 stroke:#38bdf8
-    edge_auth ==>|"RBAC"| api_integrity
+    edge_auth ==> api_integrity
     linkStyle 27 stroke:#38bdf8
-    edge_auth ==>|"RBAC"| api_purge
+    edge_auth ==> api_purge
     linkStyle 28 stroke:#38bdf8
-    edge_auth ==>|"RBAC"| api_audit
+    edge_auth ==> api_audit
     linkStyle 29 stroke:#38bdf8
-    edge_auth ==>|"RBAC"| api_metrics
+    edge_auth ==> api_metrics
     linkStyle 30 stroke:#38bdf8
-    edge_auth ==>|"RBAC"| api_support
+    edge_auth ==> api_support
     linkStyle 31 stroke:#38bdf8
-    edge_auth ==>|"RBAC"| api_architecture
+    edge_auth ==> api_architecture
     linkStyle 32 stroke:#38bdf8
-    edge_guard -.->|"shared counters"| rt_rpc
+    edge_guard -.-> rt_rpc
     linkStyle 33 stroke:#fb923c
-    edge_trace ==>|"audit row after res.end"| tbl_audit
+    edge_trace ==> tbl_audit
     linkStyle 34 stroke:#fbbf24
-    edge_trace -->|"route metrics"| rt_alerts
+    edge_trace --> rt_alerts
     linkStyle 35 stroke:#94a3b8
-    edge_cache -.->|"ClusterCacheSync"| rt_rpc
+    edge_cache -.-> rt_rpc
     linkStyle 36 stroke:#fb923c
-    edge_error -->|"error log"| svc_logger
+    edge_error --> svc_logger
     linkStyle 37 stroke:#94a3b8
-    api_platform -->|"issue token"| edge_csrf
+    api_platform --> edge_csrf
     linkStyle 38 stroke:#94a3b8
-    api_platform ==>|"readiness"| db_app
+    api_platform ==> db_app
     linkStyle 39 stroke:#fbbf24
-    api_platform -->|"client errors"| svc_logger
+    api_platform --> svc_logger
     linkStyle 40 stroke:#94a3b8
-    api_platform ==>|"probed, non-gating"| db_appbulk
+    api_platform ==> db_appbulk
     linkStyle 41 stroke:#fbbf24
-    api_auth ==>|"T_USERS_DEV · T_ADMINS_DEV · refresh-token ledger"| tbl_people
+    api_auth ==> tbl_people
     linkStyle 42 stroke:#fbbf24
-    api_auth -->|"verify pw + signature"| svc_crypto
+    api_auth --> svc_crypto
     linkStyle 43 stroke:#94a3b8
-    api_auth -->|"authProfile · adminList invalidate"| edge_cache
+    api_auth --> edge_cache
     linkStyle 44 stroke:#94a3b8
-    api_admin ==>|"admins + flags"| tbl_people
+    api_admin ==> tbl_people
     linkStyle 45 stroke:#fbbf24
-    api_admin -->|"hash pw · SYSSIGNATURE"| svc_crypto
+    api_admin --> svc_crypto
     linkStyle 46 stroke:#94a3b8
-    api_admin -->|"access emails"| svc_email
+    api_admin --> svc_email
     linkStyle 47 stroke:#94a3b8
-    api_admin -->|"adminList cache-aside + invalidate"| edge_cache
+    api_admin --> edge_cache
     linkStyle 48 stroke:#94a3b8
-    api_admin -->|"unblock IP cluster-wide"| edge_guard
+    api_admin --> edge_guard
     linkStyle 49 stroke:#94a3b8
-    api_admin -->|"entity backup + token consume"| svc_backup
+    api_admin --> svc_backup
     linkStyle 50 stroke:#94a3b8
-    api_integrity -->|"verify ROW_HASH"| svc_tamper
+    api_integrity --> svc_tamper
     linkStyle 51 stroke:#94a3b8
-    api_integrity -->|"sweep TTL 180s"| edge_cache
+    api_integrity --> edge_cache
     linkStyle 52 stroke:#94a3b8
-    api_integrity -->|"live stream"| svc_sse
+    api_integrity --> svc_sse
     linkStyle 53 stroke:#94a3b8
-    api_purge ==>|"purge txn"| db_appbulk
+    api_purge ==> db_appbulk
     linkStyle 54 stroke:#fbbf24
-    api_purge -->|"mandatory backup"| svc_backup
+    api_purge --> svc_backup
     linkStyle 55 stroke:#94a3b8
-    api_purge -->|"verify admin pw"| svc_crypto
+    api_purge --> svc_crypto
     linkStyle 56 stroke:#94a3b8
-    api_purge ==>|"token + votes"| tbl_gov
+    api_purge ==> tbl_gov
     linkStyle 57 stroke:#fbbf24
-    api_purge ==>|"purge audit row"| tbl_audit
+    api_purge ==> tbl_audit
     linkStyle 58 stroke:#fbbf24
-    api_purge ==>|"row counts (preview + drift re-count)"| db_app
+    api_purge ==> db_app
     linkStyle 59 stroke:#fbbf24
-    api_purge ==>|"admin re-verify + lockout ack"| tbl_people
+    api_purge ==> tbl_people
     linkStyle 60 stroke:#fbbf24
-    api_purge -->|"flush all"| edge_cache
+    api_purge --> edge_cache
     linkStyle 61 stroke:#94a3b8
-    api_purge -->|"ops alert"| svc_email
+    api_purge --> svc_email
     linkStyle 62 stroke:#94a3b8
-    api_audit ==>|"search / export"| tbl_audit
+    api_audit ==> tbl_audit
     linkStyle 63 stroke:#fbbf24
-    api_audit -->|"auditLog cache-aside"| edge_cache
+    api_audit --> edge_cache
     linkStyle 64 stroke:#94a3b8
-    api_audit -->|"system log tail"| svc_logger
+    api_audit --> svc_logger
     linkStyle 65 stroke:#94a3b8
-    api_audit -->|"live logs"| svc_sse
+    api_audit --> svc_sse
     linkStyle 66 stroke:#94a3b8
-    api_metrics -->|"summary / alerts"| rt_alerts
+    api_metrics --> rt_alerts
     linkStyle 67 stroke:#94a3b8
-    api_metrics ==>|"alert ack"| tbl_audit
+    api_metrics ==> tbl_audit
     linkStyle 68 stroke:#fbbf24
-    api_metrics -->|"test notification"| svc_email
+    api_metrics --> svc_email
     linkStyle 69 stroke:#94a3b8
-    api_support -.->|"dev-docs/*.md · changelog.enc"| ext_fs
+    api_support -.-> ext_fs
     linkStyle 70 stroke:#a3e635
-    svc_tamper -->|"verifyRecord"| svc_crypto
+    svc_tamper --> svc_crypto
     linkStyle 71 stroke:#94a3b8
-    svc_email -.->|"send"| ext_smtp
+    svc_email -.-> ext_smtp
     linkStyle 72 stroke:#f472b6
-    svc_email ==>|"CAN_RECEIVE_* recipients"| tbl_people
+    svc_email ==> tbl_people
     linkStyle 73 stroke:#fbbf24
-    svc_sse -.->|"push events"| fe_sse
+    svc_sse -.-> fe_sse
     linkStyle 74 stroke:#e879f9
-    svc_wrapper ==>|"pool"| db_app
+    svc_wrapper ==> db_app
     linkStyle 75 stroke:#fbbf24
-    svc_wrapper ==>|"pool"| db_appbulk
+    svc_wrapper ==> db_appbulk
     linkStyle 76 stroke:#fbbf24
-    svc_backup ==>|"READ ONLY stream"| db_appbulk
+    svc_backup ==> db_appbulk
     linkStyle 77 stroke:#fbbf24
-    svc_backup -.->|"write .zip"| ext_fs
+    svc_backup -.-> ext_fs
     linkStyle 78 stroke:#a3e635
-    svc_backup -->|"manifest HMAC · restore: verify original ROW_HASH, then re-sign"| svc_crypto
+    svc_backup --> svc_crypto
     linkStyle 79 stroke:#94a3b8
-    svc_backup ==>|"consume jti + delete votes"| tbl_gov
+    svc_backup ==> tbl_gov
     linkStyle 80 stroke:#fbbf24
-    svc_backup -->|"backup email"| svc_email
+    svc_backup --> svc_email
     linkStyle 81 stroke:#94a3b8
-    svc_logger -.->|"rotate files"| ext_logs
+    svc_logger -.-> ext_logs
     linkStyle 82 stroke:#a3e635
-    svc_schedstate -.->|"replicate state"| rt_rpc
+    svc_schedstate -.-> rt_rpc
     linkStyle 83 stroke:#fb923c
-    rt_primary -.->|"fork / respawn"| rt_workers
+    rt_primary -.-> rt_workers
     linkStyle 84 stroke:#fb923c
-    rt_primary -->|"hosts"| rt_rpc
+    rt_primary --> rt_rpc
     linkStyle 85 stroke:#94a3b8
-    rt_workers -.->|"RPC client"| rt_rpc
+    rt_workers -.-> rt_rpc
     linkStyle 86 stroke:#fb923c
-    rt_workers -->|"serves app.ts"| edge_chain
+    rt_workers --> edge_chain
     linkStyle 87 stroke:#94a3b8
-    rt_backupsched -.->|"run backup"| svc_backup
+    rt_backupsched -.-> svc_backup
     linkStyle 88 stroke:#f87171
-    rt_backupsched -->|"backup email"| svc_email
+    rt_backupsched --> svc_email
     linkStyle 89 stroke:#94a3b8
-    rt_backupsched -->|"record dbBackup"| svc_schedstate
+    rt_backupsched --> svc_schedstate
     linkStyle 90 stroke:#94a3b8
-    rt_alerts -->|"server alerts"| svc_email
+    rt_alerts --> svc_email
     linkStyle 91 stroke:#94a3b8
-    rt_alerts -.->|"metrics merge"| rt_rpc
+    rt_alerts -.-> rt_rpc
     linkStyle 92 stroke:#fb923c
-    rt_workers -->|"leader: read marker, then start"| rt_runmarker
+    rt_workers --> rt_runmarker
     linkStyle 93 stroke:#94a3b8
-    rt_runmarker -.->|"data/server-run.json"| ext_fs
+    rt_runmarker -.-> ext_fs
     linkStyle 94 stroke:#a3e635
-    rt_runmarker -->|"unclean / started notices"| rt_alerts
+    rt_runmarker --> rt_alerts
     linkStyle 95 stroke:#94a3b8
-    rt_alerts ==>|"boot alert rows (Alert History)"| tbl_audit
+    rt_alerts ==> tbl_audit
     linkStyle 96 stroke:#fbbf24
     classDef actor fill:#f59e0b22,stroke:#f59e0b,color:#111
     classDef frontend fill:#38bdf822,stroke:#38bdf8,color:#111
@@ -1438,7 +1481,52 @@ Dynamic behaviour of the backend process: what triggers it, the cluster processe
 | Observability | 8 | Logs, metrics, health probes and the alert emails they drive. |
 | Resources | 6 | What the runtime holds and touches: Oracle pools, tables, the backup directory, log files, SMTP. |
 
-### 3.2 Diagram
+### 3.2 Diagrams
+
+**Layer context** — how the layers talk to each other (connection kinds and counts).
+
+```mermaid
+flowchart LR
+    L_trigger["<b>Triggers</b><br/><small>5 components</small>"]:::trigger
+    L_process["<b>Processes</b><br/><small>5 components</small>"]:::process
+    L_schedule["<b>Schedulers & jobs</b><br/><small>3 components</small>"]:::schedule
+    L_guard["<b>Guards & limits</b><br/><small>8 components</small>"]:::guard
+    L_lifecycle["<b>Shutdown & crash</b><br/><small>9 components</small>"]:::lifecycle
+    L_observe["<b>Observability</b><br/><small>8 components</small>"]:::observe
+    L_resource["<b>Resources</b><br/><small>6 components</small>"]:::resource
+    L_trigger -->|"Signal / exit code ×2, HTTP ×1"| L_process
+    L_trigger -->|"Signal / exit code ×2"| L_lifecycle
+    L_trigger -->|"Scheduled trigger ×3"| L_schedule
+    L_process -->|"Signal / exit code ×2"| L_trigger
+    L_process -->|"Cluster IPC ×1, In-process call ×1"| L_lifecycle
+    L_process -->|"Oracle ×1"| L_resource
+    L_process -->|"In-process call ×1, Log event ×1"| L_observe
+    L_process -->|"In-process call ×5"| L_guard
+    L_process -->|"In-process call ×3"| L_schedule
+    L_schedule -->|"In-process call ×1"| L_guard
+    L_schedule -->|"SMTP ×1, Filesystem ×1"| L_resource
+    L_schedule -->|"In-process call ×3"| L_observe
+    L_guard -->|"Oracle ×5, Filesystem ×1"| L_resource
+    L_guard -->|"HTTP ×4"| L_trigger
+    L_guard -->|"Log event ×5, In-process call ×1"| L_observe
+    L_guard -->|"Cluster IPC ×2"| L_process
+    L_lifecycle -->|"In-process call ×7"| L_observe
+    L_lifecycle -->|"In-process call ×2"| L_schedule
+    L_lifecycle -->|"In-process call ×1"| L_guard
+    L_lifecycle -->|"Server-Sent Events ×1, Signal / exit code ×2"| L_trigger
+    L_lifecycle -->|"Oracle ×2, Filesystem ×1"| L_resource
+    L_observe -->|"Filesystem ×1, SMTP ×1, Oracle ×2"| L_resource
+    L_observe -->|"Cluster IPC ×2"| L_process
+    classDef trigger fill:#f59e0b33,stroke:#f59e0b,stroke-width:2px,color:#111
+    classDef process fill:#38bdf833,stroke:#38bdf8,stroke-width:2px,color:#111
+    classDef schedule fill:#fb923c33,stroke:#fb923c,stroke-width:2px,color:#111
+    classDef guard fill:#a78bfa33,stroke:#a78bfa,stroke-width:2px,color:#111
+    classDef lifecycle fill:#f8717133,stroke:#f87171,stroke-width:2px,color:#111
+    classDef observe fill:#2dd4bf33,stroke:#2dd4bf,stroke-width:2px,color:#111
+    classDef resource fill:#f472b633,stroke:#f472b6,stroke-width:2px,color:#111
+```
+
+**Component detail** — every component and connection, coloured by kind. Labels for each connection are in the interface catalogue below.
 
 ```mermaid
 flowchart LR
@@ -1510,195 +1598,195 @@ flowchart LR
     subgraph L_process["Processes"]
         direction TB
     end
-    trg_winsw -.->|"start / restart"| proc_boot
+    trg_winsw -.-> proc_boot
     linkStyle 0 stroke:#f87171
-    trg_winsw -.->|"service stop"| trg_signal
+    trg_winsw -.-> trg_signal
     linkStyle 1 stroke:#f87171
-    trg_signal -.->|"single process"| lc_shutdown
+    trg_signal -.-> lc_shutdown
     linkStyle 2 stroke:#f87171
-    trg_signal -.->|"clustered"| proc_primary
+    trg_signal -.-> proc_primary
     linkStyle 3 stroke:#f87171
-    trg_fault -.->|"uncaught / unhandled"| lc_crash
+    trg_fault -.-> lc_crash
     linkStyle 4 stroke:#f87171
-    trg_http ==>|"requests"| proc_worker
+    trg_http ==> proc_worker
     linkStyle 5 stroke:#38bdf8
-    trg_clock -.->|"timers +15 min · sweep"| sch_backup
+    trg_clock -.-> sch_backup
     linkStyle 6 stroke:#fb923c
-    trg_clock -.->|"15-min check"| sch_logret
+    trg_clock -.-> sch_logret
     linkStyle 7 stroke:#fb923c
-    trg_clock -.->|"60 s poll"| sch_alertpoll
+    trg_clock -.-> sch_alertpoll
     linkStyle 8 stroke:#fb923c
-    proc_boot -.->|"guard refuses → exit 1"| trg_winsw
+    proc_boot -.-> trg_winsw
     linkStyle 9 stroke:#f87171
-    proc_boot -->|"single-process"| proc_worker
+    proc_boot --> proc_worker
     linkStyle 10 stroke:#94a3b8
-    proc_boot -->|"ENABLE_CLUSTERING"| proc_primary
+    proc_boot --> proc_primary
     linkStyle 11 stroke:#94a3b8
-    proc_primary -.->|"fork / respawn"| proc_worker
+    proc_primary -.-> proc_worker
     linkStyle 12 stroke:#c084fc
-    proc_primary -.->|"elect leader"| proc_leader
+    proc_primary -.-> proc_leader
     linkStyle 13 stroke:#c084fc
-    proc_primary -->|"hosts"| proc_rpc
+    proc_primary --> proc_rpc
     linkStyle 14 stroke:#94a3b8
-    proc_primary -.->|"SHUTDOWN to workers"| lc_shutdown
+    proc_primary -.-> lc_shutdown
     linkStyle 15 stroke:#c084fc
-    proc_primary -.->|"exit code"| trg_winsw
+    proc_primary -.-> trg_winsw
     linkStyle 16 stroke:#f87171
-    proc_worker -.->|"RPC client"| proc_rpc
+    proc_worker -.-> proc_rpc
     linkStyle 17 stroke:#c084fc
-    proc_worker ==>|"init 3 pools"| res_pools
+    proc_worker ==> res_pools
     linkStyle 18 stroke:#fbbf24
-    proc_worker -->|"serves"| obs_health
+    proc_worker --> obs_health
     linkStyle 19 stroke:#94a3b8
-    proc_worker -->|"is leader?"| proc_leader
+    proc_worker --> proc_leader
     linkStyle 20 stroke:#94a3b8
-    proc_worker -->|"step 2"| grd_secf
+    proc_worker --> grd_secf
     linkStyle 21 stroke:#94a3b8
-    proc_worker -->|"step 12"| grd_rate
+    proc_worker --> grd_rate
     linkStyle 22 stroke:#94a3b8
-    proc_worker -->|"scope per request"| grd_reqwd
+    proc_worker --> grd_reqwd
     linkStyle 23 stroke:#94a3b8
-    proc_worker -->|"withConnection"| grd_pool
+    proc_worker --> grd_pool
     linkStyle 24 stroke:#94a3b8
-    proc_worker -.->|"app logs"| obs_logger
+    proc_worker -.-> obs_logger
     linkStyle 25 stroke:#2dd4bf
-    proc_worker -->|"data restore"| grd_resign
+    proc_worker --> grd_resign
     linkStyle 26 stroke:#94a3b8
-    proc_leader -->|"start (before pools)"| sch_alertpoll
+    proc_leader --> sch_alertpoll
     linkStyle 27 stroke:#94a3b8
-    proc_leader -->|"start"| sch_logret
+    proc_leader --> sch_logret
     linkStyle 28 stroke:#94a3b8
-    proc_leader -->|"schedule"| sch_backup
+    proc_leader --> sch_backup
     linkStyle 29 stroke:#94a3b8
-    proc_leader -->|"read previous record, then start"| lc_marker
+    proc_leader --> lc_marker
     linkStyle 30 stroke:#94a3b8
-    sch_backup -->|"runBackup"| grd_backupwd
+    sch_backup --> grd_backupwd
     linkStyle 31 stroke:#94a3b8
-    sch_backup -.->|"backup email"| res_smtp
+    sch_backup -.-> res_smtp
     linkStyle 32 stroke:#f472b6
-    sch_backup -->|"record dbBackup"| obs_sched
+    sch_backup --> obs_sched
     linkStyle 33 stroke:#94a3b8
-    sch_logret -.->|"delete #gt; 90 days"| res_logs
+    sch_logret -.-> res_logs
     linkStyle 34 stroke:#a3e635
-    sch_alertpoll -->|"evaluateAlerts"| obs_metrics
+    sch_alertpoll --> obs_metrics
     linkStyle 35 stroke:#94a3b8
-    sch_alertpoll -->|"transitions"| obs_notifier
+    sch_alertpoll --> obs_notifier
     linkStyle 36 stroke:#94a3b8
-    grd_reqwd ==>|"DB call = progress"| res_pools
+    grd_reqwd ==> res_pools
     linkStyle 37 stroke:#fbbf24
-    grd_reqwd ==>|"504 RequestStalled"| trg_http
+    grd_reqwd ==> trg_http
     linkStyle 38 stroke:#38bdf8
-    grd_reqwd -->|"each cut"| grd_burst
+    grd_reqwd --> grd_burst
     linkStyle 39 stroke:#94a3b8
-    grd_burst -.->|"WATCHDOG_BURST_ALERT"| obs_logger
+    grd_burst -.-> obs_logger
     linkStyle 40 stroke:#2dd4bf
-    grd_backupwd -.->|"lease · .part · .zip"| res_backupdir
+    grd_backupwd -.-> res_backupdir
     linkStyle 41 stroke:#a3e635
-    grd_backupwd ==>|"stream (appDbBulk)"| res_pools
+    grd_backupwd ==> res_pools
     linkStyle 42 stroke:#fbbf24
-    grd_backupwd -.->|"BACKUP_WATCHDOG_CANCELLED"| obs_logger
+    grd_backupwd -.-> obs_logger
     linkStyle 43 stroke:#2dd4bf
-    grd_pool ==>|"health check"| res_pools
+    grd_pool ==> res_pools
     linkStyle 44 stroke:#fbbf24
-    grd_pool -.->|"UNHEALTHY"| obs_logger
+    grd_pool -.-> obs_logger
     linkStyle 45 stroke:#2dd4bf
-    grd_pool -->|"pool status"| obs_metrics
+    grd_pool --> obs_metrics
     linkStyle 46 stroke:#94a3b8
-    grd_pool ==>|"503 breaker · 429 shed"| trg_http
+    grd_pool ==> trg_http
     linkStyle 47 stroke:#38bdf8
-    grd_rate -.->|"rl.hit · rl.refund"| proc_rpc
+    grd_rate -.-> proc_rpc
     linkStyle 48 stroke:#c084fc
-    grd_rate ==>|"429 + Retry-After"| trg_http
+    grd_rate ==> trg_http
     linkStyle 49 stroke:#38bdf8
-    grd_secf -.->|"sf.strike / sf.block"| proc_rpc
+    grd_secf -.-> proc_rpc
     linkStyle 50 stroke:#c084fc
-    grd_secf ==>|"403 blocked"| trg_http
+    grd_secf ==> trg_http
     linkStyle 51 stroke:#38bdf8
-    grd_secf -.->|"IP blocked until"| obs_logger
+    grd_secf -.-> obs_logger
     linkStyle 52 stroke:#2dd4bf
-    grd_batch ==>|"retry per item"| res_pools
+    grd_batch ==> res_pools
     linkStyle 53 stroke:#fbbf24
-    grd_resign ==>|"verify original ROW_HASH · re-sign or NULL"| res_db
+    grd_resign ==> res_db
     linkStyle 54 stroke:#fbbf24
-    grd_resign -.->|"TAMPER_DETECTED"| obs_logger
+    grd_resign -.-> obs_logger
     linkStyle 55 stroke:#2dd4bf
-    lc_crash -->|"EMERGENCY"| obs_notifier
+    lc_crash --> obs_notifier
     linkStyle 56 stroke:#94a3b8
-    lc_crash -->|"exit code 1 · grace 10 s"| lc_shutdown
+    lc_crash --> lc_shutdown
     linkStyle 57 stroke:#94a3b8
-    lc_shutdown -->|"armed first"| lc_failsafe
+    lc_shutdown --> lc_failsafe
     linkStyle 58 stroke:#94a3b8
-    lc_shutdown -->|"STOPPING (after the failsafe is armed)"| lc_marker
+    lc_shutdown --> lc_marker
     linkStyle 59 stroke:#94a3b8
-    lc_shutdown -->|"stop poll (tap stays)"| sch_alertpoll
+    lc_shutdown --> sch_alertpoll
     linkStyle 60 stroke:#94a3b8
-    lc_shutdown -->|"stop"| sch_logret
+    lc_shutdown --> sch_logret
     linkStyle 61 stroke:#94a3b8
-    lc_shutdown -->|"early flush"| lc_audit
+    lc_shutdown --> lc_audit
     linkStyle 62 stroke:#94a3b8
-    lc_shutdown -->|"started"| obs_shutdownmail
+    lc_shutdown --> obs_shutdownmail
     linkStyle 63 stroke:#94a3b8
-    lc_shutdown -->|"teardown"| lc_inflight
+    lc_shutdown --> lc_inflight
     linkStyle 64 stroke:#94a3b8
-    lc_inflight -->|"end streams"| lc_sse
+    lc_inflight --> lc_sse
     linkStyle 65 stroke:#94a3b8
-    lc_inflight -->|"idle limit decides"| grd_reqwd
+    lc_inflight --> grd_reqwd
     linkStyle 66 stroke:#94a3b8
-    lc_inflight -->|"requests cut"| obs_shutdownmail
+    lc_inflight --> obs_shutdownmail
     linkStyle 67 stroke:#94a3b8
-    lc_inflight -->|"then drain"| lc_drain
+    lc_inflight --> lc_drain
     linkStyle 68 stroke:#94a3b8
-    lc_sse -.->|"event: shutdown"| trg_http
+    lc_sse -.-> trg_http
     linkStyle 69 stroke:#e879f9
-    lc_drain -->|"final flush"| lc_audit
+    lc_drain --> lc_audit
     linkStyle 70 stroke:#94a3b8
-    lc_drain -->|"close"| lc_close
+    lc_drain --> lc_close
     linkStyle 71 stroke:#94a3b8
-    lc_audit ==>|"T_AUDIT_LOGS"| res_db
+    lc_audit ==> res_db
     linkStyle 72 stroke:#fbbf24
-    lc_close ==>|"pool.close()"| res_pools
+    lc_close ==> res_pools
     linkStyle 73 stroke:#fbbf24
-    lc_close -->|"criticals: save rows before drain · email after pool close, concurrent with the lifecycle emails"| obs_notifier
+    lc_close --> obs_notifier
     linkStyle 74 stroke:#94a3b8
-    lc_failsafe -->|"final critical flush"| obs_notifier
+    lc_failsafe --> obs_notifier
     linkStyle 75 stroke:#94a3b8
-    lc_close -.->|"exit 0 / 1"| trg_winsw
+    lc_close -.-> trg_winsw
     linkStyle 76 stroke:#f87171
-    lc_failsafe -->|"forced exit"| obs_shutdownmail
+    lc_failsafe --> obs_shutdownmail
     linkStyle 77 stroke:#94a3b8
-    lc_failsafe -->|"FORCED_EXIT (first statement)"| lc_marker
+    lc_failsafe --> lc_marker
     linkStyle 78 stroke:#94a3b8
-    lc_close -->|"STOPPED once records are saved and pools closed"| lc_marker
+    lc_close --> lc_marker
     linkStyle 79 stroke:#94a3b8
-    lc_crash -->|"noteExitCodeRaised(1) before the EMERGENCY email"| lc_marker
+    lc_crash --> lc_marker
     linkStyle 80 stroke:#94a3b8
-    lc_marker -.->|"RUNNING · 30 s heartbeat · STOPPING · STOPPED (data teardown, then exit hook)"| res_marker
+    lc_marker -.-> res_marker
     linkStyle 81 stroke:#a3e635
-    lc_marker -->|"boot verdict"| obs_startmail
+    lc_marker --> obs_startmail
     linkStyle 82 stroke:#94a3b8
-    obs_startmail -->|"notifyLifecycleNow (after pool init)"| obs_notifier
+    obs_startmail --> obs_notifier
     linkStyle 83 stroke:#94a3b8
-    lc_failsafe -.->|"exit 1"| trg_winsw
+    lc_failsafe -.-> trg_winsw
     linkStyle 84 stroke:#f87171
-    obs_logger -.->|"write queue"| res_logs
+    obs_logger -.-> res_logs
     linkStyle 85 stroke:#a3e635
-    obs_logger -.->|"critical tap"| obs_notifier
+    obs_logger -.-> obs_notifier
     linkStyle 86 stroke:#2dd4bf
-    obs_logger -.->|"non-leader critical"| obs_relay
+    obs_logger -.-> obs_relay
     linkStyle 87 stroke:#2dd4bf
-    obs_relay -.->|"to leader"| obs_notifier
+    obs_relay -.-> obs_notifier
     linkStyle 88 stroke:#c084fc
-    obs_notifier -.->|"digest / alerts"| res_smtp
+    obs_notifier -.-> res_smtp
     linkStyle 89 stroke:#f472b6
-    obs_notifier ==>|"SERVER_ALERT_LOG rows (Alert History)"| res_db
+    obs_notifier ==> res_db
     linkStyle 90 stroke:#fbbf24
-    obs_metrics -.->|"cluster merge"| proc_rpc
+    obs_metrics -.-> proc_rpc
     linkStyle 91 stroke:#c084fc
-    obs_sched -.->|"mirror"| proc_rpc
+    obs_sched -.-> proc_rpc
     linkStyle 92 stroke:#c084fc
-    obs_health ==>|"ready probe"| res_pools
+    obs_health ==> res_pools
     linkStyle 93 stroke:#fbbf24
-    obs_shutdownmail -->|"notifyLifecycleNow"| obs_notifier
+    obs_shutdownmail --> obs_notifier
     linkStyle 94 stroke:#94a3b8
     classDef trigger fill:#f59e0b22,stroke:#f59e0b,color:#111
     classDef process fill:#38bdf822,stroke:#38bdf8,color:#111
